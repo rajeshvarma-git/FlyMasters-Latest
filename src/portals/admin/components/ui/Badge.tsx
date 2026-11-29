@@ -69,6 +69,7 @@ const styles: Record<string, string> = {
   ai_chat: "bg-cyan-100 text-cyan-800",
   manual: "bg-slate-100 text-slate-700",
   student_site: "bg-sky-100 text-sky-800",
+  admin_created: "bg-slate-100 text-slate-700",
   unassigned: "bg-rose-100 text-rose-800",
   assigned: "bg-indigo-100 text-indigo-800",
   whatsapp: "bg-emerald-100 text-emerald-800",

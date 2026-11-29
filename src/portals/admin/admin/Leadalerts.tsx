@@ -1320,7 +1320,7 @@ export default function LeadAlerts() {
                 <div className="min-w-0">
                   <p className="font-semibold">{displayName(lead.first_name, lead.last_name, lead.email)}</p>
                   <p className="text-xs text-slate-500">
-                    {(lead.preferred_countries || []).join(", ") || "No country"} · {sourceLabel} · waiting {ageLabel(hours)}
+                    {(lead.preferred_countries || []).join(", ") || "No country"} · {sourceLabel} · needs an owner, waiting {ageLabel(hours)}
                   </p>
                 </div>
               </div>

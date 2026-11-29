@@ -220,6 +220,15 @@ export async function updateLead(id: string, update: Partial<LocalLead>) {
   await refreshStore();
 }
 
+/** Log one call on a lead this counselor holds as its telecaller (same handler the Telecaller portal uses). */
+export async function logLeadCall(
+  id: string,
+  body: { outcome: string; note: string; lead_status: string; next_follow_up_date: string | null },
+) {
+  await api(`/leads/${id}/contact`, { method: "POST", body });
+  await refreshStore();
+}
+
 /** Convert a lead this counsellor holds as its telecaller (admin gave them telecalling work). */
 export async function convertLeadAsTelecaller(id: string) {
   await api(`/leads/${id}/convert`, { method: "POST" });

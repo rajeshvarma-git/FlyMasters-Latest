@@ -353,7 +353,7 @@ export default function WhatsAppChat({ mode }: WhatsAppChatProps) {
                   {assignedCount === 1 ? "" : "s"}
                   {(meta?.withPhone ?? assignedCount) > 0
                     ? " with a phone number — select a thread above once it appears, or refresh if you just got assigned."
-                    : " — add a phone number on each lead in My Leads so WhatsApp threads can appear here."}
+                    : " — add a phone number on each lead in Leads to call so WhatsApp threads can appear here."}
                   {(meta?.missingPhone ?? 0) > 0 && (
                     <>
                       {" "}

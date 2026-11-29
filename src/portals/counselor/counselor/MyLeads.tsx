@@ -1,8 +1,8 @@
 import { useMemo, useState } from "react";
-import { format } from "date-fns";
 import { Flame, Mail, Phone, PhoneCall } from "lucide-react";
+import { Link } from "react-router-dom";
 import { useAuth } from "@counselor/context/AuthContext";
-import { convertLeadAsTelecaller, updateLead, useLocalStore } from "@counselor/lib/store";
+import { convertLeadAsTelecaller, logLeadCall, useLocalStore } from "@counselor/lib/store";
 import type { LeadStatus } from "@counselor/lib/types";
 import { isOpenLead } from "@counselor/lib/utils";
 import { Badge } from "@counselor/components/ui/Badge";
@@ -11,140 +11,217 @@ import { Card } from "@counselor/components/ui/Card";
 import { Input, Label, Select, Textarea } from "@counselor/components/ui/Field";
 
 const STATUSES: LeadStatus[] = ["cold", "warm", "hot"];
+const OUTCOMES: { value: string; label: string }[] = [
+  { value: "connected", label: "Connected" },
+  { value: "no_answer", label: "No answer" },
+  { value: "busy", label: "Busy" },
+  { value: "callback", label: "Asked for a callback" },
+  { value: "wrong_number", label: "Wrong number" },
+  { value: "not_interested", label: "Not interested" },
+];
 
-// Self-claim ("Unassigned students" + "Assign to me") and counselor-side
-// conversion ("Convert to student") were both removed 28 Sep 2026: assigning
-// a counselor to a student, and converting a lead to a student, are now
-// admin/telecaller actions only — see platform-merge/07-... in the project
-// docs. Every lead a counselor sees here already arrived pre-converted via
-// admin assignment, so there is nothing left to convert or claim from this
-// screen.
+/**
+ * LEADS TO CALL — the telecalling half of a counselor's login.
+ *
+ * Two jobs, two screens, one login:
+ *   - Leads to call (this screen): leads Admin gave this person as their TELECALLER. They call, log each
+ *     call, set a follow-up, and convert the lead to a student when the details are captured.
+ *   - My Students (MyStudents.tsx): students Admin assigned to this person as their COUNSELOR.
+ * After "Convert to student" the person leaves this list and waits for Admin to assign a counselor (it can
+ * be this same person). Calls are written by the same server handler the Telecaller portal uses
+ * (POST /api/counselor/leads/:id/contact), so history looks identical in both portals.
+ */
 export default function MyLeads() {
   const { user } = useAuth();
   const store = useLocalStore();
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [notes, setNotes] = useState("");
+  const [outcome, setOutcome] = useState("connected");
+  const [note, setNote] = useState("");
   const [status, setStatus] = useState<LeadStatus>("warm");
   const [follow, setFollow] = useState("");
+  const [busy, setBusy] = useState("");
+  const [error, setError] = useState("");
+  const [flash, setFlash] = useState("");
+  const [convertedName, setConvertedName] = useState("");
 
+  // The server already limits this list to the person's own leads (branch + alias aware).
   const leads = useMemo(
     () =>
       store.leads.filter(
         (lead) =>
-          (lead.assigned_counselor_id === user?.id || lead.assigned_telecaller_id === user?.id) && isOpenLead(lead),
+          (lead.assigned_telecaller_id === user?.id || lead.assigned_counselor_id === user?.id) && isOpenLead(lead),
       ),
     [store.leads, user?.id],
   );
-  const selected = leads.find((lead) => lead.id === selectedId) || null;
-  const [converting, setConverting] = useState("");
-  const [convertError, setConvertError] = useState("");
+  const selected = leads.find((lead) => lead.id === selectedId) || leads[0] || null;
 
-  // A lead admin gave this counsellor as its telecaller: they qualify and
-  // convert it, exactly as a telecaller would.
-  const convert = async (id: string) => {
-    setConvertError("");
-    setConverting(id);
+  const pick = (id: string) => {
+    const lead = leads.find((item) => item.id === id);
+    setSelectedId(id);
+    setOutcome("connected");
+    setNote("");
+    setError("");
+    setFlash("");
+    setStatus(((lead?.lead_status as LeadStatus) || "warm") as LeadStatus);
+    setFollow(lead?.next_follow_up_date?.slice(0, 10) || "");
+  };
+
+  const saveCall = async () => {
+    if (!selected) return;
+    setBusy("call");
+    setError("");
+    setFlash("");
     try {
-      await convertLeadAsTelecaller(id);
+      await logLeadCall(selected.id, { outcome, note, lead_status: status, next_follow_up_date: follow || null });
+      setNote("");
+      setFlash("Call saved.");
     } catch (err) {
-      setConvertError(err instanceof Error ? err.message : "Could not convert this lead.");
+      setError(err instanceof Error ? err.message : "Could not save the call.");
     } finally {
-      setConverting("");
+      setBusy("");
     }
   };
 
-  const save = () => {
+  const convert = async () => {
     if (!selected) return;
-    const stamp = notes ? `\n[${format(new Date(), "PPP")}] ${notes}` : "";
-    updateLead(selected.id, {
-      lead_status: status,
-      lead_stage: status,
-      last_contact_date: new Date().toISOString(),
-      next_follow_up_date: follow || null,
-      notes: `${selected.notes || ""}${stamp}`.trim(),
-    });
-    setSelectedId(null);
+    setBusy("convert");
+    setError("");
+    setFlash("");
+    const name = `${selected.first_name} ${selected.last_name}`.trim() || "The lead";
+    try {
+      await convertLeadAsTelecaller(selected.id);
+      setConvertedName(name);
+      setSelectedId(null);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not convert this lead.");
+    } finally {
+      setBusy("");
+    }
   };
+
+  const history = (selected?.notes || "").split("\n").map((line) => line.trim()).filter(Boolean).reverse();
 
   return (
     <div>
       <div className="mb-6 flex items-center gap-3">
         <PhoneCall className="h-6 w-6 text-sky-500" />
         <div>
-          <h1 className="text-2xl font-bold">My Leads</h1>
-          <p className="text-slate-600">{leads.length} leads on this counselor portal</p>
+          <h1 className="text-2xl font-bold">Leads to call</h1>
+          <p className="text-slate-600">
+            Leads Admin gave you to call. Log each call and convert when the details are captured. Your students are under{" "}
+            <Link to="/students" className="font-medium text-sky-600 underline">My Students</Link>.
+          </p>
         </div>
       </div>
 
-      {convertError ? <Card className="mb-4 border-rose-200 bg-rose-50 p-3 text-sm text-rose-700">{convertError}</Card> : null}
-      <div className="grid gap-4">
-        {leads.map((lead) => (
-          <Card key={lead.id} className="p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="flex items-center gap-2 text-lg font-semibold">
+      {convertedName ? (
+        <Card className="mb-4 border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">
+          <p className="font-semibold">{convertedName} is now a student.</p>
+          <p>Waiting for Admin to assign a counselor (this can be you). Once assigned, they appear under My Students.</p>
+        </Card>
+      ) : null}
+
+      {leads.length === 0 ? (
+        <Card className="p-12 text-center">
+          <PhoneCall className="mx-auto mb-3 h-12 w-12 text-slate-300" />
+          <p className="font-semibold">No leads to call right now</p>
+          <p className="text-sm text-slate-500">
+            When Admin gives you a lead to call, it shows up here. If you only counsel, this list stays empty and that is normal.
+          </p>
+        </Card>
+      ) : (
+        <div className="grid gap-4 lg:grid-cols-[320px_1fr]">
+          <div className="grid content-start gap-2">
+            {leads.map((lead) => (
+              <button
+                key={lead.id}
+                type="button"
+                onClick={() => pick(lead.id)}
+                className={`rounded-xl border p-3 text-left ${selected?.id === lead.id ? "border-sky-500 bg-sky-50" : "border-slate-200 bg-white hover:bg-slate-50"}`}
+              >
+                <p className="flex items-center gap-2 font-semibold">
                   {lead.lead_status === "hot" && <Flame className="h-4 w-4 text-orange-500" />}
                   {lead.first_name} {lead.last_name}
                 </p>
-                <div className="mt-1 flex flex-wrap gap-3 text-sm text-slate-500">
-                  <span className="flex items-center gap-1"><Mail className="h-3 w-3" />{lead.email}</span>
-                  <span className="flex items-center gap-1"><Phone className="h-3 w-3" />{lead.phone}</span>
-                </div>
-                <p className="mt-2 text-sm">{lead.preferred_countries.join(", ")} · {lead.field_of_interest} · {lead.academic_score}</p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {lead.assigned_telecaller_id === user?.id ? <Badge value="counselor">You are the telecaller</Badge> : null}
-                <Badge value={lead.lead_status || "cold"} />
-                {lead.assigned_telecaller_id === user?.id ? (
-                  <Button size="sm" variant="secondary" disabled={converting === lead.id} onClick={() => void convert(lead.id)}>
-                    {converting === lead.id ? "Converting…" : "Convert to student"}
-                  </Button>
-                ) : null}
-                <Button size="sm" onClick={() => {
-                  setSelectedId(lead.id);
-                  setNotes("");
-                  setStatus((lead.lead_status as LeadStatus) || "cold");
-                  setFollow(lead.next_follow_up_date?.slice(0, 10) || "");
-                }}>Update status</Button>
-              </div>
-            </div>
-            {lead.notes && <pre className="mt-3 whitespace-pre-wrap rounded-xl bg-slate-50 p-3 text-xs text-slate-600">{lead.notes}</pre>}
-          </Card>
-        ))}
-        {leads.length === 0 && (
-          <Card className="p-12 text-center">
-            <PhoneCall className="mx-auto mb-3 h-12 w-12 text-slate-300" />
-            <p className="font-semibold">No active leads</p>
-            <p className="text-sm text-slate-500">Leads from the student portal will show up here.</p>
-          </Card>
-        )}
-      </div>
+                <p className="text-xs text-slate-500">
+                  {(lead.preferred_countries || []).join(", ") || "No country yet"} · {lead.field_of_interest || "No field yet"}
+                </p>
+                <div className="mt-2"><Badge value={lead.lead_status || "cold"} /></div>
+              </button>
+            ))}
+          </div>
 
-      {selected && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <Card className="w-full max-w-lg p-6">
-            <h2 className="text-lg font-bold">Update {selected.first_name}</h2>
-            <div className="mt-4 space-y-3">
-              <div>
-                <Label>Lead status</Label>
-                <Select value={status} onChange={(e) => setStatus(e.target.value as LeadStatus)}>
-                  {STATUSES.map((item) => <option key={item} value={item}>{item}</option>)}
-                </Select>
+          {selected ? (
+            <Card className="p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-xl font-bold">{selected.first_name} {selected.last_name}</p>
+                  <div className="mt-1 flex flex-wrap gap-3 text-sm text-slate-500">
+                    <span className="flex items-center gap-1"><Mail className="h-3 w-3" />{selected.email}</span>
+                    <span className="flex items-center gap-1"><Phone className="h-3 w-3" />{selected.phone || "No phone"}</span>
+                  </div>
+                  <p className="mt-2 text-sm">
+                    {(selected.preferred_countries || []).join(", ") || "No country yet"} · {selected.field_of_interest || "No field yet"}
+                    {selected.academic_score ? ` · ${selected.academic_score}` : ""}
+                  </p>
+                </div>
+                <Button variant="secondary" disabled={busy === "convert"} onClick={() => void convert()}>
+                  {busy === "convert" ? "Converting…" : "Convert to student"}
+                </Button>
               </div>
-              <div>
-                <Label>Next follow-up</Label>
-                <Input type="date" value={follow} onChange={(e) => setFollow(e.target.value)} />
+              <p className="mt-2 text-xs text-slate-500">
+                Convert needs a phone number, preferred countries and field of interest. After converting, Admin assigns a counselor.
+              </p>
+
+              {error ? <p className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-2 text-sm text-rose-700">{error}</p> : null}
+              {flash ? <p className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-sm text-emerald-700">{flash}</p> : null}
+
+              <h2 className="mt-5 font-semibold">Log this call</h2>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {OUTCOMES.map((item) => (
+                  <button
+                    key={item.value}
+                    type="button"
+                    onClick={() => setOutcome(item.value)}
+                    className={`rounded-full border px-3 py-1.5 text-sm font-medium ${outcome === item.value ? "border-sky-500 bg-sky-50 text-sky-700" : "border-slate-300 bg-white text-slate-700"}`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
               </div>
-              <div>
-                <Label>Call notes</Label>
-                <Textarea value={notes} onChange={(e) => setNotes(e.target.value)} />
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <Label>Lead is now</Label>
+                  <Select value={status} onChange={(e) => setStatus(e.target.value as LeadStatus)}>
+                    {STATUSES.map((item) => <option key={item} value={item}>{item}</option>)}
+                  </Select>
+                </div>
+                <div>
+                  <Label>Next follow-up</Label>
+                  <Input type="date" value={follow} onChange={(e) => setFollow(e.target.value)} />
+                </div>
               </div>
-            </div>
-            <div className="mt-4 flex justify-end gap-2">
-              <Button variant="secondary" onClick={() => setSelectedId(null)}>Cancel</Button>
-              <Button onClick={save}>Save update</Button>
-            </div>
-          </Card>
+              <div className="mt-3">
+                <Label>What did they say?</Label>
+                <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Budget, intake, documents they have" />
+              </div>
+              <div className="mt-3 flex justify-end">
+                <Button disabled={busy === "call"} onClick={() => void saveCall()}>{busy === "call" ? "Saving…" : "Save call"}</Button>
+              </div>
+
+              <h2 className="mt-5 font-semibold">Call history</h2>
+              {history.length ? (
+                <div className="mt-2 grid gap-2">
+                  {history.map((line, index) => (
+                    <p key={index} className="rounded-lg bg-slate-50 p-2 text-sm text-slate-700">{line}</p>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-2 text-sm text-slate-500">No calls yet. Log the first one above.</p>
+              )}
+              <p className="mt-4 border-t pt-3 text-xs text-slate-500">Call notes are for staff only. Students never see them.</p>
+            </Card>
+          ) : null}
         </div>
       )}
     </div>
