@@ -83,8 +83,10 @@ export function StudentProfileForm() {
       // Older AI-chat versions wrote the budget into the notes as
       // "Study budget (AI chat): …". Show it in its own field and keep the
       // notes for what the student actually wrote.
-      const rawNotes: string = extras.student_notes || lead?.notes || profileExtras?.student_notes || '';
-      const noteBudget = [...rawNotes.matchAll(/Study budget \(AI chat\):\s*(.+)/g)].pop()?.[1]?.trim() || '';
+      // lead.notes holds the staff's call log, which the student must not see or overwrite. Only what the
+      // student wrote themselves is shown here; the old AI-chat budget line is still read from lead.notes.
+      const rawNotes: string = extras.student_notes || profileExtras?.student_notes || '';
+      const noteBudget = [...String(lead?.notes || rawNotes).matchAll(/Study budget \(AI chat\):\s*(.+)/g)].pop()?.[1]?.trim() || '';
       const cleanNotes = rawNotes.replace(/^\s*Study budget \(AI chat\):.*$/gm, '').replace(/\n{2,}/g, '\n').trim();
 
       setFormData({
@@ -226,7 +228,6 @@ export function StudentProfileForm() {
         stream_or_program: formData.course_preferences || null,
         academic_score: formData.bachelors_score || formData.twelfth_grade_score || null,
         test_scores: testScores,
-        notes: formData.student_notes || null,
         preferences: academicPreferences,
         lead_source: 'student_profile',
         updated_at: new Date().toISOString(),
