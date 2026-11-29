@@ -13,7 +13,21 @@
 import express from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { randomBytes, scryptSync, timingSafeEqual } from "crypto";
+import { randomBytes, scryptSync, timingSafeEqual, createHash } from "crypto";
+
+/**
+ * The key to use in the SQL tables whose counselor_id column is a UUID. A person created as a telecaller
+ * (or other staff) and later made a counselor keeps a login id of the form "user-<uuid>", which those
+ * columns reject: every query with it failed and the whole counselor portal stopped loading. A real UUID
+ * is used as is; anything else maps to a fixed UUID derived from it, so the same person always gets the
+ * same key.
+ */
+export function sqlCounselorKey(id) {
+  const value = String(id || "");
+  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) return value;
+  const h = createHash("sha1").update(`counselor:${value}`).digest("hex");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
 import { readFileSync, existsSync } from "fs";
 import path from "path";
 import { sendVerificationEmail } from "../lib/email.mjs";
@@ -1002,30 +1016,31 @@ router.put("/api/counselor/profile", counselorAuth, async (req, res) => {
 
 router.get("/api/counselor/state", counselorAuth, async (req, res) => {
   const id = req.user.id;
+  const sqlId = sqlCounselorKey(id);
   const counselorAliases = await resolveCounselorAliases(id);
   await syncCounselorNameToStudentChat(id).catch(() => {});
   const shared = await loadSharedChat(id).catch(() => ({ leads: [], conversations: [], messages: [], documents: [], shortlists: [], notifications: [], applications: [], application_events: [] }));
   const [leads, conversations, messages, notifications, documents, shortlists, leave, attendance, salary, extras] = await Promise.all([
     pool.query("SELECT * FROM student_leads ORDER BY created_at DESC"),
-    pool.query("SELECT * FROM private_conversations WHERE counselor_id = $1 ORDER BY last_message_at DESC NULLS LAST", [id]),
+    pool.query("SELECT * FROM private_conversations WHERE counselor_id = $1 ORDER BY last_message_at DESC NULLS LAST", [sqlId]),
     pool.query(
       `SELECT m.* FROM private_messages m
        JOIN private_conversations c ON c.id = m.conversation_id
        WHERE c.counselor_id = $1
        ORDER BY m.created_at ASC`,
-      [id],
+      [sqlId],
     ),
-    pool.query("SELECT * FROM notifications WHERE user_id = $1 ORDER BY created_at DESC", [id]),
+    pool.query("SELECT * FROM notifications WHERE user_id = $1 ORDER BY created_at DESC", [sqlId]),
     pool.query("SELECT * FROM documents ORDER BY created_at DESC"),
-    pool.query("SELECT * FROM university_shortlists WHERE counselor_id = $1 ORDER BY created_at DESC", [id]),
-    pool.query("SELECT * FROM counselor_leave_requests WHERE counselor_id = $1 ORDER BY applied_on DESC", [id]),
+    pool.query("SELECT * FROM university_shortlists WHERE counselor_id = $1 ORDER BY created_at DESC", [sqlId]),
+    pool.query("SELECT * FROM counselor_leave_requests WHERE counselor_id = $1 ORDER BY applied_on DESC", [sqlId]),
     pool.query(
       `SELECT id, counselor_id, date::text AS date, clock_in::text AS clock_in, clock_out::text AS clock_out, total_hours, status
        FROM counselor_attendance WHERE counselor_id = $1 ORDER BY date DESC`,
-      [id],
+      [sqlId],
     ),
-    pool.query("SELECT * FROM counselor_salary_records WHERE counselor_id = $1 ORDER BY year DESC, month DESC", [id]),
-    pool.query("SELECT id, bio, specializations, phone FROM counselor_users WHERE id = $1", [id]),
+    pool.query("SELECT * FROM counselor_salary_records WHERE counselor_id = $1 ORDER BY year DESC, month DESC", [sqlId]),
+    pool.query("SELECT id, bio, specializations, phone FROM counselor_users WHERE id = $1", [sqlId]),
   ]);
 
   const extra = extras.rows[0];
@@ -1212,7 +1227,7 @@ router.post("/api/counselor/leave", counselorAuth, async (req, res) => {
   await pool.query(
     `INSERT INTO counselor_leave_requests (counselor_id, leave_type, start_date, end_date, reason, total_days, status)
      VALUES ($1,$2,$3,$4,$5,$6,'pending')`,
-    [req.user.id, req.body.leave_type, req.body.start_date, req.body.end_date, req.body.reason, req.body.total_days],
+    [sqlCounselorKey(req.user.id), req.body.leave_type, req.body.start_date, req.body.end_date, req.body.reason, req.body.total_days],
   );
   res.json({ ok: true });
 });
@@ -1223,7 +1238,7 @@ router.post("/api/counselor/attendance", counselorAuth, async (req, res) => {
   const clockIn = String(req.body.clock_in || "").slice(0, 8);
   const existing = await pool.query(
     "SELECT id FROM counselor_attendance WHERE counselor_id = $1 AND date = $2",
-    [req.user.id, date],
+    [sqlCounselorKey(req.user.id), date],
   );
   if (existing.rows[0]) return res.json({ ok: true, id: existing.rows[0].id });
   // No ON CONFLICT: the table has no unique (counselor_id, date) index on every database,
@@ -1232,7 +1247,7 @@ router.post("/api/counselor/attendance", counselorAuth, async (req, res) => {
     `INSERT INTO counselor_attendance (counselor_id, date, clock_in, status)
      SELECT $1, $2, $3, 'present'
       WHERE NOT EXISTS (SELECT 1 FROM counselor_attendance WHERE counselor_id = $1 AND date = $2)`,
-    [req.user.id, date, clockIn],
+    [sqlCounselorKey(req.user.id), date, clockIn],
   );
   res.json({ ok: true });
 });
@@ -1282,7 +1297,7 @@ router.post("/api/counselor/shortlists", counselorAuth, async (req, res) => {
         `INSERT INTO university_shortlists (id, student_id, counselor_id, university_name, course_name, location, counselor_notes)
          VALUES ($1,$2,$3,$4,$5,$6,$7)
          RETURNING *`,
-        [rowId, sqlStudentId, req.user.id, universityName, courseName, location, req.body.counselor_notes || ""],
+        [rowId, sqlStudentId, sqlCounselorKey(req.user.id), universityName, courseName, location, req.body.counselor_notes || ""],
       );
       sqlRow = inserted.rows[0];
     }
@@ -1557,13 +1572,13 @@ router.post("/api/counselor/conversations", counselorAuth, async (req, res) => {
 
   const existing = await pool.query(
     "SELECT * FROM private_conversations WHERE counselor_id = $1 AND student_id = $2",
-    [req.user.id, studentId],
+    [sqlCounselorKey(req.user.id), studentId],
   );
   if (existing.rows[0]) return res.json(asConversation(existing.rows[0], req.user.id));
   const created = await pool.query(
     `INSERT INTO private_conversations (counselor_id, student_id, last_message_at)
      VALUES ($1,$2,now()) RETURNING *`,
-    [req.user.id, studentId],
+    [sqlCounselorKey(req.user.id), studentId],
   );
   res.json(asConversation(created.rows[0], req.user.id));
 });
