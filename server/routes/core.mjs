@@ -714,7 +714,7 @@ async function loadCounselors() {
   const [sqlUsers, jsonCounselors, roles, profiles, authUsers] = await Promise.all([
     pool.query("SELECT id, email, first_name, last_name, phone, bio, specializations, created_at FROM counselor_users ORDER BY created_at DESC"),
     jsonTable("counselors"),
-    jsonTable("user_roles"),
+    loadRoleRows(),
     jsonTable("profiles"),
     pool.query("SELECT id, email, user_metadata, created_at FROM auth_users").catch(() => ({ rows: [] })),
   ]);
@@ -758,7 +758,14 @@ async function loadCounselors() {
     });
   };
 
-  for (const row of sqlUsers.rows) put(row, true);
+  for (const row of sqlUsers.rows) {
+    // A counselor profile does not make someone a counselor: a person whose saved role is Telecaller (or
+    // another staff role) is not offered for counselor assignment, because their login would not open
+    // the Counselor portal and the student would be stranded.
+    const savedRole = accountRole(roles, authUsers.rows, row.id, String(row.email || "").trim().toLowerCase());
+    if (savedRole && savedRole !== "counselor" && savedRole !== "student") continue;
+    put(row, true);
+  }
 
   for (const role of roles.filter((row) => row.role === "counselor")) {
     const auth = authUsers.rows.find((item) => String(item.id) === String(role.user_id));
@@ -799,10 +806,22 @@ async function loadCounselors() {
   return [...byKey.values()];
 }
 
+/** Role rows, with the SQL table (what sign-in uses) winning over the older JSON copy. */
+async function loadRoleRows() {
+  const [jsonRoles, sqlRoles] = await Promise.all([
+    jsonTable("user_roles"),
+    pool.query("SELECT user_id, role, branch_id, is_active FROM user_roles").catch(() => ({ rows: [] })),
+  ]);
+  return [
+    ...jsonRoles.filter((row) => !sqlRoles.rows.some((item) => String(item.user_id) === String(row.user_id))),
+    ...sqlRoles.rows,
+  ];
+}
+
 async function loadUsers() {
   const [authUsers, roles, profiles, sqlCounselors, memberships] = await Promise.all([
     pool.query("SELECT id, email, user_metadata, created_at FROM auth_users ORDER BY created_at DESC"),
-    jsonTable("user_roles"),
+    loadRoleRows(),
     jsonTable("profiles"),
     pool.query("SELECT id, email, first_name, last_name, phone, created_at FROM counselor_users").catch(() => ({ rows: [] })),
     // Which branches each person belongs to. Carried on the user object so
@@ -822,8 +841,12 @@ async function loadUsers() {
   const users = authUsers.rows.map((user) => {
     const email = String(user.email || "").trim().toLowerCase();
     const portal = portalByEmail.get(email);
-    let role = roles.find((row) => String(row.user_id) === String(user.id))?.role || "student";
-    if (portal && role !== "admin" && role !== "super_admin") role = "counselor";
+    const savedRole = roles.find((row) => String(row.user_id) === String(user.id))?.role;
+    let role = savedRole || "student";
+    // A counselor profile only decides the label for an account with no saved role at all. It used to
+    // override a saved Telecaller role, so Admin showed "Counselor" while that person's login opened
+    // the Telecaller portal.
+    if (portal && !savedRole) role = "counselor";
     const profile = profiles.find((row) => String(row.user_id) === String(user.id));
     const meta = user.user_metadata || {};
     const roleRow = roles.find((row) => String(row.user_id) === String(user.id));
