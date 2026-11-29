@@ -2789,7 +2789,7 @@ router.patch("/api/telecaller/leads/:id", telecallerAuth, async (req, res) => {
   }
 });
 
-router.post("/api/telecaller/leads/:id/contact", telecallerAuth, async (req, res) => {
+async function logCallHandler(req, res) {
   try {
     const owned = await ownedLead(req.user.id, req.params.id, req.scope);
     if (owned.error) return res.status(403).json({ error: owned.error });
@@ -2822,7 +2822,13 @@ router.post("/api/telecaller/leads/:id/contact", telecallerAuth, async (req, res
   } catch (error) {
     res.status(500).json({ error: error.message || "Could not log the call" });
   }
-});
+}
+
+// One call-logging rule for everyone who telecalls. A counselor an admin gave a lead to as its telecaller
+// uses the same handler, so the call history, status and follow-up are written one way whichever portal
+// they come from. ownedLead refuses any lead that is not assigned to the caller as its telecaller.
+router.post("/api/telecaller/leads/:id/contact", telecallerAuth, logCallHandler);
+router.post("/api/counselor/leads/:id/contact", counselorAuth, logCallHandler);
 
 router.post("/api/telecaller/leads/:id/convert", telecallerAuth, (req, res) => convertAsTelecaller(req, res));
 
@@ -3693,6 +3699,34 @@ router.post("/api/users", auth, safely(async (req, res) => {
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
     });
+    // A student an admin creates here is not a sign-up that needs calling. Without this record the
+    // student-directory pass below would invent a HOT lead for them (source "student_site"), which
+    // then showed in Lead alerts and Leads as if a telecaller had to chase the admin's own account.
+    // Instead they start as a converted student who is waiting for a counselor.
+    if (role === "student") {
+      const stamp = new Date().toISOString();
+      await jsonUpsert(
+        "student_leads",
+        {
+          id,
+          user_id: id,
+          email,
+          phone,
+          first_name: firstName,
+          last_name: lastName,
+          lead_source: "admin_created",
+          entity_type: "student",
+          lead_status: "converted",
+          lead_stage: "converted",
+          status: "unassigned",
+          conversion_date: stamp,
+          created_at: stamp,
+          assigned_counselor_id: null,
+          assigned_telecaller_id: null,
+        },
+        { branchId: requestedBranches[0] || null },
+      );
+    }
     if (role === "counselor") {
       const hash = await bcrypt.hash(password, 10);
       const bio = String(req.body.bio || "").trim();

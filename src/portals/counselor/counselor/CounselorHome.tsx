@@ -162,7 +162,7 @@ export default function CounselorHome() {
       <Card className="mt-6 p-5">
         <div className="mb-3 flex items-center justify-between">
           <h2 className="font-semibold">Today's follow-ups</h2>
-          <Link to="/leads" className="text-sm text-sky-600">Open My Leads</Link>
+          <Link to="/leads" className="text-sm text-sky-600">Open Leads to call</Link>
         </div>
         {followUps.length === 0 && <p className="text-sm text-slate-500">Nothing due today.</p>}
         {followUps.map((lead) => (

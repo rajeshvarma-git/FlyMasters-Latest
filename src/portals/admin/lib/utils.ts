@@ -137,7 +137,8 @@ export function isWhatsAppLead(lead: { lead_source?: string; whatsapp_number?: s
 
 export function leadSourceLabel(lead: { lead_source?: string; user_id?: string }) {
   if (lead.lead_source === "whatsapp") return "WhatsApp";
-  if (isPortalSignup(lead) || lead.user_id) return "Student portal";
+  if (lead.lead_source === "admin_created") return "Created by admin";
+  if (isPortalSignup(lead) || lead.user_id) return "Self sign-up";
   return (lead.lead_source || "manual").replace(/_/g, " ");
 }
 

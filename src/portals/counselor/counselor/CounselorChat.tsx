@@ -159,7 +159,7 @@ export default function CounselorChat() {
           ))}
           {conversations.length === 0 && (
             <p className="p-4 text-sm text-slate-500">
-              Open Counselor Chat on the student portal, or add a student in My Leads, to start a chat.
+              Open Counselor Chat on the student portal, or wait for Admin to assign you a student, to start a chat.
             </p>
           )}
         </aside>

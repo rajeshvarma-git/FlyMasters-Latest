@@ -261,7 +261,7 @@ export default function MyStudents() {
             <p className="mt-1 text-sm text-slate-500">
               {query
                 ? "Try a different name or email."
-                : "Students appear here when they sign in on the student portal, or when you convert a lead in My Leads."}
+                : "Students appear here when they sign in on the student portal, or when you convert a lead in Leads to call and Admin assigns you as the counselor."}
             </p>
           </Card>
         )}

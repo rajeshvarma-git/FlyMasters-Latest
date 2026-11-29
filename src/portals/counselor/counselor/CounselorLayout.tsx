@@ -29,16 +29,17 @@ import { useCaseUnread } from "@shared/lib/useCaseUnread";
 import { askServerAboutHr, type HrState } from "@counselor/lib/hr";
 import { api } from "@counselor/lib/api";
 
-const work = [
-  { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
-  { to: "/leads", label: "My Leads", icon: Phone },
-  { to: "/students", label: "My Students", icon: Users },
-  { to: "/shortlists", label: "Shortlists", icon: Target },
-  { to: "/chat", label: "Student Chat", icon: MessageCircle },
-  { to: "/checklists", label: "Checklists & status", icon: ClipboardCheck },
-  { to: "/documents", label: "Documents", icon: FileText },
-  { to: "/applications", label: "Applications", icon: BookOpen },
-  { to: "/notifications", label: "Notifications", icon: Bell },
+// Two jobs, one login: "Telecalling" (leads Admin gave you to call) and "Counseling" (students assigned to you).
+const work: { to: string; label: string; icon: typeof Phone; end?: boolean; section: string }[] = [
+  { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true, section: "Overview" },
+  { to: "/leads", label: "Leads to call", icon: Phone, section: "Telecalling" },
+  { to: "/students", label: "My Students", icon: Users, section: "Counseling" },
+  { to: "/shortlists", label: "Shortlists", icon: Target, section: "Counseling" },
+  { to: "/chat", label: "Student Chat", icon: MessageCircle, section: "Counseling" },
+  { to: "/checklists", label: "Checklists & status", icon: ClipboardCheck, section: "Counseling" },
+  { to: "/documents", label: "Documents", icon: FileText, section: "Counseling" },
+  { to: "/applications", label: "Applications", icon: BookOpen, section: "Counseling" },
+  { to: "/notifications", label: "Notifications", icon: Bell, section: "Counseling" },
 ];
 
 const profileItem = { to: "/profile", label: "My Profile", icon: User };
@@ -64,6 +65,9 @@ export default function CounselorLayout() {
   const store = useLocalStore();
   const unread = store.notifications.filter((item) => item.user_id === user?.id && !item.is_read).length;
   const unreadChats = useCaseUnread();
+  const openLeadCount = (store.leads || []).filter(
+    (lead) => (lead.assigned_telecaller_id === user?.id) && lead.entity_type !== "student" && lead.lead_status !== "converted",
+  ).length;
   const pendingApps = (store.applications || []).filter(
     (item) => ["draft", "in_progress", "pending_counselor", "submitted", "returned"].includes(item.status),
   ).length;
@@ -80,8 +84,11 @@ export default function CounselorLayout() {
         </div>
       </div>
       <nav className="flex-1 overflow-y-auto py-4">
-        <p className="px-4 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Work</p>
-        {work.map((item) => (
+        {work.map((item, index) => (
+          <div key={item.to}>
+            {index === 0 || work[index - 1].section !== item.section ? (
+              <p className={`px-4 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400 ${index === 0 ? "" : "pt-4"}`}>{item.section}</p>
+            ) : null}
           <NavLink
             key={item.to}
             to={item.to}
@@ -95,6 +102,9 @@ export default function CounselorLayout() {
           >
             <item.icon className="h-4 w-4" />
             {item.label}
+            {item.label === "Leads to call" && openLeadCount > 0 && (
+              <span className="ml-auto rounded-full bg-sky-500 px-1.5 text-[10px] font-bold text-white">{openLeadCount}</span>
+            )}
             {item.label === "Applications" && pendingApps > 0 && (
               <span className="ml-auto rounded-full bg-sky-500 px-1.5 text-[10px] font-bold text-white">{pendingApps}</span>
             )}
@@ -105,6 +115,7 @@ export default function CounselorLayout() {
               <span className="ml-auto rounded-full bg-gold-500 px-1.5 text-[10px] font-bold text-navy-950">{unread}</span>
             )}
           </NavLink>
+          </div>
         ))}
         <p className="px-4 pb-2 pt-4 text-[11px] font-semibold uppercase tracking-wider text-slate-400">Account</p>
         {account.map((item) => (
