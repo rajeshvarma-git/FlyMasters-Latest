@@ -68,3 +68,18 @@ test("a telecaller made a counselor can open the portal and sees the student the
   assert.equal(mine.entity_type, "student");
   assert.equal(mine.assigned_counselor_id, C);
 });
+
+test("Admin shows the role the person signs in with, even when an old counselor profile exists for them", { skip }, async () => {
+  const created = await run(handler(core, "/api/users", "post"), { actor: SUPER, body: { email: "stale@x.test", password: "secret12", firstName: "Stale", lastName: "Profile", role: "telecaller", branchId: B1 } });
+  assert.equal(created.code, 200, JSON.stringify(created.body));
+  const id = created.body.id;
+  // An old counselor profile for the same email, as left behind by earlier syncs.
+  await pool.query("INSERT INTO counselor_users (email, first_name, last_name, password_hash) VALUES ($1,'Stale','Profile','x')", ["stale@x.test"]);
+
+  const state = await run(handler(core, "/api/state", "get"), { actor: SUPER });
+  assert.equal(state.code, 200, JSON.stringify(state.body));
+  const shown = state.body.users.find((u) => u.id === id);
+  assert.ok(shown, "the person is missing from the staff list");
+  assert.equal(shown.role, "telecaller", "Admin shows a different role than the one the person signs in with");
+  assert.ok(!(state.body.counselors || []).some((c) => String(c.email).toLowerCase() === "stale@x.test"), "a telecaller is offered as a counselor to assign");
+});
