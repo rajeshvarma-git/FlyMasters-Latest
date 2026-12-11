@@ -65,10 +65,14 @@ test("one workload definition: the Dashboard and Transfer work count a person's 
   ];
   assert.deepEqual(studentsCounseledBy(rows, ids).map((r) => r.id), ["1", "2"]);
   assert.deepEqual(leadsCalledBy(rows, ids).map((r) => r.id), ["4"]);
-  for (const file of ["src/portals/admin/admin/Dashboard.tsx", "server/routes/core.mjs"]) {
-    const src = (await import("node:fs")).readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+  const read = async (file: string) => (await import("node:fs")).readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+  // The Dashboard's Employees card counts through lib/employeeWorkload.ts, which uses the shared definition.
+  for (const file of ["src/portals/admin/lib/employeeWorkload.ts", "server/routes/core.mjs"]) {
+    const src = await read(file);
     assert.match(src, /studentsCounseledBy/, `${file} counts students its own way again`);
+    assert.match(src, /leadsCalledBy/, `${file} counts leads its own way again`);
   }
+  assert.match(await read("src/portals/admin/admin/Dashboard.tsx"), /buildEmployeeRows/, "the Dashboard counts work its own way again");
 });
 
 test("a telecaller's conversion rate still counts a student a counselor has since taken over", () => {
