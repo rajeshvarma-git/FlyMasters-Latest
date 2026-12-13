@@ -153,7 +153,7 @@ export async function jsonUpsert(tableName, data, { branchId = null, client = po
            branch_id = CASE WHEN $6 THEN app_records.branch_id ELSE COALESCE(EXCLUDED.branch_id, app_records.branch_id) END,
            updated_at = now()
      RETURNING id, data, branch_id, created_at`,
-    [id, tableName, JSON.stringify(payload), branchId || data.branch_id || null, isBranchOwned(tableName), preserveBranch],
+    [id, tableName, JSON.stringify(payload), branchId || data.branch_id || null, isBranchOwned(tableName), preserveBranch || (tableName === "student_leads" && !branchId && !data.branch_id)],
   );
   const row = result.rows[0];
   return { id: row.id, ...row.data, branch_id: row.branch_id, created_at: row.created_at };

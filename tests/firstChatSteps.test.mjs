@@ -16,14 +16,14 @@ test("a brand-new student is asked everything, branch second to last and WhatsAp
 test("a returning student who already answered is not asked again", () => {
   const ctx = buildChatContext({ email: "a@x.test" }, {
     full_name: "A B", phone: "9876543210", whatsapp_number: "9876543210", branch_choice: "skipped",
-    interested_countries: ["UK"], degree_level: "Bachelors", course_preferences: "Nursing", bachelors_score: "80%", study_budget: "20 lakhs",
+    interested_countries: ["UK"], highest_qualification: "BTech", degree_level: "Masters", course_preferences: "Nursing", bachelors_score: "80%", study_budget: "20 lakhs",
   });
   assert.deepEqual(keys(getActiveSteps(ctx)), []);
 });
 
 test("someone who answered the academic questions but not branch or WhatsApp is asked only those two", () => {
   const ctx = buildChatContext({ email: "a@x.test" }, {
-    interested_countries: ["UK"], degree_level: "Bachelors", course_preferences: "Nursing", bachelors_score: "80%", study_budget: "20 lakhs",
+    interested_countries: ["UK"], highest_qualification: "BTech", degree_level: "Masters", course_preferences: "Nursing", bachelors_score: "80%", study_budget: "20 lakhs",
   });
   assert.deepEqual(keys(getActiveSteps(ctx)), ["branch", "whatsapp"]);
 });

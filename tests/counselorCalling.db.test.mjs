@@ -70,4 +70,15 @@ test("a counselor given a lead to call logs a call through the shared handler; a
   const stranger = { id: "someone-else", role: "counselor", email: "o@x.test", scope: { allBranches: false, branchIds: [B1] } };
   const refused = await run(handler(core, "/api/counselor/leads/:id/contact", "post"), { actor: stranger, params: { id: leadId }, body: { outcome: "connected" } });
   assert.equal(refused.code, 403);
+  const edit = handler(core, "/api/counselor/leads/:id/details", "patch");
+  const body = { phone: "9000000003", preferred_countries: ["UK"], field_of_interest: "Computing" };
+  const save = actor => run(edit, { actor, params: { id: leadId }, body });
+  assert.equal((await save(stranger)).code, 403);
+  assert.equal((await save({ ...me, scope: { allBranches: false, branchIds: [] } })).code, 403);
+  assert.equal((await save(me)).code, 200);
+  const saved = (await pool.query("SELECT data FROM app_records WHERE id=$1", [leadId])).rows[0].data;
+  assert.equal(saved.phone, body.phone);
+  assert.deepEqual(saved.preferred_countries, ["UK"]);
+  assert.equal(saved.assigned_telecaller_id, C);
+  assert.match(saved.notes, /asked about intakes/);
 });

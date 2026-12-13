@@ -1,8 +1,9 @@
+import { StudySummary } from "@shared/StudySummary";
 import { useMemo, useState } from "react";
 import { Flame, Mail, Phone, PhoneCall } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useAuth } from "@counselor/context/AuthContext";
-import { convertLeadAsTelecaller, logLeadCall, useLocalStore } from "@counselor/lib/store";
+import { saveCallingDetails, convertLeadAsTelecaller, logLeadCall, useLocalStore } from "@counselor/lib/store";
 import type { LeadStatus } from "@counselor/lib/types";
 import { isOpenLead } from "@counselor/lib/utils";
 import { Badge } from "@counselor/components/ui/Badge";
@@ -165,16 +166,44 @@ export default function MyLeads() {
                     {selected.academic_score ? ` · ${selected.academic_score}` : ""}
                   </p>
                 </div>
-                <Button variant="secondary" disabled={busy === "convert"} onClick={() => void convert()}>
+                <Button variant="secondary" disabled={!!busy || selected.assigned_telecaller_id !== user?.id} onClick={() => void convert()}>
                   {busy === "convert" ? "Converting…" : "Convert to student"}
                 </Button>
               </div>
+            <StudySummary lead={selected} />
               <p className="mt-2 text-xs text-slate-500">
                 Convert needs a phone number, preferred countries and field of interest. After converting, Admin assigns a counselor.
               </p>
 
               {error ? <p className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-2 text-sm text-rose-700">{error}</p> : null}
               {flash ? <p className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-sm text-emerald-700">{flash}</p> : null}
+
+              {selected.assigned_telecaller_id === user?.id && (
+                <form key={selected.id} className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={async event => {
+                  event.preventDefault();
+                  const data = new FormData(event.currentTarget);
+                  setBusy("details");
+                  setError("");
+                  setFlash("");
+                  try {
+                    await saveCallingDetails(selected.id, {
+                      phone: String(data.get("phone") || ""),
+                      field_of_interest: String(data.get("field") || ""),
+                      preferred_countries: String(data.get("countries") || "").split(",").map(c => c.trim()).filter(Boolean),
+                    });
+                    setFlash("Lead details saved.");
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : "Could not save details.");
+                  } finally {
+                    setBusy("");
+                  }
+                }}>
+                  <label>Contact phone<Input name="phone" type="tel" defaultValue={selected.phone || ""} /></label>
+                  <label>Field of interest<Input name="field" defaultValue={selected.field_of_interest || ""} /></label>
+                  <label>Preferred countries<Input name="countries" placeholder="UK, Canada" defaultValue={selected.preferred_countries.join(", ")} /></label>
+                  <div className="self-end"><Button type="submit" disabled={!!busy}>{busy === "details" ? "Saving…" : "Save details"}</Button></div>
+                </form>
+              )}
 
               <h2 className="mt-5 font-semibold">Log this call</h2>
               <div className="mt-2 flex flex-wrap gap-2">

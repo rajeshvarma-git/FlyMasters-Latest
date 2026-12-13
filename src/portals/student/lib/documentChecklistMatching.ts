@@ -21,6 +21,7 @@ export interface DocumentChecklistRecord {
   display_order?: number | null;
   is_active?: boolean;
   staff_only?: boolean | null;
+  student_ids?: string[] | null;
 }
 
 const DEGREE_ALIASES: Record<string, string> = {
@@ -69,16 +70,18 @@ export function matchesDocumentChecklist(
   // Staff-only documents are never asked of a student (the server already
   // leaves them out; this is belt and braces).
   if (item.staff_only) return false;
+  // The server has already checked membership for individually addressed requests.
+  if (Array.isArray(item.student_ids) && item.student_ids.length) return true;
 
   const profileCountries = profile.countries
     .map((country) => normalizeCountry(country).toLowerCase())
     .filter(Boolean);
-  const profileDegree = normalizeDegreeLevel(profile.degreeLevel) || 'Masters';
+  const profileDegree = normalizeDegreeLevel(profile.degreeLevel);
   const itemCountries = checklistCountries(item);
   const itemDegrees = checklistDegrees(item);
 
   const countryOk =
-    profileCountries.length === 0 ||
+    itemCountries.length === 0 ||
     itemCountries.includes('all') ||
     itemCountries.some((country) => profileCountries.includes(country));
 

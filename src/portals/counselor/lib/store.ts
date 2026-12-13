@@ -221,6 +221,12 @@ export async function updateLead(id: string, update: Partial<LocalLead>) {
 }
 
 /** Log one call on a lead this counselor holds as its telecaller (same handler the Telecaller portal uses). */
+export async function saveCallingDetails(id: string, body: Pick<LocalLead, "phone" | "field_of_interest" | "preferred_countries">) {
+  const { fields } = await api<{ fields: typeof body }>(`/leads/${encodeURIComponent(id)}/details`, { method: "PATCH", body });
+  cache = { ...cache, leads: cache.leads.map(row => row.id === id ? { ...row, ...fields } : row) };
+  emit();
+}
+
 export async function logLeadCall(
   id: string,
   body: { outcome: string; note: string; lead_status: string; next_follow_up_date: string | null },

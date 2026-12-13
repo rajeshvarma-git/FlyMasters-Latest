@@ -1,3 +1,4 @@
+import { StudySummary } from "@shared/StudySummary";
 import { FormEvent, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Mail, MessageCircle, Phone, Smartphone, UserCheck } from "lucide-react";
@@ -66,7 +67,7 @@ export default function LeadWorkspace() {
     setBusy(true);
     setError("");
     try {
-      await api(`/telecaller/leads/${lead.id}`, {
+      await api(`/telecaller/leads/${lead.id}/details`, {
         method: "PATCH",
         body: {
           first_name: String(data.get("first_name") || ""),
@@ -149,6 +150,7 @@ export default function LeadWorkspace() {
                 <Badge value="whatsapp" className="normal-case">WhatsApp</Badge>
               )}
             </div>
+            <StudySummary lead={lead} />
             <div className="mt-3 flex flex-wrap gap-4 text-sm">
               {lead.phone || lead.whatsapp_number ? (
                 <a href={`tel:${lead.phone || lead.whatsapp_number}`} className="flex items-center gap-1.5 font-semibold text-sky-700 hover:underline">

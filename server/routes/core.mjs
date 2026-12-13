@@ -8,6 +8,7 @@
  * Auth, config, the pool and the JSON-record helpers now come from ../lib.
  */
 import express from "express";
+import { saveCallerDetails } from "../lib/callerDetails.mjs";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import crypto, { randomBytes, scryptSync, timingSafeEqual } from "crypto";
@@ -1427,19 +1428,23 @@ async function loadReferralMap() {
     `SELECT r.id, r.referred_by_partner_id, r.referral_code_entered, r.referral_source,
             p.type, COALESCE(NULLIF(p.business_name, ''), p.full_name) AS name
        FROM app_records r
-       JOIN partners p ON p.id = r.referred_by_partner_id
+       LEFT JOIN partners p ON p.id = r.referred_by_partner_id
       WHERE r.table_name = 'student_leads' AND r.referred_by_partner_id IS NOT NULL`,
-  ).catch(() => ({ rows: [] }));
-  return new Map(rows.map((row) => [String(row.id), row]));
+  ).catch(() => ({ rows: null }));
+  return rows && new Map(rows.map((row) => [String(row.id), row]));
 }
 
-function withReferral(lead, referralMap) {
+export function withReferral(lead, referralMap) {
+  // Only the attribution columns and partner join can confirm a referral.
+  lead = { ...lead };
+  for (const key of ["referred_by_partner_id", "referred_by_name", "referred_by_type", "referral_code_entered", "referral_source", "referral_status"]) delete lead[key];
+  if (!referralMap) return { ...lead, referral_status: "unavailable" };
   const ref = referralMap.get(String(lead.id));
   if (!ref) return lead;
   return {
     ...lead,
     referred_by_partner_id: String(ref.referred_by_partner_id),
-    referred_by_name: ref.name,
+    referred_by_name: ref.name || "Partner name unavailable",
     referred_by_type: ref.type,
     referral_code_entered: ref.referral_code_entered,
     referral_source: ref.referral_source,
@@ -1534,8 +1539,8 @@ async function loadStateUncached(scope = null) {
   const referralMap = await loadReferralMap();
   const allLeads = mergeLeadSources(
     sqlLeads.rows.map(asLead),
-    jsonLeads.map(asLead),
-  ).map((lead) => withReferral(lead, referralMap)).map((lead) => {
+    jsonLeads.map(asLead).map(lead => withReferral(lead, referralMap)),
+  ).map((lead) => {
     const person = directory.find((item) => item.user_id === String(lead.user_id) || emailsMatch(item.email, lead.email));
     if (!person) return lead;
     return {
@@ -2763,6 +2768,20 @@ router.post("/api/telecaller/leads", telecallerAuth, async (req, res) => {
   }
 });
 
+async function editCallingDetails(req, res) {
+  try {
+    const owned = await ownedLead(req.user.id, req.params.id, req.scope);
+    if (owned.error) return res.status(403).json({ error: owned.error });
+    const fields = await saveCallerDetails(owned.lead, req.body);
+    res.json({ ok: true, fields });
+  } catch (error) {
+    if ([400, 409].includes(error.status)) return res.status(error.status).json({ error: error.message });
+    res.status(500).json({ error: "Could not save lead details." });
+  }
+}
+router.patch("/api/telecaller/leads/:id/details", telecallerAuth, editCallingDetails);
+router.patch("/api/counselor/leads/:id/details", counselorAuth, editCallingDetails);
+
 router.patch("/api/telecaller/leads/:id", telecallerAuth, async (req, res) => {
   try {
     const owned = await ownedLead(req.user.id, req.params.id, req.scope);
@@ -2923,7 +2942,7 @@ router.get("/api/students/:id/checklist", auth, async (req, res) => {
       .filter((doc) => !doc.archived && owns(doc.user_id));
 
     const countries = student.preferred_countries || [];
-    const degree = student.qualification_level || student.degree_level || "";
+    const degree = studentForTargeting(student).degree;
 
     const applicable = items
       .filter((item) => item.is_active !== false)

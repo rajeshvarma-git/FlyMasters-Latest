@@ -97,8 +97,8 @@ export function documentAppliesToStudent(item, student, { includeStaffOnly = fal
 
   const degrees = [...list(item.degree_types), ...(list(item.degree_types).length ? [] : list(item.degree_type))]
     .map(normalizeDegree);
-  if (degrees.length && !degrees.includes("all") && student?.degree) {
-    if (!degrees.includes(normalizeDegree(student.degree))) return false;
+  if (degrees.length && !degrees.includes("all")) {
+    if (!student?.degree || !degrees.includes(normalizeDegree(student.degree))) return false;
   }
   return true;
 }
@@ -139,7 +139,7 @@ export function studentForTargeting(lead, extraIds = []) {
   return {
     ids: [lead?.id, lead?.user_id, ...extraIds].filter(Boolean).map(String),
     countries,
-    degree: lead?.qualification_level || lead?.degree_level || prefs.degree_level || "",
+    degree: typeof prefs.target_degree === "string" && prefs.target_degree !== "Not sure" ? prefs.target_degree.trim() : "",
     counselorIds: [lead?.assigned_counselor_id].filter(Boolean).map(String),
   };
 }

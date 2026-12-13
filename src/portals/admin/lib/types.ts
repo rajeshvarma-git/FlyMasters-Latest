@@ -96,6 +96,8 @@ export interface Lead {
   referred_by_name?: string | null;
   referred_by_type?: string | null;
   referral_code_entered?: string | null;
+  referral_code_submitted?: string | null;
+  referral_status?: string;
   entity_type: string;
   lead_status: string;
   lead_stage: string;

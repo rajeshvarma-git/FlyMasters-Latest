@@ -87,6 +87,7 @@ type UserProfile = {
   country?: string | null;
   interested_countries?: string[] | null;
   degree_level?: string | null;
+  highest_qualification?: string | null;
   course_preferences?: string | null;
   bachelors_degree?: string | null;
   masters_degree?: string | null;
@@ -117,7 +118,6 @@ function pickBudget(profile: UserProfile): string | undefined {
 function pickCountry(profile: UserProfile): string | undefined {
   const candidates = [
     profile?.interested_countries?.[0],
-    profile?.country,
   ].filter(Boolean) as string[];
 
   for (const candidate of candidates) {
@@ -129,7 +129,7 @@ function pickCountry(profile: UserProfile): string | undefined {
 }
 
 function pickQualification(profile: UserProfile): string | undefined {
-  if (profile?.degree_level?.trim()) return profile.degree_level.trim();
+  if (profile?.highest_qualification?.trim()) return profile.highest_qualification.trim();
   if (profile?.masters_degree?.trim()) return "Master's";
   if (profile?.bachelors_degree?.trim()) return "Bachelor's";
   if (profile?.twelfth_grade_score?.trim()) return '12th';
@@ -138,8 +138,6 @@ function pickQualification(profile: UserProfile): string | undefined {
 
 function pickStream(profile: UserProfile): string | undefined {
   if (profile?.course_preferences?.trim()) return profile.course_preferences.trim();
-  if (profile?.masters_degree?.trim()) return profile.masters_degree.trim();
-  if (profile?.bachelors_degree?.trim()) return profile.bachelors_degree.trim();
   return undefined;
 }
 

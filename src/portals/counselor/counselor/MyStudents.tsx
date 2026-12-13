@@ -1,3 +1,4 @@
+import { StudySummary } from "@shared/StudySummary";
 import { counselingStudents } from "@counselor/lib/workload";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -313,6 +314,7 @@ export default function MyStudents() {
               </div>
             </div>
 
+            <StudySummary lead={selected} />
             {/* What the telecaller learned before the handover. The counselor taking the student on is
                 the person who most needs it, and until now it was visible only to an admin. Only this
                 counselor's own students reach this screen, and the server scopes that list by branch,

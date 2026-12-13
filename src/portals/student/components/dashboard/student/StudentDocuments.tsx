@@ -217,12 +217,12 @@ export function StudentDocuments() {
       const [leadResult, profileResult, appsResult, shortlistsResult, checklistResult] = await Promise.all([
         supabase
           .from('student_leads')
-          .select('preferred_countries, preferences, qualification_level')
+          .select('preferred_countries, preferences')
           .eq('user_id', user.id)
           .maybeSingle(),
         supabase
           .from('profiles')
-          .select('interested_countries, degree_level')
+          .select('interested_countries, target_degree')
           .eq('user_id', user.id)
           .maybeSingle(),
         supabase
@@ -245,7 +245,7 @@ export function StudentDocuments() {
       const rawCountries = (lead?.preferred_countries || extras.interested_countries || profile?.interested_countries || []) as string[];
       const countries = Array.from(new Set(rawCountries.map((item) => normalizeCountry(item)).filter(Boolean)));
       const degreeLevel = normalizeDegreeLevel(
-        extras.degree_level || lead?.qualification_level || profile?.degree_level || 'Masters'
+        extras.target_degree || (profile as { target_degree?: string } | null)?.target_degree || ''
       );
 
       const universityIds = Array.from(new Set([

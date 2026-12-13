@@ -69,3 +69,14 @@ Release remains on hold. No acceptance ticks changed. Main was cfd1a3a at the st
 - S12 partial. The signup gate and active OTP handler accept Indian national numbers and explicit international prefixes with 11–15 digits. Shorter international numbers still need disambiguation from legacy Indian numbers. Test provider delivery and the other verification surfaces.
 - S27 local run. 664 passed, 236 skipped, zero failed. Typecheck and build passed with a bundle size warning. Rollback tests use a simulated client. No live database, provider or browser acceptance.
 - Next checks are T01–T06 with a disposable database and test WhatsApp recipient, then S10 staff readers and S13 referral handoff. S14–S26 still require review and implementation where missing. S28 remains blocked.
+
+## 13 December 2026 · staff handoff checkpoint
+
+| Item | Development evidence | Remaining acceptance |
+| --- | --- | --- |
+| S09 / S10 | Staff see completed education and intended study separately. The assigned caller can edit contact details, destinations and field from either calling workspace. Both use a scoped transaction. | Run tests/counselorCalling.db.test.mjs with TEST_DATABASE_URL. Verify student reload, reassignment during editing and denial across branches. |
+| S13 | Admin can distinguish a submitted code, an attributed partner and an unavailable lookup. Lead updates without a branch change preserve the owning branch. | Repeat referral signup, OTP, conversion and partner dashboard checks with two branches. |
+| S19 / S20 | Degree-specific checklist rules use explicit intended study. Unknown degree no longer defaults to Masters. | Verify UK template publication, activation, upload and correction in all three portals. |
+| S27 | 671 passed, 236 skipped, zero failed. Typecheck and build passed with large chunks. See tests/studentHandoff.test.mjs for the simulated transaction checks. | Database, live OTP, browser and performance checks remain open. |
+
+Release remains on hold. This checkpoint records development progress only.

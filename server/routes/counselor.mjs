@@ -1973,7 +1973,7 @@ router.get("/api/counselor/students/:id/checklist", counselorAuth, async (req, r
       .filter((doc) => !doc.archived && ownsDoc(doc.user_id));
 
     const countries = student.preferred_countries || [];
-    const degree = student.qualification_level || student.degree_level || "";
+    const degree = studentForTargeting(student).degree;
 
     const countryDocumentsAreEnabled = await countryDocumentsEnabled(student);
     const commonCountry = new Set(commonCountryDocumentsFor(student, items).map((item) => String(item.id)));

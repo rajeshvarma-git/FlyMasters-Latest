@@ -1,3 +1,4 @@
+import { StudySummary } from "@shared/StudySummary";
 // // // import { useMemo, useState } from "react";
 // // // import { Link, useParams } from "react-router-dom";
 // // // import { format } from "date-fns";
@@ -2371,11 +2372,14 @@ export default function StudentDetail() {
                 <dd className="font-medium">{student.email}</dd>
                 <dt className="text-slate-500">Phone</dt>
                 <dd className="font-medium">{student.phone || "—"}</dd>
+            <div className="col-span-2"><StudySummary lead={student} /></div>
                 <dt className="text-slate-500">Referred by</dt>
                 <dd className="font-medium">
                   {student.referred_by_name
                     ? `${student.referred_by_name} (${student.referred_by_type || "partner"}) · ${student.referral_code_entered || ""}`
-                    : "Direct (no agent / partner)"}
+                    : student.referral_status === "unavailable" ? "Referral lookup unavailable"
+                    : student.referral_code_submitted ? "Referral code submitted · attribution unconfirmed"
+                    : "No referral recorded"}
                 </dd>
                 <dt className="text-slate-500">Countries</dt>
                 <dd className="font-medium">{(student.preferred_countries || []).join(", ") || "—"}</dd>

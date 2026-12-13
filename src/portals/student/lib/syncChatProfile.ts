@@ -75,7 +75,7 @@ export function buildProfileUpdateFromChat(chat: ChatContext, existing: Existing
     update.interested_countries = mergeCountries(existing?.interested_countries, chat.country);
   }
   if (chat.qualification) {
-    update.degree_level = mapQualificationToDegreeLevel(chat.qualification);
+    update.highest_qualification = chat.qualification;
   }
   if (chat.streamOrProgram) {
     update.course_preferences = chat.streamOrProgram;
@@ -147,7 +147,7 @@ export async function saveChatDataToProfile(
   const leadPreferences = {
     ...((existingLead?.preferences as Record<string, unknown> | null) || {}),
     ...(chat.country ? { interested_countries: mergeCountries(existingProfile?.interested_countries, chat.country) } : {}),
-    ...(chat.qualification ? { degree_level: mapQualificationToDegreeLevel(chat.qualification) } : {}),
+    ...(chat.qualification ? { highest_qualification: chat.qualification } : {}),
     ...(chat.streamOrProgram ? { course_preferences: chat.streamOrProgram } : {}),
     ...(chat.academicScore ? mapScoreFields(chat.qualification, chat.academicScore) : {}),
     ...(chat.budget ? { study_budget: chat.budget } : {}),
