@@ -1,3 +1,4 @@
+import { conversionDetails } from "@shared/conversion.mjs";
 import { StudySummary } from "@shared/StudySummary";
 import { FormEvent, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -50,11 +51,7 @@ export default function LeadWorkspace() {
   const converted = isConvertedStudent(lead);
   const whatsappConversation = store.whatsappConversations.find((row) => String(row.lead_id) === String(lead.id));
   const canWhatsApp = Boolean(whatsappConversation || lead.phone || lead.whatsapp_number);
-  const missing = [
-    !(lead.preferred_countries || []).length && "preferred countries",
-    !lead.field_of_interest && "field of interest",
-    !lead.phone && !lead.whatsapp_number && "phone number",
-  ].filter(Boolean) as string[];
+  const { missing } = conversionDetails(lead);
 
   const flash = (message: string) => {
     setSaved(message);

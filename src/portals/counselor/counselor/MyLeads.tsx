@@ -1,3 +1,4 @@
+import { conversionDetails } from "@shared/conversion.mjs";
 import { StudySummary } from "@shared/StudySummary";
 import { useMemo, useState } from "react";
 import { Flame, Mail, Phone, PhoneCall } from "lucide-react";
@@ -55,6 +56,8 @@ export default function MyLeads() {
     [store.leads, user?.id],
   );
   const selected = leads.find((lead) => lead.id === selectedId) || leads[0] || null;
+
+  const { missing, phone } = conversionDetails(selected || {});
 
   const pick = (id: string) => {
     const lead = leads.find((item) => item.id === id);
@@ -159,20 +162,20 @@ export default function MyLeads() {
                   <p className="text-xl font-bold">{selected.first_name} {selected.last_name}</p>
                   <div className="mt-1 flex flex-wrap gap-3 text-sm text-slate-500">
                     <span className="flex items-center gap-1"><Mail className="h-3 w-3" />{selected.email}</span>
-                    <span className="flex items-center gap-1"><Phone className="h-3 w-3" />{selected.phone || "No phone"}</span>
+                    <span className="flex items-center gap-1"><Phone className="h-3 w-3" />{phone || selected.phone || "No phone"}</span>
                   </div>
                   <p className="mt-2 text-sm">
                     {(selected.preferred_countries || []).join(", ") || "No country yet"} · {selected.field_of_interest || "No field yet"}
                     {selected.academic_score ? ` · ${selected.academic_score}` : ""}
                   </p>
                 </div>
-                <Button variant="secondary" disabled={!!busy || selected.assigned_telecaller_id !== user?.id} onClick={() => void convert()}>
+                <Button variant="secondary" disabled={!!busy || missing.length > 0 || selected.assigned_telecaller_id !== user?.id} onClick={() => void convert()}>
                   {busy === "convert" ? "Converting…" : "Convert to student"}
                 </Button>
               </div>
             <StudySummary lead={selected} />
               <p className="mt-2 text-xs text-slate-500">
-                Convert needs a phone number, preferred countries and field of interest. After converting, Admin assigns a counselor.
+                {missing.length ? `Capture ${missing.join(", ")} before converting.` : "After conversion, a counselor must be assigned manually."}
               </p>
 
               {error ? <p className="mt-3 rounded-lg border border-rose-200 bg-rose-50 p-2 text-sm text-rose-700">{error}</p> : null}

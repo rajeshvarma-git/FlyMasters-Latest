@@ -20,7 +20,8 @@ import { createWhatsAppService } from "../lib/whatsappService.mjs";
 import { runEvent as runCommsEvent } from "../lib/automation.mjs";
 import { announceCaseOwner } from "./cases.mjs";
 import { raiseAlert } from "../lib/alerts.mjs";
-import { pool, jsonTable, jsonUpsert } from "../lib/db.mjs";
+import { convertOwnedLead } from "../lib/studentConversion.mjs";
+import { pool, jsonTable, jsonUpsert, withTransaction } from "../lib/db.mjs";
 import { documentAppliesToStudent, studentForTargeting } from "../lib/documentTargeting.mjs";
 import { applyRoleChange } from "../lib/roleChange.mjs";
 import { staffOnlyForStudentRef } from "../lib/staffOnlyDocuments.mjs";
@@ -2861,33 +2862,11 @@ async function convertAsTelecaller(req, res) {
   try {
     const owned = await ownedLead(req.user.id, req.params.id, req.scope);
     if (owned.error) return res.status(403).json({ error: owned.error });
-    const lead = owned.lead;
-
-    if (lead.entity_type === "student" || lead.lead_status === "converted") {
-      return res.json({ ok: true, lead: asLead(lead) });
-    }
-
-    const missing = [];
-    if (!(lead.preferred_countries || []).length) missing.push("preferred countries");
-    if (!lead.field_of_interest) missing.push("field of interest");
-    if (!lead.phone && !lead.whatsapp_number) missing.push("phone number");
-    if (missing.length) {
-      return res.status(400).json({ error: `Capture ${missing.join(", ")} before converting.` });
-    }
-
-    const stamp = new Date().toISOString();
-    const before = { ...lead };
-    const updated = await applyLeadPatch(req.params.id, {
-      lead_status: "converted",
-      lead_stage: "converted",
-      entity_type: "student",
-      conversion_date: stamp,
-      last_contact_date: stamp,
-      phone: lead.phone || String(lead.whatsapp_number || "").replace(/\D/g, "").slice(-10),
-      assigned_counselor_id: null,
-      status: "unassigned",
-    });
-
+    const result = await withTransaction(client => convertOwnedLead(client, owned.lead));
+    if (result.error) return res.status(result.status).json({ error: result.error });
+    const { before, updated } = result;
+    if (result.already) return res.json({ ok: true, lead: asLead(updated) });
+    await fireLeadEvent("student_converted", updated);
     await syncOwnershipOnAssignment(before, updated);
     // Only after the conversion really happened (it used to run before the
     // ownership check, so a refused convert still raised a partner commission).
@@ -2896,7 +2875,7 @@ async function convertAsTelecaller(req, res) {
     const name = updated.first_name || "A student";
     await notifyAdmins(
       "Student needs a counselor",
-      `${name} was converted and is waiting for a counselor. The telecaller has left the WhatsApp chat.`,
+      `${name} was converted and is waiting for manual counselor assignment.`,
       "/admin/alerts",
     );
 
@@ -3274,7 +3253,7 @@ router.patch("/api/leads/:id", auth, async (req, res) => {
 // Admins assign counselors; only the assigned counselor converts a lead from their portal.
 router.post("/api/leads/:id/convert", auth, (_req, res) => {
   res.status(403).json({
-    error: "Only the assigned counselor can convert a lead. They convert it from the counselor portal.",
+    error: "Only the assigned telecaller can convert a lead, including a counselor assigned to telecall.",
   });
 });
 
@@ -3306,7 +3285,7 @@ router.post("/api/counselor/leads/:id/convert", counselorAuth, async (req, res) 
   const owned = await ownedLead(req.user.id, req.params.id, req.scope);
   if (!owned.error) return convertAsTelecaller(req, res);
   res.status(403).json({
-    error: "Only the lead's telecaller (or an admin) can convert it. Ask admin to give you this lead as telecaller.",
+    error: "Only the assigned telecaller can convert this lead. Ask admin to give you this lead as telecaller.",
   });
 });
 

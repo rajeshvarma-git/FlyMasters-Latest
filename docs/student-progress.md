@@ -16,7 +16,7 @@ flowchart TD
   B4 --> A5
   A5["06 · My preferences"]:::plan --> B5["✓ Add and rank"]:::done
   B5 --> A6
-  A6["07 · Conversion"]:::plan --> B6["Caller edits only"]:::partial
+  A6["07 · Conversion"]:::plan --> B6["✓ Conversion and rollback"]:::done
   B6 --> A7
   A7["08 · Assignment"]:::plan --> B7["Check access"]:::partial
   B7 --> A8
@@ -34,9 +34,13 @@ flowchart TD
   linkStyle default stroke:#2563eb,stroke-width:3px
 ```
 
-## Next action · 05
+## Next development action · 08
 
-Test a BTech graduate requesting a master's in Computer Science on staging. Confirm the chat and dashboard show the same active matches ahead of country-only options. Change the intended degree and check again. Confirm the completed degree stays unchanged. Then add three universities, reorder, reload and verify the same order on Shortlists. No application or staff alert should exist before a separate explicit request.
+Trace manual counselor assignment. Converted students must leave the telecaller assignment queue and appear only for eligible managers. Verify that duplicate alerts and unauthorized branch access are blocked.
+
+## Staging checks · 05–07
+
+Test a BTech graduate requesting a master's in Computer Science on staging. Confirm the chat and dashboard show the same active matches ahead of country-only options. Change the intended degree and check again. Confirm the completed degree stays unchanged. Then add three universities, reorder, reload and verify the same order on Shortlists. No application or staff alert should exist before a separate explicit request. Convert as the assigned caller, refresh both portals and verify one history event, one admin alert and no automatic counselor.
 
 | Stage | Control | Evidence and remaining checks |
 |---|---|---|
@@ -46,11 +50,11 @@ Test a BTech graduate requesting a master's in Computer Science on staging. Conf
 |04|S07–11|a9c4684 and studentAtomic tests. Check historic records and concurrent writes against staging.|
 |05|S14|studentMatches tests and isolated PGlite query passed for active MSc, inactive, wrong degree and near-match subject. Switching Masters to Bachelors returned MSc then BTech in an isolated database. Staging, eligibility, budget and intake remain unverified.|
 |06|S15|StudentUniversities Add saves a favorite. studentRanking tests and isolated PGlite confirmed rank persistence, isolation and stale rejection. Browser and counselor handoff pending.|
-|07|S17|a9c4684 covers caller edits. Verify required fields and conversion history.|
+|07|S17|Both caller screens and core.mjs use shared conversion checks. studentConversion tests cover stale owner, branch, required fields and retries. Isolated PGlite confirmed rollback and international phone preservation. Verify staff history, alerts and cross-branch handoff on staging.|
 |08|S16|Check manual assignment by branch, dual roles and denial of unauthorized access.|
 |09|S18|Verify draft through submission and counselor name on admin lists.|
 |10|S19–20|documentTargeting tests cover degree. Check published country list through upload and review.|
 |11|S18 S21–26|Verify submission history, shared chat, badge sync, privacy, performance and mobile.|
-|12|S27–28|674 passed, 236 skipped, 0 failed. Typecheck and build passed with bundle warning. Live database, browser, WhatsApp and owner approval pending.|
+|12|S27–28|676 passed, 236 skipped, 0 failed. Typecheck and build passed with bundle warning. Live database, browser, WhatsApp and owner approval pending.|
 
 [Architecture baseline](student-architecture-baseline.md) · Development branch fix/student-atomic-intake supersedes the historical branch reference for this review. Keep main unchanged until acceptance.
