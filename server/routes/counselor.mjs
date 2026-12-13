@@ -37,9 +37,7 @@ import { createAccount } from "../lib/accountWrites.mjs";
 import { counselorHrEnabled, hrOff } from "../lib/hrSwitch.mjs";
 import { documentAppliesToStudent, staffOnlyDocumentTypes, studentForTargeting } from "../lib/documentTargeting.mjs";
 import { staffOnlyForStudentRef } from "../lib/staffOnlyDocuments.mjs";
-import {
-  applyApplicationStatus, applicationIdFor, buildApplicationEvent, findExistingOpenApplication, shortlistApplicationPatch,
-} from "../lib/applicationWorkflow.mjs";
+import { saveCounselorApplication } from "../lib/applicationWrites.mjs";
 import { commonCountryDocumentsFor, countryDocumentsEnabled } from "../lib/countryDocumentApproval.mjs";
 import {
   ROOT as root,
@@ -1430,118 +1428,38 @@ async function tellStudent(studentUserId, title, message, actionUrl = "/student/
     .catch(() => null);
 }
 
-router.patch("/api/counselor/applications/:id", counselorAuth, async (req, res) => {
-  const status = String(req.body.status || "").trim();
-  const comments = req.body.comments == null ? "" : String(req.body.comments);
-  const step = APPLICATION_STEPS[status];
-  if (!step) {
-    return res.status(400).json({ error: "Choose a valid application status." });
-  }
-  const now = new Date().toISOString();
-  const apps = await jsonTable("applications");
-  const found = apps.find((row) => String(row.id) === String(req.params.id));
-  if (!found) return res.status(404).json({ error: "Application not found" });
-  if (!(await counselorOwnsStudent(req.user.id, found.user_id, req.scope))) {
-    return res.status(403).json({ error: "This student is not assigned to you." });
-  }
-  const actor = { id: req.user.id, role: "counselor", name: "" };
-  const changed = applyApplicationStatus(found, status, { comments, actor, at: now });
-  if (changed.error) return res.status(409).json({ error: changed.error });
-  const next = changed.next;
-  await jsonUpsert("applications", next);
-  // Every change is written to the application's own timeline, which the
-  // student, counselor and admin all read.
-  if (status !== found.status || comments.trim()) {
-    await jsonUpsert("application_status_updates", buildApplicationEvent({
-      application: next, fromStatus: found.status, status,
-      type: status === found.status ? "note" : "status", note: comments, actor, at: now,
-    }));
-  }
-  // The student shortlist is a persisted summary, not a frontend cache. Only
-  // touch the application explicitly linked to this shortlist.
-  const shortlists = await jsonTable("university_shortlists");
-  const shortlist = shortlists.find((row) => String(row.id) === String(found.shortlist_id || ""))
-    || shortlists.find((row) => String(row.application_id || "") === String(found.id));
-  if (shortlist) await jsonUpsert("university_shortlists", shortlistApplicationPatch(shortlist, next, now));
-  const uni = found.university_name || "your university";
-  await tellStudent(found.user_id, step.title, comments || step.line(uni)).catch(() => null);
-  res.json({ ok: true, application: asApplication(next) });
-});
-
-// The only way an application is created. The student ticked a university
-// (or picked it themselves); the counsellor takes it forward. Creates the
-// application (once per student and university), writes its first timeline
-// event and marks the shortlist "applied". A save or a recommendation alone
-// never reaches this.
-router.post("/api/counselor/shortlists/:id/start-application", counselorAuth, async (req, res) => {
+async function writeApplication(req, res, status = null) {
   try {
-    const { rows } = await pool.query(
-      "SELECT id, data FROM app_records WHERE table_name = 'university_shortlists' AND id = $1",
-      [String(req.params.id)],
-    );
-    if (!rows[0]) return res.status(404).json({ error: "Shortlist entry not found." });
-    const shortlist = { ...rows[0].data, id: rows[0].id };
-    const studentId = await resolveStudentUserId(shortlist.student_id, shortlist.student_email || "");
-    if (!(await counselorOwnsStudent(req.user.id, studentId, req.scope)) && !(await counselorOwnsStudent(req.user.id, shortlist.student_id, req.scope))) {
-      return res.status(403).json({ error: "This student is not assigned to you." });
+    const step = status === null ? null : APPLICATION_STEPS[status];
+    if (status !== null && !Object.hasOwn(APPLICATION_STEPS, status)) {
+      return res.status(400).json({ error: "Choose a valid application status." });
     }
-    if (!shortlist.student_consent) {
-      return res.status(409).json({ error: "The student has not accepted this university yet." });
+    const result = await saveCounselorApplication({
+      id: String(req.params.id), scope: req.scope, aliases: await resolveCounselorAliases(req.user.id),
+      actor: { id: req.user.id, role: "counselor", name: "" }, status,
+      comments: String((step ? req.body?.comments : req.body?.notes) || "").slice(0, 2000),
+      intake: String(req.body?.intake_term || "").trim().slice(0, 40),
+    });
+    const { application, already } = result;
+    if (!already) {
+      const uni = [application.university_name, application.course_name].filter(Boolean).join(" — ") || "your university";
+      const message = step ? String(req.body?.comments || "") || step.line(uni)
+        : `Your counsellor has started your application to ${uni}.`;
+      await tellStudent(application.user_id, step?.title || "Application started", message).catch(() => null);
     }
-    if (String(shortlist.status || "") === "declined" || shortlist.student_decision === "declined") {
-      return res.status(409).json({ error: "The student declined this university." });
-    }
-    const apps = await jsonTable("applications");
-    const studentKey = String(studentId || shortlist.student_id);
-    // One application per student and university: a retry, a second click or a
-    // second shortlist row for the same university reuses the existing one.
-    const existing = apps.find((row) => String(row.shortlist_id || "") === String(shortlist.id))
-      || findExistingOpenApplication(apps, {
-        userId: studentKey, shortlistId: shortlist.id, universityId: shortlist.university_id, universityName: shortlist.university_name,
-      });
-    if (existing) {
-      const now = new Date().toISOString();
-      await jsonUpsert("university_shortlists", shortlistApplicationPatch(shortlist, existing, now));
-      return res.json({ ok: true, application: asApplication(existing), already: true });
-    }
-
-    const now = new Date().toISOString();
-    const location = String(shortlist.location || "");
-    const parts = location.split(",").map((part) => part.trim()).filter(Boolean);
-    const application = {
-      id: applicationIdFor({ userId: studentKey, shortlistId: shortlist.id }),
-      user_id: studentKey,
-      student_email: shortlist.student_email || null,
-      shortlist_id: String(shortlist.id),
-      university_id: shortlist.university_id || null,
-      university_name: shortlist.university_name || "",
-      course_name: shortlist.course_name || "",
-      country: parts.length ? parts[parts.length - 1] : "",
-      city: parts.length > 1 ? parts[0] : "",
-      intake_term: String(req.body?.intake_term || "").slice(0, 40),
-      priority_level: shortlist.priority_level || "medium",
-      status: "in_progress",
-      notes: "",
-      counselor_comments: String(req.body?.notes || "").slice(0, 2000),
-      counselor_id: req.user.id,
-      started_by: "counselor",
-      status_changed_at: now,
-      created_at: now,
-      updated_at: now,
-    };
-    await jsonUpsert("applications", application);
-    await jsonUpsert("application_status_updates", buildApplicationEvent({
-      application, status: "in_progress", type: "started", key: "started",
-      note: application.counselor_comments, actor: { id: req.user.id, role: "counselor", name: "" }, at: now,
-    }));
-    await jsonUpsert("university_shortlists", shortlistApplicationPatch(shortlist, application, now));
-    const uni = [application.university_name, application.course_name].filter(Boolean).join(" — ") || "your university";
-    await tellStudent(application.user_id, "Application started", `Your counsellor has started your application to ${uni}.`).catch(() => null);
-    res.json({ ok: true, application: asApplication(application) });
+    res.json({ ok: true, application: asApplication(application), already: Boolean(already) });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not start the application." });
+    if (error.httpStatus) return res.status(error.httpStatus).json({ error: error.message });
+    console.error("[application] save failed", error.code);
+    res.status(500).json({ error: "Could not save the application. Please retry." });
   }
-});
+}
+
+router.patch("/api/counselor/applications/:id", counselorAuth, (req, res) =>
+  writeApplication(req, res, String(req.body?.status || "").trim()));
+
+router.post("/api/counselor/shortlists/:id/start-application", counselorAuth, (req, res) =>
+  writeApplication(req, res));
 
 router.post("/api/counselor/notifications/read", counselorAuth, async (req, res) => {
   await pool.query("UPDATE notifications SET is_read = true WHERE user_id = $1", [req.user.id]).catch(() => {});

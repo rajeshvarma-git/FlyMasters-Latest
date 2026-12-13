@@ -4,7 +4,7 @@ import { checkTransition, STUDENT_WITHDRAWABLE, universitySubmitted } from "../.
 export { STUDENT_WITHDRAWABLE, universitySubmitted };
 
 const OPEN_APPLICATION_STATUSES = new Set([
-  "draft", "in_progress", "pending_counselor", "counselor_approved", "returned", "submitted", "waitlisted",
+  "draft", "in_progress", "pending_counselor", "counselor_approved", "returned", "submitted", "waitlisted", "submitted_to_university", "offer_received", "offer_accepted",
 ]);
 
 export function applicationKey(value) {
@@ -12,19 +12,21 @@ export function applicationKey(value) {
 }
 
 /**
- * One active application per student and university.  A shortlist id is the
+ * Separate explicitly different courses and intakes at the same university.  A shortlist id is the
  * strongest identity; self-started applications fall back to the university.
  * This is deliberately data-only so the route and its tests use the same
  * duplicate rule.
  */
-export function findExistingOpenApplication(applications, { userId, shortlistId, universityId, universityName }) {
+export function findExistingOpenApplication(applications, { userId, shortlistId, universityId, universityName, courseName, intake }) {
   const wantedUniversityId = String(universityId || "");
   const wantedName = applicationKey(universityName);
   return (applications || []).find((application) => {
     if (String(application.user_id || "") !== String(userId || "")) return false;
     if (!OPEN_APPLICATION_STATUSES.has(String(application.status || "draft"))) return false;
     if (shortlistId && String(application.shortlist_id || "") === String(shortlistId)) return true;
-    if (wantedUniversityId && String(application.university_id || "") === wantedUniversityId) return true;
+    if (courseName && application.course_name && applicationKey(courseName) !== applicationKey(application.course_name)) return false;
+    if (intake && application.intake_term && applicationKey(intake) !== applicationKey(application.intake_term)) return false;
+    if (wantedUniversityId && application.university_id) return String(application.university_id) === wantedUniversityId;
     return Boolean(wantedName && applicationKey(application.university_name) === wantedName);
   }) || null;
 }

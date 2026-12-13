@@ -1,3 +1,4 @@
+import { commitApplicationChange } from "../lib/applicationWrites.mjs";
 /**
  * Admin + telecaller + shared staff API.
  *
@@ -25,7 +26,7 @@ import { pool, jsonTable, jsonUpsert, withTransaction } from "../lib/db.mjs";
 import { documentAppliesToStudent, studentForTargeting } from "../lib/documentTargeting.mjs";
 import { applyRoleChange } from "../lib/roleChange.mjs";
 import { staffOnlyForStudentRef } from "../lib/staffOnlyDocuments.mjs";
-import { applyApplicationStatus, buildApplicationEvent, shortlistApplicationPatch } from "../lib/applicationWorkflow.mjs";
+import { applyApplicationStatus, buildApplicationEvent } from "../lib/applicationWorkflow.mjs";
 import { STATUS_INFO } from "../../src/shared/applicationJourney.ts";
 import { leadsCalledBy, studentsCounseledBy } from "../../src/shared/workload.ts";
 import {
@@ -3480,15 +3481,11 @@ router.patch("/api/applications/:id", auth, async (req, res) => {
   const actor = { id: req.user.id, role: "admin", name: "" };
   const changed = applyApplicationStatus(found, status, { comments: comments || found.counselor_comments || "", actor, at: now });
   if (changed.error) return res.status(409).json({ error: changed.error });
-  await jsonUpsert("applications", changed.next);
-  await jsonUpsert("application_status_updates", buildApplicationEvent({
+  const saved = await commitApplicationChange(found, changed.next, buildApplicationEvent({
     application: changed.next, fromStatus: found.status, status,
     type: status === found.status ? "note" : "status", note: comments, actor, at: now,
   }));
-  const shortlists = await jsonTable("university_shortlists");
-  const shortlist = shortlists.find((row) => String(row.id) === String(found.shortlist_id || ""))
-    || shortlists.find((row) => String(row.application_id || "") === String(found.id));
-  if (shortlist) await jsonUpsert("university_shortlists", shortlistApplicationPatch(shortlist, changed.next, now));
+  if (!saved) return res.status(409).json({ error: "Application changed. Refresh and retry." });
   await notify(
     found.user_id,
     status === "returned" ? "Application returned" : "Application updated",

@@ -1,0 +1,126 @@
+import { jsonUpsert, withTransaction } from "./db.mjs";
+import {
+  applyApplicationStatus, applicationIdFor, buildApplicationEvent,
+  findExistingOpenApplication, shortlistApplicationPatch,
+} from "./applicationWorkflow.mjs";
+
+function refuse(status, message) {
+  throw Object.assign(new Error(message), { httpStatus: status });
+}
+
+// Serialize starts for the same student, including different shortlist rows.
+// A calling assignment and a matching email are not counseling authority.
+async function lockStudent(client, ref, aliases, scope) {
+  if (!ref) refuse(409, "Link this student to a portal account first.");
+  let { rows } = await client.query(`
+    SELECT id, branch_id, data FROM app_records WHERE table_name='student_leads'
+      AND (id=$1 OR data->>'user_id'=$1) ORDER BY id FOR UPDATE`, [String(ref)]);
+  if (!rows.length) {
+    ({rows} = await client.query(`
+      SELECT id, branch_id, to_jsonb(s) AS data FROM student_leads s
+      WHERE id::text=$1 OR user_id::text=$1 ORDER BY id FOR UPDATE`, [String(ref)]));
+  }
+  const row = rows[0];
+  if (rows.length !== 1 || !scope || (!scope.allBranches && !scope.branchIds?.includes(String(row.branch_id)))
+      || !row.data.assigned_counselor_id || !aliases.has(String(row.data.assigned_counselor_id))) {
+    refuse(403, "A unique student assignment in your branch is required.");
+  }
+  if (row.data.entity_type !== "student" && row.data.lead_status !== "converted") {
+    refuse(409, "Convert the lead before starting an application.");
+  }
+  if (!row.data.user_id) refuse(409, "Link this student to a portal account first.");
+  const preference = String(row.data.preferences?.preferred_intake || "").trim();
+  return {
+    id: String(row.id), userId: String(row.data.user_id), branchId: row.branch_id,
+    preferredIntake: /^(not decided|not sure|undecided|need guidance)$/i.test(preference) ? "" : preference.slice(0, 40),
+  };
+}
+
+async function read(client, table, id, lock = false) {
+  const {rows:[row]} = await client.query(
+    "SELECT id,data FROM app_records WHERE table_name=$1 AND id=$2" + (lock ? " FOR UPDATE" : ""), [table,id]);
+  if (!row) refuse(404, "Record not found.");
+  return { ...row.data, id: row.id };
+}
+
+export function saveCounselorApplication({ id, actor, aliases, scope, status, comments, intake }) {
+  return withTransaction(async client => {
+    const table = status ? "applications" : "university_shortlists";
+    const field = status ? "user_id" : "student_id";
+    const snapshot = await read(client, table, id);
+    const student = await lockStudent(client, snapshot[field], aliases, scope);
+    const row = await read(client, table, id, true);
+    if (row[field] !== snapshot[field]) refuse(409, "Student changed. Please refresh.");
+    const now = new Date().toISOString();
+    const opts = {client, branchId:student.branchId};
+    let application, event;
+    if (status) {
+      if (snapshot.status !== row.status && row.status !== status) refuse(409, "Application changed. Refresh and retry.");
+      if (row.status === "withdrawn" && status !== "withdrawn") refuse(409, "The application was withdrawn.");
+      if (row.status === status && (row.counselor_comments || "") === comments) {
+        return { application: row, already: true };
+      }
+      const changed = applyApplicationStatus(row, status, { comments, actor, at: now });
+      if (changed.error) refuse(409, changed.error);
+      application = { ...changed.next, counselor_id: actor.id };
+      event = buildApplicationEvent({ application, fromStatus: row.status, status,
+        type: status === row.status ? "note" : "status", note: comments, actor, at: now });
+    } else {
+      if (row.student_consent !== true || row.student_decision === "declined" || row.status === "declined") {
+        refuse(409, "The student must give consent before you start the application.");
+      }
+      const term = intake || student.preferredIntake;
+      const {rows} = await client.query(`
+        SELECT id,data FROM app_records WHERE table_name='applications'
+          AND data->>'user_id'=ANY($1::text[]) ORDER BY id FOR UPDATE`, [[student.userId,student.id]]);
+      const apps = rows.map(r => ({ ...r.data, id:r.id }));
+      const existing = apps.find(a => a.id === row.application_id || a.shortlist_id === row.id)
+        || findExistingOpenApplication(apps, {userId:student.userId, shortlistId:row.id,
+          universityId:row.university_id, universityName:row.university_name, courseName:row.course_name, intake:term});
+      if (row.application_id && existing?.id !== row.application_id) refuse(409, "Check the existing application link.");
+      if (existing) {
+        await jsonUpsert(table, shortlistApplicationPatch(row, existing, now), opts);
+        return { application:existing, already:true };
+      }
+      if (row.status === "applied") refuse(409, "Check the existing application link.");
+      const parts = String(row.location || "").split(",").map(s=>s.trim()).filter(Boolean);
+      application = {
+        id: applicationIdFor({userId:student.userId,shortlistId:row.id}),
+        user_id:student.userId, student_email:row.student_email || null, shortlist_id:row.id,
+        university_id:row.university_id || null, university_name:row.university_name || "",
+        course_name:row.course_name || "", country:parts.at(-1) || "", city:parts.length > 1 ? parts[0] : "",
+        intake_term:term, priority_level:row.priority_level || "medium", status:"in_progress",
+        notes:"", counselor_comments:comments, counselor_id:actor.id, started_by:"counselor",
+        status_changed_at:now, created_at:now, updated_at:now,
+      };
+      event = buildApplicationEvent({application,status:"in_progress",type:"started",key:"started",note:comments,actor,at:now});
+    }
+    await persist(client, application, event, opts, [student.id, student.userId]);
+    return {application};
+  });
+}
+
+// Admin changes and student withdrawals are validated by their own routes.
+// Reject an obsolete snapshot instead of overwriting a concurrent submission.
+export function commitApplicationChange(before, next, event) {
+  return withTransaction(async client => {
+    const current = await read(client, "applications", before.id, true);
+    if (current.user_id !== before.user_id || current.status !== before.status ||
+        current.updated_at !== before.updated_at || current.shortlist_id !== before.shortlist_id) return false;
+    await persist(client, next, event, {client, preserveBranch:true}, [String(before.user_id)]);
+    return true;
+  });
+}
+
+async function persist(client, application, event, opts, studentKeys) {
+  await jsonUpsert("applications", application, opts);
+  await jsonUpsert("application_status_updates", event, opts);
+  // Only explicit links may change. Preserve consent and other student fields.
+  await client.query(`
+    UPDATE app_records SET data=data || $1::jsonb, updated_at=now()
+    WHERE table_name='university_shortlists'
+      AND (data->>'student_id'=ANY($2::text[]) OR data->>'application_id'=$4)
+      AND ((id=$3 AND coalesce(data->>'application_id','')='') OR data->>'application_id'=$4)`,
+    [JSON.stringify(shortlistApplicationPatch({}, application, application.updated_at)), studentKeys,
+      application.shortlist_id || null, application.id]);
+}

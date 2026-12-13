@@ -1,3 +1,4 @@
+import { commitApplicationChange } from "../lib/applicationWrites.mjs";
 import { rankFavorites, readRankedChoices } from "../lib/studentRanking.mjs";
 import { courseMatches, topSchools } from "../lib/studentMatches.mjs";
 /**
@@ -39,7 +40,7 @@ import { pool, jsonTable, jsonFind, jsonUpsert, withTransaction } from "../lib/d
 import { anySession, branchScope, ROLES } from "../lib/auth.mjs";
 import { geminiJson, geminiConfigured } from "../lib/gemini.mjs";
 import { sendWhatsAppText, sendWhatsAppOutreach, outreachTemplateName, outreachButtonText, whatsappSendConfigured, normalizeWaPhone } from "../lib/waSend.mjs";
-import { applicationNotificationId, buildApplicationEvent, shortlistApplicationPatch, STUDENT_WITHDRAWABLE } from "../lib/applicationWorkflow.mjs";
+import { applicationNotificationId, buildApplicationEvent, STUDENT_WITHDRAWABLE } from "../lib/applicationWorkflow.mjs";
 
 import { hasVerifiedChatPhone, CHAT_VERIFICATION_REQUIRED } from "../lib/studentChatVerification.mjs";
 
@@ -1937,6 +1938,20 @@ async function shortlistOwnedBy(userId, shortlistId) {
   return { row, owned, lead };
 }
 
+// A delayed consent request must never revert an already-started shortlist.
+async function updatePendingChoice(row, next) {
+  const {rowCount} = await pool.query(`
+    UPDATE app_records SET data=data || $2::jsonb, updated_at=now()
+      WHERE table_name='university_shortlists' AND id=$1
+        AND coalesce(data->>'status','') <> 'applied'
+        AND coalesce(data->>'application_id','')=''
+        AND (data->>'student_id') IS NOT DISTINCT FROM $3::text
+        AND (data->>'updated_at') IS NOT DISTINCT FROM $4::text`,
+    [row.id, JSON.stringify(Object.fromEntries(Object.entries(next).filter(([key,value]) => value !== row[key]))),
+      row.student_id ?? null, row.updated_at ?? null]);
+  return rowCount === 1;
+}
+
 function shortlistLabel(row) {
   return [row.university_name, row.course_name].filter(Boolean).join(" — ") || "a university";
 }
@@ -1967,15 +1982,11 @@ router.patch("/api/case/me/applications/:id", anySession, requireStudent, async 
     }
     const now = new Date().toISOString();
     const updated = { ...application, status: "withdrawn", status_changed_at: now, updated_at: now };
-    await jsonUpsert("applications", updated);
-    await jsonUpsert("application_status_updates", buildApplicationEvent({
+    const saved = await commitApplicationChange(application, updated, buildApplicationEvent({
       application: updated, fromStatus: application.status, status: "withdrawn",
       note: "Withdrawn by the student.", actor: { id: req.user.id, role: "student", name: "" }, at: now,
     }));
-    const shortlists = await jsonTable("university_shortlists");
-    const shortlist = shortlists.find((row) => String(row.id) === String(application.shortlist_id || ""))
-      || shortlists.find((row) => String(row.application_id || "") === String(application.id));
-    if (shortlist) await jsonUpsert("university_shortlists", shortlistApplicationPatch(shortlist, updated, now));
+    if (!saved) return res.status(409).json({ error: "Application changed. Refresh and retry." });
     const lead = await leadForStudent(req.user.id).catch(() => null);
     await notifyStaffAboutStudent(req.user.id, lead, {
       title: "Student withdrew an application",
@@ -2014,7 +2025,7 @@ router.post("/api/case/me/shortlists/:id/decision", anySession, requireStudent, 
       application_start_requested_at: accepted ? row.application_start_requested_at || null : null,
       updated_at: now,
     };
-    await jsonUpsert("university_shortlists", next);
+    if (!(await updatePendingChoice(row, next))) return res.status(409).json({ error: "Shortlist changed. Refresh and try again." });
     if (decision !== "undo") {
       const email = await studentEmailFor(req.user.id);
       const who = [lead?.first_name, lead?.last_name].filter(Boolean).join(" ") || email || "A student";
@@ -2049,7 +2060,7 @@ router.post("/api/case/me/shortlists/:id/request-application", anySession, requi
     }
     const now = new Date().toISOString();
     const next = { ...row, application_start_requested_at: now, updated_at: now };
-    await jsonUpsert("university_shortlists", next);
+    if (!(await updatePendingChoice(row, next))) return res.status(409).json({ error: "Shortlist changed. Refresh and try again." });
     const email = await studentEmailFor(req.user.id);
     const who = [lead?.first_name, lead?.last_name].filter(Boolean).join(" ") || email || "A student";
     await notifyStaffAboutStudent(req.user.id, lead, {
@@ -2181,7 +2192,8 @@ router.post("/api/case/me/shortlists", anySession, requireStudent, async (req, r
           created_at: now,
           updated_at: now,
         };
-    await jsonUpsert("university_shortlists", next);
+    if (!existing) await jsonUpsert("university_shortlists", next);
+    else if (!(await updatePendingChoice(existing, next))) return res.status(409).json({ error: "Shortlist changed. Refresh and try again." });
     const who = [lead?.first_name, lead?.last_name].filter(Boolean).join(" ") || email || "A student";
     await notifyStaffAboutStudent(req.user.id, lead, {
       title: "Student shortlisted a university",
