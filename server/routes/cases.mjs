@@ -1,4 +1,4 @@
-import { rankFavorites } from "../lib/studentRanking.mjs";
+import { rankFavorites, readRankedChoices } from "../lib/studentRanking.mjs";
 import { courseMatches, topSchools } from "../lib/studentMatches.mjs";
 /**
  * One conversation per student — the "case chat".
@@ -2322,6 +2322,24 @@ async function staffLead(req, res) {
   }
   return lead;
 }
+
+// Read-only. No thread creation, read receipt or application consent.
+router.get("/api/case/lead/:leadId/preferences", anySession, requireStaff, branchScope, async (req, res) => {
+  try {
+    const lead = await leadById(req.params.leadId);
+    const inScope = req.scope?.allBranches || req.scope?.branchIds?.includes(String(lead?.branch_id));
+    const converted = lead?.entity_type === "student" || lead?.lead_status === "converted";
+    // A historical caller can still see their conversion count, not new saves.
+    const accessLead = converted ? { ...lead, assigned_telecaller_id: null } : lead;
+    if (!lead || !inScope || !(await canStaffAccess(req, accessLead))) {
+      return res.status(404).json({ error: "Preferences unavailable." });
+    }
+    res.set("Cache-Control", "private, no-store");
+    res.json({ linked: Boolean(lead.user_id), choices: await readRankedChoices(pool, lead.user_id) });
+  } catch {
+    res.status(500).json({ error: "Could not load preferences." });
+  }
+});
 
 router.get("/api/case/lead/:leadId", anySession, requireStaff, scopeBranchHead, async (req, res) => {
   try {

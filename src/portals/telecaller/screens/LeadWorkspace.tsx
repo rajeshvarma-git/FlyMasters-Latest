@@ -1,3 +1,4 @@
+import { RankedChoices } from "@shared/RankedChoices";
 import { conversionDetails } from "@shared/conversion.mjs";
 import { StudySummary } from "@shared/StudySummary";
 import { FormEvent, useState } from "react";
@@ -148,6 +149,7 @@ export default function LeadWorkspace() {
               )}
             </div>
             <StudySummary lead={lead} />
+            {!converted && <RankedChoices leadId={lead.id} request={api} />}
             <div className="mt-3 flex flex-wrap gap-4 text-sm">
               {lead.phone || lead.whatsapp_number ? (
                 <a href={`tel:${lead.phone || lead.whatsapp_number}`} className="flex items-center gap-1.5 font-semibold text-sky-700 hover:underline">

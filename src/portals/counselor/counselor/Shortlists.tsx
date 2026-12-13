@@ -1,3 +1,4 @@
+import { RankedChoices } from "@shared/RankedChoices";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@counselor/context/AuthContext";
 import { addShortlist, startApplicationFromShortlist, useLocalStore, type LocalShortlist } from "@counselor/lib/store";
@@ -407,6 +408,10 @@ export default function Shortlists() {
                         <Badge value={group.badge}>{group.badgeText}</Badge>
                       </div>
                     </div>
+                    {group.id === "accepted" && lead && item.student_id &&
+                      (lead.user_id === item.student_id || lead.id === item.student_id) && (
+                        <RankedChoices leadId={lead.id} request={api} collapsed />
+                      )}
                     {item.counselor_notes ? <p className="mt-2 text-sm text-slate-600">{item.counselor_notes}</p> : null}
                     {group.id === "accepted" ? (
                       <div className="mt-3 flex flex-wrap items-center gap-2">

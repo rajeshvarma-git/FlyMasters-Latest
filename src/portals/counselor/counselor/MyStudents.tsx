@@ -1,3 +1,5 @@
+import { RankedChoices } from "@shared/RankedChoices";
+import { api } from "@counselor/lib/api";
 import { StudySummary } from "@shared/StudySummary";
 import { counselingStudents } from "@counselor/lib/workload";
 import { useEffect, useMemo, useState } from "react";
@@ -315,6 +317,7 @@ export default function MyStudents() {
             </div>
 
             <StudySummary lead={selected} />
+            <RankedChoices leadId={selected.id} request={api} />
             {/* What the telecaller learned before the handover. The counselor taking the student on is
                 the person who most needs it, and until now it was visible only to an admin. Only this
                 counselor's own students reach this screen, and the server scopes that list by branch,

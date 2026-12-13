@@ -1,3 +1,4 @@
+import { RankedChoices } from "@shared/RankedChoices";
 import { StudySummary } from "@shared/StudySummary";
 // // // import { useMemo, useState } from "react";
 // // // import { Link, useParams } from "react-router-dom";
@@ -2372,7 +2373,8 @@ export default function StudentDetail() {
                 <dd className="font-medium">{student.email}</dd>
                 <dt className="text-slate-500">Phone</dt>
                 <dd className="font-medium">{student.phone || "—"}</dd>
-            <div className="col-span-2"><StudySummary lead={student} /></div>
+            <div className="col-span-2"><StudySummary lead={student} />
+            <RankedChoices leadId={student.id} request={api} /></div>
                 <dt className="text-slate-500">Referred by</dt>
                 <dd className="font-medium">
                   {student.referred_by_name

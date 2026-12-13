@@ -1,3 +1,5 @@
+import { RankedChoices } from "@shared/RankedChoices";
+import { api } from "@counselor/lib/api";
 import { conversionDetails } from "@shared/conversion.mjs";
 import { StudySummary } from "@shared/StudySummary";
 import { useMemo, useState } from "react";
@@ -174,6 +176,7 @@ export default function MyLeads() {
                 </Button>
               </div>
             <StudySummary lead={selected} />
+            <RankedChoices leadId={selected.id} request={api} />
               <p className="mt-2 text-xs text-slate-500">
                 {missing.length ? `Capture ${missing.join(", ")} before converting.` : "After conversion, a counselor must be assigned manually."}
               </p>

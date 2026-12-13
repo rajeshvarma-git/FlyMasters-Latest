@@ -73,13 +73,7 @@ export async function fetchShortlistDetails(): Promise<Record<string, ShortlistD
   return (payload.details || {}) as Record<string, ShortlistDetails>;
 }
 
-export function rankedIds(rows: { university_id: string; created_at?: string | null; preference_rank?: number }[]) {
-  return [...new Set([...rows].sort((a,b) =>
-    (Number(a.preference_rank) || Infinity) - (Number(b.preference_rank) || Infinity)
-    || String(a.created_at || '').localeCompare(String(b.created_at || ''))
-    || String(a.university_id).localeCompare(String(b.university_id)))
-    .map(row => String(row.university_id)))];
-}
+export { rankedIds } from "@shared/rankedIds.mjs";
 
 export function saveRanking(before: string[], after: string[]) {
   return call('/api/case/me/preferences/rank', { before, after });

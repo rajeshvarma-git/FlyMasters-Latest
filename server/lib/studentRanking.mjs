@@ -1,3 +1,20 @@
+import { rankedIds } from "../../src/shared/rankedIds.mjs";
+
+export async function readRankedChoices(client, userId) {
+  if (!userId) return [];
+  const { rows } = await client.query(`
+    SELECT f.data->>'university_id' AS university_id, f.data->>'preference_rank' AS preference_rank,
+           f.data->>'created_at' AS created_at, u.data->>'name' AS name
+    FROM app_records f LEFT JOIN app_records u
+      ON u.table_name='universities' AND u.id=f.data->>'university_id'
+    WHERE f.table_name='user_favorites' AND f.data->>'user_id'=$1
+      AND nullif(f.data->>'university_id','') IS NOT NULL`, [String(userId)]);
+  const names = new Map(rows.map(row => [row.university_id, row.name]));
+  return rankedIds(rows).map((id, index) => ({
+    rank: index + 1, name: names.get(id) || "Unavailable university",
+  }));
+}
+
 // Called inside a transaction. Only reorder the authenticated student's existing saves.
 export async function rankFavorites(client, userId, before, after) {
   if (!Array.isArray(before) || !Array.isArray(after) || !after.length ||
@@ -6,11 +23,7 @@ export async function rankFavorites(client, userId, before, after) {
   const { rows } = await client.query(`
     SELECT data FROM app_records WHERE table_name='user_favorites'
     AND data->>'user_id'=$1 ORDER BY id FOR UPDATE`, [String(userId)]);
-  const current = [...new Set(rows.map(r => r.data)
-    .sort((a,b) => (Number(a.preference_rank) || Infinity) - (Number(b.preference_rank) || Infinity)
-      || String(a.created_at || '').localeCompare(String(b.created_at || ''))
-      || String(a.university_id).localeCompare(String(b.university_id)))
-    .map(row => String(row.university_id)))];
+  const current = rankedIds(rows.map(row => row.data));
   const allowed = new Set(current);
   if (current.length !== before.length || current.some((id,i) => before[i] !== id || !allowed.has(after[i]))) return false;
   await client.query(`
