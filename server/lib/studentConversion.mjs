@@ -34,5 +34,10 @@ export async function convertOwnedLead(client, snapshot) {
     if (result.rowCount > 1) throw new Error("Multiple lead records need review before conversion.");
   }
   await client.query("UPDATE app_records SET data=data || $2::jsonb, updated_at=now() WHERE table_name='student_leads' AND id=$1", [id, JSON.stringify(patch)]);
+  // Close only the old calling tasks, including snoozed ones. Counselor
+  // assignment notifications are created after this transaction commits.
+  await client.query(`UPDATE alert_queue SET read_at = now()
+    WHERE entity_type = 'student_leads' AND entity_id = $1 AND read_at IS NULL
+      AND alert_type IN ('lead_assigned', 'lead_transferred', 'hot_lead_update')`, [id]);
   return { before, updated: { ...before, ...patch } };
 }

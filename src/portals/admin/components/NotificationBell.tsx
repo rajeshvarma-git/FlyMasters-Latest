@@ -16,13 +16,10 @@ function formatWhen(value: string) {
 
 export default function NotificationBell({
   placement = "top",
-  extraCount = 0,
   light = false,
 }: {
   /** "side" opens the list beside a left-hand sidebar instead of under a top bar */
   placement?: "top" | "side";
-  /** alerts waiting elsewhere, folded into this one bell so there is a single icon */
-  extraCount?: number;
   /** light icon for the dark sidebar */
   light?: boolean;
 }) {
@@ -48,8 +45,7 @@ export default function NotificationBell({
     [store.notifications],
   );
 
-  const unreadNotices = items.filter((row) => !row.is_read).length;
-  const unread = unreadNotices + Math.max(0, extraCount);
+  const unread = items.filter((row) => !row.is_read).length;
 
   useEffect(() => {
     if (!open) return;

@@ -1267,10 +1267,11 @@ router.get("/api/alerts/feed", session, async (req, res) => {
 
 router.post("/api/alerts/:id/read", session, async (req, res) => {
   try {
-    await pool.query(
-      "UPDATE alert_queue SET read_at = now() WHERE id = $1 AND user_id = $2",
+    const { rowCount } = await pool.query(
+      "UPDATE alert_queue SET read_at = COALESCE(read_at, now()) WHERE id = $1 AND user_id = $2",
       [req.params.id, String(req.user.id)],
     );
+    if (!rowCount) return res.status(404).json({ error: "Alert not found." });
     res.json({ ok: true });
   } catch (error) { fail(res, error); }
 });
@@ -1299,10 +1300,11 @@ router.post("/api/alerts/:id/snooze", session, async (req, res) => {
     )).rows[0];
     if (setting && setting.can_snooze === false) throw new Error("This alert cannot be snoozed.");
 
-    await pool.query(
-      "UPDATE alert_queue SET snoozed_to = now() + ($2 || ' minutes')::interval WHERE id = $1",
-      [req.params.id, String(minutes)],
+    const { rowCount } = await pool.query(
+      "UPDATE alert_queue SET snoozed_to = now() + ($2 || ' minutes')::interval WHERE id = $1 AND user_id = $3 AND read_at IS NULL",
+      [req.params.id, String(minutes), String(req.user.id)],
     );
+    if (!rowCount) return res.status(409).json({ error: "Alert is no longer active." });
     res.json({ ok: true, minutes });
   } catch (error) { fail(res, error); }
 });

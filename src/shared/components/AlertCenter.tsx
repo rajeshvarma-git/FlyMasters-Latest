@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
-import { AlarmClock, BellRing, X } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { AlarmClock, X } from "lucide-react";
 
 /**
  * CRM 2.6.1 — the delivery half of the alert system.
@@ -75,29 +75,31 @@ function playTone(name: string) {
 export default function AlertCenter({
   fetchJson,
   pollMs = 20000,
-  hideBadge = false,
-  onUnread,
 }: {
   /** the portal's own api helper, so this component carries no auth logic */
   fetchJson: <T>(path: string, options?: { method?: string; body?: unknown }) => Promise<T>;
   pollMs?: number;
-  /** a portal that shows the count inside its own bell hides the separate red pill */
-  hideBadge?: boolean;
-  onUnread?: (count: number) => void;
 }) {
+  const navigate = useNavigate();
   const [queue, setQueue] = useState<Alert[]>([]);
-  const [unread, setUnread] = useState(0);
-  useEffect(() => { onUnread?.(unread); }, [unread, onUnread]);
+  const [states, setStates] = useState<Record<string, "saving" | "failed">>({});
+  const pending = useRef(new Set<string>());
+  const version = useRef(0);
   const seen = useRef<Set<string>>(new Set());
 
   const poll = useCallback(async () => {
     try {
-      const data = await fetchJson<{ alerts: Alert[]; unread: number }>("/alerts/feed");
-      setUnread(data.unread);
-      const fresh = data.alerts.filter((alert) => !seen.current.has(alert.id));
-      if (!fresh.length) return;
-      fresh.forEach((alert) => seen.current.add(alert.id));
-      setQueue((current) => [...fresh, ...current].slice(0, 4));
+      const request = ++version.current;
+      const data = await fetchJson<{ alerts: Alert[] }>("/alerts/feed");
+      if (request !== version.current) return;
+      const active = new Set(data.alerts.map(row => row.id));
+      const fresh = data.alerts.filter(row => !seen.current.has(row.id));
+      seen.current = active;
+      setQueue(current => {
+        const pinned = current.filter(row => pending.current.has(row.id));
+        const retained = current.filter(row => !pending.current.has(row.id) && active.has(row.id));
+        return [...pinned, ...fresh.filter(row => !pending.current.has(row.id)), ...retained].slice(0, 4);
+      });
       const loudest = fresh.find((alert) => alert.sound);
       if (loudest) playTone(loudest.sound);
     } catch {
@@ -115,38 +117,46 @@ export default function AlertCenter({
   // an overdue follow-up cannot disappear while nobody is looking.
   useEffect(() => {
     const timers = queue
-      .filter((alert) => alert.priority !== "urgent")
+      .filter((alert) => alert.priority !== "urgent" && !states[alert.id])
       .map((alert) =>
         setTimeout(() => setQueue((current) => current.filter((row) => row.id !== alert.id)), alert.display_ms || 6000),
       );
     return () => timers.forEach(clearTimeout);
-  }, [queue]);
+  }, [queue, states]);
 
-  const dismiss = async (alert: Alert) => {
-    setQueue((current) => current.filter((row) => row.id !== alert.id));
-    setUnread((value) => Math.max(0, value - 1));
-    await fetchJson(`/alerts/${alert.id}/read`, { method: "POST", body: {} }).catch(() => undefined);
-  };
-
-  const snooze = async (alert: Alert) => {
-    setQueue((current) => current.filter((row) => row.id !== alert.id));
-    seen.current.delete(alert.id);
-    await fetchJson(`/alerts/${alert.id}/snooze`, { method: "POST", body: { minutes: 15 } }).catch(() => undefined);
+  const act = async (alert: Alert, action: "open" | "read" | "snooze") => {
+    const id = alert.id;
+    if (pending.current.has(id)) return;
+    pending.current.add(id);
+    setStates(current => ({ ...current, [id]: "saving" }));
+    const snooze = action === "snooze";
+    try {
+      const result = await fetchJson<{ ok: boolean }>(`/alerts/${id}/${snooze ? "snooze" : "read"}`, {
+        method: "POST", body: snooze ? { minutes: 15 } : {},
+      });
+      if (!result?.ok) throw new Error("Unconfirmed alert update");
+    } catch {
+      setStates(current => ({ ...current, [id]: "failed" }));
+      return;
+    } finally {
+      pending.current.delete(id);
+    }
+    version.current++;
+    if (snooze) seen.current.delete(id);
+    setQueue(current => current.filter(row => row.id !== id));
+    setStates(current => {
+      const next = { ...current };
+      delete next[id];
+      return next;
+    });
+    if (action === "open") navigate(alert.link);
   };
 
   return (
     <>
-      {unread > 0 && !hideBadge && (
-        <span
-          className="inline-flex items-center gap-1 rounded-full bg-rose-500 px-2 py-0.5 text-[11px] font-semibold text-white"
-          title={`${unread} alert${unread === 1 ? "" : "s"} waiting`}
-        >
-          <BellRing className="h-3 w-3" /> {unread > 9 ? "9+" : unread}
-        </span>
-      )}
-
       <div className="pointer-events-none fixed bottom-4 right-4 z-[60] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2">
         {queue.map((alert) => {
+          const saving = states[alert.id] === "saving";
           const tone = TONE[alert.color] || TONE.sky;
           return (
             <div
@@ -158,27 +168,19 @@ export default function AlertCenter({
               <div className="flex-1 p-3">
                 <div className="flex items-start gap-2">
                   <p className="flex-1 text-sm font-semibold text-navy-900">{alert.title}</p>
-                  <button onClick={() => dismiss(alert)} className="text-slate-400 hover:text-slate-700" aria-label="Dismiss">
+                  <button disabled={saving} onClick={() => act(alert, "read")} className="text-slate-400 hover:text-slate-700" aria-label="Dismiss">
                     <X className="h-4 w-4" />
                   </button>
                 </div>
+                {saving && <p className="text-xs">Saving…</p>}
+                {states[alert.id] === "failed" && <p role="alert" className="text-xs text-rose-700">Could not save. Try the action again.</p>}
                 {alert.body && <p className="mt-1 text-sm text-slate-600">{alert.body}</p>}
                 <div className="mt-2 flex items-center gap-3">
                   {alert.link && (
-                    // A plain <a href> here always navigates as a full page load
-                    // against the site root, ignoring which portal (basename)
-                    // is currently mounted — a telecaller or counselor clicking
-                    // "Open" on a lead alert landed on the bare, prefix-less
-                    // /leads/:id, which only exists under /admin and
-                    // /telecaller, so it 404'd in whatever portal the router
-                    // falls back to. <Link> is router-aware: it resolves
-                    // against the ambient basename, so the same server-sent
-                    // link correctly becomes /admin/leads/:id here and
-                    // /telecaller/leads/:id there.
-                    <Link to={alert.link} className="text-xs font-medium text-sky-700 hover:underline">Open</Link>
+                    <button disabled={saving} onClick={() => act(alert, "open")} className="text-xs font-medium text-sky-700 hover:underline">Open</button>
                   )}
                   {alert.priority !== "urgent" && (
-                    <button onClick={() => snooze(alert)} className="flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800">
+                    <button disabled={saving} onClick={() => act(alert, "snooze")} className="flex items-center gap-1 text-xs text-slate-500 hover:text-slate-800">
                       <AlarmClock className="h-3 w-3" /> Snooze 15m
                     </button>
                   )}

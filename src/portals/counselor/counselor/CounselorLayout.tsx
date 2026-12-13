@@ -61,7 +61,6 @@ export default function CounselorLayout() {
     return () => { alive = false; };
   }, []);
   const account = hr === "on" ? [profileItem, ...hrItems] : [profileItem];
-  const [alertCount, setAlertCount] = useState(0);
   const store = useLocalStore();
   const unread = store.notifications.filter((item) => item.user_id === user?.id && !item.is_read).length;
   const unreadChats = useCaseUnread();
@@ -181,8 +180,8 @@ export default function CounselorLayout() {
       )}
       <main className="flex-1 overflow-y-auto p-4 pt-14 md:p-8 md:pt-8">
         <div className="mb-4 flex justify-end md:mb-6">
-          <NotificationBell extraCount={alertCount} />
-          <AlertCenter fetchJson={api} hideBadge onUnread={setAlertCount} />
+          <NotificationBell />
+          <AlertCenter fetchJson={api} />
         </div>
         <Outlet />
       </main>

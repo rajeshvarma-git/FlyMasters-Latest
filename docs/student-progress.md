@@ -42,7 +42,7 @@ flowchart TD
 
 ## Next development action · 08
 
-First reproduce a failed read or snooze in shared AlertCenter. The component drops the alert locally and ignores failed requests. Require visible retry or restored state on failure and persistence across refresh on success. Use two branches and a counselor who also calls. Convert once, assign manually and reload both portals. Confirm only the assigned counselor has access and no resolved alert reappears. Then trace the application request in 09.
+Verify ranked choices in the staff handoff. Test Open, Dismiss and Snooze across two browser sessions, including a failed save and refresh. Check inbox badges against actual unread rows. Use two branches and a counselor who also calls. Convert once, assign manually and reload both portals. Confirm only the assigned counselor has access and no resolved alert reappears. Then trace the application request in 09.
 
 ## Staging checks · 05–07
 
@@ -60,7 +60,7 @@ Test a BTech graduate requesting a master's in Computer Science on staging. Conf
 |08|S16|Leadalerts separates the two queues. scopeGuards covers converted-student rejection in PATCH and bulk, plus branch isolation with simulated data. Scheduled unassigned digests removed. Verify live dual roles, concurrent saves and persistent alert dismissal.|
 |09|S18|Verify draft through submission and counselor name on admin lists.|
 |10|S19–20|documentTargeting tests cover degree. Check published country list through upload and review.|
-|11|S18 S21–26|Verify submission history, shared chat, badge sync, privacy, performance and mobile.|
-|12|S27–28|PostgreSQL 16 local comparison on 13 Dec 2026 — main cfd1a3a passed 886, branch 774d23e passed 913, both zero failures and skips. Eight additional local assertions covered course matching, rank isolation, stale order, caller changes, conversion and retry. Typecheck and build passed with bundle warning. An exploratory PG19 run hit concurrent pgcrypto creation. Staging, browser, WhatsApp and owner approval pending.|
+|11|S18 S21–26|Admin, Telecaller and Counselor badges count inbox rows separately from pop-ups. React component checks reproduced and verified retry for failed Open, Dismiss and Snooze. alertLifecycle.db covers ownership, expiry, conversion and later assignment. Earlier converted records were not backfilled. Cross-device QA, submission history, shared chat, privacy, performance and mobile remain open.|
+|12|S27–28|Latest PostgreSQL 16 run passed 914 with zero failures or skips, including alertLifecycle.db. Typecheck and build passed with bundle warning. Earlier PostgreSQL 16 local comparison on 13 Dec 2026 — main cfd1a3a passed 886, branch 774d23e passed 913, both zero failures and skips. Eight additional local assertions covered course matching, rank isolation, stale order, caller changes, conversion and retry. Typecheck and build passed with bundle warning. An exploratory PG19 run hit concurrent pgcrypto creation. Staging, browser, WhatsApp and owner approval pending.|
 
 [Architecture baseline](student-architecture-baseline.md) · Development branch fix/student-atomic-intake supersedes the historical branch reference for this review. Keep main unchanged until acceptance.

@@ -133,7 +133,6 @@ const groups = [
 export default function AdminLayout() {
   const { user, signOut } = useAuth();
   const [open, setOpen] = useState(false);
-  const [alertCount, setAlertCount] = useState(0);
   // The configuration history is the developer's, not the whole office's.
   // The server decides; this only hides the menu entry so nobody meets a 403.
   const [isDeveloper, setIsDeveloper] = useState(false);
@@ -162,7 +161,7 @@ export default function AdminLayout() {
           <p className="text-xs text-slate-400">Fly Masters</p>
         </div>
         {/* The one bell: at the top of the sidebar so it is always in view, never scrolled away. */}
-        <NotificationBell placement="side" light extraCount={alertCount} />
+        <NotificationBell placement="side" light />
       </div>
       <nav className="flex-1 overflow-y-auto py-4">
         {groups
@@ -255,7 +254,7 @@ export default function AdminLayout() {
       )}
       <main className="flex-1 overflow-y-auto">
         {/* No top header: the bell lives at the top of the sidebar. */}
-        <AlertCenter fetchJson={api} hideBadge onUnread={setAlertCount} />
+        <AlertCenter fetchJson={api} />
         <div className="p-4 pt-14 md:p-8 md:pt-8">
         {store.error && (
           <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
