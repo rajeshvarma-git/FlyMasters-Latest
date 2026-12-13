@@ -16,7 +16,7 @@ import { useToast } from '@student/hooks/use-toast';
 import { Calendar, Check, DollarSign, GraduationCap, Info, MapPin, RotateCcw, User, X } from 'lucide-react';
 import { format } from 'date-fns';
 import { collectStudentShortlistKeys, shortlistBelongsToStudent } from '@student/lib/studentShortlists';
-import { decideShortlist, fetchShortlistDetails, requestApplicationStart, shortlistMyPick, type ShortlistDetails } from '@student/lib/shortlistDecisions';
+import { rankedIds, decideShortlist, fetchShortlistDetails, requestApplicationStart, shortlistMyPick, type ShortlistDetails } from '@student/lib/shortlistDecisions';
 import { RecommendedUniversityCard } from './RecommendedUniversityCard';
 import { UniversityDetailsDialog } from './UniversityDetailsDialog';
 import { UniversityInfoView } from './UniversityInfoView';
@@ -99,7 +99,7 @@ export function UniversityShortlists() {
       const [{ data: rows, error }, { data: leads }, { data: favs }, { data: unis }, { data: apps }] = await Promise.all([
         supabase.from('university_shortlists').select('*').order('created_at', { ascending: false }),
         supabase.from('student_leads').select('id, user_id, email'),
-        supabase.from('user_favorites').select('university_id').eq('user_id', user.id),
+        supabase.from('user_favorites').select('*').eq('user_id', user.id),
         supabase.from('universities').select('id, name, country, city, website_url'),
         supabase.from('applications').select('*').eq('user_id', user.id),
       ]);
@@ -107,8 +107,8 @@ export function UniversityShortlists() {
       const mine = ((error ? [] : rows || []) as ShortlistRow[]).filter((row) => shortlistBelongsToStudent(row, user, keys));
       setShortlists(mine);
 
-      const favIds = new Set((favs || []).map((f: any) => String(f.university_id)));
-      setSaved(((unis || []) as any[]).filter((u) => favIds.has(String(u.id))).map((u) => ({
+      const favIds = new Set(rankedIds(favs || []));
+      setSaved(((unis || []) as any[]).filter((u) => favIds.has(String(u.id))).sort((a,b) => [...favIds].indexOf(String(a.id)) - [...favIds].indexOf(String(b.id))).map((u) => ({
         id: String(u.id),
         name: u.name,
         country: u.country || '',

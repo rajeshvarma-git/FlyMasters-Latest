@@ -17,7 +17,7 @@ import {
   ExternalLink
 } from 'lucide-react';
 import { matchesAnyCountry, normalizeCountry } from '@student/lib/universityRecommendations';
-import { shortlistMyPick } from '@student/lib/shortlistDecisions';
+import { rankedIds, saveRanking } from '@student/lib/shortlistDecisions';
 
 interface University {
   id: string;
@@ -41,27 +41,24 @@ export function StudentUniversities() {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCountry, setSelectedCountry] = useState('profile');
   const [savingId, setSavingId] = useState<string | null>(null);
-  const [shortlistingId, setShortlistingId] = useState<string | null>(null);
-  const [shortlistedIds, setShortlistedIds] = useState<Set<string>>(new Set());
+  const [ranking, setRanking] = useState(false);
   const [viewing, setViewing] = useState<University | null>(null);
 
-  // "Apply" used to open a student application form. The counsellor runs the
-  // application now, so this puts the university on the student's shortlist
-  // (already ticked) and tells their counsellor.
-  const addToShortlist = async (university: University) => {
-    setShortlistingId(university.id);
+  const move = async (index: number, delta: number) => {
+    const before = [...favoriteIds];
+    const after = [...before];
+    const next = index + delta;
+    if (ranking || savingId || next < 0 || next >= before.length) return;
+    [after[index], after[next]] = [after[next], after[index]];
+    setRanking(true);
     try {
-      await shortlistMyPick({
-        university_id: university.id,
-        university_name: university.name,
-        location: [university.city, university.country].filter(Boolean).join(', '),
-      });
-      setShortlistedIds((current) => new Set(current).add(university.id));
-      toast({ title: 'Added to your shortlist', description: 'Your counsellor will start the application.' });
-    } catch (error: any) {
-      toast({ title: 'Could not shortlist it', description: error?.message || 'Please try again.', variant: 'destructive' });
+      await saveRanking(before, after);
+      setFavoriteIds(new Set(after));
+    } catch (error) {
+      toast({ title: error instanceof Error ? error.message : 'Could not save order', variant: 'destructive' });
+      await fetchFavorites();
     } finally {
-      setShortlistingId(null);
+      setRanking(false);
     }
   };
 
@@ -101,11 +98,11 @@ export function StudentUniversities() {
     if (!user) return;
     const { data, error } = await supabase
       .from('user_favorites')
-      .select('university_id')
+      .select('*')
       .eq('user_id', user.id);
 
     if (!error && data) {
-      setFavoriteIds(new Set(data.map((row) => row.university_id)));
+      setFavoriteIds(new Set(rankedIds(data)));
     }
   };
 
@@ -145,7 +142,7 @@ export function StudentUniversities() {
           .from('user_favorites')
           .insert({ user_id: user.id, university_id: universityId });
         if (error) throw error;
-        setFavoriteIds((prev) => new Set(prev).add(universityId));
+        await fetchFavorites();
         toast({ title: 'Saved to your favorites' });
       }
     } catch (error: any) {
@@ -203,6 +200,30 @@ export function StudentUniversities() {
           </p>
         </div>
       </div>
+
+      {favoriteIds.size > 0 && (
+        <Card className="p-4 space-y-3">
+          <h2 className="font-semibold">My preferences</h2>
+          <p className="text-sm text-muted-foreground">Rank your choices here. Adding a choice does not start an application.</p>
+          <ol className="space-y-2" aria-live="polite">
+            {[...favoriteIds].map((id, i) => {
+              const name = universities.find(u => u.id === id)?.name || 'Unavailable university';
+              return <li key={id} className="flex items-center gap-2">
+                <span className="flex-1">{i + 1}. {name}</span>
+                {[-1, 1].map(delta => (
+                  <Button key={delta} size="sm" variant="outline"
+                    aria-label={`Move ${name} ${delta < 0 ? 'up' : 'down'}`}
+                    disabled={ranking || !!savingId || i + delta < 0 || i + delta >= favoriteIds.size}
+                    onClick={() => void move(i, delta)}>{delta < 0 ? '↑' : '↓'}</Button>
+                ))}
+                <Button size="sm" variant="ghost" disabled={ranking || !!savingId}
+                  aria-label={`Remove ${name}`} onClick={() => void toggleFavorite(id)}>Remove</Button>
+              </li>;
+            })}
+          </ol>
+          <Link className="text-sm text-primary" to="/student/shortlists">Review choices and request help</Link>
+        </Card>
+      )}
 
       <Card className="glass-card">
         <CardContent className="p-4">
@@ -286,7 +307,7 @@ export function StudentUniversities() {
                     <Button
                       variant="ghost"
                       size="sm"
-                      disabled={savingId === university.id}
+                      disabled={ranking || !!savingId}
                       onClick={() => toggleFavorite(university.id)}
                       aria-label={isFavorite ? 'Remove from favorites' : 'Save university'}
                     >
@@ -318,20 +339,10 @@ export function StudentUniversities() {
                   )}
 
                   <div className="flex gap-2 pt-2">
-                    {shortlistedIds.has(university.id) ? (
-                      <Button size="sm" className="flex-1" variant="secondary" asChild>
-                        <Link to="/student/shortlists">On your shortlist</Link>
-                      </Button>
-                    ) : (
-                      <Button
-                        size="sm"
-                        className="flex-1"
-                        disabled={shortlistingId === university.id}
-                        onClick={() => void addToShortlist(university)}
-                      >
-                        {shortlistingId === university.id ? 'Adding…' : 'Shortlist'}
-                      </Button>
-                    )}
+                    <Button size="sm" className="flex-1" disabled={isFavorite || ranking || !!savingId}
+                      onClick={() => void toggleFavorite(university.id)}>
+                      {isFavorite ? 'Added' : 'Add'}
+                    </Button>
                     <Button
                       variant="outline"
                       size="sm"

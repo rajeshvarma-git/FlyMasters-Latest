@@ -1,3 +1,4 @@
+import { rankFavorites } from "../lib/studentRanking.mjs";
 import { courseMatches, topSchools } from "../lib/studentMatches.mjs";
 /**
  * One conversation per student — the "case chat".
@@ -1894,6 +1895,17 @@ router.post("/api/case/me/notifications", anySession, requireStudent, async (req
   } catch (error) {
     console.error("[case] event notification failed:", error);
     res.status(500).json({ error: "Could not notify the assigned staff." });
+  }
+});
+
+router.post("/api/case/me/preferences/rank", anySession, requireStudent, async (req, res) => {
+  try {
+    const ok = await withTransaction(client =>
+      rankFavorites(client, req.user.id, req.body?.before, req.body?.after));
+    if (!ok) return res.status(409).json({ error: "Preferences changed. Review the latest order and retry." });
+    res.json({ ok: true });
+  } catch {
+    res.status(500).json({ error: "Unable to save the order. Please retry." });
   }
 });
 
