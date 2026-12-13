@@ -221,7 +221,6 @@
 //   );
 // }
 
-import { useState } from "react";
 import { Link } from "react-router-dom";
 import { BookOpen, FileText, GraduationCap, LayoutDashboard, PhoneCall, Target } from "lucide-react";
 import { format } from "date-fns";
@@ -230,11 +229,10 @@ import { counselorLabel, displayName, isConvertedStudent, openLeadNeedsOwner, te
 import { Badge } from "@admin/components/ui/Badge";
 import { Card } from "@admin/components/ui/Card";
 import { HR_ENABLED } from "@shared/lib/features";
-import { leadsCalledBy, studentsCounseledBy } from "@shared/workload";
+import { buildEmployeeRows, unit } from "@admin/lib/employeeWorkload";
 
 export default function Dashboard() {
   const store = useAdminStore();
-  const [workTab, setWorkTab] = useState<"counselors" | "telecallers">("counselors");
   // Admin sees the whole pipeline. Leads are read-only here — only a telecaller can
   // convert one, and only an admin can attach a counselor after that.
   const leads = store.leads.filter((lead) => !isConvertedStudent(lead));
@@ -261,22 +259,9 @@ export default function Dashboard() {
     { label: "Applications to review", value: pendingApps.length, icon: BookOpen, to: "/leads?view=applications&status=needs_review" },
   ];
 
-  // Two lists, shown as tabs: counselors by the students they hold, telecallers by the open leads they hold.
-  const counselorRows = store.counselors.map((row) => ({
-    id: row.id,
-    name: displayName(row.first_name, row.last_name, row.email),
-    note: (row.specializations || []).join(", ") || "General",
-    count: studentsCounseledBy(store.leads, [row.id, row.auth_user_id]).length,
-    unit: "student",
-  }));
-  const telecallerRows = store.telecallers.map((row) => ({
-    id: row.id,
-    name: displayName(row.first_name, row.last_name, row.email),
-    note: row.can_telecall ? "Counselor who also telecalls" : "Telecaller",
-    count: leadsCalledBy(store.leads, [row.id]).length,
-    unit: "lead",
-  }));
-  const workload = workTab === "counselors" ? counselorRows : telecallerRows;
+  // One list, one row per person (a counselor who also telecalls appears once), with the open leads and
+  // the students each holds. Counts come only from @shared/workload (see lib/employeeWorkload.ts).
+  const employees = buildEmployeeRows({ counselors: store.counselors, telecallers: store.telecallers, leads: store.leads });
 
   const recent = [...store.leads]
     .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))
@@ -336,39 +321,30 @@ export default function Dashboard() {
 
         <Card className="p-5">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold">Employees workload</h2>
+            <h2 className="font-semibold">Employees ({employees.length})</h2>
             <Link to="/team-status" className="-my-1 py-1 text-sm text-sky-600">View all</Link>
           </div>
-          <div className="mb-3 flex gap-2" role="tablist" aria-label="Employees workload">
-            {([
-              ["counselors", `Counselors (${counselorRows.length})`],
-              ["telecallers", `Telecallers (${telecallerRows.length})`],
-            ] as const).map(([key, label]) => (
-              <button
-                key={key} type="button" role="tab" aria-selected={workTab === key} onClick={() => setWorkTab(key)}
-                className={`rounded-lg px-3 py-1.5 text-sm font-medium ${workTab === key ? "bg-navy-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"}`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
           <p className="mb-3 text-xs text-slate-500">
-            {workTab === "counselors" ? "Students each counselor holds" : "Open leads each telecaller holds"}
+            Leads and students each person holds
             {HR_ENABLED ? ` · ${clockedIn.length} clocked in` : ""}
           </p>
           <div className="space-y-3">
-            {workload.slice(0, 10).map((row) => (
+            {employees.slice(0, 10).map((row) => (
               <div key={row.id} className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">{row.name}</p>
-                  <p className="truncate text-xs text-slate-500">{row.note}</p>
+                  <p className="truncate text-sm font-medium">
+                    {row.name}
+                    {row.suspended && <span className="ml-2 text-xs font-normal text-rose-600">access suspended</span>}
+                  </p>
+                  <p className="truncate text-xs text-slate-500">{row.details}</p>
                 </div>
-                <p className="shrink-0 text-right text-sm font-semibold text-navy-900">
-                  {row.count} <span className="text-xs font-normal text-slate-500">{row.unit}{row.count === 1 ? "" : "s"}</span>
-                </p>
+                <div className="shrink-0 text-right text-sm font-semibold leading-tight text-navy-900">
+                  <p>{row.leads} <span className="text-xs font-normal text-slate-500">{unit(row.leads, "lead")}</span></p>
+                  <p>{row.students} <span className="text-xs font-normal text-slate-500">{unit(row.students, "student")}</span></p>
+                </div>
               </div>
             ))}
-            {workload.length === 0 && <p className="text-sm text-slate-500">{workTab === "counselors" ? "No counselors yet." : "No telecallers yet."}</p>}
+            {employees.length === 0 && <p className="text-sm text-slate-500">No employees yet.</p>}
           </div>
         </Card>
       </div>
