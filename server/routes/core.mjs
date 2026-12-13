@@ -3107,6 +3107,10 @@ router.post("/api/leads", auth, async (req, res) => {
   res.json(payload);
 });
 
+function isConvertedForAssignment(lead) {
+  return lead?.entity_type === "student" || lead?.lead_status === "converted";
+}
+
 router.patch("/api/leads/:id", auth, async (req, res) => {
   const allowed = [
     "lead_status", "lead_stage", "notes", "next_follow_up_date", "last_contact_date",
@@ -3155,6 +3159,10 @@ router.patch("/api/leads/:id", auth, async (req, res) => {
     if (nextCounselor && nextTelecaller && (changes("assigned_counselor_id") || changes("assigned_telecaller_id"))) {
       return res.status(409).json({ error: "A lead has one owner: a telecaller or a counselor, not both.", code: "ONE_OWNER" });
     }
+  }
+  if (patch.assigned_telecaller_id && isConvertedForAssignment(current)
+      && String(patch.assigned_telecaller_id) !== String(current.assigned_telecaller_id || "")) {
+    return res.status(409).json({ error: "This student is already converted. Assign a counselor instead." });
   }
   // New work never goes to a suspended person. Re-saving the person a lead already has is not new work.
   for (const field of ["assigned_counselor_id", "assigned_telecaller_id"]) {
@@ -3226,7 +3234,7 @@ router.patch("/api/leads/:id", auth, async (req, res) => {
       undo: { kind: "lead_owner", leadId: String(req.params.id), field: "assigned_telecaller_id", value: current?.assigned_telecaller_id || null, expect: patch.assigned_telecaller_id || null },
     });
   }
-  if (patch.assigned_telecaller_id) {
+  if (patch.assigned_telecaller_id && String(patch.assigned_telecaller_id) !== String(current?.assigned_telecaller_id || "")) {
     const hasWhatsApp = Boolean(updated.whatsapp_number || updated.phone || updated.lead_source === "whatsapp");
     const waNote = hasWhatsApp ? " Their chat — app and WhatsApp together — is in Messages." : "";
     await notify(
@@ -3237,7 +3245,7 @@ router.patch("/api/leads/:id", auth, async (req, res) => {
       `/chat?lead=${updated.id}`,
     );
   }
-  if (patch.assigned_counselor_id) {
+  if (patch.assigned_counselor_id && String(patch.assigned_counselor_id) !== String(current?.assigned_counselor_id || "")) {
     const waNote = updated.lead_source === "whatsapp" || updated.whatsapp_number ? " WhatsApp thread included." : "";
     await notify(
       patch.assigned_counselor_id,
@@ -3369,23 +3377,26 @@ router.post("/api/leads/bulk-assign-telecaller", auth, async (req, res) => {
   if (await refuseInactiveAssignee(req, res, telecallerId)) return;
   let count = 0;
   let skippedScope = 0;
-  for (const id of ids) {
+  let skippedConverted = 0;
+  for (const id of new Set(ids)) {
     const jsonLeads = await jsonTable("student_leads");
     const lead = jsonLeads.find((row) => String(row.id) === id);
     if (!lead) continue;
     if (!branchInScope(req.scope, lead.branch_id)) { skippedScope += 1; continue; }
+    if (isConvertedForAssignment(lead)) { skippedConverted += 1; continue; }
+    if (String(lead.assigned_telecaller_id || "") === telecallerId || lead.assigned_counselor_id) continue;
     const updated = await applyLeadPatch(id, { assigned_telecaller_id: telecallerId, status: "assigned" });
     await syncOwnershipOnAssignment(lead, updated);
     count += 1;
   }
-  await notify(
+  if (count) await notify(
     telecallerId,
     "Leads assigned",
     `${count} lead(s) were assigned to you with full history.`,
     "info",
     "/telecaller",
   );
-  res.json({ ok: true, count, skippedScope });
+  res.json({ ok: true, count, skippedScope, ...(skippedConverted ? { skippedConverted } : {}) });
 });
 
 /**
@@ -4766,7 +4777,8 @@ router.post("/api/whatsapp/sync-staff", auth, async (req, res) => {
 // picks it up.
 // ---------------------------------------------------------------------------
 
-const ALERT_INTERVAL_HOURS = Number(process.env.UNASSIGNED_ALERT_HOURS || 2);
+// Scheduled unassigned-lead reminders are retired. Keep manual Super Admin checks.
+const ALERT_INTERVAL_HOURS = 0;
 const ALERT_REPEAT_HOURS = Number(process.env.UNASSIGNED_REPEAT_HOURS || 24);
 const ALERT_GRACE_MINUTES = Number(process.env.UNASSIGNED_GRACE_MINUTES || 15);
 const ALERT_TABLE = "lead_alerts";
@@ -4774,7 +4786,7 @@ const ALERT_TABLE = "lead_alerts";
 // so nothing sits warm forever because somebody forgot to update it.
 const COLD_AFTER_DAYS = Number(process.env.LEAD_COLD_AFTER_DAYS || 2);
 // Telecaller assignment is manual by default — an admin picks who gets each lead.
-// Set TELECALLER_AUTO_ASSIGN=true to hand unowned leads to the least-loaded telecaller.
+// Assignment stays manual regardless of environment settings.
 const TELECALLER_AUTO_ASSIGN = false; // Admin allocation is mandatory.
 
 const alertStatus = {
@@ -5009,14 +5021,13 @@ async function checkUnassignedLeads() {
 }
 
 export function startUnassignedWatcher() {
-  if (!alertStatus.enabled) {
-    console.log("[alerts] unassigned lead watcher disabled (UNASSIGNED_ALERT_HOURS=0)");
-    return;
-  }
-  // Run shortly after boot so a restart does not blind the team for two hours.
-  setTimeout(() => void checkUnassignedLeads(), 30000);
-  setInterval(() => void checkUnassignedLeads(), ALERT_INTERVAL_HOURS * 3600000);
-  console.log(`[alerts] unassigned lead watcher every ${ALERT_INTERVAL_HOURS}h`);
+  // Preserve the independent cold-lead policy without scheduling reminder digests.
+  const hours = Number(process.env.UNASSIGNED_ALERT_HOURS || 2);
+  if (!(hours > 0) || COLD_AFTER_DAYS <= 0) return;
+  const sweep = () => coolStaleLeads(new Date().toISOString()).catch(error =>
+    console.warn("[alerts] cold sweep failed:", error.message));
+  setTimeout(sweep, 30000);
+  setInterval(sweep, hours * 3600000);
 }
 
 // ---------------------------------------------------------------------------

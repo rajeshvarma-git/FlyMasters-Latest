@@ -18,7 +18,7 @@ flowchart TD
   B5 --> A6
   A6["07 · Conversion"]:::plan --> B6["✓ Conversion and rollback"]:::done
   B6 --> A7
-  A7["08 · Assignment"]:::plan --> B7["Check access"]:::partial
+  A7["08 · Assignment"]:::plan --> B7["Queues split · QA open"]:::partial
   B7 --> A8
   A8["09 · Applications"]:::plan --> B8["Review statuses"]:::review
   B8 --> A9
@@ -36,7 +36,7 @@ flowchart TD
 
 ## Next development action · 08
 
-Trace manual counselor assignment. Converted students must leave the telecaller assignment queue and appear only for eligible managers. Verify that duplicate alerts and unauthorized branch access are blocked.
+Use two branches and a counselor who also calls. Convert once, assign manually and reload both portals. Confirm only the assigned counselor has access and no resolved alert reappears. Then trace the application request in 09.
 
 ## Staging checks · 05–07
 
@@ -51,10 +51,10 @@ Test a BTech graduate requesting a master's in Computer Science on staging. Conf
 |05|S14|studentMatches tests and isolated PGlite query passed for active MSc, inactive, wrong degree and near-match subject. Switching Masters to Bachelors returned MSc then BTech in an isolated database. Staging, eligibility, budget and intake remain unverified.|
 |06|S15|StudentUniversities Add saves a favorite. studentRanking tests and isolated PGlite confirmed rank persistence, isolation and stale rejection. Browser and counselor handoff pending.|
 |07|S17|Both caller screens and core.mjs use shared conversion checks. studentConversion tests cover stale owner, branch, required fields and retries. Isolated PGlite confirmed rollback and international phone preservation. Verify staff history, alerts and cross-branch handoff on staging.|
-|08|S16|Check manual assignment by branch, dual roles and denial of unauthorized access.|
+|08|S16|Leadalerts separates the two queues. scopeGuards covers converted-student rejection in PATCH and bulk, plus branch isolation with simulated data. Scheduled unassigned digests removed. Verify live dual roles, concurrent saves and persistent alert dismissal.|
 |09|S18|Verify draft through submission and counselor name on admin lists.|
 |10|S19–20|documentTargeting tests cover degree. Check published country list through upload and review.|
 |11|S18 S21–26|Verify submission history, shared chat, badge sync, privacy, performance and mobile.|
-|12|S27–28|676 passed, 236 skipped, 0 failed. Typecheck and build passed with bundle warning. Live database, browser, WhatsApp and owner approval pending.|
+|12|S27–28|677 passed, 236 skipped, 0 failed. Typecheck and build passed with bundle warning. Live database, browser, WhatsApp and owner approval pending.|
 
 [Architecture baseline](student-architecture-baseline.md) · Development branch fix/student-atomic-intake supersedes the historical branch reference for this review. Keep main unchanged until acceptance.

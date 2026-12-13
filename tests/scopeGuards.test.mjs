@@ -128,7 +128,7 @@ test("a limited caller with no branches is refused, never given everything", asy
 test("bulk assign: a counselor/telecaller from another branch is refused; leads outside the caller's branches are skipped, not changed", async () => {
   const accounts = { cA: { branches: [A] }, cB: { branches: [B] }, tA: { role: "telecaller", branches: [A] }, tB: { role: "telecaller", branches: [B] } };
   const leads = { leadA: A, leadB: B };
-  await withWorld({ accounts, leads }, async (w) => {
+  await withWorld({ accounts, leads, leadData: { leadA: { entity_type: "lead", lead_status: "new" } } }, async (w) => {
     assert.ok(refused(await call(H.bulkAssign, { scope: scoped(A), body: { ids: ["leadA"], counselorId: "cB" } })));
     assert.ok(refused(await call(H.bulkTelecaller, { scope: scoped(A), body: { ids: ["leadA"], telecallerId: "tB" } })));
     assert.deepEqual(w.writes, []);
@@ -279,5 +279,19 @@ test("allowed: unrestricted callers (Super Admin, or Admin while enforcement is 
     const r = await call(H.telecallerTransfer, { role: "super_admin", scope: everything, params: { id: "tB" }, body: { targetTelecallerId: "tB2" } });
     assert.equal(r.code, 200, JSON.stringify(r.body));
     assert.equal(r.body.count, 1, "a Branch B lead moves for the unrestricted caller");
+  });
+});
+
+test("converted students cannot receive a new telecaller, individually or in bulk", async () => {
+  const accounts = { tA: { role: "telecaller", branches: [A] } };
+  await withWorld({ accounts, leads: { leadA: A, leadB: A }, leadData: {
+    leadA: { entity_type: "student" }, leadB: { lead_status: "converted" },
+  } }, async (w) => {
+    const single = await call(H.leadPatch, { scope: scoped(A), params: { id: "leadA" }, body: { assigned_telecaller_id: "tA" } });
+    assert.equal(single.code, 409);
+    const batch = await call(H.bulkTelecaller, { scope: scoped(A), body: { ids: ["leadA","leadB","leadA"], telecallerId:"tA" } });
+    assert.equal(batch.body.skippedConverted, 2);
+    assert.equal(batch.body.count, 0);
+    assert.deepEqual(w.writes, []);
   });
 });

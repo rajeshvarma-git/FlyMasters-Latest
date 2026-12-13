@@ -1006,7 +1006,7 @@
 // }
 
 import { useEffect, useMemo, useState } from "react";
-import { AlarmClock, Play } from "lucide-react";
+import { AlarmClock } from "lucide-react";
 import { api } from "@admin/lib/api";
 import { refreshStore, useAdminStore } from "@admin/lib/store";
 import {
@@ -1025,23 +1025,6 @@ import { Card } from "@admin/components/ui/Card";
 import { Select } from "@admin/components/ui/Field";
 import type { Lead } from "@admin/lib/types";
 
-interface AlertStatus {
-  enabled: boolean;
-  intervalHours: number;
-  repeatHours: number;
-  lastRunAt: string | null;
-  nextRunAt: string | null;
-  lastError: string | null;
-  unassignedCount: number;
-  notifiedCount: number;
-  coldAfterDays: number;
-  cooledCount: number;
-  autoAssign: boolean;
-  assignedCount: number;
-}
-
-const ESCALATE_HOURS = 24;
-
 function hoursSince(value?: string | null) {
   if (!value) return null;
   const ms = Date.now() - new Date(value).getTime();
@@ -1056,63 +1039,19 @@ function ageLabel(hours: number | null) {
   return `${Math.floor(hours / 24)}d ${Math.round(hours % 24)}h`;
 }
 
-function countdown(target: string | null) {
-  if (!target) return "—";
-  const ms = new Date(target).getTime() - Date.now();
-  if (Number.isNaN(ms)) return "—";
-  if (ms <= 0) return "Due now";
-  const mins = Math.floor(ms / 60000);
-  return mins < 60 ? `${mins}m` : `${Math.floor(mins / 60)}h ${mins % 60}m`;
-}
-
-function clockTime(value: string | null) {
-  if (!value) return "Not run yet";
-  return new Date(value).toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
-}
-
 export default function LeadAlerts() {
   const store = useAdminStore();
   const offer = offerableTo(useAuth().user?.role === "super_admin");
-  const [status, setStatus] = useState<AlertStatus | null>(null);
   const [assignMode, setAssignMode] = useState<"telecaller" | "counselor">("telecaller");
   const [telecallerId, setTelecallerId] = useState("");
   const [counselorId, setCounselorId] = useState("");
-  const [busy, setBusy] = useState(false);
   // Leads whose assign is still saving: the row stays on screen, with its own loading state.
   const [assigning, setAssigning] = useState<Record<string, Lead>>({});
   // Leads whose assign has saved but the shared data has not caught up yet: hidden at once.
   const [assignedIds, setAssignedIds] = useState<Set<string>>(() => new Set());
   const [toast, setToast] = useState("");
   const [error, setError] = useState("");
-  const [, forceTick] = useState(0);
 
-  const describe = (err: unknown) => {
-    const raw = err instanceof Error ? err.message : "";
-    if (!raw || raw === "Request failed") {
-      return "The API did not recognise /api/system/alerts. Restart the server on port 8788 and try again.";
-    }
-    return raw;
-  };
-
-  const loadStatus = async () => {
-    try {
-      setStatus(await api<AlertStatus>("/system/alerts"));
-      setError("");
-    } catch (err) {
-      setStatus(null);
-      setError(describe(err));
-    }
-  };
-
-  useEffect(() => {
-    void loadStatus();
-    const tick = window.setInterval(() => forceTick((n) => n + 1), 30000);
-    const poll = window.setInterval(() => void loadStatus(), 60000);
-    return () => {
-      window.clearInterval(tick);
-      window.clearInterval(poll);
-    };
-  }, []);
 
   useEffect(() => {
     if (!toast) return;
@@ -1130,7 +1069,7 @@ export default function LeadAlerts() {
     });
   }, [store.leads]);
 
-  const waiting = useMemo(() => {
+  const pending = useMemo(() => {
     const rows = store.leads.filter((lead) => leadNeedsAssignment(lead) && !assignedIds.has(lead.id));
     // A lead being assigned stays listed until its save returns, even if a poll already shows it assigned.
     for (const lead of Object.values(assigning)) {
@@ -1138,6 +1077,12 @@ export default function LeadAlerts() {
     }
     return rows.sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")));
   }, [store.leads, assigning, assignedIds]);
+
+  const queues = useMemo(() => ({
+    telecaller: pending.filter(lead => !isConvertedStudent(lead)),
+    counselor: pending.filter(isConvertedStudent),
+  }), [pending]);
+  const waiting = queues[assignMode];
 
   const whatsappWaiting = useMemo(
     () => waiting.filter((lead) => isWhatsAppLead(lead) && !isConvertedStudent(lead)),
@@ -1149,24 +1094,7 @@ export default function LeadAlerts() {
     [waiting, whatsappWaiting],
   );
 
-  const oldestHours = waiting.length
-    ? Math.max(...waiting.map((lead) => hoursSince(lead.created_at) ?? 0))
-    : 0;
-
   const selectedAssignee = assignMode === "telecaller" ? telecallerId : counselorId;
-
-  const runNow = async () => {
-    setBusy(true);
-    setError("");
-    try {
-      setStatus(await api<AlertStatus>("/system/alerts/run", { method: "POST" }));
-      await refreshStore();
-    } catch (err) {
-      setError(describe(err));
-    } finally {
-      setBusy(false);
-    }
-  };
 
   const assignLead = async (lead: Lead) => {
     const mode = assignMode;
@@ -1188,11 +1116,12 @@ export default function LeadAlerts() {
       setAssignedIds((prev) => new Set(prev).add(lead.id));
       setToast(`Assigned to ${assigneeName}`);
       void refreshStore();
-      void loadStatus();
+
     } catch (err) {
+      void refreshStore();
       const reason = err instanceof Error && err.message && err.message !== "Request failed" ? err.message : "";
       setError(
-        `Could not assign ${leadName} to ${assigneeName}. ${reason || "The server did not accept the change."} Nothing was changed; the lead is still waiting.`,
+        `Could not assign ${leadName} to ${assigneeName}. ${reason || "The server did not accept the change."} Refresh to check current ownership.`,
       );
     } finally {
       setAssigning((prev) => {
@@ -1202,9 +1131,6 @@ export default function LeadAlerts() {
       });
     }
   };
-
-  const interval = status?.intervalHours ?? 2;
-  const repeatHours = status?.repeatHours ?? 24;
 
   return (
     <div>
@@ -1216,12 +1142,6 @@ export default function LeadAlerts() {
       </div>
 
       {error && <Card className="mb-4 border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{error}</Card>}
-      {status?.lastError && (
-        <Card className="mb-4 border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
-          Last check failed: {status.lastError}
-        </Card>
-      )}
-
       <Card className="mb-4 p-4">
         <p className="mb-3 text-sm font-medium text-slate-700">Step 1 — choose who to assign</p>
         <div className="flex flex-wrap gap-2">
@@ -1234,7 +1154,7 @@ export default function LeadAlerts() {
                 assignMode === mode ? "bg-navy-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
               }`}
             >
-              {mode}
+              {mode === "telecaller" ? "Leads for telecallers" : "Students for counselors"} ({queues[mode].length})
             </button>
           ))}
         </div>
@@ -1283,7 +1203,7 @@ export default function LeadAlerts() {
                   <div className="min-w-0">
                     <p className="font-semibold">{displayName(lead.first_name, lead.last_name, lead.email)}</p>
                     <p className="text-xs text-slate-500">
-                      +{lead.whatsapp_number?.slice(-10) || lead.phone || "—"} · WhatsApp · waiting {ageLabel(hours)}
+                      {lead.whatsapp_number || lead.phone || "—"} · WhatsApp · waiting {ageLabel(hours)}
                     </p>
                   </div>
                 </div>
@@ -1291,7 +1211,7 @@ export default function LeadAlerts() {
                   <Badge value="whatsapp" className="normal-case" />
                   <Button
                     size="sm"
-                    disabled={busy || Boolean(assigning[lead.id]) || assignMode !== "telecaller" || !telecallerId}
+                    disabled={Boolean(assigning[lead.id]) || assignMode !== "telecaller" || !telecallerId}
                     onClick={() => void assignLead(lead)}
                   >
                     {assigning[lead.id] ? "Assigning…" : "Assign telecaller"}
@@ -1304,7 +1224,7 @@ export default function LeadAlerts() {
       )}
 
       <Card className="overflow-hidden">
-        <p className="border-b border-slate-200 px-4 py-3 font-bold">Step 2 — assign waiting leads</p>
+        <p className="border-b border-slate-200 px-4 py-3 font-bold">Step 2 — assign waiting {assignMode === "telecaller" ? "leads" : "students"}</p>
         {(whatsappWaiting.length ? otherWaiting : waiting).map((lead) => {
           const hours = hoursSince(lead.created_at);
           const sourceLabel = leadSourceLabel(lead);
@@ -1329,7 +1249,7 @@ export default function LeadAlerts() {
                 {isWhatsAppLead(lead) && <Badge value="whatsapp" className="normal-case" />}
                 <Button
                   size="sm"
-                  disabled={busy || Boolean(assigning[lead.id]) || !selectedAssignee}
+                  disabled={Boolean(assigning[lead.id]) || !selectedAssignee}
                   onClick={() => void assignLead(lead)}
                 >
                   {assigning[lead.id] ? "Assigning…" : `Assign ${assignMode}`}
@@ -1339,7 +1259,7 @@ export default function LeadAlerts() {
           );
         })}
         {waiting.length === 0 && (
-          <p className="p-8 text-center text-sm text-slate-500">All caught up — every lead has a telecaller or counselor.</p>
+          <p className="p-8 text-center text-sm text-slate-500">No one is waiting for a {assignMode}.</p>
         )}
       </Card>
       {toast && (
