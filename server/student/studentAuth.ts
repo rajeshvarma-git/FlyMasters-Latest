@@ -103,7 +103,7 @@ export async function getSessionByToken(token: string | null | undefined): Promi
   }
   // A disabled or misconfigured account loses access immediately, not when its session expires.
   const access = await accountAccess(row.id);
-  if (!access.ok) {
+  if (access.ok === false) {
     if (access.code === "ACCOUNT_DISABLED") {
       await getPool().query("DELETE FROM auth_sessions WHERE user_id = $1", [row.id]).catch(() => null);
     }
@@ -166,7 +166,7 @@ export async function signInUser(
     return { error: "Invalid email or password", status: 401 };
   }
   const access = await accountAccess(user.id);
-  if (!access.ok) {
+  if (access.ok === false) {
     return access.code === "ACCOUNT_DISABLED"
       ? { error: "This account is disabled. Contact Fly Masters.", status: 403 }
       : { error: "Account access is not configured. Contact Fly Masters.", status: 403 };
@@ -241,7 +241,7 @@ export async function signUpUser(input: {
   // Account, profile, role and lead are written together: either all of
   // them exist or none do, so a failure can't leave half a student behind.
   const now = new Date().toISOString();
-  const record = (table: string, data: Record<string, any>) => ({ table, data: { ...data, created_at: now, updated_at: now } });
+  const record = (table: string, data: { id: string } & Record<string, unknown>) => ({ table, data: { ...data, created_at: now, updated_at: now } });
   const leadId = crypto.randomUUID();
   const records = [
     record("profiles", { id: crypto.randomUUID(), user_id: user.id, first_name: firstName, last_name: lastName }),

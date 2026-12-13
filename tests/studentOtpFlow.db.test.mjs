@@ -1,0 +1,211 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { once } from "node:events";
+import express from "express";
+import { createHmac } from "node:crypto";
+import pg from "pg";
+
+const url = process.env.TEST_DATABASE_URL;
+test(
+  "first student signup through WhatsApp verification and chat using a simulated Meta endpoint",
+  { skip: !url },
+  async () => {
+    const schema = "otp_test_" + process.pid;
+    const admin = new pg.Client({ connectionString: url });
+    await admin.connect();
+    await admin.query("CREATE SCHEMA " + schema);
+    process.env.DATABASE_URL = url + (url.includes("?") ? "&" : "?") + "options=-c%20search_path%3D" + schema;
+    Object.assign(process.env, {
+      WHATSAPP_API_KEY: "simulation",
+      WHATSAPP_PHONE_NUMBER_ID: "test",
+      WHATSAPP_APP_SECRET: "test-secret",
+      WHATSAPP_OUTREACH_TEMPLATE_NAME: "",
+    });
+    const { pool } = await import("../server/lib/db.mjs");
+    const { getPool } = await import("../server/student/postgres.ts");
+    const realFetch = globalThis.fetch;
+    let server;
+    try {
+      await (await import("../server/lib/migrate.mjs")).migrate();
+      const app = express();
+      app.use(
+        express.json({
+          verify: (req, res, buf) => {
+            req.rawBody = buf;
+          },
+        }),
+      );
+      for (const file of ["student", "cases", "core"])
+        app.use((await import("../server/routes/" + file + ".mjs")).default);
+      server = app.listen(0, "127.0.0.1");
+      await once(server, "listening");
+      const origin = "http://127.0.0.1:" + server.address().port;
+      let token,
+        code,
+        sends = 0,
+        missingId = false;
+      globalThis.fetch = async (input, init) => {
+        assert.equal(new URL(input).hostname, "graph.facebook.com");
+        const body = JSON.parse(init.body);
+        assert.equal(body.type, "template");
+        code = body.template.components[0].parameters[0].text;
+        sends++;
+        if (missingId) return Response.json({ messages: [] });
+        return Response.json({ messages: [{ id: "mock-" + sends }] });
+      };
+      const times = {};
+      async function call(path, body, status = 200, headers = {}) {
+        const start = performance.now();
+        const res = await realFetch(origin + path, {
+          method: body ? "POST" : "GET",
+          headers: {
+            ...headers,
+            "content-type": "application/json",
+            ...(token ? { authorization: "Bearer " + token } : {}),
+          },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json();
+        if (status !== null) assert.equal(res.status, status, path + " " + res.status + " " + (data.error || ""));
+        if (status === 200) (times[path] ??= []).push(performance.now() - start);
+        return status === null ? res.status : data;
+      }
+      const wa = "/api/whatsapp/";
+      async function receipt(id, status) {
+        const event = { id, status, timestamp: Math.floor(Date.now() / 1000) };
+        const payload = { entry: [{ changes: [{ field: "messages", value: { statuses: [event] } }] }] };
+        const signature = createHmac("sha256", "test-secret").update(JSON.stringify(payload)).digest("hex");
+        await call(wa + "webhook", payload, 200, { "x-hub-signature-256": "sha256=" + signature });
+      }
+      async function delivery(id) {
+        const { rows } = await pool.query(
+          "SELECT data->>'wa_status' AS status FROM app_records WHERE table_name='whatsapp_verifications' AND data->>'wa_message_id'=$1",
+          [id],
+        );
+        return rows[0]?.status;
+      }
+      const n = Number(process.env.FM_OTP_BENCH || 0);
+      for (let i = 0; i < (n ? 13 : 1); i++) {
+        const { session } = await call("/__auth", {
+          action: "signup",
+          email: "otp" + i + "@example.test",
+          password: "local-test-password",
+          user_metadata: { first_name: "Example" },
+        });
+        token = session.access_token;
+        if (i === 0 && n)
+          await pool.query(
+            `
+        INSERT INTO app_records (id,table_name,data)
+        SELECT t||i,t,jsonb_build_object('user_id','fixture-'||i,'phone_number','0000000000','created_at',now())
+        FROM generate_series(1,$1::int) i CROSS JOIN unnest(ARRAY['student_leads','profiles','whatsapp_verifications']) AS t`,
+            [n],
+          );
+        const phone_number = "+919000000" + String(i).padStart(3, "0");
+        assert.equal((await call(wa + "verification-status")).verified, false);
+        await call("/api/case/me", undefined, 403);
+        await call(wa + "send-otp", { phone_number });
+        assert.equal(sends, i + 1);
+        if (!i) {
+          assert.equal(await delivery("mock-1"), "accepted");
+          await receipt("mock-1", "delivered");
+          await receipt("mock-1", "sent");
+          assert.equal(await delivery("mock-1"), "delivered");
+          await call(wa + "send-otp", { phone_number }, 429);
+          assert.equal(sends, 1);
+          await call(wa + "verify-otp", { phone_number, code: "000000" }, 400);
+        }
+        assert.equal((await call(wa + "verify-otp", { phone_number, code })).verified, true);
+        assert.equal((await call(wa + "verification-status")).verified, true);
+        if (!i) await call(wa + "verify-otp", { phone_number, code }, 400);
+        const thread = await call("/api/case/me");
+        assert.equal(thread.intake_complete, false);
+        const answers = [
+          "BTech",
+          "Masters",
+          "UK",
+          "Computer Science",
+          "80%",
+          "September 2027",
+          "INR 20 lakhs",
+          "Confirm",
+        ];
+        for (const [index, message] of answers.entries()) {
+          const reply = await call("/api/case/me/messages", { message, client_message_id: "answer-" + index });
+          assert.equal(reply.intake_complete, index === answers.length - 1, reply.messages.at(-1)?.body);
+        }
+        const refreshed = await call("/api/case/me");
+        assert.equal(refreshed.intake_complete, true);
+        assert.equal(refreshed.conversation_id, thread.conversation_id);
+        const { rows } = await pool.query(
+          "SELECT table_name,data FROM app_records WHERE table_name IN ('profiles','student_leads') AND data->>'user_id'=$1",
+          [session.user.id],
+        );
+        const profile = rows.find((r) => r.table_name === "profiles").data;
+        const lead = rows.find((r) => r.table_name === "student_leads").data;
+        assert.equal(profile.whatsapp_verified, true);
+        assert.equal(lead.whatsapp_verified, true);
+        assert.equal(lead.whatsapp_number, phone_number.slice(1));
+        assert.equal(lead.assigned_telecaller_id, null);
+        assert.equal(lead.assigned_counselor_id, null);
+        assert.equal(profile.highest_qualification, "BTech");
+        assert.equal(profile.target_degree, "Masters");
+        assert.equal(lead.current_qualification, "BTech");
+        assert.equal(lead.preferences.target_degree, "Masters");
+        await call("/api/case/me/recommendations");
+      }
+      if (!n) {
+        const phone_number = "+14165550123";
+        missingId = true;
+        await call(wa + "send-otp", { phone_number }, 502);
+        await call(wa + "verify-otp", { phone_number, code }, 400);
+        missingId = false;
+        const send = () => call(wa + "send-otp", { phone_number }, null);
+        assert.deepEqual((await Promise.all([send(), send()])).sort(), [200, 429]);
+        assert.equal(sends, 3);
+        await receipt("mock-3", "failed");
+        assert.equal(await delivery("mock-3"), "failed");
+        await call(wa + "verify-otp", { phone_number, code }, 400);
+        await call(wa + "send-otp", { phone_number });
+        // A failed lead write must roll back both the profile update and code consumption.
+        await pool.query(`ALTER TABLE app_records ADD CONSTRAINT reject_lead_update
+          CHECK (table_name <> 'student_leads' OR data->>'whatsapp_number' <> '14165550123')`);
+        await call(wa + "verify-otp", { phone_number, code }, 500);
+        assert.equal((await call(wa + "verification-status")).phone_number, "+91 9000000000");
+        await pool.query("ALTER TABLE app_records DROP CONSTRAINT reject_lead_update");
+        const verify = () => call(wa + "verify-otp", { phone_number, code }, null);
+        assert.deepEqual((await Promise.all([verify(), verify()])).sort(), [200, 400]);
+        const other = { phone_number: "+14165550124" };
+        await call(wa + "send-otp", other);
+        for (let i = 0; i < 5; i++) await call(wa + "verify-otp", { ...other, code: "000000" }, 400);
+        await call(wa + "verify-otp", { ...other, code }, 429);
+        await pool.query(
+          "UPDATE app_records SET data=data || jsonb_build_object('expires_at',now()-interval '1 minute') WHERE table_name='whatsapp_verifications' AND data->>'wa_message_id'='mock-5'",
+        );
+        assert.match((await call(wa + "verify-otp", { ...other, code }, 400)).error, /expired/);
+      }
+      if (n)
+        for (const [path, values] of Object.entries(times)) {
+          if (path.endsWith("webhook")) continue;
+          // Drop one complete warm-up journey.
+          const sorted = values.slice(values.length / 13).sort((a, b) => a - b);
+          const middle = sorted.length / 2;
+          console.log(
+            path,
+            "samples",
+            sorted.length,
+            "median ms",
+            ((sorted[middle - 1] + sorted[middle]) / 2).toFixed(1),
+            "max ms",
+            sorted.at(-1).toFixed(1),
+          );
+        }
+    } finally {
+      globalThis.fetch = realFetch;
+      server?.close();
+      await Promise.all([getPool().end(), pool.end()]);
+      await admin.query("DROP SCHEMA " + schema + " CASCADE");
+      await admin.end();
+    }
+  },
+);

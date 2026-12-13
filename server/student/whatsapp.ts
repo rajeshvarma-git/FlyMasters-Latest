@@ -1,5 +1,6 @@
 import { studentOtpPhone } from "../../src/shared/studentOtpPhone";
-import { createHash, createHmac, randomInt, timingSafeEqual } from "crypto";
+import { createHash, createHmac, randomInt, randomUUID, timingSafeEqual } from "crypto";
+import type { PoolClient } from "pg";
 import type { IncomingMessage, ServerResponse } from "http";
 import jwt from "jsonwebtoken";
 import { getPool, mutateAppState, readAppState } from "./postgres";
@@ -167,8 +168,17 @@ async function updateRow(table: string, id: string, payload: Record<string, any>
   return Array.isArray(data) ? data[0] : data;
 }
 
+// Scope lookups to the session. readAppState also loads all auth users and shortlists.
+async function userRows(table: string, userId: string) {
+  const { rows } = await getPool().query(
+    "SELECT id, data FROM app_records WHERE table_name = $1 AND data->>'user_id' = $2 ORDER BY created_at DESC",
+    [table, userId],
+  );
+  return rows.map(({ id, data }) => ({ ...data, id }));
+}
+
 async function getUserRole(userId: string): Promise<string> {
-  const roles = (await loadTable("user_roles")).filter((row) => String(row.user_id) === String(userId));
+  const roles = await userRows("user_roles", userId);
   const hierarchy = ["super_admin", "admin", "branch_head", "counselor", "telecaller", "student"];
   for (const role of hierarchy) {
     if (roles.some((row) => row.role === role)) return role;
@@ -194,12 +204,12 @@ function phonesMatch(a: string | null | undefined, b: string | null | undefined)
 }
 
 async function findLeadForUserOrPhone(userId?: string | null, phone?: string | null) {
-  const leads = await loadTable("student_leads");
   if (userId) {
-    const byUser = leads.find((lead) => String(lead.user_id) === String(userId));
+    const [byUser] = await userRows("student_leads", userId);
     if (byUser) return byUser;
   }
   if (phone) {
+    const leads = await loadTable("student_leads");
     const byPhone = leads.find(
       (lead) => (!lead.user_id || lead.whatsapp_verified === true) &&
         (phonesMatch(lead.whatsapp_number, phone) || phonesMatch(lead.phone, phone))
@@ -210,12 +220,12 @@ async function findLeadForUserOrPhone(userId?: string | null, phone?: string | n
 }
 
 async function findProfileForUserOrPhone(userId?: string | null, phone?: string | null) {
-  const profiles = await loadTable("profiles");
   if (userId) {
-    const byUser = profiles.find((profile) => String(profile.user_id) === String(userId));
+    const [byUser] = await userRows("profiles", userId);
     if (byUser) return byUser;
   }
   if (phone) {
+    const profiles = await loadTable("profiles");
     const byPhone = profiles.find(
       (profile) => profile.whatsapp_verified === true && phonesMatch(profile.whatsapp_number, phone)
     );
@@ -450,29 +460,56 @@ async function ensureConversation(options: {
   });
 }
 
-async function markVerified(user: PublicUser, phone: string) {
-  const now = new Date().toISOString();
-  const profile = await findProfileForUserOrPhone(user.id, phone);
-  if (profile) {
-    await updateRow("profiles", profile.id, {
-      whatsapp_number: phone,
-      whatsapp_verified: true,
-      whatsapp_verified_at: now,
-      phone: profile.phone || formatDisplayPhone(phone),
-    });
+// Serialize requests across server instances, but never hold the DB lock while calling Meta.
+async function withOtp<T>(userId: string, phone: string, work: (client: PoolClient, latest: any) => Promise<T>) {
+  const client = await getPool().connect();
+  try {
+    await client.query("BEGIN");
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`otp:${userId}:${phone}`]);
+    const { rows } = await client.query(
+      `SELECT id, data FROM app_records WHERE table_name = 'whatsapp_verifications'
+        AND data->>'user_id' = $1 AND data->>'phone_number' = $2
+        ORDER BY created_at DESC, id DESC LIMIT 1 FOR UPDATE`,
+      [userId, phone],
+    );
+    const result = await work(client, rows.length ? { ...rows[0].data, id: rows[0].id } : null);
+    await client.query("COMMIT");
+    return result;
+  } catch (error) {
+    await client.query("ROLLBACK");
+    throw error;
+  } finally {
+    client.release();
   }
+}
 
-  const lead = await findLeadForUserOrPhone(user.id, phone);
-  if (lead) {
-    await updateRow("student_leads", lead.id, {
-      whatsapp_number: phone,
-      whatsapp_verified: true,
-      whatsapp_verified_at: now,
-      is_otp_verified: true,
-      phone: lead.phone || formatDisplayPhone(phone),
-    });
-  }
+async function patchOtp(db: Pick<PoolClient, "query">, id: string, patch: Record<string, unknown>) {
+  const result = await db.query(
+    `UPDATE app_records SET data = data || $2::jsonb, updated_at = now()
+      WHERE table_name = 'whatsapp_verifications' AND id = $1`,
+    [id, JSON.stringify({ ...patch, updated_at: new Date().toISOString() })],
+  );
+  if (!result.rowCount) throw new Error("Verification record unavailable.");
+}
 
+async function markVerified(client: PoolClient, user: PublicUser, phone: string, now: string) {
+  const { rows } = await client.query(
+    `UPDATE app_records SET updated_at = now(), data = data || $2::jsonb
+       || jsonb_build_object('phone', COALESCE(NULLIF(data->>'phone', ''), $3::text))
+       || CASE WHEN table_name = 'student_leads' THEN '{"is_otp_verified":true}'::jsonb ELSE '{}'::jsonb END
+     WHERE table_name IN ('profiles', 'student_leads') AND data->>'user_id' = $1
+       AND COALESCE(data->>'merged_into','') = ''
+     RETURNING table_name, id, data`,
+    [user.id, JSON.stringify({ whatsapp_number: phone, whatsapp_verified: true, whatsapp_verified_at: now, updated_at: now }), formatDisplayPhone(phone)],
+  );
+  if (!rows.length) throw new Error("No student record linked to this account.");
+  return rows;
+}
+
+async function connectVerifiedChat(user: PublicUser, phone: string, records: any[]) {
+  const profile = records.find((row) => row.table_name === "profiles")?.data;
+  const leadRow = records.find((row) => row.table_name === "student_leads");
+  const lead = leadRow && { ...leadRow.data, id: leadRow.id };
   await ensureConversation({
     phone,
     userId: user.id,
@@ -493,10 +530,8 @@ function publicVerification(userId: string, profile: any, lead: any) {
 }
 
 function verificationWasSent(row: any) {
-  return row?.status === "sent" || Boolean(row?.sent_at);
+  return row?.wa_status !== "failed" && (row?.status === "sent" || (!row?.status && Boolean(row?.sent_at)));
 }
-
-const otpInFlight = new Map<string, number>();
 
 async function handleSendOtp(req: IncomingMessage, res: ServerResponse) {
   const { user } = await requireSession(req);
@@ -514,70 +549,55 @@ async function handleSendOtp(req: IncomingMessage, res: ServerResponse) {
     return;
   }
 
-  const lockKey = `${user.id}:${phone}`;
-  const lockStarted = otpInFlight.get(lockKey);
-  if (lockStarted && Date.now() - lockStarted < 15000) {
-    sendJson(res, 429, {
-      error: "We're already sending a code to this number. Please wait a few seconds.",
-      retry_after_seconds: Math.max(1, Math.ceil((15000 - (Date.now() - lockStarted)) / 1000)),
-      code_pending: true,
-      phone_number: formatDisplayPhone(phone),
-    });
-    return;
-  }
-
-  const verifications = await loadTable("whatsapp_verifications");
-  const recent = verifications
-    .filter((row) => phonesMatch(row.phone_number, phone) && String(row.user_id || "") === String(user.id))
-    .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))[0];
-  const sentAt = recent ? new Date(recent.sent_at || (verificationWasSent(recent) ? recent.created_at : 0)).getTime() : 0;
-  if (recent && verificationWasSent(recent) && Date.now() - sentAt < RESEND_COOLDOWN_MS) {
-    const waitSec = Math.max(1, Math.ceil((RESEND_COOLDOWN_MS - (Date.now() - sentAt)) / 1000));
-    sendJson(res, 429, {
-      error: `A code was already sent to WhatsApp. Enter it below, or wait ${waitSec} seconds to resend.`,
-      retry_after_seconds: waitSec,
-      code_pending: !recent.verified_at && new Date(recent.expires_at).getTime() > Date.now(),
-      phone_number: formatDisplayPhone(phone),
-    });
-    return;
-  }
-
-  otpInFlight.set(lockKey, Date.now());
   const code = generateCode();
-  const now = new Date();
-  let verification: any;
+  const id = randomUUID();
+  const wait = await withOtp(user.id, phone, async (client, recent) => {
+    const now = Date.now();
+    const pending = recent?.status === "pending";
+    const sent = verificationWasSent(recent);
+    const started = Date.parse(recent?.sent_at || recent?.created_at);
+    const remaining = started + (pending ? 30000 : RESEND_COOLDOWN_MS) - now;
+    if ((pending || sent) && remaining > 0) {
+      return {
+        error: pending ? "We're already sending a code to this number." : "A code was already sent to WhatsApp. Enter it below.",
+        retry_after_seconds: Math.ceil(remaining / 1000),
+        code_pending: !recent.verified_at && Date.parse(recent.expires_at) > now,
+        phone_number: formatDisplayPhone(phone),
+      };
+    }
+    const record = {
+      id, phone_number: phone, user_id: user.id, code_hash: hashCode(phone, code),
+      attempts: 0, status: "pending", verified_at: null, sent_at: null,
+      created_at: new Date(now).toISOString(), updated_at: new Date(now).toISOString(),
+      expires_at: new Date(now + CODE_TTL_MS).toISOString(),
+    };
+    await client.query(
+      "INSERT INTO app_records (id, table_name, data, created_at) VALUES ($1, 'whatsapp_verifications', $2::jsonb, clock_timestamp())",
+      [id, JSON.stringify(record)],
+    );
+    return null;
+  });
+  if (wait) return sendJson(res, 429, wait);
+
   try {
-    verification = await insertRow("whatsapp_verifications", {
-      phone_number: phone,
-      user_id: user.id,
-      code_hash: hashCode(phone, code),
-      attempts: 0,
-      status: "pending",
-      expires_at: new Date(now.getTime() + CODE_TTL_MS).toISOString(),
-      verified_at: null,
-      sent_at: null,
-    });
-    await sendWhatsAppOtpTemplate(phone, code);
-    await updateRow("whatsapp_verifications", verification.id, {
-      status: "sent",
-      sent_at: new Date().toISOString(),
+    const response = await sendWhatsAppOtpTemplate(phone, code);
+    const messageId = response?.messages?.[0]?.id;
+    if (typeof messageId !== "string" || !messageId.trim()) throw new Error("WhatsApp did not confirm the OTP request.");
+    await patchOtp(getPool(), id, {
+      status: "sent", sent_at: new Date().toISOString(),
+      wa_message_id: messageId, wa_status: "accepted",
     });
   } catch (error: any) {
     const metaCode = error?.details?.error?.code;
     const metaDetail = error?.details?.error?.error_data?.details;
     console.error("[whatsapp] OTP send failed:", error?.message, metaCode ? `(Meta code ${metaCode})` : "", metaDetail || "");
-    if (verification?.id) {
-      await updateRow("whatsapp_verifications", verification.id, {
-        status: "failed",
-        error: String(error?.message || "").slice(0, 300),
-      }).catch(() => null);
-    }
+    await patchOtp(getPool(), id, {
+      status: "failed", error: String(error?.message || "").slice(0, 300),
+    }).catch(() => null);
     sendJson(res, error.status && error.status < 500 ? 400 : 502, {
       error: `${error.message || "Could not send the WhatsApp OTP template."}${metaCode ? ` (Meta code ${metaCode})` : ""}`,
     });
     return;
-  } finally {
-    otpInFlight.delete(lockKey);
   }
 
   sendJson(res, 200, {
@@ -597,43 +617,29 @@ async function handleVerifyOtp(req: IncomingMessage, res: ServerResponse) {
     return;
   }
 
-  const verifications = await loadTable("whatsapp_verifications");
-  const latest = verifications
-    .filter(
-      (row) =>
-        phonesMatch(row.phone_number, phone) &&
-        String(row.user_id || "") === String(user.id) &&
-        !row.verified_at &&
-        row.status !== "failed" &&
-        row.status !== "pending"
-    )
-    .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))[0];
-
-  if (!latest) {
-    sendJson(res, 400, { error: "No verification code found. Request a new code." });
-    return;
-  }
-  if (new Date(latest.expires_at).getTime() <= Date.now()) {
-    sendJson(res, 400, { error: "That code has expired. Request a new one." });
-    return;
-  }
-
-  const attempts = Number(latest.attempts || 0) + 1;
-  await updateRow("whatsapp_verifications", latest.id, { attempts });
-  if (attempts > MAX_VERIFY_ATTEMPTS) {
-    sendJson(res, 429, { error: "Too many attempts. Request a new code." });
-    return;
-  }
-  if (!safeEqual(String(latest.code_hash || ""), hashCode(phone, code))) {
-    sendJson(res, 400, { error: "Incorrect code. Try again." });
-    return;
-  }
-
-  await updateRow("whatsapp_verifications", latest.id, {
-    attempts,
-    verified_at: new Date().toISOString(),
+  const result = await withOtp(user.id, phone, async (client, latest) => {
+    if (!verificationWasSent(latest) || latest.verified_at) {
+      return { status: 400, error: "No verification code found. Request a new code." };
+    }
+    if (!(Date.parse(latest.expires_at) > Date.now())) {
+      return { status: 400, error: "That code has expired. Request a new one." };
+    }
+    const attempts = Number(latest.attempts || 0) + 1;
+    if (attempts > MAX_VERIFY_ATTEMPTS) {
+      return { status: 429, error: "Too many attempts. Request a new code." };
+    }
+    if (!safeEqual(String(latest.code_hash || ""), hashCode(phone, code))) {
+      await patchOtp(client, latest.id, { attempts });
+      return { status: 400, error: "Incorrect code. Try again." };
+    }
+    const now = new Date().toISOString();
+    await patchOtp(client, latest.id, { attempts, verified_at: now });
+    return { records: await markVerified(client, user, phone, now) };
   });
-  await markVerified(user, phone);
+  if (result.error) return sendJson(res, result.status, { error: result.error });
+
+  await connectVerifiedChat(user, phone, result.records)
+    .catch((error) => console.error("[whatsapp] chat link failed:", error.message));
   // Same person on the web app and WhatsApp: fold the WhatsApp-only lead into this account.
   await import("../routes/cases.mjs")
     .then(({ linkWhatsAppLeads }) => linkWhatsAppLeads(user.id, phone))
@@ -664,8 +670,7 @@ async function handleStatus(_req: IncomingMessage, res: ServerResponse) {
 
 async function handleVerificationStatus(req: IncomingMessage, res: ServerResponse) {
   const { user } = await requireSession(req);
-  const profile = await findProfileForUserOrPhone(user.id);
-  const lead = await findLeadForUserOrPhone(user.id);
+  const [profile, lead] = await Promise.all([findProfileForUserOrPhone(user.id), findLeadForUserOrPhone(user.id)]);
   sendJson(res, 200, publicVerification(user.id, profile, lead));
 }
 
@@ -953,7 +958,7 @@ async function handleListDocuments(req: IncomingMessage, res: ServerResponse, co
 
 async function sendWhatsAppDocumentMessage(
   to: string,
-  doc: { buffer: Buffer; mimeType: string; filename: string; caption?: string }
+  doc: { buffer: Buffer<ArrayBuffer>; mimeType: string; filename: string; caption?: string }
 ) {
   const phoneNumberId = getPhoneNumberId();
   const token = getAccessToken();
@@ -1294,7 +1299,7 @@ async function storeDeliveryStatuses(value: any) {
       await client.query("BEGIN");
       await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`wa-status:${event.id}`]);
       const { rows } = await client.query(
-        "SELECT id, table_name, data FROM app_records WHERE table_name IN ('case_messages', 'whatsapp_messages') AND data->>'wa_message_id' = $1 FOR UPDATE",
+        "SELECT id, table_name, data FROM app_records WHERE table_name IN ('case_messages', 'whatsapp_messages', 'whatsapp_verifications') AND data->>'wa_message_id' = $1 FOR UPDATE",
         [String(event.id)],
       );
       for (const row of rows) {

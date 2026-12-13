@@ -6,7 +6,7 @@ Blue shows the plan. Green ticks cover only the named implementation. Amber mean
 flowchart TD
   A0["01 · Entry and signup"]:::plan --> B0["✓ Chat entry"]:::done
   B0 --> A1
-  A1["02 · WhatsApp"]:::plan --> B1["✓ Verify once"]:::done
+  A1["02 · WhatsApp"]:::plan --> B1["Local pass · live OTP pending"]:::partial
   B1 --> A2
   A2["03 · Guided chat"]:::plan --> B2["✓ Separate degrees"]:::done
   B2 --> A3
@@ -40,6 +40,27 @@ flowchart TD
 2. Test one successful action, one denied action and a retry. Check both the sending and receiving portal after refresh. For shared alerts, check Admin, Telecaller and Counselor together.
 3. Run the existing suite on disposable PostgreSQL 16, typecheck and build. Record failures and skips. Keep browser, provider and owner approval separate.
 
+## Next verification · 02
+
+On 13 December 2026 the Railway production service reported main cfd1a3a and a successful database health check. Its WhatsApp status reported outbound settings present, appSecretSet false and webhookReady false. The credentials flag only checks configuration. The production handler rejects unsigned or unverifiable callbacks. No live OTP was sent in this check.
+
+Verify the intended environment and revision. Have the operator configure WHATSAPP_APP_SECRET securely, check the webhook verify token and confirm Meta subscribes to messages at /api/whatsapp/webhook. On a test deployment of the student branch, use an approved test account and number. Pass when one real code arrives, the matching provider ID gets a signed delivered or read receipt, verification opens chat once, and refresh retains verification and answers. Measure phone arrival separately from API response time. Check a staff reply in both directions.
+
+## Local timing check · 02–03
+
+Run tests/studentOtpFlow.db.test.mjs with TEST_DATABASE_URL pointing at disposable PostgreSQL 16 and FM_OTP_BENCH=1000. The test uses HTTP and simulated Meta responses. It seeds 1,000 unrelated rows each for profiles, leads and verifications. One warm-up journey is excluded. Median milliseconds over 12 sequential signups compared with 6c7c9e6 follow.
+
+| Request | Before | After |
+|---|---:|---:|
+| Signup |36.9|38.2|
+| Verification status |6.5|2.9|
+| Request code |8.9|4.1|
+| Verify code |27.7|11.1|
+| Chat load or reload |8.2|7.9|
+| Chat answer or confirmation |10.7|11.3|
+
+The improvement is concentrated in OTP processing. The sample excludes browser rendering, network and provider latency, concurrent load and real catalogue data. Signup and chat improvements remain unproven. The build still warns about a large App bundle.
+
 ## Next development action · 10
 
 Trace UK checklist publication from Super Admin through counselor activation to student upload. Confirm that another country and branch remain isolated.
@@ -55,7 +76,7 @@ Test a BTech graduate requesting a master's in Computer Science on staging. Conf
 | Stage | Control | Evidence and remaining checks |
 |---|---|---|
 |01|S01 S03 S13|0cd5e31 and studentChatVerification tests. Verify social entry and referral attribution through admin.|
-|02|S02 S12|studentIdentity and studentChatVerification tests. Check real international OTP, retries and returning sessions.|
+|02|S02 S12|server/student/whatsapp.ts and studentOtpFlow.db cover signed simulated receipts, duplicate sends, failures, retry, expiry, attempt limits, rollback and single consumption. Live delivery pending.|
 |03|S04–06|studentIntake tests. Verify summary edits and no false resume on mobile.|
 |04|S07–11|a9c4684 and studentAtomic tests. Check historic records and concurrent writes against staging.|
 |05|S14|studentMatches tests and isolated PGlite query passed for active MSc, inactive, wrong degree and near-match subject. Switching Masters to Bachelors returned MSc then BTech in an isolated database. Staging, eligibility, budget and intake remain unverified.|
@@ -65,6 +86,6 @@ Test a BTech graduate requesting a master's in Computer Science on staging. Conf
 |09|S18|applicationWrites.db verifies current counselor and branch, consent, retries, rollback, course and intake separation, mirrored summaries and stale writes. Admin Applications already renders the counselor name. Live transitions, legacy links and notification delivery still need acceptance.|
 |10|S19–20|documentTargeting tests cover degree. Check published country list through upload and review.|
 |11|S18 S21–26|Admin, Telecaller and Counselor badges count inbox rows separately from pop-ups. React component checks reproduced and verified retry for failed Open, Dismiss and Snooze. alertLifecycle.db covers ownership, expiry, conversion and later assignment. Earlier converted records were not backfilled. Cross-device QA, submission history, shared chat, privacy, performance and mobile remain open.|
-|12|S27–28|Latest PostgreSQL 16 run passed 916 with zero failures or skips, including alertLifecycle.db and staffPreferences.db. Typecheck and build passed with bundle warning. Earlier PostgreSQL 16 local comparison on 13 Dec 2026 — main cfd1a3a passed 886, branch 774d23e passed 913, both zero failures and skips. Eight additional local assertions covered course matching, rank isolation, stale order, caller changes, conversion and retry. Typecheck and build passed with bundle warning. An exploratory PG19 run hit concurrent pgcrypto creation. Staging, browser, WhatsApp and owner approval pending.|
+|12|S27–28|Latest isolated PostgreSQL 16 run passed 917 with zero failures or skips, including studentOtpFlow.db, alertLifecycle.db and staffPreferences.db. Project typecheck, focused server typecheck for whatsapp.ts and build passed with bundle warning. Earlier PostgreSQL 16 local comparison on 13 Dec 2026 — main cfd1a3a passed 886, branch 774d23e passed 913, both zero failures and skips. Eight additional local assertions covered course matching, rank isolation, stale order, caller changes, conversion and retry. Typecheck and build passed with bundle warning. An exploratory PG19 run hit concurrent pgcrypto creation. Staging, browser, WhatsApp and owner approval pending.|
 
 [Architecture baseline](student-architecture-baseline.md) · Development branch fix/student-atomic-intake supersedes the historical branch reference for this review. Keep main unchanged until acceptance.

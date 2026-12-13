@@ -151,10 +151,7 @@ async function sendViaResend(input: { to: string; subject: string; text: string;
   }
 }
 
-function getGmailTransportOptions(): Array<{
-  label: string;
-  options: nodemailer.TransportOptions;
-}> {
+function getGmailTransportOptions() {
   const { user, pass } = getEmailCredentials();
   const host = (process.env.SMTP_HOST || "smtp.gmail.com").trim();
   const configuredPort = process.env.SMTP_PORT ? Number(process.env.SMTP_PORT) : null;
@@ -173,7 +170,7 @@ function getGmailTransportOptions(): Array<{
         secure: configuredSecure || port === 465,
         auth: { user, pass },
         requireTLS: !(configuredSecure || port === 465),
-        tls: { minVersion: "TLSv1.2" },
+        tls: { minVersion: "TLSv1.2" as const },
         connectionTimeout: 20_000,
         greetingTimeout: 20_000,
         socketTimeout: 30_000,
@@ -190,7 +187,7 @@ function getGmailTransportOptions(): Array<{
         port: 465,
         secure: true,
         auth: { user, pass },
-        tls: { minVersion: "TLSv1.2" },
+        tls: { minVersion: "TLSv1.2" as const },
         connectionTimeout: 20_000,
         greetingTimeout: 20_000,
         socketTimeout: 30_000,
@@ -205,7 +202,7 @@ function getGmailTransportOptions(): Array<{
         secure: false,
         auth: { user, pass },
         requireTLS: true,
-        tls: { minVersion: "TLSv1.2" },
+        tls: { minVersion: "TLSv1.2" as const },
         connectionTimeout: 20_000,
         greetingTimeout: 20_000,
         socketTimeout: 30_000,
