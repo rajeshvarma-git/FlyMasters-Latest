@@ -1,3 +1,4 @@
+import { courseMatches, topSchools } from "../lib/studentMatches.mjs";
 /**
  * One conversation per student — the "case chat".
  *
@@ -635,22 +636,22 @@ function studyLevel(qualification) {
   return /(12|twelfth|high school|\+2|plus two|intermediate|a[- ]?level|bachelor|b\.?tech|b\.?sc|undergraduate|ug\b)/i.test(qualification || "") ? "UG" : "PG";
 }
 
-/** Same matching and card fields as the old wizard's getRecommendationsForProfile. */
 async function recommendations(known) {
   const countries = destinations(known.country);
   if (!countries.length) return [];
   const rows = await jsonTable("universities").catch(() => []);
-  return rows
-    .filter((u) => u.is_active !== false)
-    .filter((u) => countries.some(country => sameCountry(u.country, country)))
-    // Best-ranked first; unranked partners after them.
-    .sort((a, b) => (Number(a.ranking) || 9999) - (Number(b.ranking) || 9999))
-    .slice(0, 6)
+  const schools = rows.filter(u => u.is_active !== false &&
+    countries.some(country => sameCountry(u.country, country)));
+  const matches = await courseMatches(pool, schools, known).catch(error => {
+    console.warn("Course lookup unavailable", error.code);
+    return new Map();
+  });
+  return topSchools(schools, matches)
     .map((u) => ({
       id: String(u.id),
       name: u.name,
       location: [u.city, u.country].filter(Boolean).join(", "),
-      programs: ["Course availability needs confirmation"],
+      programs: matches.get(String(u.id)) || ["Country only · course needs confirmation"],
       tuitionFee: "Contact for fees",
       duration: "Duration to be confirmed",
       deadline: "Deadline to be confirmed",
@@ -1786,8 +1787,8 @@ async function handleStudentMessage(conversation, studentUserId, lead, owner, te
     const country = named || known.country;
     const unis = country ? (await recommendations({ ...known, country })).slice(0, 4) : [];
     if (unis.length) {
-      const list = unis.map((u, i) => `${i + 1}. ${u.name}${u.location ? ` (${u.location})` : ""}${u.ranking && u.ranking !== "University catalogue" ? ` — ${u.ranking}` : ""}`).join("\n");
-      await aiSay(conversation, `🎓 Top matches in ${country}:\n${list}\n\nWant fees, intakes or help applying? Tell me which one, and your advisor will confirm the details.`);
+      const list = unis.map((u, i) => `${i + 1}. ${u.name}${u.location ? ` (${u.location})` : ""}${u.ranking && u.ranking !== "University catalogue" ? ` — ${u.ranking}` : ""} — ${u.programs[0]}`).join("\n");
+      await aiSay(conversation, `🎓 Catalogue options in ${country}:\n${list}\n\nWant fees, intakes or help applying? Tell me which one, and your advisor will confirm the details.`);
       return;
     }
   }

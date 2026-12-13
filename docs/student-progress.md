@@ -1,0 +1,56 @@
+# FlyMasters student journey
+
+Blue shows the plan. Green ticks cover only the named implementation. Amber means partial work. Grey means review pending. No tick grants release approval.
+
+```mermaid
+flowchart TD
+  A0["01 · Entry and signup"]:::plan --> B0["✓ Chat entry"]:::done
+  B0 --> A1
+  A1["02 · WhatsApp"]:::plan --> B1["✓ Verify once"]:::done
+  B1 --> A2
+  A2["03 · Guided chat"]:::plan --> B2["✓ Separate degrees"]:::done
+  B2 --> A3
+  A3["04 · Profile and CRM"]:::plan --> B3["✓ Atomic save"]:::done
+  B3 --> A4
+  A4["05 · Course matches"]:::plan --> B4["✓ Degree + field"]:::done
+  B4 --> A5
+  A5["06 · My preferences"]:::plan --> B5["Review ranking"]:::review
+  B5 --> A6
+  A6["07 · Conversion"]:::plan --> B6["Caller edits only"]:::partial
+  B6 --> A7
+  A7["08 · Assignment"]:::plan --> B7["Check access"]:::partial
+  B7 --> A8
+  A8["09 · Applications"]:::plan --> B8["Review statuses"]:::review
+  B8 --> A9
+  A9["10 · Documents"]:::plan --> B9["Degree filter only"]:::partial
+  B9 --> A10
+  A10["11 · Tracking"]:::plan --> B10["Review sync"]:::review
+  B10 --> A11
+  A11["12 · Release"]:::plan --> B11["QA pending"]:::partial
+  classDef plan fill:#1460cb,color:#fff,stroke:#104ea1
+  classDef done fill:#dcfce7,color:#14532d,stroke:#16a34a
+  classDef partial fill:#fff1ce,color:#78350f,stroke:#d97706
+  classDef review fill:#f1f5f9,color:#334155,stroke:#94a3b8
+  linkStyle default stroke:#2563eb,stroke-width:3px
+```
+
+## Next action · 05
+
+Test a BTech graduate requesting a master's in Computer Science on staging. Confirm the chat and dashboard show the same active matches ahead of country-only options. Change the intended degree and check again. Confirm the completed degree stays unchanged. Then review Add and ranking in 06.
+
+| Stage | Control | Evidence and remaining checks |
+|---|---|---|
+|01|S01 S03 S13|0cd5e31 and studentChatVerification tests. Verify social entry and referral attribution through admin.|
+|02|S02 S12|studentIdentity and studentChatVerification tests. Check real international OTP, retries and returning sessions.|
+|03|S04–06|studentIntake tests. Verify summary edits and no false resume on mobile.|
+|04|S07–11|a9c4684 and studentAtomic tests. Check historic records and concurrent writes against staging.|
+|05|S14|studentMatches tests and isolated PGlite query passed for active MSc, inactive, wrong degree and near-match subject. Eligibility, budget and intake remain unverified.|
+|06|S15|Check Add, reorder and counselor request separately from applications.|
+|07|S17|a9c4684 covers caller edits. Verify required fields and conversion history.|
+|08|S16|Check manual assignment by branch, dual roles and denial of unauthorized access.|
+|09|S18|Verify draft through submission and counselor name on admin lists.|
+|10|S19–20|documentTargeting tests cover degree. Check published country list through upload and review.|
+|11|S18 S21–26|Verify submission history, shared chat, badge sync, privacy, performance and mobile.|
+|12|S27–28|673 passed, 236 skipped, 0 failed. Typecheck and build passed with bundle warning. Live database, browser, WhatsApp and owner approval pending.|
+
+[Architecture baseline](student-architecture-baseline.md) · Development branch fix/student-atomic-intake supersedes the historical branch reference for this review. Keep main unchanged until acceptance.
