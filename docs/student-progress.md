@@ -34,9 +34,15 @@ flowchart TD
   linkStyle default stroke:#2563eb,stroke-width:3px
 ```
 
+## How to confirm a change
+
+1. Compare the branch with main. List the changed screen, API, storage and every portal using them.
+2. Test one successful action, one denied action and a retry. Check both the sending and receiving portal after refresh. For shared alerts, check Admin, Telecaller and Counselor together.
+3. Run the existing suite on disposable PostgreSQL 16, typecheck and build. Record failures and skips. Keep browser, provider and owner approval separate.
+
 ## Next development action · 08
 
-Use two branches and a counselor who also calls. Convert once, assign manually and reload both portals. Confirm only the assigned counselor has access and no resolved alert reappears. Then trace the application request in 09.
+First reproduce a failed read or snooze in shared AlertCenter. The component drops the alert locally and ignores failed requests. Require visible retry or restored state on failure and persistence across refresh on success. Use two branches and a counselor who also calls. Convert once, assign manually and reload both portals. Confirm only the assigned counselor has access and no resolved alert reappears. Then trace the application request in 09.
 
 ## Staging checks · 05–07
 
@@ -49,12 +55,12 @@ Test a BTech graduate requesting a master's in Computer Science on staging. Conf
 |03|S04–06|studentIntake tests. Verify summary edits and no false resume on mobile.|
 |04|S07–11|a9c4684 and studentAtomic tests. Check historic records and concurrent writes against staging.|
 |05|S14|studentMatches tests and isolated PGlite query passed for active MSc, inactive, wrong degree and near-match subject. Switching Masters to Bachelors returned MSc then BTech in an isolated database. Staging, eligibility, budget and intake remain unverified.|
-|06|S15|StudentUniversities Add saves a favorite. studentRanking tests and isolated PGlite confirmed rank persistence, isolation and stale rejection. Browser and counselor handoff pending.|
+|06|S15|StudentUniversities Add saves a favorite. studentRanking tests and isolated PGlite confirmed rank persistence, isolation and stale rejection. Student ordering is implemented. No explicit staff reader of preference_rank found. Browser and counselor handoff pending.|
 |07|S17|Both caller screens and core.mjs use shared conversion checks. studentConversion tests cover stale owner, branch, required fields and retries. Isolated PGlite confirmed rollback and international phone preservation. Verify staff history, alerts and cross-branch handoff on staging.|
 |08|S16|Leadalerts separates the two queues. scopeGuards covers converted-student rejection in PATCH and bulk, plus branch isolation with simulated data. Scheduled unassigned digests removed. Verify live dual roles, concurrent saves and persistent alert dismissal.|
 |09|S18|Verify draft through submission and counselor name on admin lists.|
 |10|S19–20|documentTargeting tests cover degree. Check published country list through upload and review.|
 |11|S18 S21–26|Verify submission history, shared chat, badge sync, privacy, performance and mobile.|
-|12|S27–28|677 passed, 236 skipped, 0 failed. Typecheck and build passed with bundle warning. Live database, browser, WhatsApp and owner approval pending.|
+|12|S27–28|PostgreSQL 16 local comparison on 13 Dec 2026 — main cfd1a3a passed 886, branch 774d23e passed 913, both zero failures and skips. Eight additional local assertions covered course matching, rank isolation, stale order, caller changes, conversion and retry. Typecheck and build passed with bundle warning. An exploratory PG19 run hit concurrent pgcrypto creation. Staging, browser, WhatsApp and owner approval pending.|
 
 [Architecture baseline](student-architecture-baseline.md) · Development branch fix/student-atomic-intake supersedes the historical branch reference for this review. Keep main unchanged until acceptance.
