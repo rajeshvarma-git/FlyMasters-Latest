@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import WhatsAppCodeStep, { type WhatsAppChallenge } from "@shared/components/WhatsAppCodeStep";
 import { useAuth } from '@student/hooks/useAuth';
 import { useNavigate } from 'react-router-dom';
@@ -16,6 +16,7 @@ import { readReferral, clearReferral } from '@shared/ReferralLanding';
 
 const Auth = () => {
   const navigate = useNavigate();
+  const signingUp = useRef(false);
   const location = useLocation();
   const redirectTo = resolvePostLoginRedirect(
     (location.state as { from?: { pathname: string } } | null)?.from?.pathname,
@@ -74,7 +75,7 @@ const Auth = () => {
   // Redirect if already authenticated (but not in recovery mode)
   useEffect(() => {
     if (user && !isRecoveryMode && !roleLoading && userRole) {
-      const destination = redirectTo || getDefaultRoute(userRole);
+      const destination = signingUp.current && userRole === 'student' ? CHAT_PATH : redirectTo || getDefaultRoute(userRole);
       navigate(destination, { replace: true });
     }
   }, [user, isRecoveryMode, roleLoading, userRole, navigate, redirectTo]);
@@ -141,9 +142,11 @@ const Auth = () => {
       return;
     }
 
+    signingUp.current = true;
     const { error } = await signUp(email, password, firstName, lastName, referralCode);
 
     if (error) {
+      signingUp.current = false;
       setError(error.message);
     } else {
       clearReferral();

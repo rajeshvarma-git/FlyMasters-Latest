@@ -1,0 +1,660 @@
+diff --git a/docs/student-architecture-baseline.md b/docs/student-architecture-baseline.md
+new file mode 100644
+index 0000000..4114366
+--- /dev/null
++++ b/docs/student-architecture-baseline.md
+@@ -0,0 +1,60 @@
++# Student architecture baseline v1.0
++
++Agreed scope: student acquisition through applications and documents, including scoped staff handoff.
++Source baseline: main cfd1a3a. Changes are developed on fix/chat-verification-first.
++
++## Release policy
++
++Develop and verify incremental commits on the branch. Do not deploy partial changes. Release one reviewed candidate only after the complete agreed acceptance suite, database checks, browser checks and owner acceptance. A defect discovered during development is fixed immediately with regression coverage. A scope or architecture change needs a recorded reason, affected contracts, data impact, test impact and decision. Do not silently change this baseline.
++
++## Journey
++
++Entry/referral -> signup -> shared chat -> WhatsApp verification -> guided discovery -> editable summary confirmation -> catalogue/preferences -> manually assigned staff -> applications -> document completion and submission tracking.
++
++Returning users retain verified identity and resume saved progress. Account onboarding, CRM conversion and individual application status are separate state machines. A saved university is never a submitted application.
++
++## Ownership
++
++- Identity: verified WhatsApp number, stable account ID, referral attribution.
++- Onboarding: server-owned question order, current field and confirmed summary signature.
++- Profile: highest_qualification records completed education; target_degree records intended study. degree_level is a compatibility display field only after explicit target selection. Never infer a target from legacy mixed degree fields.
++- Preferences: destination(s), subject, score with scale, intake and yearly budget with currency. Unknown answers are explicit, not missing data.
++- Case conversation: one persisted thread for AI and assigned staff, web and WhatsApp. Messages use stable retry IDs.
++- Applications: university/course/intake cases with controlled transitions.
++- Documents: published applicability rules, activation, uploads, reviews and corrections.
++- Notifications: per-recipient read/dismiss/snooze/resolved state, one count definition.
++
++## Existing API boundaries
++
++- POST /__auth: student authentication/signup implementation. New signup redirects to /chat.
++- GET /api/whatsapp/verification-status: server verification status.
++- POST /api/whatsapp/send-otp and /verify-otp: separate identity verification, not an academic chat answer.
++- GET /api/case/me and POST /api/case/me/messages: shared case intake and conversation. Verified web identity required.
++- GET /api/case/me/recommendations: currently country catalogue candidates, not proven course eligibility.
++- Student profile currently uses the generic profiles and student_leads data API. Consolidation into a transactional backend profile write remains open.
++- Existing shortlist/application/document APIs must be audited against the same permissions and lifecycle rules before release.
++
++## Question order
++
++1. Highest completed qualification.
++2. Intended next qualification.
++3. Destination.
++4. Field of interest.
++5. Score with percentage or GPA scale, or results pending.
++6. Intake month/year, or not decided.
++7. Annual tuition plus living budget with currency, or guidance requested.
++8. Editable confirmation summary before catalogue output.
++
++## Data and compatibility
++
++Preserve historical data; do not bulk-map ambiguous old degree values to new targets. Request confirmation. Keep referrals and unrelated preferences when editing profile. Profile and lead writes must become atomic or have explicit reconciliation before acceptance. Revalidate all staff readers and document matchers; current work does not certify those paths.
++
++## Release evidence
++
++Run the workbook's 14 acceptance scenarios. Direct and referred signup, OTP failures, BTech/Masters separation, refresh at every step, summary edits, save failure/retry, two-branch manual assignment, preference/application separation, country checklist, notifications across devices, data isolation/deletion, mobile/performance, old-record migration and release rollback are required.
++
++## Local implementation checkpoint
++
++Verification-first commit: 11b8de0. Next checkpoint adds separated study fields, ordered questions, intake, confirmation/edit handling, removal of false resume wording, signup redirect and profile preference/source preservation.
++
++Tests on 10 December 2026: 659 passed, 236 skipped, zero failures; production build passed with bundle-size warning. No live OTP, PostgreSQL-backed acceptance, browser acceptance or deployment has been certified. Release status HOLD.
+diff --git a/server/lib/studentChatVerification.mjs b/server/lib/studentChatVerification.mjs
+new file mode 100644
+index 0000000..2c2eb4c
+--- /dev/null
++++ b/server/lib/studentChatVerification.mjs
+@@ -0,0 +1,12 @@
++/** Only a number on a verified record unlocks web student chat. */
++export function hasVerifiedChatPhone(profile, lead) {
++  return [profile, lead].some((record) =>
++    record?.whatsapp_verified === true &&
++    /^\d{10,15}$/.test(String(record.whatsapp_number || "").replace(/\D/g, ""))
++  );
++}
++
++export const CHAT_VERIFICATION_REQUIRED = {
++  code: "WHATSAPP_VERIFICATION_REQUIRED",
++  error: "Verify your WhatsApp number before continuing the chat.",
++};
+diff --git a/server/routes/cases.mjs b/server/routes/cases.mjs
+index ff593ed..991d431 100644
+--- a/server/routes/cases.mjs
++++ b/server/routes/cases.mjs
+@@ -39,6 +39,8 @@ import { geminiJson, geminiConfigured } from "../lib/gemini.mjs";
+ import { sendWhatsAppText, sendWhatsAppOutreach, outreachTemplateName, outreachButtonText, whatsappSendConfigured, normalizeWaPhone } from "../lib/waSend.mjs";
+ import { applicationNotificationId, buildApplicationEvent, shortlistApplicationPatch, STUDENT_WITHDRAWABLE } from "../lib/applicationWorkflow.mjs";
+ 
++import { hasVerifiedChatPhone, CHAT_VERIFICATION_REQUIRED } from "../lib/studentChatVerification.mjs";
++
+ const router = express.Router();
+ 
+ const SHARED_COUNSELOR_ID = "local-counselor-1";
+@@ -64,26 +66,17 @@ export function caseMessageSourceId(senderRole, senderId, clientMessageId) {
+ 
+ // ------------------------------------------------------------ intake steps
+ 
+-// Same questions (and order) as the old AI wizard in chatContext.ts.
++// One server-owned order for web and WhatsApp intake. Phone is verified separately.
+ const STEPS = [
+-  { key: "country", ask: "Which country would you love to study in? (For example: USA, UK, Canada, Australia, Germany, or Nepal)" },
+-  { key: "qualification", ask: "What is your highest qualification? (for example 12th, Bachelor's, or Master's)" },
+-  { key: "field", ask: "Which field or program are you most interested in? (for example Computer Science, Business, or Nursing)" },
+-  { key: "score", ask: "What is your academic score — percentage or GPA?" },
+-  { key: "budget", ask: "What is your estimated study budget? (for example 20 lakhs or $25,000)" },
+-  // Only asked when we don't already have a number (a chat that started on the web app).
+-  // Chats that start on WhatsApp already have one, so they never see this question.
+-  { key: "phone", ask: "Last one: what is your mobile number? Your Fly Masters advisor will call or WhatsApp you on it. (10 digits, or with country code)" },
++  { key: "qualification", ask: "What is your highest completed qualification? (12th, Diploma, Bachelor's, Master's, or currently studying)" },
++  { key: "target_degree", ask: "What would you like to study next? (Bachelors, Masters, Diploma, PhD, Certificate, or Not sure)" },
++  { key: "country", ask: "Which country would you like to study in? You can say Not sure if you need guidance." },
++  { key: "field", ask: "Which subject or field interests you? (for example Computer Science, Business, Nursing, or Not sure)" },
++  { key: "score", ask: "What is your latest academic score? Include percentage or GPA scale, or say Results pending." },
++  { key: "intake", ask: "When would you like to start? Enter a month and year, or say Not decided." },
++  { key: "budget", ask: "What is your approximate yearly budget including tuition and living costs? Include currency, or say Need guidance." },
+ ];
+-
+-const ACK = {
+-  country: (v) => `Great choice — ${v}!`,
+-  qualification: (v) => `Got it, ${v}.`,
+-  field: (v) => `${v} is a strong path.`,
+-  score: (v) => `Thanks, ${v} noted.`,
+-  budget: (v) => `Budget noted: ${v}.`,
+-  phone: () => "Thanks, I've saved your number.",
+-};
++const ACK = Object.fromEntries(STEPS.map(({key}) => [key, (value) => `Noted: ${value}.`]));
+ 
+ const SUPPORTED_COUNTRIES = ["USA", "UK", "Canada", "Australia", "Germany", "Ireland", "New Zealand", "India", "Nepal", "France", "Netherlands"];
+ const COUNTRY_ALIASES = {
+@@ -120,9 +113,16 @@ function isValidCountry(input) {
+ }
+ 
+ /** Same rules as the old wizard's validateChatStep. */
+-function validateStep(key, value) {
++export function validateStep(key, value) {
+   const t = String(value || "").trim();
+   if (!t) return { error: "Please enter an answer before continuing." };
++  if (/^(not sure|not decided|need guidance|results pending|currently studying)$/i.test(t)) return { value: t };
++  if (key === "target_degree") {
++    const level = mapQualification(t);
++    return ["Bachelors", "Masters", "PhD", "Diploma", "Certificate", "Other"].includes(level)
++      ? { value: level } : { error: "Choose Bachelors, Masters, Diploma, PhD, Certificate, Other, or Not sure." };
++  }
++  if (key === "intake" && !/\b20\d{2}\b/.test(t)) return { error: "Please include a year, such as September 2027, or say Not decided." };
+   if (key === "country") {
+     return isValidCountry(t)
+       ? { value: normalizeCountry(t) }
+@@ -497,23 +497,25 @@ function budgetFromNotes(notes) {
+ }
+ 
+ /** Profile first, lead as fallback — same precedence as the old wizard. */
+-function knownProfile(profile, lead) {
++export function knownProfile(profile, lead) {
+   const prefs = lead?.preferences || {};
+   const country = [firstOf(profile?.interested_countries), profile?.country, firstOf(lead?.preferred_countries), firstOf(prefs.interested_countries)]
+     .find((c) => c && isValidCountry(c));
+   return {
+-    country: country ? normalizeCountry(country) : "",
++    country: country ? normalizeCountry(country) : (profile?.study_country_answer || prefs.study_country_answer || ""),
+     qualification:
+-      profile?.degree_level?.trim() ||
++      profile?.highest_qualification?.trim() || lead?.current_qualification ||
+       (profile?.masters_degree?.trim() ? "Master's" : "") ||
+       (profile?.bachelors_degree?.trim() ? "Bachelor's" : "") ||
+       (profile?.twelfth_grade_score?.trim() ? "12th" : "") ||
+-      lead?.current_qualification || lead?.qualification_level || "",
++      "",
++    target_degree: profile?.target_degree || prefs.target_degree || "",
++    intake: profile?.preferred_intake || prefs.preferred_intake || "",
+     field:
+       profile?.course_preferences?.trim() || profile?.masters_degree?.trim() || profile?.bachelors_degree?.trim() ||
+       lead?.field_of_interest || lead?.stream_or_program || "",
+     score:
+-      profile?.masters_score?.trim() || profile?.bachelors_score?.trim() || profile?.twelfth_grade_score?.trim() ||
++      profile?.academic_score?.trim() || profile?.masters_score?.trim() || profile?.bachelors_score?.trim() || profile?.twelfth_grade_score?.trim() ||
+       profile?.tenth_grade_score?.trim() || lead?.academic_score || "",
+     budget: profile?.study_budget || prefs.study_budget || budgetFromNotes(profile?.student_notes) || budgetFromNotes(lead?.notes),
+     phone: [profile?.whatsapp_number, profile?.phone, lead?.whatsapp_number, lead?.phone]
+@@ -521,23 +523,23 @@ function knownProfile(profile, lead) {
+   };
+ }
+ 
+-const LABELS = { country: "destination", qualification: "qualification", field: "field", score: "score", budget: "budget" };
++const LABELS = { target_degree: "intended degree", intake: "intake", country: "destination", qualification: "qualification", field: "field", score: "score", budget: "budget" };
+ 
+ function mapQualification(q) {
+   const lower = q.toLowerCase();
+   if (lower.includes("phd") || lower.includes("doctor")) return "PhD";
+   if (lower.includes("master")) return "Masters";
+-  if (lower.includes("bachelor") || lower.includes("b.tech") || lower.includes("b.sc") || lower.includes("undergrad")) return "Bachelors";
++  if (lower.includes("bachelor") || lower.includes("b.tech") || lower.includes("btech") || lower.includes("b.sc") || lower.includes("undergrad")) return "Bachelors";
+   if (lower.includes("diploma")) return "Diploma";
+   if (lower.includes("certificate")) return "Certificate";
+-  if (lower.includes("12") || lower.includes("twelfth") || lower.includes("+2")) return "Bachelors";
++  if (lower.includes("12") || lower.includes("twelfth") || lower.includes("+2")) return "12th";
+   return q;
+ }
+ 
+ function scoreField(qualification) {
+   const lower = String(qualification || "").toLowerCase();
+   if (lower.includes("master")) return "masters_score";
+-  if (lower.includes("bachelor") || lower.includes("b.") || lower.includes("undergrad")) return "bachelors_score";
++  if (lower.includes("bachelor") || lower.includes("b.") || lower.includes("btech") || lower.includes("undergrad")) return "bachelors_score";
+   if (lower.includes("10") || lower.includes("tenth")) return "tenth_grade_score";
+   return "twelfth_grade_score";
+ }
+@@ -555,10 +557,12 @@ async function saveAnswer(studentUserId, lead, key, value, known) {
+   if (studentUserId) {
+     const profile = await jsonFind("profiles", "user_id", studentUserId).catch(() => null);
+     const p = { id: profile?.id || crypto.randomUUID(), user_id: String(studentUserId), updated_at: now };
+-    if (key === "country") p.interested_countries = mergeList(profile?.interested_countries, value);
+-    if (key === "qualification") p.degree_level = mapQualification(value);
++    if (key === "country") { p.study_country_answer = value; p.interested_countries = isValidCountry(value) ? mergeList(profile?.interested_countries, value) : []; }
++    if (key === "qualification") p.highest_qualification = value;
++    if (key === "target_degree") { p.target_degree = value; p.degree_level = value; }
++    if (key === "intake") p.preferred_intake = value;
+     if (key === "field") p.course_preferences = value;
+-    if (key === "score") p[scoreField(known.qualification)] = value;
++    if (key === "score") { p.academic_score = value; if (!/pending/i.test(value)) p[scoreField(known.qualification)] = value; }
+     if (key === "budget") p.study_budget = value;
+     if (key === "phone") p.phone = value;
+     await jsonUpsert("profiles", p);
+@@ -568,13 +572,16 @@ async function saveAnswer(studentUserId, lead, key, value, known) {
+     const prefs = { ...(lead.preferences || {}), ai_chat_updated_at: now };
+     const l = { id: lead.id, updated_at: now, last_activity_at: now };
+     if (key === "country") {
+-      l.preferred_countries = mergeList(lead.preferred_countries, value);
+-      prefs.interested_countries = mergeList(prefs.interested_countries, value);
++      prefs.study_country_answer = value;
++      l.preferred_countries = isValidCountry(value) ? mergeList(lead.preferred_countries, value) : [];
++      prefs.interested_countries = isValidCountry(value) ? mergeList(prefs.interested_countries, value) : [];
+     }
+     if (key === "qualification") {
+       l.current_qualification = value;
+       l.qualification_level = mapQualification(value);
+     }
++    if (key === "target_degree") { prefs.target_degree = value; prefs.degree_level = value; }
++    if (key === "intake") prefs.preferred_intake = value;
+     if (key === "field") {
+       l.field_of_interest = value;
+       l.stream_or_program = value;
+@@ -621,15 +628,27 @@ async function recommendations(known) {
+     }));
+ }
+ 
+-function nextMissing(known) {
++export function nextMissing(known) {
+   return STEPS.find((s) => !String(known[s.key] || "").trim()) || null;
+ }
+ 
+ // `once` gives the messages fixed ids, so a finish triggered from two
+ // requests at the same moment writes each message once.
++export function intakeSummary(known) {
++  return STEPS.map(({key}) => `${LABELS[key] || key}: ${known[key] || "Not provided"}`).join("\n");
++}
++export function summaryKey(known) {
++  return crypto.createHash("sha256").update(intakeSummary(known)).digest("hex").slice(0, 16);
++}
+ async function finishIntake(conversation, known, once = null, lead = null) {
++  const signature = summaryKey(known);
++  if (conversation.intake_confirmed_signature !== signature) {
++    await aiSay(conversation, `Please check your details:\n\n${intakeSummary(known)}\n\nReply Confirm if correct. To change one answer, reply Edit followed by qualification, target_degree, country, field, score, intake, or budget.`, { sourceId: `intake-summary:${conversation.id}:${signature}` });
++    await patchConversation(conversation, { intake_field: "confirm", intake_complete: false });
++    return;
++  }
+   const sid = (n) => (once ? `${once}:${n}` : null);
+-  await aiSay(conversation, "Perfect — I have everything I need. Let me find universities that match your profile.", { sourceId: sid(1) });
++  await aiSay(conversation, "Perfect — I have everything I need. Let me show universities from our catalogue.", { sourceId: sid(1) });
+   const unis = await recommendations(known);
+   await addMessage(conversation, {
+     senderRole: "ai",
+@@ -638,7 +657,7 @@ async function finishIntake(conversation, known, once = null, lead = null) {
+     kind: "recommendations",
+     data: { universities: unis, country: known.country },
+     body: unis.length
+-      ? `🎓 Here are universities in ${known.country} that match your profile. A counselor can help you apply.`
++      ? `🎓 Here are universities in ${known.country} from our catalogue. Course suitability and eligibility still need checking with your counselor.`
+       : `I couldn't find matching universities for ${known.country}. Our counselors can still build a shortlist for you.`,
+   });
+   await aiSay(conversation, "✅ Your chat answers have been saved to your student profile. A Fly Masters advisor will be assigned to you soon — you can keep asking questions here any time.", { sourceId: sid(3) });
+@@ -735,15 +754,14 @@ async function startIntake(conversation, profile, lead) {
+  * (and says so, unless `quiet`). Returns "skip" | "same" | "moved" | "done".
+  */
+ async function syncIntake(conversation, studentUserId, lead, owner, { quiet = false } = {}) {
+-  if (conversation.intake_complete || owner.role !== "ai") return "skip";
++  if (conversation.intake_complete || conversation.intake_editing || owner.role !== "ai") return "skip";
+   const profile = studentUserId ? await jsonFind("profiles", "user_id", studentUserId).catch(() => null) : null;
+-  const known = { ...knownProfile(profile, lead), ...(conversation.intake_answers || {}) };
++  const known = knownProfile(profile, lead);
+   const step = nextMissing(known);
+   if (!step) {
+     if (quiet) {
+-      await patchConversation(conversation, { intake_field: null, intake_complete: true, intake_answers: null });
++      await patchConversation(conversation, { intake_field: "confirm", intake_complete: false });
+     } else {
+-      await aiSay(conversation, "I already have your details from your profile — let me find universities that match you.", { sourceId: `intake-sync:${conversation.id}:done` });
+       await finishIntake(conversation, known, `intake-sync:${conversation.id}:finish`, lead);
+       await patchConversation(conversation, { intake_answers: null });
+     }
+@@ -751,7 +769,7 @@ async function syncIntake(conversation, studentUserId, lead, owner, { quiet = fa
+   }
+   if (step.key === conversation.intake_field) return "same";
+   if (!quiet) {
+-    await aiSay(conversation, `Let's pick up where we left off.\n\n${step.ask}`, { sourceId: `intake-sync:${conversation.id}:${step.key}` });
++    await aiSay(conversation, step.ask, { sourceId: `intake-sync:${conversation.id}:${step.key}` });
+   }
+   await patchConversation(conversation, { intake_field: step.key, intake_complete: false });
+   return "moved";
+@@ -1517,6 +1535,7 @@ router.get("/api/case/me", anySession, requireStudent, async (req, res) => {
+   try {
+     let lead = await leadForStudent(req.user.id);
+     const profile = await jsonFind("profiles", "user_id", req.user.id).catch(() => null);
++    if (!hasVerifiedChatPhone(profile, lead)) return res.status(403).json(CHAT_VERIFICATION_REQUIRED);
+     await mergeIfVerified(req.user.id, profile, lead);
+     lead = await leadForStudent(req.user.id);
+     const { owner, conversation } = await prepareThread(req.user.id, lead, { sync: true });
+@@ -1570,7 +1589,25 @@ async function handleStudentMessage(conversation, studentUserId, lead, owner, te
+   const attachment = /^\[[^\]]+\]/.test(text.trim());
+   // Something was answered on the other side (web profile / WhatsApp) since the last question.
+   // When it moved on, the AI has just said what comes next, so this message isn't treated as an answer.
+-  const synced = attachment ? "skip" : await syncIntake(conversation, studentUserId, lead, owner);
++  if (!attachment && owner.role === "ai" && conversation.intake_field === "confirm") {
++    const edit = text.trim().match(/^edit\s+(qualification|target_degree|country|field|score|intake|budget)$/i);
++    if (edit) {
++      const key = edit[1].toLowerCase();
++      await patchConversation(conversation, { intake_field: key, intake_editing: true });
++      await aiSay(conversation, STEPS.find((s) => s.key === key).ask);
++      return;
++    }
++    const profile = studentUserId ? await jsonFind("profiles", "user_id", studentUserId) : null;
++    const known = knownProfile(profile, lead);
++    if (/^(confirm|yes|correct)$/i.test(text.trim()) && !nextMissing(known)) {
++      await patchConversation(conversation, { intake_confirmed_signature: summaryKey(known) });
++      await finishIntake(conversation, known, `confirmed:${conversation.id}:${summaryKey(known)}`, lead);
++    } else {
++      await aiSay(conversation, "Reply Confirm, or Edit followed by the field name shown in your summary.");
++    }
++    return;
++  }
++  const synced = attachment || conversation.intake_editing ? "skip" : await syncIntake(conversation, studentUserId, lead, owner);
+   if (synced === "moved" || synced === "done") return;
+   if (resumeTap || attachment) {
+     const step = !conversation.intake_complete && conversation.intake_field ? STEPS.find((s) => s.key === conversation.intake_field) : null;
+@@ -1611,10 +1648,11 @@ async function handleStudentMessage(conversation, studentUserId, lead, owner, te
+     const profile = studentUserId ? await jsonFind("profiles", "user_id", studentUserId).catch(() => null) : null;
+     // The chat keeps its own copy of the answers it has collected. If saving to the
+     // profile or lead is delayed or fails, the AI still never re-asks a question.
+-    const before = { ...knownProfile(profile, lead), ...(conversation.intake_answers || {}) };
++    const before = knownProfile(profile, lead);
+     await saveAnswer(studentUserId, lead, step.key, checked.value, before);
+     const answers = { ...(conversation.intake_answers || {}), [step.key]: checked.value };
+     const known = { ...before, [step.key]: checked.value };
++    await patchConversation(conversation, { intake_editing: false, intake_answers: answers });
+     const next = nextMissing(known);
+     if (next) {
+       await aiSay(conversation, `${ACK[step.key](checked.value)} ${next.ask}`);
+@@ -1648,7 +1686,7 @@ async function handleStudentMessage(conversation, studentUserId, lead, owner, te
+   // Asking for universities / courses: show real matches right here (a country in the message wins).
+   if (UNI_INTENT.test(text)) {
+     const profile = studentUserId ? await jsonFind("profiles", "user_id", studentUserId).catch(() => null) : null;
+-    const known = { ...knownProfile(profile, lead), ...(conversation.intake_answers || {}) };
++    const known = knownProfile(profile, lead);
+     const named = text.toLowerCase().split(/[^a-z]+/).map((w) => COUNTRY_ALIASES[w]).find(Boolean);
+     const country = named || known.country;
+     const unis = country ? (await recommendations({ ...known, country })).slice(0, 4) : [];
+@@ -2054,6 +2092,8 @@ router.post("/api/case/me/messages", anySession, requireStudent, async (req, res
+   if (!text) return res.status(400).json({ error: "Message cannot be empty." });
+   try {
+     const lead = await leadForStudent(req.user.id);
++    const profile = await jsonFind("profiles", "user_id", req.user.id);
++    if (!hasVerifiedChatPhone(profile, lead)) return res.status(403).json(CHAT_VERIFICATION_REQUIRED);
+     const { owner, conversation } = await prepareThread(req.user.id, lead);
+     const sourceId = caseMessageSourceId("student", req.user.id, req.body?.client_message_id);
+     const existing = sourceId && (await rawMessages(conversation.id)).find((m) => m.source_id === sourceId);
+diff --git a/src/portals/student/components/dashboard/student/StudentCaseChat.tsx b/src/portals/student/components/dashboard/student/StudentCaseChat.tsx
+index d126b10..97247c9 100644
+--- a/src/portals/student/components/dashboard/student/StudentCaseChat.tsx
++++ b/src/portals/student/components/dashboard/student/StudentCaseChat.tsx
+@@ -7,7 +7,7 @@ import UniversityResults from '@student/components/chat/UniversityResults';
+ import ExpertHelpSection from '@student/components/chat/ExpertHelpSection';
+ import ChatInput from '@student/components/chat/ChatInput';
+ import type { UniversityRecommendation } from '@student/lib/universityRecommendations';
+-import { WhatsAppVerifyBanner } from '@student/components/whatsapp/WhatsAppVerifyBanner';
++import { WhatsAppVerificationGate } from '@student/components/whatsapp/WhatsAppVerificationGate';
+ import { getMyCase, sendCaseMessage, type CaseMessage, type CaseOwner } from '@student/lib/caseChatApi';
+ 
+ /**
+@@ -111,7 +111,11 @@ interface StudentCaseChatProps {
+   onOwnerChange?: (owner: CaseOwner | null) => void;
+ }
+ 
+-export function StudentCaseChat({ compact = false, onOpenFull, onOwnerChange }: StudentCaseChatProps = {}) {
++export function StudentCaseChat(props: StudentCaseChatProps = {}) {
++  return <WhatsAppVerificationGate><VerifiedStudentCaseChat {...props} /></WhatsAppVerificationGate>;
++}
++
++function VerifiedStudentCaseChat({ compact = false, onOpenFull, onOwnerChange }: StudentCaseChatProps) {
+   const [messages, setMessages] = useState<DisplayMessage[]>([]);
+   const [owner, setOwner] = useState<CaseOwner | null>(null);
+   const [loading, setLoading] = useState(true);
+@@ -205,7 +209,6 @@ export function StudentCaseChat({ compact = false, onOpenFull, onOwnerChange }:
+ 
+   const body = (
+     <>
+-          <WhatsAppVerifyBanner checkKey={messages.length} onVerified={() => { void load(); }} />
+           {!compact && owner && owner.role !== 'ai' && (
+             <div className="flex items-center gap-2 border-b px-4 py-2 text-xs text-muted-foreground">
+               {owner.role === 'telecaller' ? <Headphones className="w-4 h-4" /> : <GraduationCap className="w-4 h-4" />}
+diff --git a/src/portals/student/components/dashboard/student/StudentProfileForm.tsx b/src/portals/student/components/dashboard/student/StudentProfileForm.tsx
+index 3159c80..83538b9 100644
+--- a/src/portals/student/components/dashboard/student/StudentProfileForm.tsx
++++ b/src/portals/student/components/dashboard/student/StudentProfileForm.tsx
+@@ -60,6 +60,8 @@ export function StudentProfileForm() {
+     backlogs_history: '',
+     course_preferences: '',
+     degree_level: '',
++    highest_qualification: '',
++    preferred_intake: '',
+     study_budget: '',
+     student_notes: ''
+   });
+@@ -105,7 +107,9 @@ export function StudentProfileForm() {
+         masters_institution: extras.masters_institution || profileExtras?.masters_institution || '',
+         backlogs_history: extras.backlogs_history || profileExtras?.backlogs_history || '',
+         course_preferences: extras.course_preferences || lead?.field_of_interest || profileExtras?.course_preferences || '',
+-        degree_level: extras.degree_level || lead?.qualification_level || profileExtras?.degree_level || '',
++        degree_level: profileExtras?.target_degree || extras.target_degree || '',
++        highest_qualification: profileExtras?.highest_qualification || lead?.current_qualification || '',
++        preferred_intake: profileExtras?.preferred_intake || extras.preferred_intake || '',
+         study_budget: profileExtras?.study_budget || extras.study_budget || noteBudget || '',
+         student_notes: cleanNotes,
+       });
+@@ -178,6 +182,9 @@ export function StudentProfileForm() {
+         backlogs_history: formData.backlogs_history || null,
+         course_preferences: formData.course_preferences || null,
+         degree_level: formData.degree_level || null,
++        target_degree: formData.degree_level || null,
++        highest_qualification: formData.highest_qualification || null,
++        preferred_intake: formData.preferred_intake || null,
+         study_budget: formData.study_budget || null,
+         student_notes: formData.student_notes || null,
+         interested_countries: selectedCountries,
+@@ -202,6 +209,8 @@ export function StudentProfileForm() {
+         backlogs_history: formData.backlogs_history,
+         course_preferences: formData.course_preferences,
+         degree_level: formData.degree_level,
++        target_degree: formData.degree_level,
++        preferred_intake: formData.preferred_intake,
+         study_budget: formData.study_budget,
+         student_notes: formData.student_notes,
+         test_scores: testScores,
+@@ -211,7 +220,7 @@ export function StudentProfileForm() {
+ 
+       const { data: existingLead } = await supabase
+         .from('student_leads')
+-        .select('id')
++        .select('*')
+         .eq('user_id', user.id)
+         .maybeSingle();
+ 
+@@ -223,13 +232,13 @@ export function StudentProfileForm() {
+         last_name: formData.last_name,
+         phone: formData.phone || null,
+         preferred_countries: selectedCountries,
+-        qualification_level: formData.degree_level || null,
++        current_qualification: formData.highest_qualification || null,
+         field_of_interest: formData.course_preferences || null,
+         stream_or_program: formData.course_preferences || null,
+         academic_score: formData.bachelors_score || formData.twelfth_grade_score || null,
+         test_scores: testScores,
+-        preferences: academicPreferences,
+-        lead_source: 'student_profile',
++        preferences: { ...((existingLead?.preferences as Record<string, any>) || {}), ...academicPreferences },
++        lead_source: existingLead?.lead_source || 'student_profile',
+         updated_at: new Date().toISOString(),
+       };
+ 
+@@ -596,6 +605,10 @@ export function StudentProfileForm() {
+           </div>
+ 
+           <div>
++            <Label htmlFor="highest_qualification">Highest completed qualification</Label>
++            <Input id="highest_qualification" value={formData.highest_qualification} onChange={(e) => setFormData({ ...formData, highest_qualification: e.target.value })} placeholder="For example BTech" />
++            <Label htmlFor="preferred_intake">Preferred intake</Label>
++            <Input id="preferred_intake" value={formData.preferred_intake} onChange={(e) => setFormData({ ...formData, preferred_intake: e.target.value })} placeholder="For example September 2027" />
+             <Label htmlFor="degree_level">Degree you want to study next *</Label>
+             <Select value={formData.degree_level} onValueChange={(value) => setFormData({ ...formData, degree_level: value })}>
+               <SelectTrigger>
+diff --git a/src/portals/student/components/whatsapp/WhatsAppVerificationGate.tsx b/src/portals/student/components/whatsapp/WhatsAppVerificationGate.tsx
+index 617aae5..2785cef 100644
+--- a/src/portals/student/components/whatsapp/WhatsAppVerificationGate.tsx
++++ b/src/portals/student/components/whatsapp/WhatsAppVerificationGate.tsx
+@@ -50,6 +50,7 @@ export function WhatsAppVerificationGate({ children }: { children: React.ReactNo
+   }, []);
+ 
+   const requestCode = async () => {
++    if (sending) return;
+     if (!isValidIndiaMobile(phone)) {
+       setStatus('Enter a valid 10-digit Indian mobile number.');
+       return;
+@@ -74,10 +75,12 @@ export function WhatsAppVerificationGate({ children }: { children: React.ReactNo
+   };
+ 
+   const submitCode = async (code: string) => {
++    if (sending) return;
+     setSending(true);
+     setStatus('');
+     try {
+       const result = await verifyWhatsAppOtp(phone, code);
++      if (!result.verified) throw new Error('WhatsApp verification did not complete. Please try again.');
+       setDisplayPhone(result.phone_number);
+       setStep('verified');
+     } catch (error: any) {
+@@ -122,7 +125,7 @@ export function WhatsAppVerificationGate({ children }: { children: React.ReactNo
+             <CardDescription>
+               {step === 'otp'
+                 ? `We sent a 6-digit code to ${displayPhone || 'your WhatsApp'}.`
+-                : 'Verify once to unlock counselor chat, telecaller chat, and WhatsApp support.'}
++                : 'First, verify your WhatsApp number. Then we’ll help you explore your study options.'}
+             </CardDescription>
+           </div>
+         </div>
+@@ -163,6 +166,9 @@ export function WhatsAppVerificationGate({ children }: { children: React.ReactNo
+               onSendMessage={submitCode}
+             />
+             <div className="px-6 pb-4">
++              <Button variant="ghost" size="sm" onClick={() => void requestCode()} disabled={sending}>
++                Resend code
++              </Button>
+               <Button variant="ghost" size="sm" onClick={() => setStep('phone')} disabled={sending}>
+                 Use a different number
+               </Button>
+diff --git a/src/portals/student/pages/Auth.tsx b/src/portals/student/pages/Auth.tsx
+index ac948d5..4e0c0e7 100644
+--- a/src/portals/student/pages/Auth.tsx
++++ b/src/portals/student/pages/Auth.tsx
+@@ -1,4 +1,4 @@
+-import { useState, useEffect } from 'react';
++import { useState, useEffect, useRef } from 'react';
+ import WhatsAppCodeStep, { type WhatsAppChallenge } from "@shared/components/WhatsAppCodeStep";
+ import { useAuth } from '@student/hooks/useAuth';
+ import { useNavigate } from 'react-router-dom';
+@@ -16,6 +16,7 @@ import { readReferral, clearReferral } from '@shared/ReferralLanding';
+ 
+ const Auth = () => {
+   const navigate = useNavigate();
++  const signingUp = useRef(false);
+   const location = useLocation();
+   const redirectTo = resolvePostLoginRedirect(
+     (location.state as { from?: { pathname: string } } | null)?.from?.pathname,
+@@ -74,7 +75,7 @@ const Auth = () => {
+   // Redirect if already authenticated (but not in recovery mode)
+   useEffect(() => {
+     if (user && !isRecoveryMode && !roleLoading && userRole) {
+-      const destination = redirectTo || getDefaultRoute(userRole);
++      const destination = signingUp.current && userRole === 'student' ? CHAT_PATH : redirectTo || getDefaultRoute(userRole);
+       navigate(destination, { replace: true });
+     }
+   }, [user, isRecoveryMode, roleLoading, userRole, navigate, redirectTo]);
+@@ -141,9 +142,11 @@ const Auth = () => {
+       return;
+     }
+ 
++    signingUp.current = true;
+     const { error } = await signUp(email, password, firstName, lastName, referralCode);
+ 
+     if (error) {
++      signingUp.current = false;
+       setError(error.message);
+     } else {
+       clearReferral();
+diff --git a/tests/studentChatVerification.test.mjs b/tests/studentChatVerification.test.mjs
+new file mode 100644
+index 0000000..3401919
+--- /dev/null
++++ b/tests/studentChatVerification.test.mjs
+@@ -0,0 +1,30 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { hasVerifiedChatPhone } from '../server/lib/studentChatVerification.mjs';
++
++test('a collected number does not substitute for WhatsApp verification', () => {
++  assert.equal(hasVerifiedChatPhone({ phone: '9876543210', whatsapp_number: '919876543210' }, null), false);
++  assert.equal(hasVerifiedChatPhone(null, null), false);
++});
++
++test('verified profile or linked lead permits returning students without another phone question', () => {
++  const verified = { whatsapp_verified: true, whatsapp_number: '+91 98765 43210' };
++  assert.equal(hasVerifiedChatPhone(verified, null), true);
++  assert.equal(hasVerifiedChatPhone({ phone: '1111111111' }, verified), true);
++});
++
++test('verification cannot be borrowed from another record or a malformed number', () => {
++  assert.equal(hasVerifiedChatPhone({ whatsapp_verified: true }, { whatsapp_number: '919876543210' }), false);
++  assert.equal(hasVerifiedChatPhone({ whatsapp_verified: 'true', whatsapp_number: '919876543210' }, null), false);
++  assert.equal(hasVerifiedChatPhone({ whatsapp_verified: true, whatsapp_number: '123' }, null), false);
++});
++
++// Exercise the actual intake selector used by chat, rather than a copied question list.
++const { nextMissing } = await import('../server/routes/cases.mjs');
++
++test('academic intake finishes without collecting a second phone number', () => {
++  const answers = { country: 'UK', qualification: 'BTech', field: 'Computing', score: '80%', budget: '20 lakhs', target_degree: 'Masters', intake: 'September 2027' };
++  assert.equal(nextMissing(answers), null);
++  assert.equal(nextMissing({ ...answers, budget: '' }).key, 'budget');
++  assert.equal(nextMissing({}).key, 'qualification');
++});
+diff --git a/tests/studentIntake.test.mjs b/tests/studentIntake.test.mjs
+new file mode 100644
+index 0000000..d399508
+--- /dev/null
++++ b/tests/studentIntake.test.mjs
+@@ -0,0 +1,43 @@
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import { knownProfile, nextMissing, validateStep, intakeSummary, summaryKey } from '../server/routes/cases.mjs';
++
++test('BTech completed and Masters intended remain distinct across profile and lead reads', () => {
++  const profile = { highest_qualification: 'BTech', target_degree: 'Masters', degree_level: 'Masters' };
++  const known = knownProfile(profile, { current_qualification: 'BTech' });
++  assert.equal(known.qualification, 'BTech');
++  assert.equal(known.target_degree, 'Masters');
++  const leadOnly = knownProfile(null, { current_qualification: 'BTech', preferences: { target_degree: 'Masters' } });
++  assert.equal(leadOnly.target_degree, 'Masters');
++  assert.match(intakeSummary(known), /qualification: BTech/);
++  assert.match(intakeSummary(known), /intended degree: Masters/);
++});
++test('ambiguous historical degree does not silently become a future preference', () => {
++  const known = knownProfile({ degree_level: 'Bachelors' }, { qualification_level: 'Bachelors', current_qualification: 'BTech' });
++  assert.equal(known.target_degree, '');
++  assert.equal(nextMissing(known).key, 'target_degree');
++});
++test('the agreed sequence resumes from saved facts and excludes phone', () => {
++  const known = {};
++  const answers = { qualification: 'BTech', target_degree: 'Masters', country: 'UK', field: 'Computing', score: '80%', intake: 'September 2027', budget: 'INR 20 lakhs' };
++  for (const [key, value] of Object.entries(answers)) {
++    assert.equal(nextMissing(known).key, key);
++    known[key] = value;
++  }
++  assert.equal(nextMissing(known), null);
++  assert.equal(nextMissing({ ...known, intake: '' }).key, 'intake');
++});
++test('unknown study plans and pending results are answers, but invalid target levels are rejected', () => {
++  for (const [key, value] of [['country','Not sure'],['score','Results pending'],['intake','Not decided'],['budget','Need guidance']]) {
++    assert.equal(validateStep(key, value).value, value);
++  }
++  assert.equal(validateStep('target_degree', 'masters').value, 'Masters');
++  assert.ok(validateStep('target_degree', '12th').error);
++  assert.ok(validateStep('intake', 'September').error);
++});
++test('confirmation fingerprint changes when the intended degree or intake is edited', () => {
++  const known = { qualification: 'BTech', target_degree: 'Masters', intake: 'September 2027' };
++  assert.equal(summaryKey(known), summaryKey({ ...known }));
++  assert.notEqual(summaryKey(known), summaryKey({ ...known, target_degree: 'Diploma' }));
++  assert.notEqual(summaryKey(known), summaryKey({ ...known, intake: 'January 2028' }));
++});

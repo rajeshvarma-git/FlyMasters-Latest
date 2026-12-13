@@ -1,3 +1,4 @@
+import { studentOtpPhone } from '@shared/studentOtpPhone';
 import { useEffect, useState } from 'react';
 import { BadgeCheck, Loader2, MessageCircle } from 'lucide-react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@student/components/ui/card';
@@ -6,8 +7,6 @@ import { Input } from '@student/components/ui/input';
 import ChatInput from '@student/components/chat/ChatInput';
 import {
   getWhatsAppVerificationStatus,
-  isValidIndiaMobile,
-  normalizeIndiaPhoneInput,
   sendWhatsAppOtp,
   verifyWhatsAppOtp,
   WhatsAppApiError,
@@ -34,7 +33,7 @@ export function WhatsAppVerificationGate({ children }: { children: React.ReactNo
           return;
         }
         if (result.phone_number) {
-          setPhone(normalizeIndiaPhoneInput(result.phone_number));
+          setPhone(result.phone_number);
         }
         setStep('phone');
       } catch (error: any) {
@@ -50,8 +49,9 @@ export function WhatsAppVerificationGate({ children }: { children: React.ReactNo
   }, []);
 
   const requestCode = async () => {
-    if (!isValidIndiaMobile(phone)) {
-      setStatus('Enter a valid 10-digit Indian mobile number.');
+    if (sending) return;
+    if (!studentOtpPhone(phone)) {
+      setStatus('Enter a 10-digit Indian number or + followed by 11 to 15 digits including the country code.');
       return;
     }
     setSending(true);
@@ -62,7 +62,7 @@ export function WhatsAppVerificationGate({ children }: { children: React.ReactNo
       setStep('otp');
     } catch (error: any) {
       if (error instanceof WhatsAppApiError && error.codePending) {
-        setDisplayPhone(error.phoneNumber || `+91 ${phone}`);
+        setDisplayPhone(error.phoneNumber || `+${studentOtpPhone(phone)}`);
         setStep('otp');
         setStatus(error.message);
         return;
@@ -74,10 +74,12 @@ export function WhatsAppVerificationGate({ children }: { children: React.ReactNo
   };
 
   const submitCode = async (code: string) => {
+    if (sending) return;
     setSending(true);
     setStatus('');
     try {
       const result = await verifyWhatsAppOtp(phone, code);
+      if (!result.verified) throw new Error('WhatsApp verification did not complete. Please try again.');
       setDisplayPhone(result.phone_number);
       setStep('verified');
     } catch (error: any) {
@@ -122,7 +124,7 @@ export function WhatsAppVerificationGate({ children }: { children: React.ReactNo
             <CardDescription>
               {step === 'otp'
                 ? `We sent a 6-digit code to ${displayPhone || 'your WhatsApp'}.`
-                : 'Verify once to unlock counselor chat, telecaller chat, and WhatsApp support.'}
+                : 'First, verify your WhatsApp number. Then we’ll help you explore your study options.'}
             </CardDescription>
           </div>
         </div>
@@ -131,16 +133,14 @@ export function WhatsAppVerificationGate({ children }: { children: React.ReactNo
         {step === 'phone' ? (
           <>
             <div className="flex gap-2">
-              <div className="flex items-center rounded-md border px-3 text-sm text-muted-foreground bg-muted/40">
-                +91
-              </div>
               <Input
                 type="tel"
-                inputMode="numeric"
-                maxLength={10}
+                inputMode="tel"
+                autoComplete="tel"
+                aria-label="WhatsApp number with country code"
                 value={phone}
-                onChange={(event) => setPhone(normalizeIndiaPhoneInput(event.target.value))}
-                placeholder="10-digit mobile number"
+                onChange={(event) => setPhone(event.target.value)}
+                placeholder="+91 98765 43210"
                 onKeyDown={(event) => {
                   if (event.key === 'Enter') {
                     event.preventDefault();
@@ -149,7 +149,8 @@ export function WhatsAppVerificationGate({ children }: { children: React.ReactNo
                 }}
               />
             </div>
-            <Button onClick={() => void requestCode()} disabled={sending || !isValidIndiaMobile(phone)}>
+            <p className="text-xs text-muted-foreground">India: 10 digits. Elsewhere: include + and your country code (11–15 digits total).</p>
+            <Button onClick={() => void requestCode()} disabled={sending || !studentOtpPhone(phone)}>
               {sending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
               Send WhatsApp code
             </Button>
@@ -158,11 +159,14 @@ export function WhatsAppVerificationGate({ children }: { children: React.ReactNo
           <div className="-mx-6 -mb-6">
             <ChatInput
               otpMode
-              phoneNumber={displayPhone || `+91 ${phone}`}
+              phoneNumber={displayPhone || `+${studentOtpPhone(phone)}`}
               isLoading={sending}
               onSendMessage={submitCode}
             />
             <div className="px-6 pb-4">
+              <Button variant="ghost" size="sm" onClick={() => void requestCode()} disabled={sending}>
+                Resend code
+              </Button>
               <Button variant="ghost" size="sm" onClick={() => setStep('phone')} disabled={sending}>
                 Use a different number
               </Button>

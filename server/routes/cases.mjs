@@ -33,11 +33,13 @@ import express from "express";
 import { whatsappWindowOpen } from "../lib/waDelivery.mjs";
 import { getReminderSettings, reminderHoursOpen, templateAllowance } from "../lib/reminders.mjs";
 import crypto from "crypto";
-import { pool, jsonTable, jsonFind, jsonUpsert } from "../lib/db.mjs";
+import { pool, jsonTable, jsonFind, jsonUpsert, withTransaction } from "../lib/db.mjs";
 import { anySession, branchScope, ROLES } from "../lib/auth.mjs";
 import { geminiJson, geminiConfigured } from "../lib/gemini.mjs";
 import { sendWhatsAppText, sendWhatsAppOutreach, outreachTemplateName, outreachButtonText, whatsappSendConfigured, normalizeWaPhone } from "../lib/waSend.mjs";
 import { applicationNotificationId, buildApplicationEvent, shortlistApplicationPatch, STUDENT_WITHDRAWABLE } from "../lib/applicationWorkflow.mjs";
+
+import { hasVerifiedChatPhone, CHAT_VERIFICATION_REQUIRED } from "../lib/studentChatVerification.mjs";
 
 const router = express.Router();
 
@@ -64,28 +66,19 @@ export function caseMessageSourceId(senderRole, senderId, clientMessageId) {
 
 // ------------------------------------------------------------ intake steps
 
-// Same questions (and order) as the old AI wizard in chatContext.ts.
+// One server-owned order for web and WhatsApp intake. Phone is verified separately.
 const STEPS = [
-  { key: "country", ask: "Which country would you love to study in? (For example: USA, UK, Canada, Australia, Germany, or Nepal)" },
-  { key: "qualification", ask: "What is your highest qualification? (for example 12th, Bachelor's, or Master's)" },
-  { key: "field", ask: "Which field or program are you most interested in? (for example Computer Science, Business, or Nursing)" },
-  { key: "score", ask: "What is your academic score — percentage or GPA?" },
-  { key: "budget", ask: "What is your estimated study budget? (for example 20 lakhs or $25,000)" },
-  // Only asked when we don't already have a number (a chat that started on the web app).
-  // Chats that start on WhatsApp already have one, so they never see this question.
-  { key: "phone", ask: "Last one: what is your mobile number? Your Fly Masters advisor will call or WhatsApp you on it. (10 digits, or with country code)" },
+  { key: "qualification", ask: "What is your highest completed qualification? (12th, Diploma, Bachelor's, Master's, or currently studying)" },
+  { key: "target_degree", ask: "What would you like to study next? (Bachelors, Masters, Diploma, PhD, Certificate, or Not sure)" },
+  { key: "country", ask: "Where would you like to study? Separate countries with commas. You can say Not sure if you need guidance." },
+  { key: "field", ask: "Which subject or field interests you? (for example Computer Science, Business, Nursing, or Not sure)" },
+  { key: "score", ask: "What is your latest academic score? Include percentage or GPA scale, or say Results pending." },
+  { key: "intake", ask: "When would you like to start? Enter a month and year, or say Not decided." },
+  { key: "budget", ask: "What is your approximate yearly budget including tuition and living costs? Include currency, or say Need guidance." },
 ];
+const ACK = Object.fromEntries(STEPS.map(({key}) => [key, (value) => `Noted: ${value}.`]));
 
-const ACK = {
-  country: (v) => `Great choice — ${v}!`,
-  qualification: (v) => `Got it, ${v}.`,
-  field: (v) => `${v} is a strong path.`,
-  score: (v) => `Thanks, ${v} noted.`,
-  budget: (v) => `Budget noted: ${v}.`,
-  phone: () => "Thanks, I've saved your number.",
-};
-
-const SUPPORTED_COUNTRIES = ["USA", "UK", "Canada", "Australia", "Germany", "Ireland", "New Zealand", "India", "Nepal", "France", "Netherlands"];
+const SUPPORTED_COUNTRIES = ["USA", "UK", "Canada", "Australia", "Germany", "Ireland", "New Zealand", "India", "Nepal", "France", "Netherlands", "Switzerland", "Singapore", "Italy", "Spain", "Japan", "Sweden"];
 const COUNTRY_ALIASES = {
   nepal: "Nepal", usa: "USA", us: "USA", america: "USA", "united states": "USA", "united states of america": "USA",
   uk: "UK", britain: "UK", england: "UK", "united kingdom": "UK", canada: "Canada", australia: "Australia",
@@ -110,22 +103,37 @@ const GIBBERISH = /^[bcdfghjklmnpqrstvwxyz\d]{5,}$/i;
 function normalizeCountry(input) {
   const raw = String(input || "").trim();
   if (!raw) return "";
-  return COUNTRY_ALIASES[raw.toLowerCase()] || raw.replace(/\b\w/g, (c) => c.toUpperCase());
+  return Object.hasOwn(COUNTRY_ALIASES, raw.toLowerCase()) ? COUNTRY_ALIASES[raw.toLowerCase()] : raw.replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 function isValidCountry(input) {
   const trimmed = String(input || "").trim();
   if (!trimmed) return false;
-  return SUPPORTED_COUNTRIES.includes(normalizeCountry(trimmed)) || trimmed.toLowerCase() in COUNTRY_ALIASES;
+  return SUPPORTED_COUNTRIES.includes(normalizeCountry(trimmed)) || Object.hasOwn(COUNTRY_ALIASES, trimmed.toLowerCase());
 }
 
 /** Same rules as the old wizard's validateChatStep. */
-function validateStep(key, value) {
+export function validateStep(key, value) {
   const t = String(value || "").trim();
   if (!t) return { error: "Please enter an answer before continuing." };
+  const alternatives = { "not sure": "Not sure", "not decided": "Not decided", "need guidance": "Need guidance",
+    "results pending": "Results pending", "currently studying": "Currently studying" };
+  if (Object.hasOwn(alternatives, t.toLowerCase())) {
+    const answer = alternatives[t.toLowerCase()];
+    const allowed = { qualification: ["Currently studying"], target_degree: ["Not sure"], country: ["Not sure"],
+      field: ["Not sure"], score: ["Results pending"], intake: ["Not decided"], budget: ["Need guidance"] };
+    return allowed[key]?.includes(answer) ? { value: answer } : { error: "Please answer the current question." };
+  }
+  if (key === "target_degree") {
+    const level = mapQualification(t);
+    return ["Bachelors", "Masters", "PhD", "Diploma", "Certificate", "Other"].includes(level)
+      ? { value: level } : { error: "Choose Bachelors, Masters, Diploma, PhD, Certificate, Other, or Not sure." };
+  }
+  if (key === "intake" && !/\b20\d{2}\b/.test(t)) return { error: "Please include a year, such as September 2027, or say Not decided." };
   if (key === "country") {
-    return isValidCountry(t)
-      ? { value: normalizeCountry(t) }
+    const parts = t.split(/,|;|\band\b/i);
+    return parts.every(isValidCountry)
+      ? { value: destinations(parts).join(", ") }
       : { error: "Please enter a supported study destination such as USA, UK, Canada, Australia, Germany, Ireland, New Zealand, India, or Nepal." };
   }
   if (key === "qualification" && (!/[a-zA-Z]/.test(t) || GIBBERISH.test(t.replace(/\s/g, "")))) {
@@ -486,9 +494,9 @@ async function importLegacy(conversation, studentUserId) {
 
 // ------------------------------------------------------------ profile facts
 
-function firstOf(value) {
-  if (Array.isArray(value)) return value.find(Boolean) || "";
-  return value || "";
+function destinations(value) {
+  const values = Array.isArray(value) ? value : String(value || "").split(",");
+  return [...new Set(values.filter(isValidCountry).map(normalizeCountry))];
 }
 
 function budgetFromNotes(notes) {
@@ -497,23 +505,25 @@ function budgetFromNotes(notes) {
 }
 
 /** Profile first, lead as fallback — same precedence as the old wizard. */
-function knownProfile(profile, lead) {
+export function knownProfile(profile, lead) {
   const prefs = lead?.preferences || {};
-  const country = [firstOf(profile?.interested_countries), profile?.country, firstOf(lead?.preferred_countries), firstOf(prefs.interested_countries)]
-    .find((c) => c && isValidCountry(c));
+  const countries = [profile?.interested_countries, lead?.preferred_countries, prefs.interested_countries]
+    .map(destinations).find(list => list.length);
   return {
-    country: country ? normalizeCountry(country) : "",
+    country: countries?.join(", ") || profile?.study_country_answer || prefs.study_country_answer || "",
     qualification:
-      profile?.degree_level?.trim() ||
+      profile?.highest_qualification?.trim() || lead?.current_qualification ||
       (profile?.masters_degree?.trim() ? "Master's" : "") ||
       (profile?.bachelors_degree?.trim() ? "Bachelor's" : "") ||
       (profile?.twelfth_grade_score?.trim() ? "12th" : "") ||
-      lead?.current_qualification || lead?.qualification_level || "",
+      "",
+    target_degree: profile?.target_degree || prefs.target_degree || "",
+    intake: profile?.preferred_intake || prefs.preferred_intake || "",
     field:
-      profile?.course_preferences?.trim() || profile?.masters_degree?.trim() || profile?.bachelors_degree?.trim() ||
+      profile?.course_preferences?.trim() ||
       lead?.field_of_interest || lead?.stream_or_program || "",
     score:
-      profile?.masters_score?.trim() || profile?.bachelors_score?.trim() || profile?.twelfth_grade_score?.trim() ||
+      profile?.academic_score?.trim() || profile?.masters_score?.trim() || profile?.bachelors_score?.trim() || profile?.twelfth_grade_score?.trim() ||
       profile?.tenth_grade_score?.trim() || lead?.academic_score || "",
     budget: profile?.study_budget || prefs.study_budget || budgetFromNotes(profile?.student_notes) || budgetFromNotes(lead?.notes),
     phone: [profile?.whatsapp_number, profile?.phone, lead?.whatsapp_number, lead?.phone]
@@ -521,60 +531,91 @@ function knownProfile(profile, lead) {
   };
 }
 
-const LABELS = { country: "destination", qualification: "qualification", field: "field", score: "score", budget: "budget" };
+const LABELS = { target_degree: "intended degree", intake: "intake", country: "destination", qualification: "qualification", field: "field", score: "score", budget: "budget" };
 
 function mapQualification(q) {
   const lower = q.toLowerCase();
   if (lower.includes("phd") || lower.includes("doctor")) return "PhD";
   if (lower.includes("master")) return "Masters";
-  if (lower.includes("bachelor") || lower.includes("b.tech") || lower.includes("b.sc") || lower.includes("undergrad")) return "Bachelors";
+  if (lower.includes("bachelor") || lower.includes("b.tech") || lower.includes("btech") || lower.includes("b.sc") || lower.includes("undergrad")) return "Bachelors";
   if (lower.includes("diploma")) return "Diploma";
   if (lower.includes("certificate")) return "Certificate";
-  if (lower.includes("12") || lower.includes("twelfth") || lower.includes("+2")) return "Bachelors";
+  if (lower.includes("12") || lower.includes("twelfth") || lower.includes("+2")) return "12th";
   return q;
 }
 
 function scoreField(qualification) {
   const lower = String(qualification || "").toLowerCase();
   if (lower.includes("master")) return "masters_score";
-  if (lower.includes("bachelor") || lower.includes("b.") || lower.includes("undergrad")) return "bachelors_score";
+  if (lower.includes("bachelor") || lower.includes("b.") || lower.includes("btech") || lower.includes("undergrad")) return "bachelors_score";
   if (lower.includes("10") || lower.includes("tenth")) return "tenth_grade_score";
   return "twelfth_grade_score";
 }
 
-function mergeList(existing, value) {
-  const list = Array.isArray(existing) ? existing.map(String) : existing ? [String(existing)] : [];
-  if (value && !list.some((v) => v.toLowerCase() === String(value).toLowerCase())) list.unshift(String(value));
-  return list;
+/** Saves one intake answer to profile + lead so staff see it and nobody re-asks. */
+export async function saveAnswer(studentUserId, lead, key, value, known) {
+  const patch = await withStudentRecords(studentUserId, lead?.id, async (client, profile, lockedLead) => {
+    if (!lead && knownProfile(profile, null)[key]) return;
+    return writeAnswer(client, profile, studentUserId, lead ? lockedLead : null, key, value, known);
+  });
+  if (patch) Object.assign(lead, patch);
 }
 
-/** Saves one intake answer to profile + lead so staff see it and nobody re-asks. */
-async function saveAnswer(studentUserId, lead, key, value, known) {
+async function withStudentRecords(userId, leadId, write) {
+  return withTransaction(async client => {
+    const uid = userId ? String(userId) : null;
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [uid || String(leadId)]);
+    const { rows } = await client.query(
+      `SELECT table_name, id, data FROM app_records
+       WHERE (table_name='profiles' AND data->>'user_id'=$1)
+          OR (table_name='student_leads' AND CASE WHEN $2::text IS NULL
+              THEN data->>'user_id'=$1 ELSE id=$2 END)
+       ORDER BY id FOR UPDATE`, [uid, leadId || null]);
+    const current = table => {
+      const matches = rows.filter(r => r.table_name === table && !r.data.merged_into);
+      if (matches.length > 1) throw new Error("Ambiguous student records");
+      const row = matches[0];
+      return row && { ...row.data, id: row.id };
+    };
+    const lead = current("student_leads");
+    if (leadId && (!lead || (uid && lead.user_id && String(lead.user_id) !== uid))) {
+      throw new Error("Student lead changed");
+    }
+    return write(client, current("profiles"), lead);
+  });
+}
+
+async function writeAnswer(client, profile, studentUserId, lead, key, value, known) {
   const now = new Date().toISOString();
   // A WhatsApp-only lead has no portal account yet, so no profile to write.
   if (studentUserId) {
-    const profile = await jsonFind("profiles", "user_id", studentUserId).catch(() => null);
+
     const p = { id: profile?.id || crypto.randomUUID(), user_id: String(studentUserId), updated_at: now };
-    if (key === "country") p.interested_countries = mergeList(profile?.interested_countries, value);
-    if (key === "qualification") p.degree_level = mapQualification(value);
+    if (key === "country") { p.study_country_answer = value; p.interested_countries = destinations(value); }
+    if (key === "qualification") p.highest_qualification = value;
+    if (key === "target_degree") { p.target_degree = value; p.degree_level = value; }
+    if (key === "intake") p.preferred_intake = value;
     if (key === "field") p.course_preferences = value;
-    if (key === "score") p[scoreField(known.qualification)] = value;
+    if (key === "score") { p.academic_score = value; if (!/pending/i.test(value)) p[scoreField(known.qualification)] = value; }
     if (key === "budget") p.study_budget = value;
     if (key === "phone") p.phone = value;
-    await jsonUpsert("profiles", p);
+    await jsonUpsert("profiles", p, { client });
   }
 
   if (lead) {
     const prefs = { ...(lead.preferences || {}), ai_chat_updated_at: now };
     const l = { id: lead.id, updated_at: now, last_activity_at: now };
     if (key === "country") {
-      l.preferred_countries = mergeList(lead.preferred_countries, value);
-      prefs.interested_countries = mergeList(prefs.interested_countries, value);
+      prefs.study_country_answer = value;
+      l.preferred_countries = destinations(value);
+      prefs.interested_countries = destinations(value);
     }
     if (key === "qualification") {
       l.current_qualification = value;
       l.qualification_level = mapQualification(value);
     }
+    if (key === "target_degree") { prefs.target_degree = value; prefs.degree_level = value; }
+    if (key === "intake") prefs.preferred_intake = value;
     if (key === "field") {
       l.field_of_interest = value;
       l.stream_or_program = value;
@@ -583,8 +624,8 @@ async function saveAnswer(studentUserId, lead, key, value, known) {
     if (key === "budget") prefs.study_budget = value;
     if (key === "phone") l.phone = value;
     l.preferences = prefs;
-    Object.assign(lead, l);
-    await jsonUpsert("student_leads", l);
+    await jsonUpsert("student_leads", l, { client, preserveBranch: true });
+    return l;
   }
 }
 
@@ -596,12 +637,12 @@ function studyLevel(qualification) {
 
 /** Same matching and card fields as the old wizard's getRecommendationsForProfile. */
 async function recommendations(known) {
-  const country = normalizeCountry(known.country);
-  if (!country) return [];
+  const countries = destinations(known.country);
+  if (!countries.length) return [];
   const rows = await jsonTable("universities").catch(() => []);
   return rows
     .filter((u) => u.is_active !== false)
-    .filter((u) => sameCountry(u.country, country))
+    .filter((u) => countries.some(country => sameCountry(u.country, country)))
     // Best-ranked first; unranked partners after them.
     .sort((a, b) => (Number(a.ranking) || 9999) - (Number(b.ranking) || 9999))
     .slice(0, 6)
@@ -621,15 +662,27 @@ async function recommendations(known) {
     }));
 }
 
-function nextMissing(known) {
+export function nextMissing(known) {
   return STEPS.find((s) => !String(known[s.key] || "").trim()) || null;
 }
 
 // `once` gives the messages fixed ids, so a finish triggered from two
 // requests at the same moment writes each message once.
+export function intakeSummary(known) {
+  return STEPS.map(({key}) => `${LABELS[key] || key}: ${known[key] || "Not provided"}`).join("\n");
+}
+export function summaryKey(known) {
+  return crypto.createHash("sha256").update(intakeSummary(known)).digest("hex").slice(0, 16);
+}
 async function finishIntake(conversation, known, once = null, lead = null) {
+  const signature = summaryKey(known);
+  if (conversation.intake_confirmed_signature !== signature) {
+    await aiSay(conversation, `Please check your details:\n\n${intakeSummary(known)}\n\nReply Confirm if correct. To change one answer, reply Edit followed by qualification, target_degree, country, field, score, intake, or budget.`, { sourceId: `intake-summary:${conversation.id}:${signature}` });
+    await patchConversation(conversation, { intake_field: "confirm", intake_complete: false, intake_shown_signature: signature });
+    return;
+  }
   const sid = (n) => (once ? `${once}:${n}` : null);
-  await aiSay(conversation, "Perfect — I have everything I need. Let me find universities that match your profile.", { sourceId: sid(1) });
+  await aiSay(conversation, "Perfect — I have everything I need. Let me show universities from our catalogue.", { sourceId: sid(1) });
   const unis = await recommendations(known);
   await addMessage(conversation, {
     senderRole: "ai",
@@ -638,7 +691,7 @@ async function finishIntake(conversation, known, once = null, lead = null) {
     kind: "recommendations",
     data: { universities: unis, country: known.country },
     body: unis.length
-      ? `🎓 Here are universities in ${known.country} that match your profile. A counselor can help you apply.`
+      ? `🎓 Here are universities in ${known.country} from our catalogue. Course suitability and eligibility still need checking with your counselor.`
       : `I couldn't find matching universities for ${known.country}. Our counselors can still build a shortlist for you.`,
   });
   await aiSay(conversation, "✅ Your chat answers have been saved to your student profile. A Fly Masters advisor will be assigned to you soon — you can keep asking questions here any time.", { sourceId: sid(3) });
@@ -735,15 +788,14 @@ async function startIntake(conversation, profile, lead) {
  * (and says so, unless `quiet`). Returns "skip" | "same" | "moved" | "done".
  */
 async function syncIntake(conversation, studentUserId, lead, owner, { quiet = false } = {}) {
-  if (conversation.intake_complete || owner.role !== "ai") return "skip";
+  if (conversation.intake_complete || conversation.intake_editing || owner.role !== "ai") return "skip";
   const profile = studentUserId ? await jsonFind("profiles", "user_id", studentUserId).catch(() => null) : null;
-  const known = { ...knownProfile(profile, lead), ...(conversation.intake_answers || {}) };
+  const known = knownProfile(profile, lead);
   const step = nextMissing(known);
   if (!step) {
     if (quiet) {
-      await patchConversation(conversation, { intake_field: null, intake_complete: true, intake_answers: null });
+      await patchConversation(conversation, { intake_field: "confirm", intake_complete: false });
     } else {
-      await aiSay(conversation, "I already have your details from your profile — let me find universities that match you.", { sourceId: `intake-sync:${conversation.id}:done` });
       await finishIntake(conversation, known, `intake-sync:${conversation.id}:finish`, lead);
       await patchConversation(conversation, { intake_answers: null });
     }
@@ -751,7 +803,7 @@ async function syncIntake(conversation, studentUserId, lead, owner, { quiet = fa
   }
   if (step.key === conversation.intake_field) return "same";
   if (!quiet) {
-    await aiSay(conversation, `Let's pick up where we left off.\n\n${step.ask}`, { sourceId: `intake-sync:${conversation.id}:${step.key}` });
+    await aiSay(conversation, step.ask, { sourceId: `intake-sync:${conversation.id}:${step.key}` });
   }
   await patchConversation(conversation, { intake_field: step.key, intake_complete: false });
   return "moved";
@@ -1513,10 +1565,64 @@ router.get("/api/case/me/unread", anySession, requireStudent, async (req, res) =
   }
 });
 
+const academicFields = [
+  "tenth_grade_score", "twelfth_grade_score", "bachelors_degree", "bachelors_score",
+  "bachelors_institution", "masters_degree", "masters_score", "masters_institution",
+  "backlogs_history", "course_preferences", "target_degree", "preferred_intake",
+  "study_budget", "student_notes",
+];
+
+export async function saveStudentProfile(user, body) {
+  const fields = [...academicFields, "first_name", "last_name", "phone", "country",
+    "passport_number", "date_of_birth", "highest_qualification"];
+  const countries = body?.interested_countries;
+  if (!Array.isArray(countries) || !countries.length || countries.length > 50 ||
+      countries.some(c => typeof c !== "string" || !c.trim() || c.length > 100) ||
+      fields.some(k => body[k] !== null && (typeof body[k] !== "string" || body[k].length > 5000)) ||
+      !["Bachelors", "Masters", "PhD", "Diploma", "Certificate", "Other", "Not sure"].includes(body.target_degree) || !Array.isArray(body.test_scores) ||
+      JSON.stringify(body.test_scores).length > 20000) {
+    throw Object.assign(new Error("Check the profile fields and study preferences."), { status: 400 });
+  }
+  const pick = keys => Object.fromEntries(keys.map(k => [k, body[k]]));
+  return withStudentRecords(user.id, null, async (client, profile, lead) => {
+    const updated_at = new Date().toISOString();
+    const common = { user_id: String(user.id), updated_at };
+    const preferences = {
+      ...pick(academicFields), interested_countries: countries, study_country_answer: countries[0],
+      degree_level: body.target_degree, test_scores: body.test_scores,
+    };
+    const score = body[scoreField(body.highest_qualification)] ||
+      (profile?.highest_qualification === body.highest_qualification ? profile?.academic_score : null) || null;
+    await jsonUpsert("profiles", {
+      ...common, id: profile?.id || crypto.randomUUID(), ...pick(fields), ...preferences, academic_score: score,
+    }, { client });
+    await jsonUpsert("student_leads", {
+      ...common, id: lead?.id || crypto.randomUUID(),
+      ...(!lead ? { email: user.email, lead_source: "student_profile" } : {}),
+      ...pick(["first_name", "last_name", "phone", "test_scores"]),
+      preferred_countries: countries, current_qualification: body.highest_qualification,
+      qualification_level: mapQualification(body.highest_qualification || ""),
+      field_of_interest: body.course_preferences, stream_or_program: body.course_preferences,
+      academic_score: score, preferences: { ...lead?.preferences, ...preferences, profile_completed: true },
+    }, { client, preserveBranch: true });
+  });
+}
+
+router.post("/api/case/me/profile", anySession, requireStudent, async (req, res) => {
+  try {
+    await saveStudentProfile(req.user, req.body);
+    res.json({ ok: true });
+  } catch (error) {
+    if (error.status === 400) return res.status(400).json({ error: error.message });
+    res.status(500).json({ error: "Profile could not be saved. Refresh and try again." });
+  }
+});
+
 router.get("/api/case/me", anySession, requireStudent, async (req, res) => {
   try {
     let lead = await leadForStudent(req.user.id);
     const profile = await jsonFind("profiles", "user_id", req.user.id).catch(() => null);
+    if (!hasVerifiedChatPhone(profile, lead)) return res.status(403).json(CHAT_VERIFICATION_REQUIRED);
     await mergeIfVerified(req.user.id, profile, lead);
     lead = await leadForStudent(req.user.id);
     const { owner, conversation } = await prepareThread(req.user.id, lead, { sync: true });
@@ -1570,7 +1676,33 @@ async function handleStudentMessage(conversation, studentUserId, lead, owner, te
   const attachment = /^\[[^\]]+\]/.test(text.trim());
   // Something was answered on the other side (web profile / WhatsApp) since the last question.
   // When it moved on, the AI has just said what comes next, so this message isn't treated as an answer.
-  const synced = attachment ? "skip" : await syncIntake(conversation, studentUserId, lead, owner);
+  if (!attachment && owner.role === "ai" && conversation.intake_field === "confirm") {
+    const edit = text.trim().match(/^edit\s+(qualification|target_degree|country|field|score|intake|budget)$/i);
+    if (edit) {
+      const key = edit[1].toLowerCase();
+      await patchConversation(conversation, { intake_field: key, intake_editing: true });
+      await aiSay(conversation, STEPS.find((s) => s.key === key).ask);
+      return;
+    }
+    const profile = studentUserId ? await jsonFind("profiles", "user_id", studentUserId) : null;
+    const known = knownProfile(profile, lead);
+    if (nextMissing(known)) {
+      await syncIntake(conversation, studentUserId, lead, owner);
+      return;
+    }
+    if (conversation.intake_shown_signature !== summaryKey(known)) {
+      await finishIntake(conversation, known, null, lead);
+      return;
+    }
+    if (/^(confirm|yes|correct)$/i.test(text.trim()) && !nextMissing(known)) {
+      await patchConversation(conversation, { intake_confirmed_signature: summaryKey(known) });
+      await finishIntake(conversation, known, `confirmed:${conversation.id}:${summaryKey(known)}`, lead);
+    } else {
+      await aiSay(conversation, "Reply Confirm, or Edit followed by the field name shown in your summary.");
+    }
+    return;
+  }
+  const synced = attachment || conversation.intake_editing ? "skip" : await syncIntake(conversation, studentUserId, lead, owner);
   if (synced === "moved" || synced === "done") return;
   if (resumeTap || attachment) {
     const step = !conversation.intake_complete && conversation.intake_field ? STEPS.find((s) => s.key === conversation.intake_field) : null;
@@ -1611,10 +1743,11 @@ async function handleStudentMessage(conversation, studentUserId, lead, owner, te
     const profile = studentUserId ? await jsonFind("profiles", "user_id", studentUserId).catch(() => null) : null;
     // The chat keeps its own copy of the answers it has collected. If saving to the
     // profile or lead is delayed or fails, the AI still never re-asks a question.
-    const before = { ...knownProfile(profile, lead), ...(conversation.intake_answers || {}) };
+    const before = knownProfile(profile, lead);
     await saveAnswer(studentUserId, lead, step.key, checked.value, before);
     const answers = { ...(conversation.intake_answers || {}), [step.key]: checked.value };
     const known = { ...before, [step.key]: checked.value };
+    await patchConversation(conversation, { intake_editing: false, intake_answers: answers });
     const next = nextMissing(known);
     if (next) {
       await aiSay(conversation, `${ACK[step.key](checked.value)} ${next.ask}`);
@@ -1648,7 +1781,7 @@ async function handleStudentMessage(conversation, studentUserId, lead, owner, te
   // Asking for universities / courses: show real matches right here (a country in the message wins).
   if (UNI_INTENT.test(text)) {
     const profile = studentUserId ? await jsonFind("profiles", "user_id", studentUserId).catch(() => null) : null;
-    const known = { ...knownProfile(profile, lead), ...(conversation.intake_answers || {}) };
+    const known = knownProfile(profile, lead);
     const named = text.toLowerCase().split(/[^a-z]+/).map((w) => COUNTRY_ALIASES[w]).find(Boolean);
     const country = named || known.country;
     const unis = country ? (await recommendations({ ...known, country })).slice(0, 4) : [];
@@ -2054,6 +2187,8 @@ router.post("/api/case/me/messages", anySession, requireStudent, async (req, res
   if (!text) return res.status(400).json({ error: "Message cannot be empty." });
   try {
     const lead = await leadForStudent(req.user.id);
+    const profile = await jsonFind("profiles", "user_id", req.user.id);
+    if (!hasVerifiedChatPhone(profile, lead)) return res.status(403).json(CHAT_VERIFICATION_REQUIRED);
     const { owner, conversation } = await prepareThread(req.user.id, lead);
     const sourceId = caseMessageSourceId("student", req.user.id, req.body?.client_message_id);
     const existing = sourceId && (await rawMessages(conversation.id)).find((m) => m.source_id === sourceId);

@@ -1,3 +1,4 @@
+import { studentOtpPhone } from "../../src/shared/studentOtpPhone";
 import { createHash, createHmac, randomInt, timingSafeEqual } from "crypto";
 import type { IncomingMessage, ServerResponse } from "http";
 import jwt from "jsonwebtoken";
@@ -507,9 +508,9 @@ async function handleSendOtp(req: IncomingMessage, res: ServerResponse) {
   }
 
   const body = JSON.parse((await readBody(req)) || "{}");
-  const phone = normalizeWhatsAppPhone(body.phone_number || body.phone || "");
-  if (!phone || !/^91[6-9]\d{9}$/.test(phone)) {
-    sendJson(res, 400, { error: "Enter a valid 10-digit Indian mobile number." });
+  const phone = studentOtpPhone(body.phone_number || body.phone || "");
+  if (!phone) {
+    sendJson(res, 400, { error: "Use a 10-digit Indian mobile number or + followed by 11 to 15 digits including the country code." });
     return;
   }
 
@@ -589,7 +590,7 @@ async function handleSendOtp(req: IncomingMessage, res: ServerResponse) {
 async function handleVerifyOtp(req: IncomingMessage, res: ServerResponse) {
   const { user } = await requireSession(req);
   const body = JSON.parse((await readBody(req)) || "{}");
-  const phone = normalizeWhatsAppPhone(body.phone_number || body.phone || "");
+  const phone = studentOtpPhone(body.phone_number || body.phone || "");
   const code = String(body.code || "").trim();
   if (!phone || !/^\d{6}$/.test(code)) {
     sendJson(res, 400, { error: "Enter the 6-digit code sent to WhatsApp." });

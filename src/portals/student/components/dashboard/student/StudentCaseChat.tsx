@@ -7,7 +7,7 @@ import UniversityResults from '@student/components/chat/UniversityResults';
 import ExpertHelpSection from '@student/components/chat/ExpertHelpSection';
 import ChatInput from '@student/components/chat/ChatInput';
 import type { UniversityRecommendation } from '@student/lib/universityRecommendations';
-import { WhatsAppVerifyBanner } from '@student/components/whatsapp/WhatsAppVerifyBanner';
+import { WhatsAppVerificationGate } from '@student/components/whatsapp/WhatsAppVerificationGate';
 import { getMyCase, sendCaseMessage, type CaseMessage, type CaseOwner } from '@student/lib/caseChatApi';
 
 /**
@@ -111,7 +111,11 @@ interface StudentCaseChatProps {
   onOwnerChange?: (owner: CaseOwner | null) => void;
 }
 
-export function StudentCaseChat({ compact = false, onOpenFull, onOwnerChange }: StudentCaseChatProps = {}) {
+export function StudentCaseChat(props: StudentCaseChatProps = {}) {
+  return <WhatsAppVerificationGate><VerifiedStudentCaseChat {...props} /></WhatsAppVerificationGate>;
+}
+
+function VerifiedStudentCaseChat({ compact = false, onOpenFull, onOwnerChange }: StudentCaseChatProps) {
   const [messages, setMessages] = useState<DisplayMessage[]>([]);
   const [owner, setOwner] = useState<CaseOwner | null>(null);
   const [loading, setLoading] = useState(true);
@@ -205,7 +209,6 @@ export function StudentCaseChat({ compact = false, onOpenFull, onOwnerChange }: 
 
   const body = (
     <>
-          <WhatsAppVerifyBanner checkKey={messages.length} onVerified={() => { void load(); }} />
           {!compact && owner && owner.role !== 'ai' && (
             <div className="flex items-center gap-2 border-b px-4 py-2 text-xs text-muted-foreground">
               {owner.role === 'telecaller' ? <Headphones className="w-4 h-4" /> : <GraduationCap className="w-4 h-4" />}

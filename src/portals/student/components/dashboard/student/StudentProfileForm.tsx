@@ -1,3 +1,4 @@
+import { apiUrl } from '@student/lib/apiBase';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@student/hooks/useAuth';
 import { supabase } from '@student/integrations/supabase/client';
@@ -13,7 +14,7 @@ import { DatePicker } from '@student/components/ui/date-picker';
 import { Plus, X, Save, User, GraduationCap, FileText, Globe } from 'lucide-react';
 
 const TEST_TYPES = ['IELTS', 'TOEFL', 'GRE', 'SAT', 'GMAT', 'PTE', 'Duolingo'];
-const DEGREE_LEVELS = ['Bachelors', 'Masters', 'PhD', 'Diploma', 'Certificate', 'Other'];
+const DEGREE_LEVELS = ['Bachelors', 'Masters', 'PhD', 'Diploma', 'Certificate', 'Other', 'Not sure'];
 
 const RESIDENCE_COUNTRIES = [
   'India', 'Nepal', 'Bangladesh', 'Sri Lanka', 'Pakistan', 'UAE', 'Qatar',
@@ -60,6 +61,8 @@ export function StudentProfileForm() {
     backlogs_history: '',
     course_preferences: '',
     degree_level: '',
+    highest_qualification: '',
+    preferred_intake: '',
     study_budget: '',
     student_notes: ''
   });
@@ -85,27 +88,29 @@ export function StudentProfileForm() {
       // notes for what the student actually wrote.
       // lead.notes holds the staff's call log, which the student must not see or overwrite. Only what the
       // student wrote themselves is shown here; the old AI-chat budget line is still read from lead.notes.
-      const rawNotes: string = extras.student_notes || profileExtras?.student_notes || '';
+      const rawNotes: string = profileExtras?.student_notes || extras.student_notes || '';
       const noteBudget = [...String(lead?.notes || rawNotes).matchAll(/Study budget \(AI chat\):\s*(.+)/g)].pop()?.[1]?.trim() || '';
       const cleanNotes = rawNotes.replace(/^\s*Study budget \(AI chat\):.*$/gm, '').replace(/\n{2,}/g, '\n').trim();
 
       setFormData({
         first_name: profile?.first_name || lead?.first_name || '',
         last_name: profile?.last_name || lead?.last_name || '',
-        phone: profile?.phone || lead?.phone || '',
+        phone: profileExtras?.whatsapp_number || lead?.whatsapp_number || profile?.phone || lead?.phone || '',
         country: profile?.country || '',
         passport_number: profile?.passport_number || '',
-        tenth_grade_score: extras.tenth_grade_score || profileExtras?.tenth_grade_score || '',
-        twelfth_grade_score: extras.twelfth_grade_score || profileExtras?.twelfth_grade_score || '',
-        bachelors_degree: extras.bachelors_degree || profileExtras?.bachelors_degree || '',
-        bachelors_score: extras.bachelors_score || profileExtras?.bachelors_score || '',
-        bachelors_institution: extras.bachelors_institution || profileExtras?.bachelors_institution || '',
-        masters_degree: extras.masters_degree || profileExtras?.masters_degree || '',
-        masters_score: extras.masters_score || profileExtras?.masters_score || '',
-        masters_institution: extras.masters_institution || profileExtras?.masters_institution || '',
-        backlogs_history: extras.backlogs_history || profileExtras?.backlogs_history || '',
-        course_preferences: extras.course_preferences || lead?.field_of_interest || profileExtras?.course_preferences || '',
-        degree_level: extras.degree_level || lead?.qualification_level || profileExtras?.degree_level || '',
+        tenth_grade_score: profileExtras?.tenth_grade_score || extras.tenth_grade_score || '',
+        twelfth_grade_score: profileExtras?.twelfth_grade_score || extras.twelfth_grade_score || '',
+        bachelors_degree: profileExtras?.bachelors_degree || extras.bachelors_degree || '',
+        bachelors_score: profileExtras?.bachelors_score || extras.bachelors_score || '',
+        bachelors_institution: profileExtras?.bachelors_institution || extras.bachelors_institution || '',
+        masters_degree: profileExtras?.masters_degree || extras.masters_degree || '',
+        masters_score: profileExtras?.masters_score || extras.masters_score || '',
+        masters_institution: profileExtras?.masters_institution || extras.masters_institution || '',
+        backlogs_history: profileExtras?.backlogs_history || extras.backlogs_history || '',
+        course_preferences: profileExtras?.course_preferences || lead?.field_of_interest || extras.course_preferences || '',
+        degree_level: profileExtras?.target_degree || extras.target_degree || '',
+        highest_qualification: profileExtras?.highest_qualification || lead?.current_qualification || '',
+        preferred_intake: profileExtras?.preferred_intake || extras.preferred_intake || '',
         study_budget: profileExtras?.study_budget || extras.study_budget || noteBudget || '',
         student_notes: cleanNotes,
       });
@@ -117,7 +122,7 @@ export function StudentProfileForm() {
         setTestScores((extras.test_scores || lead?.test_scores || []) as TestScore[]);
       }
       // The AI chat saves the destination to the profile; older forms saved it on the lead.
-      const countries = [extras.interested_countries, lead?.preferred_countries, profileExtras?.interested_countries]
+      const countries = [profileExtras?.interested_countries, lead?.preferred_countries, extras.interested_countries]
         .find((list) => Array.isArray(list) && list.length);
       if (countries) setSelectedCountries(countries);
     } catch (error: any) {
@@ -151,16 +156,8 @@ export function StudentProfileForm() {
 
     setSaving(true);
 
-    const saveOnce = async () => {
-      const { data: existingProfile } = await supabase
-        .from('profiles')
-        .select('id')
-        .eq('user_id', user.id)
-        .maybeSingle();
-
+    try {
       const profilePayload = {
-        id: existingProfile?.id || crypto.randomUUID(),
-        user_id: user.id,
         first_name: formData.first_name,
         last_name: formData.last_name,
         phone: formData.phone || null,
@@ -178,74 +175,22 @@ export function StudentProfileForm() {
         backlogs_history: formData.backlogs_history || null,
         course_preferences: formData.course_preferences || null,
         degree_level: formData.degree_level || null,
+        target_degree: formData.degree_level || null,
+        highest_qualification: formData.highest_qualification || null,
+        preferred_intake: formData.preferred_intake || null,
         study_budget: formData.study_budget || null,
         student_notes: formData.student_notes || null,
         interested_countries: selectedCountries,
         test_scores: testScores,
-        updated_at: new Date().toISOString(),
       };
-
-      const { error: profileError } = await supabase
-        .from('profiles')
-        .upsert(profilePayload, { onConflict: 'id' });
-      if (profileError) throw new Error(profileError.message);
-
-      const academicPreferences = {
-        tenth_grade_score: formData.tenth_grade_score,
-        twelfth_grade_score: formData.twelfth_grade_score,
-        bachelors_degree: formData.bachelors_degree,
-        bachelors_score: formData.bachelors_score,
-        bachelors_institution: formData.bachelors_institution,
-        masters_degree: formData.masters_degree,
-        masters_score: formData.masters_score,
-        masters_institution: formData.masters_institution,
-        backlogs_history: formData.backlogs_history,
-        course_preferences: formData.course_preferences,
-        degree_level: formData.degree_level,
-        study_budget: formData.study_budget,
-        student_notes: formData.student_notes,
-        test_scores: testScores,
-        interested_countries: selectedCountries,
-        profile_completed: true,
-      };
-
-      const { data: existingLead } = await supabase
-        .from('student_leads')
-        .select('id')
-        .eq('user_id', user.id)
-        .maybeSingle();
-
-      const leadPayload = {
-        id: existingLead?.id || crypto.randomUUID(),
-        user_id: user.id,
-        email: user.email,
-        first_name: formData.first_name,
-        last_name: formData.last_name,
-        phone: formData.phone || null,
-        preferred_countries: selectedCountries,
-        qualification_level: formData.degree_level || null,
-        field_of_interest: formData.course_preferences || null,
-        stream_or_program: formData.course_preferences || null,
-        academic_score: formData.bachelors_score || formData.twelfth_grade_score || null,
-        test_scores: testScores,
-        preferences: academicPreferences,
-        lead_source: 'student_profile',
-        updated_at: new Date().toISOString(),
-      };
-
-      const { error: leadError } = await supabase
-        .from('student_leads')
-        .upsert(leadPayload, { onConflict: 'id' });
-      if (leadError) throw new Error(leadError.message);
-    };
-
-    try {
-      try {
-        await saveOnce();
-      } catch (firstError: any) {
-        await new Promise((resolve) => window.setTimeout(resolve, 600));
-        await saveOnce();
-      }
+      const { data: { session } } = await supabase.auth.getSession();
+      const response = await fetch(apiUrl('/api/case/me/profile'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.access_token || ''}` },
+        body: JSON.stringify(profilePayload),
+      });
+      const result = await response.json();
+      if (!response.ok || !result.ok) throw new Error(result.error || 'Profile could not be saved.');
 
       toast({
         title: 'Profile saved',
@@ -596,6 +541,10 @@ export function StudentProfileForm() {
           </div>
 
           <div>
+            <Label htmlFor="highest_qualification">Highest completed qualification</Label>
+            <Input id="highest_qualification" value={formData.highest_qualification} onChange={(e) => setFormData({ ...formData, highest_qualification: e.target.value })} placeholder="For example BTech" />
+            <Label htmlFor="preferred_intake">Preferred intake</Label>
+            <Input id="preferred_intake" value={formData.preferred_intake} onChange={(e) => setFormData({ ...formData, preferred_intake: e.target.value })} placeholder="For example September 2027" />
             <Label htmlFor="degree_level">Degree you want to study next *</Label>
             <Select value={formData.degree_level} onValueChange={(value) => setFormData({ ...formData, degree_level: value })}>
               <SelectTrigger>
