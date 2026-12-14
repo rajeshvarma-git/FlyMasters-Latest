@@ -18,7 +18,7 @@ flowchart TD
   B5 --> A6
   A6["07 · Conversion"]:::plan --> B6["✓ Conversion and rollback"]:::done
   B6 --> A7
-  A7["08 · Assignment"]:::plan --> B7["Queues split · QA open"]:::partial
+  A7["08 · Assignment"]:::plan --> B7["Queues split · caller assignment blocked"]:::partial
   B7 --> A8
   A8["09 · Applications"]:::plan --> B8["✓ Consent and atomic start"]:::done
   B8 --> A9
@@ -61,7 +61,13 @@ Run tests/studentOtpFlow.db.test.mjs with TEST_DATABASE_URL pointing at disposab
 
 The improvement is concentrated in OTP processing. The sample excludes browser rendering, network and provider latency, concurrent load and real catalogue data. Signup and chat improvements remain unproven. The build still warns about a large App bundle.
 
-## Next development action · 10
+## Next development action · 08
+
+Resolve the open-lead assignment mismatch before checklist work. In server/routes/core.mjs, POST /api/leads with counselorId stores an open lead under assigned_counselor_id. PATCH /api/leads/:id rejects the same choice for an existing open JSON lead. A local probe using the scopeGuards simulated database returned 400 for a same-branch Admin and 403 across branches, both with zero writes. Leadalerts uses separate queues. counselorCalling.db starts with the caller already assigned, so it misses this handoff.
+
+Use main c69a7be's tests/counselorOpenLead.db.test.mjs as the regression case alongside branch scopeGuards and counselorCalling.db. Pass when an authorized Admin can create or assign an open lead to a dual-role caller by login ID in assigned_telecaller_id alone, with no counselor or conversion credit until the relevant later action. Verify SQL-only and mirrored leads, call logging, one conversion on retry, separate manual counselor assignment and zero cross-branch writes. T07 still needs live two-branch QA.
+
+## Checklist follow-up · 10
 
 Trace UK checklist publication from Super Admin through counselor activation to student upload. Confirm that another country and branch remain isolated.
 
@@ -86,6 +92,10 @@ Test a BTech graduate requesting a master's in Computer Science on staging. Conf
 |09|S18|applicationWrites.db verifies current counselor and branch, consent, retries, rollback, course and intake separation, mirrored summaries and stale writes. Admin Applications already renders the counselor name. Live transitions, legacy links and notification delivery still need acceptance.|
 |10|S19–20|documentTargeting tests cover degree. Check published country list through upload and review.|
 |11|S18 S21–26|Admin, Telecaller and Counselor badges count inbox rows separately from pop-ups. React component checks reproduced and verified retry for failed Open, Dismiss and Snooze. alertLifecycle.db covers ownership, expiry, conversion and later assignment. Earlier converted records were not backfilled. Cross-device QA, submission history, shared chat, privacy, performance and mobile remain open.|
-|12|S27–28|Latest isolated PostgreSQL 16 run passed 917 with zero failures or skips, including studentOtpFlow.db, alertLifecycle.db and staffPreferences.db. Project typecheck, focused server typecheck for whatsapp.ts and build passed with bundle warning. Earlier PostgreSQL 16 local comparison on 13 Dec 2026 — main cfd1a3a passed 886, branch 774d23e passed 913, both zero failures and skips. Eight additional local assertions covered course matching, rank isolation, stale order, caller changes, conversion and retry. Typecheck and build passed with bundle warning. An exploratory PG19 run hit concurrent pgcrypto creation. Staging, browser, WhatsApp and owner approval pending.|
+|12|S27–28|14 Dec 2026 focused local review at b372cb5 against main c69a7be (11 ahead, 2 behind). All 14 changed test files plus documentTargeting ran with locally installed dependencies. 54 passed, 0 failed, 6 PostgreSQL checks skipped without TEST_DATABASE_URL. No CI runs returned for either head. Full suite, typecheck and build were not repeated. Live QA and owner approval remain pending.|
+
+### Prior verification
+
+Earlier isolated PostgreSQL 16 run passed 917 with zero failures or skips, including studentOtpFlow.db, alertLifecycle.db and staffPreferences.db. Project typecheck, focused server typecheck for whatsapp.ts and build passed with bundle warning. Earlier PostgreSQL 16 local comparison on 13 Dec 2026 — main cfd1a3a passed 886, branch 774d23e passed 913, both zero failures and skips. Eight additional local assertions covered course matching, rank isolation, stale order, caller changes, conversion and retry. Typecheck and build passed with bundle warning. An exploratory PG19 run hit concurrent pgcrypto creation. Staging, browser, WhatsApp and owner approval pending.
 
 [Architecture baseline](student-architecture-baseline.md) · Development branch fix/student-atomic-intake supersedes the historical branch reference for this review. Keep main unchanged until acceptance.
