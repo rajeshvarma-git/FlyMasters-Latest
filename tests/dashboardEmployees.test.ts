@@ -67,6 +67,9 @@ test("the counts are exactly leadsCalledBy / studentsCounseledBy over every id t
   assert.equal(tara.details, "Telecaller");
   assert.equal(tara.leads, 2);
   assert.equal(tara.students, 0);
+  assert.equal(tara.isCounselor, false, "a telecaller row would show a student count");
+  assert.equal(rows.find((x) => x.name === "Cara Counsel")!.isCounselor, true);
+  assert.equal(rows.find((x) => x.name === "Dia Dual")!.isCounselor, true);
 });
 
 test("a suspended person is hidden unless they still hold work, and then is marked", () => {
