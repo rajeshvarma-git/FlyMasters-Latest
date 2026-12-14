@@ -3,7 +3,8 @@
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
+import { staffSqlKey } from "../server/lib/staffSqlKey.mjs";
 import pg from "pg";
 
 const URL = process.env.TEST_DATABASE_URL;
@@ -36,6 +37,71 @@ async function run(h, { body = {}, params = {}, actor }) {
   return res;
 }
 const SUPER = { id: "boss", role: "super_admin", email: "boss@x.test", scope: { allBranches: true, branchIds: [] } };
+
+async function portalLead(login, userId = randomUUID()) {
+  const id = randomUUID();
+  await pool.query(`INSERT INTO student_leads
+    (id,user_id,email,phone,preferred_countries,field_of_interest,assigned_telecaller_id,branch_id,lead_status)
+    VALUES ($1,$2,$3,'9000000001',ARRAY['Canada'],'Business',$4,$5,'hot')`,
+    [id, userId, `${id}@x.test`, staffSqlKey(login), B1]);
+  return { id, userId };
+}
+
+for (const role of ["counselor", "telecaller"]) {
+  test(`${role} logs SQL portal call by user ID, converts once and keeps one lead`, { skip }, async () => {
+    const made = await run(handler(core, "/api/users", "post"), { actor: SUPER, body: {
+      email: `${role}.portal@x.test`, firstName: "Portal", lastName: "Caller", password: "secret12", role, branchId: B1,
+    } });
+    assert.equal(made.code, 200);
+    const actor = { id: made.body.id, role, scope: { allBranches: false, branchIds: [B1] } };
+    const { id, userId } = await portalLead(role === "telecaller" ? actor.id : null);
+    const act = (operation, key, who = actor) => run(handler(core, `/api/${role}/leads/:id/${operation}`, "post"),
+      { actor: who, params: { id: key }, body: { outcome: "connected", note: "Canada" } });
+    const records = async () => (await pool.query(
+      "SELECT id,data,branch_id FROM app_records WHERE table_name='student_leads' AND id IN ($1,$2)", [id, userId])).rows;
+    if (role === "counselor") {
+      const assigned = await run(handler(core, "/api/leads/:id", "patch"), {
+        actor: SUPER, params: { id }, body: { assigned_counselor_id: actor.id },
+      });
+      assert.equal(assigned.code, 200, JSON.stringify(assigned.body));
+    }
+    const before = await records();
+    for (const who of [{ ...actor, id: randomUUID() }, { ...actor, scope: { branchIds: [randomUUID()] } }]) {
+      for (const action of ["contact", "convert"]) assert.equal((await act(action, userId, who)).code, 403);
+    }
+    assert.deepEqual(await records(), before);
+    const sql = async () => (await pool.query("SELECT * FROM student_leads WHERE id=$1", [id])).rows[0];
+    assert.equal((await sql()).last_contact_date, null);
+    assert.equal((await sql()).lead_status, "hot");
+    const logged = await act("contact", userId);
+    assert.equal(logged.code, 200, JSON.stringify(logged.body));
+    assert.equal(logged.body.lead.id, id);
+    assert.match((await sql()).notes, /connected.*Canada/);
+    const converted = await act("convert", id);
+    assert.equal(converted.code, 200, JSON.stringify(converted.body));
+    const retry = await act("convert", userId);
+    assert.equal(retry.code, 200);
+    assert.equal(retry.body.lead.conversion_date, converted.body.lead.conversion_date);
+    const rows = await records();
+    assert.equal(rows.length, 1);
+    assert.equal(rows[0].branch_id, B1);
+    assert.equal(rows[0].data.user_id, userId);
+    assert.equal(rows[0].data.converted_by_telecaller_id, actor.id);
+    assert.equal(rows[0].data.assigned_counselor_id, null);
+    assert.equal((await sql()).lead_status, "converted");
+  });
+}
+
+test("ambiguous portal ID and failed qualification leave SQL-only leads untouched", { skip }, async () => {
+  const actor = { id: randomUUID(), role: "counselor", scope: { branchIds: [B1] } };
+  const { id, userId } = await portalLead(actor.id);
+  await portalLead(actor.id, userId);
+  const convert = key => run(handler(core, "/api/counselor/leads/:id/convert", "post"), { actor, params: { id: key } });
+  assert.equal((await convert(userId)).code, 403);
+  await pool.query("UPDATE student_leads SET phone=NULL WHERE id=$1", [id]);
+  assert.equal((await convert(id)).code, 400);
+  assert.equal((await pool.query("SELECT id FROM app_records WHERE id=$1 OR data->>'user_id'=$2", [id, userId])).rowCount, 0);
+});
 
 test("a student an admin creates is a student waiting for a counselor, not a hot lead to call", { skip }, async () => {
   const created = await run(handler(core, "/api/users", "post"), { actor: SUPER, body: { email: "made@x.test", password: "secret12", firstName: "Made", lastName: "ByAdmin", role: "student", branchId: B1 } });

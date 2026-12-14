@@ -2,7 +2,8 @@ import { FormEvent, useEffect, useMemo, useState } from "react";
 import { ChevronDown, Users } from "lucide-react";
 import { api } from "@admin/lib/api";
 import { refreshStore, useAdminStore } from "@admin/lib/store";
-import { displayName } from "@admin/lib/utils";
+import { displayName, isConvertedStudent } from "@admin/lib/utils";
+import { Link } from "react-router-dom";
 import { useAuth } from "@admin/context/AuthContext";
 import type { Branch, Role } from "@admin/lib/types";
 import DeleteButton from "@admin/components/DeleteButton";
@@ -59,6 +60,16 @@ export default function UsersPage() {
       current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
     );
   const [roleFilter, setRoleFilter] = useState("all");
+  const cases = useMemo(() => {
+    const byUser = new Map<string, typeof store.leads>();
+    for (const row of store.leads) {
+      const key = row.user_id || row.id;
+      const list = byUser.get(key) || [];
+      list.push(row);
+      byUser.set(key, list);
+    }
+    return byUser;
+  }, [store.leads]);
   const [busy, setBusy] = useState(false);
   const [createRole, setCreateRole] = useState<Role>("student");
   const [counselorCountries, setCounselorCountries] = useState<string[]>([]);
@@ -130,6 +141,8 @@ export default function UsersPage() {
   };
 
   const setRole = async (id: string, role: string) => {
+    if (role === "telecaller" && store.users.some(row => row.id === id && row.role === "counselor")
+        && !window.confirm("Changing this login to Telecaller removes counselor access. To assign calls and keep counseling access, cancel and use Lead alerts. Change login role?")) return;
     try {
       await api(`/users/${id}/role`, { method: "PUT", body: { role } });
     } catch (error) {
@@ -170,6 +183,7 @@ export default function UsersPage() {
         <Users className="h-6 w-6 text-sky-500" />
         <div>
           <h1 className="text-2xl font-bold">User management</h1>
+          <p className="mt-1 text-sm text-slate-600">Counselors can call leads with their existing login. <Link className="font-semibold text-sky-700 underline" to="/alerts">Assign calling work</Link></p>
         </div>
       </div>
 
@@ -308,8 +322,15 @@ export default function UsersPage() {
             <div>
               <p className="font-medium">{displayName(user.first_name, user.last_name, user.email)}</p>
               <p className="text-xs text-slate-500">{user.email} · {user.phone || "No phone"}</p>
+              {user.role === "student" && cases.get(user.id)?.map(row => {
+                const student = isConvertedStudent(row);
+                return <Link key={row.id} className="mt-1 block text-sm font-semibold text-sky-700 underline"
+                  to={`/${student ? "students" : "leads"}/${encodeURIComponent(row.id)}`}>
+                  {student ? "Manage student" : "Manage lead"} · {row.first_name} {row.last_name}
+                </Link>;
+              })}
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <Badge value={user.role} />
               {/* A suspended employee cannot sign in, and until now nothing here said so: the list read
                   profiles.is_active while suspension writes user_roles.is_active. An admin had no way
@@ -322,7 +343,7 @@ export default function UsersPage() {
               )}
               {/* A Super Admin's role is read-only unless you are one too. */}
               {user.role === "super_admin" && !isSuperAdmin ? null : (
-                <Select className="w-36" value={user.role} onChange={(e) => void setRole(user.id, e.target.value)}>
+                <Select aria-label={`Login role for ${user.email}`} className="w-36" value={user.role} onChange={(e) => void setRole(user.id, e.target.value)}>
                   {editableRoles.map((role) => <option key={role} value={role}>{label(role)}</option>)}
                 </Select>
               )}

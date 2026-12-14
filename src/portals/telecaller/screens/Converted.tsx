@@ -1,3 +1,4 @@
+import { CallingHistory } from "../../../shared/CallingHistory";
 import { CheckCircle2 } from "lucide-react";
 import { useStore } from "@telecaller/lib/store";
 import { displayName, formatIndianDate, isConvertedStudent } from "@telecaller/lib/utils";
@@ -15,6 +16,7 @@ export default function Converted() {
 
   return (
     <div>
+      <CallingHistory events={store.callingHistory} />
       <div className="mb-5 flex items-center gap-3">
         <CheckCircle2 className="h-6 w-6 shrink-0 text-sky-500" />
         <div>
@@ -32,9 +34,6 @@ export default function Converted() {
           >
             <div className="min-w-0">
               <p className="truncate font-semibold">{displayName(lead.first_name, lead.last_name, lead.email)}</p>
-              <p className="truncate text-sm text-slate-500">
-                {(lead.preferred_countries || []).join(", ") || "No country"} · {lead.field_of_interest || "No field"}
-              </p>
               {lead.conversion_date && (
                 <p className="mt-0.5 text-xs text-slate-400">
                   Converted {formatIndianDate(lead.conversion_date)}

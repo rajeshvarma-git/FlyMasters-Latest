@@ -1951,6 +1951,8 @@ import { ArrowLeft, BookOpen, ClipboardCheck, FileText, MessageCircle, MessagesS
 import { api } from "@admin/lib/api";
 import { refreshStore, useAdminStore } from "@admin/lib/store";
 import { counselorLabel, counselorOwns, displayName, initials, isConvertedStudent, ownsShortlist, studentOwns, telecallerLabel } from "@admin/lib/utils";
+import { caseById } from "@admin/lib/assignmentChoices";
+import HandoffActions from "@admin/components/HandoffActions";
 import { Badge } from "@admin/components/ui/Badge";
 import { Button } from "@admin/components/ui/Button";
 import { Card } from "@admin/components/ui/Card";
@@ -2056,7 +2058,7 @@ export default function StudentDetail() {
     setSearchParams(next, { replace: true });
   };
 
-  const student = store.leads.find((lead) => lead.id === id || lead.user_id === id) || null;
+  const student = caseById(store.leads, id);
 
   const docs = useMemo(
     () => (student ? store.documents.filter((doc) => !doc.archived && studentOwns(student, doc.user_id)) : []),
@@ -2199,14 +2201,14 @@ export default function StudentDetail() {
     { key: "ai", label: "AI chat", count: aiMessages.length, icon: MessagesSquare },
   ];
 
+  const originalCaller = student.converted_by_telecaller_id || student.assigned_telecaller_id;
   const journey: Array<[string, string, boolean]> = [
     ["Lead created", `${whenLabel(student.created_at)} · source ${(student.lead_source || "manual").replace(/_/g, " ")}`, true],
     [
       "Telecaller engaged",
-      student.assigned_telecaller_id
-        ? `${telecallerLabel(store.telecallers, student.assigned_telecaller_id)} captured preferences`
-        : "No telecaller recorded",
-      Boolean(student.assigned_telecaller_id),
+      originalCaller ? telecallerLabel(store.telecallers, originalCaller)
+        : student.converted_by_super_admin_id ? "Direct Super Admin conversion" : "No telecaller recorded",
+      Boolean(originalCaller),
     ],
     ["Converted to student", convertedIsExact ? whenLabel(convertedAt) : "Converted (date not recorded)", true],
     [
@@ -2281,6 +2283,7 @@ export default function StudentDetail() {
         </div>
       </Card>
 
+      <HandoffActions key={student.id} lead={student} />
       <Card className={`mt-4 p-5 ${counselor ? "" : "border-rose-200 bg-rose-50"}`}>
         <div className="min-w-0">
           <p className="text-xs font-bold uppercase tracking-wide text-slate-500">Counselor</p>

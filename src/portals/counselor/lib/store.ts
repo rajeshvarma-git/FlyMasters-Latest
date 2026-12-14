@@ -148,6 +148,7 @@ export interface CounselorExtra {
 }
 
 interface AppStore {
+  callingHistory?: import("../../../shared/CallingHistory").CallingEvent[];
   application_events: JourneyEvent[];
   leads: LocalLead[];
   conversations: LocalConversation[];

@@ -45,6 +45,7 @@ export interface AdminUser {
 }
 
 export interface Counselor {
+  branch_ids?: string[];
   id: string;
   auth_user_id?: string | null;
   email: string;
@@ -76,6 +77,10 @@ export interface Telecaller {
 }
 
 export interface Lead {
+  pending_counselor?: { counselorId: string; selectedAt: string; selectedBy: string } | null;
+  counselor_override?: { counselorId: string; selectedBy: string; outcome: "activated" | "needs_assignment" } | null;
+  converted_by_telecaller_id?: string | null;
+  converted_by_super_admin_id?: string | null;
   id: string;
   user_id?: string;
   first_name: string;
@@ -250,6 +255,7 @@ export interface SalaryRow {
 }
 
 export interface NotificationRow {
+  action_url?: string;
   id: string;
   user_id: string;
   title: string;
@@ -345,6 +351,8 @@ export interface ChatMessageRow {
 }
 
 export interface AdminState {
+  assignmentActivity?: { id: string; actor_id: string; actor_role: string; created_at: string;
+    entity_id: string; kind: string; from?: string; to?: string; reason?: string }[];
   users: AdminUser[];
   counselors: Counselor[];
   telecallers: Telecaller[];

@@ -1,4 +1,8 @@
+import { callingHistory, recordCallingEvent, transferCategory } from "../lib/callingHistory.mjs";
+import { callOutcomes } from "../../src/shared/callOutcomes.mjs";
 import { commitApplicationChange } from "../lib/applicationWrites.mjs";
+import { staffSqlKey } from "../lib/staffSqlKey.mjs";
+import { planOverride } from "../lib/leadOverride.mjs";
 /**
  * Admin + telecaller + shared staff API.
  *
@@ -261,7 +265,7 @@ async function resolveCounselorId(rawId) {
   // "my leads" queries, which key off their real login id. See
   // ensureCounselorLogin() and the counselor-portal alias resolution for the
   // other half of this fix.
-  return [found.auth_user_id, found.id].find((value) => isUuid(value)) || found.auth_user_id || found.id;
+  return found.auth_user_id || found.id;
 }
 
 function mergeById(...lists) {
@@ -980,13 +984,59 @@ async function transferTelecallerOwnership(lead, newTelecallerId) {
   }
 }
 
-async function syncOwnershipOnAssignment(before, after) {
+async function notifyFormerOwners(groups) {
+  for (const [login, group] of groups) {
+    await notify(login, "Work transferred", `${group.count} case(s) moved to another owner. See your history for details.`,
+      "info", group.calling ? await callerDestination(login) : "/students");
+  }
+}
+
+async function syncOwnershipOnAssignment(before, after, { req, reason, batch = false, formerOwners } = {}) {
   if (!before || !after) return;
   const counselorChanged =
     String(before.assigned_counselor_id || "") !== String(after.assigned_counselor_id || "");
   const telecallerChanged =
     String(before.assigned_telecaller_id || "") !== String(after.assigned_telecaller_id || "");
+  const outgoing = telecallerChanged ? before.assigned_telecaller_id : null;
+  const previous = outgoing || (counselorChanged && before.assigned_counselor_id);
+  const incoming = after.assigned_counselor_id || after.assigned_telecaller_id;
+  if (previous) {
+    const login = await staffAuthId(pool, previous) || previous;
+    const category = after.assigned_counselor_id && outgoing ? "Counseling handoff"
+      : isConvertedForAssignment(after) && !isConvertedForAssignment(before) ? "Direct conversion" : transferCategory(reason);
+    const receiver = incoming && (await pool.query(
+      "SELECT user_metadata FROM auth_users WHERE id=$1", [incoming])).rows[0]?.user_metadata;
+    const name = [receiver?.first_name, receiver?.last_name].filter(Boolean).join(" ");
+    if (outgoing) await recordCallingEvent(pool, before, login, "Transferred", {
+      reason: category, receiver: name || (incoming ? "New owner" : "Unassigned"),
+    });
+    await pool.query(`UPDATE alert_queue SET read_at=now() WHERE user_id=$1 AND entity_id=$2
+      AND entity_type='student_leads' AND read_at IS NULL
+      AND alert_type IN ('lead_assigned','lead_transferred','hot_lead_update')`, [login, before.id]);
+    if (login !== incoming && formerOwners) {
+      const group = formerOwners.get(login) || { count: 0, calling: false };
+      group.count++;
+      group.calling ||= Boolean(outgoing);
+      formerOwners.set(login, group);
+    }
+    if (login !== incoming && !batch) await notify(login, "Work transferred",
+      `${before.first_name || "Your case"} · ${category}${name ? " · " + name : ""}`, "info",
+      outgoing ? await callerDestination(login) : "/students");
+  }
+  if (req && (counselorChanged || telecallerChanged)) {
+    const kind = counselorChanged && (after.assigned_counselor_id || before.assigned_counselor_id) ? "counseling" : "telecalling";
+    await audit(req, kind === "counseling" ? "lead.counselor" : "lead.telecaller", "student_leads", after.id, {
+      kind, from: previous || null, to: incoming || null, branchId: before.branch_id || after.branch_id,
+      reason: previous ? transferCategory(reason) : null,
+      ...(kind === "telecalling" && !after.pending_counselor && { undo: { kind: "lead_owner", leadId: after.id,
+        field: "assigned_telecaller_id", value: previous || null, expect: incoming || null } }),
+    });
+  }
   if (counselorChanged && after.assigned_counselor_id) {
+    await pool.query(`UPDATE app_records SET data=data || '{"is_read":true}'::jsonb
+      WHERE table_name='notifications' AND data->>'action_url'=$1
+        AND data->>'title' IN ('Student needs a counselor','Action required · Preselected counselor unavailable')`,
+      [`/admin/students/${after.id}`]);
     await transferCounselorOwnership(after, after.assigned_counselor_id);
   }
   if (telecallerChanged && after.assigned_telecaller_id) {
@@ -999,10 +1049,10 @@ async function syncOwnershipOnAssignment(before, after) {
   // best-effort — an alert or a template failure must never fail the
   // assignment the user asked for.
   if (counselorChanged && after.assigned_counselor_id) {
-    await onLeadOwnerChanged(after, "counselor", after.assigned_counselor_id, Boolean(before.assigned_counselor_id));
+    await onLeadOwnerChanged(after, "counselor", after.assigned_counselor_id, Boolean(before.assigned_counselor_id), batch);
   }
   if (telecallerChanged && after.assigned_telecaller_id) {
-    await onLeadOwnerChanged(after, "telecaller", after.assigned_telecaller_id, Boolean(before.assigned_telecaller_id));
+    await onLeadOwnerChanged(after, "telecaller", after.assigned_telecaller_id, Boolean(before.assigned_telecaller_id), batch);
   }
 }
 
@@ -1057,25 +1107,31 @@ function alertLinkForRole(role, leadId) {
   return "/students";
 }
 
+async function callerDestination(login, leadId) {
+  const { rows } = await pool.query("SELECT role, branch_id FROM user_roles WHERE user_id = $1", [login]);
+  if (rows[0]?.role === "counselor") return "/leads";
+  return leadId ? alertLinkForRole("telecaller", leadId) : "/queue";
+}
+
 /**
  * One place where a change of owner turns into an alert and an automation
  * event. Wrapped so nothing here can throw into the request path.
  */
-async function onLeadOwnerChanged(lead, role, ownerId, hadOwnerBefore) {
+async function onLeadOwnerChanged(lead, role, ownerId, hadOwnerBefore, batch = false) {
   // "X has been assigned and will assist you further" in the student's chat
   // (and on WhatsApp) right away, not only when someone next opens it.
   await announceCaseOwner(lead.id).catch((error) => console.error("case assignment notice failed:", error.message || error));
   try {
     const transferred = hadOwnerBefore;
     const name = lead.full_name || lead.name || lead.phone || "a lead";
-    await raiseAlert({
+    if (!batch) await raiseAlert({
       userId: String(ownerId),
       role,
       branchId: lead.branch_id || null,
       alertType: transferred ? "lead_transferred" : "lead_assigned",
-      title: transferred ? `Transferred to you: ${name}` : `New lead assigned: ${name}`,
+      title: transferred ? `Transferred to you: ${name}` : role === "counselor" ? `Student assigned: ${name}` : `New lead assigned: ${name}`,
       body: lead.lead_status === "hot" ? "Marked hot — call today." : "",
-      link: alertLinkForRole(role, lead.id),
+      link: role === "telecaller" ? await callerDestination(ownerId, lead.id) : alertLinkForRole(role, lead.id),
       entityType: "student_leads",
       entityId: lead.id,
     });
@@ -1177,7 +1233,7 @@ function rebranchPatch(lead, receiverBranchIds) {
   return { branch_id: ids[0] };
 }
 
-async function transferTelecallerLeads(fromTelecallerId, toTelecallerId, { rebranchTo = [] } = {}) {
+async function transferTelecallerLeads(fromTelecallerId, toTelecallerId, { req, rebranchTo = [] } = {}) {
   const users = await loadUsers();
   const from = users.find((row) => row.id === fromTelecallerId && row.role === "telecaller");
   const to = users.find((row) => row.id === toTelecallerId && row.role === "telecaller");
@@ -1191,15 +1247,17 @@ async function transferTelecallerLeads(fromTelecallerId, toTelecallerId, { rebra
   for (const lead of leads) {
     if (!isOpenLeadRecord(lead) || !leadOwnedByTelecaller(lead, from.id)) continue;
     const before = { ...lead };
-    const updated = await applyLeadPatch(lead.id, {
+    const updated = await saveCheckedAssignment(lead, {
       assigned_telecaller_id: to.id,
       status: "assigned",
       ...rebranchPatch(lead, rebranchTo),
     });
-    await syncOwnershipOnAssignment(before, updated);
+    if (!updated) throw new Error("Assignment changed or pending Super Admin selection. Refresh and review.");
+    await syncOwnershipOnAssignment(before, updated, { req, batch: true });
     count += 1;
   }
   await transferTelecallerThreads(from.id, to.id);
+  if (count) await notify(from.auth_user_id || from.id, "Work transferred", `${count} case(s) transferred.`, "info", await callerDestination(from.id));
   return count;
 }
 
@@ -1235,7 +1293,7 @@ async function deactivateTelecaller(telecallerId) {
   return telecaller;
 }
 
-async function transferCounselorStudents(fromCounselorId, toCounselorId, { rebranchTo = [] } = {}) {
+async function transferCounselorStudents(fromCounselorId, toCounselorId, { req, rebranchTo = [] } = {}) {
   const counselors = await loadCounselors();
   const from = counselors.find((row) => row.id === fromCounselorId || row.auth_user_id === fromCounselorId);
   const to = counselors.find((row) => row.id === toCounselorId || row.auth_user_id === toCounselorId);
@@ -1250,11 +1308,13 @@ async function transferCounselorStudents(fromCounselorId, toCounselorId, { rebra
     const converted = lead.entity_type === "student" || lead.lead_status === "converted";
     if (!converted || !leadOwnedByCounselor(lead, from)) continue;
     const before = { ...lead };
-    const updated = await applyLeadPatch(lead.id, { assigned_counselor_id: targetId, status: "assigned", ...rebranchPatch(lead, rebranchTo) });
-    await syncOwnershipOnAssignment(before, updated);
+    const updated = await saveCheckedAssignment(lead, { assigned_counselor_id: targetId, status: "assigned", ...rebranchPatch(lead, rebranchTo) });
+    if (!updated) throw new Error("Assignment changed or pending Super Admin selection. Refresh and review.");
+    await syncOwnershipOnAssignment(before, updated, { req, batch: true });
     count += 1;
   }
   await transferCounselorThreads(from, to);
+  if (count) await notify(from.auth_user_id || from.id, "Work transferred", `${count} case(s) transferred.`, "info", "/students");
   return count;
 }
 
@@ -1295,13 +1355,29 @@ async function deactivateCounselor(counselorId) {
   return counselor;
 }
 
-async function applyLeadPatch(id, patch) {
+async function saveCheckedAssignment(current, patch) {
+  return withTransaction(async client => {
+    // Match conversion and preselection lock order. Recheck after competing saves finish.
+    const id = current.id;
+    const sql = isUuid(id) ? (await client.query("SELECT * FROM student_leads WHERE id=$1 FOR UPDATE", [id])).rows[0] : null;
+    const record = (await client.query(
+      "SELECT data, branch_id FROM app_records WHERE table_name='student_leads' AND id=$1 FOR UPDATE", [id],
+    )).rows[0];
+    const live = record ? { ...record.data, id, branch_id: record.branch_id } : sql;
+    if (!live || live.pending_counselor || isConvertedForAssignment(live) !== isConvertedForAssignment(current)
+        || ["branch_id", "assigned_telecaller_id", "assigned_counselor_id"].some(key =>
+          (live[key] || null) !== (current[key] || null))) return null;
+    return applyLeadPatch(id, patch, live, client);
+  });
+}
+
+async function applyLeadPatch(id, patch, assignmentLead = null, client = pool) {
   if (patch.assigned_counselor_id !== undefined) {
     patch.assigned_counselor_id = await resolveCounselorId(patch.assigned_counselor_id);
   }
 
-  const jsonLeads = await jsonTable("student_leads");
-  const shared = findLeadJsonRecord(jsonLeads, id) || { id };
+  const shared = client !== pool ? assignmentLead
+    : findLeadJsonRecord(await jsonTable("student_leads"), id) || assignmentLead || { id };
   const now = new Date().toISOString();
 
   // One owner: a telecaller OR a counselor, never both. When a counselor takes a student, the telecaller
@@ -1344,8 +1420,19 @@ async function applyLeadPatch(id, patch) {
     const keys = Object.keys(patch).filter((key) => key !== "preferred_countries" || Array.isArray(patch.preferred_countries));
     if (keys.length) {
       const sets = keys.map((key, index) => `${key} = $${index + 2}`);
-      const values = keys.map((key) => patch[key]);
-      await pool.query(`UPDATE student_leads SET ${sets.join(", ")} WHERE id = $1 OR user_id = $1`, [id, ...values]).catch(() => {});
+      const values = keys.map((key) =>
+        key === "assigned_telecaller_id" || key === "assigned_counselor_id"
+          ? staffSqlKey(patch[key])
+          : patch[key]);
+      if (assignmentLead) {
+        // Ownership belongs to this lead alone, even when a student has multiple leads.
+        const leadId = shared.id || id;
+        if (isUuid(leadId)) {
+          await client.query(`UPDATE student_leads SET ${sets.join(", ")} WHERE id = $1`, [leadId, ...values]);
+        }
+      } else {
+        await pool.query(`UPDATE student_leads SET ${sets.join(", ")} WHERE id = $1 OR user_id = $1`, [id, ...values]).catch(() => {});
+      }
     }
   }
 
@@ -1365,20 +1452,25 @@ async function applyLeadPatch(id, patch) {
     const current = shared.branch_id ? String(shared.branch_id) : "";
     if (owned.length && !owned.includes(current)) moveToBranch = owned[0];
   }
-  await jsonUpsert("student_leads", merged, moveToBranch ? { branchId: moveToBranch } : undefined);
+  await jsonUpsert("student_leads", merged, { client, branchId: moveToBranch });
   if (moveToBranch) {
     merged.branch_id = moveToBranch;
-    await pool.query("UPDATE student_leads SET branch_id = $2 WHERE id = $1", [storeId, moveToBranch]).catch(() => {});
-    await pool.query(
+    if (isUuid(storeId)) await client.query("UPDATE student_leads SET branch_id = $2 WHERE id = $1", [storeId, moveToBranch]);
+    await client.query(
       "UPDATE app_records SET branch_id = $2 WHERE table_name = 'student_leads' AND id = $1",
       [storeId, moveToBranch],
     ).catch(() => {});
   }
 
   // CRM 2.6.1 / 2.7 events that depend on what the status changed TO.
-  const becameHot = patch.lead_status === "hot" && shared.lead_status !== "hot";
-  const becameStudent = merged.lead_status === "converted" && shared.lead_status !== "converted";
-  if (becameHot) {
+  await notifyIfBecameHot(shared, merged);
+  if (merged.lead_status === "converted" && shared.lead_status !== "converted") await fireLeadEvent("student_converted", merged);
+  return merged;
+}
+
+async function notifyIfBecameHot(shared, merged) {
+  if (merged.lead_status === "hot" && shared.lead_status !== "hot") {
+    const storeId = String(merged.id);
     const owner = merged.assigned_telecaller_id || merged.assigned_counselor_id;
     if (owner) {
       const ownerRole = merged.assigned_telecaller_id ? "telecaller" : "counselor";
@@ -1389,15 +1481,12 @@ async function applyLeadPatch(id, patch) {
         alertType: "hot_lead_update",
         title: `Hot lead: ${merged.first_name || merged.full_name || merged.phone || "lead"}`,
         body: "Marked hot — this one needs a call today.",
-        link: alertLinkForRole(ownerRole, storeId),
+        link: ownerRole === "telecaller" ? await callerDestination(owner, storeId) : alertLinkForRole(ownerRole, storeId),
         entityType: "student_leads",
         entityId: storeId,
       }).catch(() => undefined);
     }
   }
-  if (becameStudent) await fireLeadEvent("student_converted", merged);
-
-  return merged;
 }
 
 /**
@@ -1620,7 +1709,7 @@ async function loadStateUncached(scope = null) {
     counselors: counselors.map((c) => {
       const loginId = String(c.auth_user_id || c.user_id || c.id || "");
       const login = users.find((user) => String(user.id) === loginId);
-      return { ...c, suspended: Boolean(login && login.is_active === false) };
+      return { ...c, branch_ids: login?.branch_ids || [], suspended: Boolean(login && login.is_active === false) };
     }),
     telecallers: loadTelecallers(users, counselors),
     leads,
@@ -1746,6 +1835,41 @@ async function notifyAdmins(title, message, actionUrl = "") {
   const users = await loadUsers();
   for (const user of users.filter((row) => ADMIN_ROLES.includes(row.role))) {
     await notify(user.id, title, message, "info", actionUrl);
+  }
+}
+
+// Write once in the conversion transaction. A retry cannot send a second alert
+// or tell the branch to assign a student who already has a counselor.
+async function notifyConversion(client, student, converter) {
+  const plan = student.counselor_override;
+  const owner = student.assigned_counselor_id;
+  const { rows } = await client.query(`
+    SELECT r.user_id, r.role, r.is_active, a.email, a.user_metadata,
+      (EXISTS (SELECT 1 FROM user_branches b WHERE b.user_id=r.user_id AND b.branch_id=$1)
+        OR (r.branch_id=$1 AND NOT EXISTS (SELECT 1 FROM user_branches b WHERE b.user_id=r.user_id))) AS local
+    FROM user_roles r JOIN auth_users a ON a.id=r.user_id
+    WHERE r.role IN ('admin','branch_head','super_admin') OR r.user_id=ANY($2::text[])`,
+    [student.branch_id, [converter, owner, plan?.selectedBy].filter(Boolean)]);
+  const label = id => {
+    const person = rows.find(r => r.user_id === id);
+    return [person?.user_metadata?.first_name, person?.user_metadata?.last_name].filter(Boolean).join(" ") || person?.email || id;
+  };
+  const name = [student.first_name, student.last_name].filter(Boolean).join(" ") || "a lead";
+  const title = owner ? "Super Admin exception · Counselor already assigned"
+    : plan ? "Action required · Preselected counselor unavailable" : "Student needs a counselor";
+  const message = `${label(converter)} converted ${name}. ` + (owner
+    ? `Super Admin ${label(plan.selectedBy)} selected ${label(owner)}. No assignment needed.`
+    : "Assign a counselor manually.");
+  for (const user of rows) {
+    if (!user.is_active) continue;
+    const manager = user.role === "super_admin" || (user.local && ["admin", "branch_head"].includes(user.role));
+    if (!manager && user.user_id !== owner) continue;
+    await jsonUpsert("notifications", {
+      id: crypto.randomUUID(), user_id: user.user_id, created_at: student.conversion_date, is_read: false,
+      title: manager ? title : "Student assigned", type: "info",
+      message: manager ? message : `${name} is now assigned to you for counseling.`,
+      action_url: manager ? `/admin/students/${student.id}` : "/students",
+    }, { client, branchId: student.branch_id });
   }
 }
 
@@ -2186,7 +2310,7 @@ const TELECALLER_LEAD_FIELDS = [
   "lead_status", "next_follow_up_date", "notes", "priority",
 ];
 
-const CALL_OUTCOMES = ["connected", "no_answer", "busy", "wrong_number", "not_interested", "callback"];
+const CALL_OUTCOMES = callOutcomes.map(([key]) => key);
 
 /**
  * Every id that belongs to the same person as `id`. One person can carry two:
@@ -2230,15 +2354,75 @@ async function ownedLead(telecallerId, leadId, scope) {
   const rows = await jsonTable("student_leads");
   const lead = rows.find((row) => String(row.id) === String(leadId));
   if (!lead) return { error: "Lead not found." };
-  if (String(lead.assigned_telecaller_id || "") !== String(telecallerId)) {
-    const [users, counselors] = await Promise.all([loadUsers(), loadCounselors()]);
-    if (!sameLoginIds(users, counselors, telecallerId).has(String(lead.assigned_telecaller_id || ""))) {
-      return { error: "That lead is not assigned to you." };
-    }
-  }
+  if (isConvertedForAssignment(lead) || !(await callerMatches(telecallerId, lead))) return { error: "That lead is not assigned to you." };
   const outside = await leadInCallerScope(scope, lead);
   if (outside) return { error: outside };
   return { lead };
+}
+
+async function callerMatches(login, lead) {
+  if (!login || !lead.assigned_telecaller_id) return false;
+  if (String(lead.assigned_telecaller_id) === String(login)) return true;
+  const [users, counselors] = await Promise.all([loadUsers(), loadCounselors()]);
+  return sameLoginIds(users, counselors, login).has(String(lead.assigned_telecaller_id));
+}
+
+// Contact and conversion may receive a portal user ID. Resolve exactly one lead,
+// never by email. A shared record takes precedence over a stale SQL mirror.
+async function withCallingLead(req, action, { superOverride = false } = {}) {
+  const key = String(req.params.id);
+  const login = req.user.id;
+  const denied = { status: 403, error: "This lead is not assigned to you in your branch." };
+  if (superOverride && (req.user.role !== ROLES.SUPER_ADMIN || !req.scope?.allBranches)) return denied;
+  return withTransaction(async client => {
+    const { rows } = await client.query(`
+      SELECT id FROM app_records WHERE table_name='student_leads' AND id=$1
+      UNION
+      SELECT id::text FROM student_leads WHERE id=$2`, [key, isUuid(key) ? key : null]);
+    let id = rows[0]?.id;
+    if (!id && !superOverride) {
+      const aliases = await client.query(`
+        SELECT id FROM app_records WHERE table_name='student_leads' AND data->>'user_id'=$1
+        UNION
+        SELECT s.id::text FROM student_leads s WHERE s.user_id=$2
+          AND NOT EXISTS (SELECT 1 FROM app_records a WHERE a.table_name='student_leads' AND a.id=s.id::text)
+        LIMIT 2`, [key, isUuid(key) ? key : null]);
+      if (aliases.rows.length === 1) id = aliases.rows[0].id;
+    }
+    if (!id) return denied;
+    const sql = isUuid(id) ? (await client.query(
+      "SELECT * FROM student_leads WHERE id=$1 FOR UPDATE", [id])).rows[0] : null;
+    const record = (await client.query(
+      "SELECT data, branch_id FROM app_records WHERE table_name='student_leads' AND id=$1 FOR UPDATE", [id])).rows[0];
+    if (!record && !sql) return denied;
+    const lead = record ? { ...record.data, id, branch_id: record.branch_id } : asLead(sql);
+    if (lead.merged_into || (key !== id && String(lead.user_id || "") !== key)
+        || !branchInScope(req.scope, lead.branch_id)) return denied;
+    if (!superOverride && record) {
+      if (isConvertedForAssignment(lead) && lead.counselor_override?.outcome === "activated"
+          && lead.converted_by_telecaller_id === login) {
+        return { already: true, updated: { id, entity_type: "student", lead_status: "converted", conversion_date: lead.conversion_date } };
+      }
+      if (!(await callerMatches(login, lead))) return denied;
+    }
+    if (!record) {
+      if (!superOverride) {
+        if (!login || lead.assigned_telecaller_id !== staffSqlKey(login)) return denied;
+        lead.assigned_telecaller_id = login;
+      }
+      // Seed the canonical record only for an authorized write. Never replace a concurrent assignment.
+      const inserted = await client.query(`INSERT INTO app_records (id, table_name, data, branch_id)
+        VALUES ($1,'student_leads',$2::jsonb,$3) ON CONFLICT (id) DO NOTHING`,
+        [id, JSON.stringify(lead), lead.branch_id]);
+      if (!inserted.rowCount) return denied;
+    }
+    const result = await action(client, lead);
+    if (result.error) throw Object.assign(new Error(result.error), { callingResult: result });
+    return result;
+  }).catch(error => {
+    if (error.callingResult) return error.callingResult;
+    throw error;
+  });
 }
 
 async function ownedCounselorLead(counselorUserId, leadId) {
@@ -2261,11 +2445,11 @@ async function ownedCounselorLead(counselorUserId, leadId) {
 // private_conversations/private_messages tables the counselor portal uses.
 async function ownedStudentLead(telecallerId, studentId, scope) {
   const rows = await jsonTable("student_leads");
-  const lead = rows.find(
-    (row) => String(row.user_id || "") === String(studentId) || String(row.id) === String(studentId),
-  );
+  const key = String(studentId || "");
+  const matches = rows.filter(row => key && (String(row.id) === key || String(row.user_id || "") === key));
+  const lead = matches.length === 1 ? matches[0] : null;
   if (!lead) return { error: "This lead has no student portal account yet." };
-  if (String(lead.assigned_telecaller_id || "") !== String(telecallerId)) {
+  if (isConvertedForAssignment(lead) || String(lead.assigned_telecaller_id || "") !== String(telecallerId)) {
     return { error: "That lead is not assigned to you." };
   }
   const outside = await leadInCallerScope(scope, lead);
@@ -2357,7 +2541,7 @@ router.get("/api/telecaller/state", telecallerAuth, async (req, res) => {
       jsonTable("whatsapp_messages"),
     ]);
     // Chats and WhatsApp threads follow the same rule as the leads: only through a lead that is mine now and in scope.
-    const myStudentKeys = new Set(mine.flatMap((lead) => [String(lead.user_id || ""), String(lead.id)]).filter(Boolean));
+    const myStudentKeys = new Set(mineOpen.flatMap((lead) => [String(lead.user_id || ""), String(lead.id)]).filter(Boolean));
     const myConversations = allConversations.filter(
       (row) => String(row.telecaller_id) === String(req.user.id) && myStudentKeys.has(String(row.student_id)),
     );
@@ -2370,11 +2554,13 @@ router.get("/api/telecaller/state", telecallerAuth, async (req, res) => {
     const myWhatsAppIds = new Set(myWhatsAppConversations.map((row) => String(row.id)));
     // Students they converted that a counselor now owns: listed (Converted, conversion rate) but not theirs,
     // so they give no access to the student's chats.
-    const convertedByMe = state.leads.filter(
-      (lead) => !mine.includes(lead) && myIds.has(String(lead.converted_by_telecaller_id || "")),
-    );
+    const convertedByMe = state.leads.filter(lead => isConvertedForAssignment(lead)
+      && myIds.has(String(lead.converted_by_telecaller_id || lead.assigned_telecaller_id || "")))
+      .map(({ id, conversion_date }) => ({ id, conversion_date, entity_type: "student", lead_status: "converted",
+        first_name: "Converted lead", last_name: "", email: "", phone: "", preferred_countries: [] }));
     res.json({
-      leads: [...mine, ...convertedByMe],
+      callingHistory: await callingHistory(req),
+      leads: [...mineOpen, ...convertedByMe],
       notifications: state.notifications.filter((row) => String(row.user_id) === String(req.user.id)),
       counselors: state.counselors.map((row) => ({
         id: row.id,
@@ -2812,14 +2998,12 @@ router.patch("/api/telecaller/leads/:id", telecallerAuth, async (req, res) => {
 
 async function logCallHandler(req, res) {
   try {
-    const owned = await ownedLead(req.user.id, req.params.id, req.scope);
-    if (owned.error) return res.status(403).json({ error: owned.error });
-
     const outcome = String(req.body.outcome || "");
     if (!CALL_OUTCOMES.includes(outcome)) {
       return res.status(400).json({ error: "Choose a valid call outcome." });
     }
     const note = String(req.body.note || "").trim();
+    if (outcome === "other" && !note) return res.status(400).json({ error: "Enter remarks for Other." });
     const status = ["cold", "warm", "hot"].includes(String(req.body.lead_status || ""))
       ? String(req.body.lead_status)
       : null;
@@ -2829,17 +3013,28 @@ async function logCallHandler(req, res) {
     const label = outcome.replace(/_/g, " ");
     const entry = `[${stamp.slice(0, 10)}] ${label}${note ? ` — ${note}` : ""}`;
 
-    const patch = {
-      last_contact_date: stamp,
-      notes: `${owned.lead.notes || ""}\n${entry}`.trim(),
-      next_follow_up_date: followUp,
-    };
-    if (status) {
-      patch.lead_status = status;
-      patch.lead_stage = status;
-    }
-    const lead = await applyLeadPatch(req.params.id, patch);
-    res.json({ ok: true, lead });
+    const result = await withCallingLead(req, async (client, before) => {
+      if (isConvertedForAssignment(before)) return { status: 409, error: "This lead is already converted." };
+      const patch = {
+        last_contact_date: stamp, updated_at: stamp,
+        notes: `${before.notes || ""}\n${entry}`.trim(),
+        next_follow_up_date: followUp,
+        ...(status && { lead_status: status, lead_stage: status }),
+      };
+      if (isUuid(before.id)) {
+        await client.query(`UPDATE student_leads SET last_contact_date=$2, notes=$3, next_follow_up_date=$4,
+          lead_status=COALESCE($5,lead_status), lead_stage=COALESCE($5,lead_stage) WHERE id=$1`,
+          [before.id, stamp, patch.notes, followUp, status]);
+      }
+      await client.query("UPDATE app_records SET data=data || $2::jsonb, updated_at=now() WHERE table_name='student_leads' AND id=$1",
+        [before.id, JSON.stringify(patch)]);
+      await recordCallingEvent(client, before, req.user.id, "Call", { outcome, note });
+      return { before, updated: { ...before, ...patch } };
+    });
+    if (result.error) return res.status(result.status).json({ error: result.error });
+    if (result.already) return res.status(409).json({ error: "This lead is already converted." });
+    await notifyIfBecameHot(result.before, result.updated);
+    res.json({ ok: true, lead: result.updated });
   } catch (error) {
     res.status(500).json({ error: error.message || "Could not log the call" });
   }
@@ -2860,25 +3055,39 @@ router.post("/api/telecaller/leads/:id/convert", telecallerAuth, (req, res) => c
  * counsellor converts it from their My Leads.
  */
 async function convertAsTelecaller(req, res) {
+  return finishLeadConversion(req, res, false);
+}
+
+async function finishLeadConversion(req, res, direct) {
   try {
-    const owned = await ownedLead(req.user.id, req.params.id, req.scope);
-    if (owned.error) return res.status(403).json({ error: owned.error });
-    const result = await withTransaction(client => convertOwnedLead(client, owned.lead));
+    const result = await withCallingLead(req, async (client, lead) => {
+      if (direct && !lead.branch_id) return { status: 409, error: "Assign a branch before direct conversion." };
+      if (direct && !isConvertedForAssignment(lead) && req.body?.expectedBranchId !== undefined &&
+          (req.body.expectedBranchId !== lead.branch_id || req.body.expectedCallerId !== (lead.assigned_telecaller_id || null)
+           || req.body.expectedSelection !== (lead.pending_counselor?.selectedAt || null))) {
+        return { status: 409, error: "Assignment changed. Refresh before converting." };
+      }
+      const converted = await convertOwnedLead(client, lead, { directActor: direct ? req.user.id : null });
+      if (converted.error || converted.already) return converted;
+      const student = converted.updated;
+      await auditOn(client, req, direct ? "lead.direct_conversion" : "lead.convert", "student_leads", lead.id, {
+        branchId: lead.branch_id, caller: lead.assigned_telecaller_id, override: student.counselor_override,
+        counselor: student.assigned_counselor_id,
+      });
+      if (!direct) await recordCallingEvent(client, lead, req.user.id, "Converted");
+      await notifyConversion(client, student, req.user.id);
+      return converted;
+    }, { superOverride: direct });
     if (result.error) return res.status(result.status).json({ error: result.error });
     const { before, updated } = result;
-    if (result.already) return res.json({ ok: true, lead: asLead(updated) });
+    if (result.already) return res.json({ ok: true, lead: direct ? asLead(updated) : {
+      id: updated.id, conversion_date: updated.conversion_date, entity_type: "student", lead_status: "converted",
+    } });
     await fireLeadEvent("student_converted", updated);
     await syncOwnershipOnAssignment(before, updated);
     // Only after the conversion really happened (it used to run before the
     // ownership check, so a refused convert still raised a partner commission).
-    void commissionOnConvert(req, req.params.id);
-
-    const name = updated.first_name || "A student";
-    await notifyAdmins(
-      "Student needs a counselor",
-      `${name} was converted and is waiting for manual counselor assignment.`,
-      "/admin/alerts",
-    );
+    void commissionOnConvert(req, updated.id);
 
     res.json({ ok: true, lead: updated });
   } catch (error) {
@@ -2999,6 +3208,21 @@ router.get("/api/state", auth, async (req, res) => {
   try {
     const started = Date.now();
     const state = await loadState(req.scope);
+    if (["admin", "super_admin", "branch_head"].includes(req.user.role)) {
+      const events = await pool.query(`SELECT a.id, a.actor_id, a.actor_role, a.created_at, a.entity_id, a.action, a.detail
+        FROM audit_log a JOIN app_records l ON l.id=a.entity_id AND l.table_name='student_leads'
+        WHERE a.entity='student_leads' AND a.action IN ('lead.initial_assignment','lead.telecaller','lead.counselor',
+          'lead.transfer','lead.convert','lead.direct_conversion','lead.preselect')
+        AND ($1 OR (l.branch_id=ANY($2::uuid[]) AND a.detail->>'branchId'=l.branch_id::text))
+        ORDER BY a.id DESC LIMIT 20`, [Boolean(req.scope?.allBranches), req.scope?.branchIds || []]);
+      state.assignmentActivity = events.rows.map(({ detail: d, ...event }) => ({
+        ...event, kind: d.kind || (event.action === "lead.preselect" ? "preselection"
+          : event.action.includes("convert") || event.action === "lead.direct_conversion" ? "conversion" : "telecalling"),
+        from: d.previousCaller || d.caller || (typeof d.from === "string" ? d.from : null),
+        to: d.counselor || d.counselorId || d.to?.counselorId || (typeof d.to === "string" ? d.to : null),
+        reason: d.reason ? transferCategory(d.reason) : null,
+      }));
+    }
     state.notifications = state.notifications.filter((row) => String(row.user_id) === String(req.user.id));
     if (typeof res.set === "function") res.set("Server-Timing", [`total;dur=${Date.now() - started}`, stateTimingHeader()].filter(Boolean).join(", "));
     res.json(state);
@@ -3026,15 +3250,35 @@ async function refuseInactiveAssignee(req, res, staffId) {
   return true;
 }
 
-router.post("/api/leads", auth, async (req, res) => {
+// A counselor profile and its login can have different IDs. Calling queues use the login.
+async function openLeadCaller(req, res, counselorId) {
+  const login = await staffAuthId(pool, counselorId);
+  if (!login) {
+    res.status(404).json({ error: "Counselor login not found." });
+    return null;
+  }
+  if (!(await allow(res, checkStaffInScope(pool, req.scope, login)))) return null;
+  const { rows } = await pool.query("SELECT role, branch_id, is_active FROM user_roles WHERE user_id = $1", [login]);
+  if (!rows.some((row) => row.role === "counselor" && row.is_active !== false)) {
+    res.status(400).json({ error: "Choose a counselor with an active counselor role." });
+    return null;
+  }
+  return login;
+}
+
+router.post("/api/leads", auth, safely(async (req, res) => {
   const studentId = crypto.randomUUID();
   const countries = String(req.body.countries || "").split(",").map((item) => item.trim()).filter(Boolean);
-  const telecallerId = req.body.telecallerId || null;
-  const counselorId = await resolveCounselorId(req.body.counselorId || null);
-  if (telecallerId && counselorId && req.user?.role !== ROLES.SUPER_ADMIN) {
+  let telecallerId = req.body.telecallerId || null;
+  const exceptional = Boolean(telecallerId && req.body.counselorId);
+  if (exceptional && req.user.role !== ROLES.SUPER_ADMIN) {
     return res.status(400).json({ error: "A lead has one owner: choose a telecaller or a counselor, not both.", code: "ONE_OWNER" });
   }
-  if ((await refuseInactiveAssignee(req, res, telecallerId)) || (await refuseInactiveAssignee(req, res, counselorId))) return;
+  if (!exceptional && req.body.counselorId) {
+    telecallerId = await openLeadCaller(req, res, req.body.counselorId);
+    if (!telecallerId) return;
+  } else if (telecallerId && !(await allow(res, checkStaffInScope(pool, req.scope, telecallerId)))) return;
+  if (await refuseInactiveAssignee(req, res, telecallerId)) return;
   const assignedAt = new Date().toISOString();
   const payload = {
     id: crypto.randomUUID(),
@@ -3051,41 +3295,55 @@ router.post("/api/leads", auth, async (req, res) => {
     lead_source: req.body.source || "manual",
     priority: req.body.priority || "medium",
     assigned_telecaller_id: telecallerId,
-    assigned_counselor_id: counselorId,
+    assigned_counselor_id: null,
     assigned_telecaller_at: telecallerId ? assignedAt : null,
-    assigned_counselor_at: counselorId ? assignedAt : null,
+    assigned_counselor_at: null,
     entity_type: "lead",
-    status: telecallerId || counselorId ? "assigned" : "new",
+    status: telecallerId ? "assigned" : "new",
     notes: req.body.notes || "",
     created_at: assignedAt,
     updated_at: assignedAt,
   };
-  if (isUuid(payload.id) && isUuid(studentId)) {
-    await pool.query(
+  const saved = await withTransaction(async client => {
+    if (exceptional) {
+      const plan = await planOverride(client, req.user, telecallerId, req.body.counselorId, req.body.branchId);
+      if (plan.error) return plan;
+      payload.pending_counselor = plan.pending;
+      payload.branch_id = plan.branch;
+      telecallerId = payload.assigned_telecaller_id = plan.caller;
+      await auditOn(client, req, "lead.preselect", "student_leads", payload.id, plan.pending);
+    }
+    const branchId = payload.branch_id || (req.scope?.allBranches ? null : req.scope?.branchId);
+    await client.query(
       `INSERT INTO student_leads (
         id, user_id, email, phone, first_name, last_name, preferred_countries, field_of_interest,
-        academic_score, lead_status, lead_stage, lead_source, assigned_telecaller_id, assigned_counselor_id, entity_type, status, notes
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'warm','warm',$10,$11,$12,'lead',$13,$14)
+        academic_score, lead_status, lead_stage, lead_source, assigned_telecaller_id, assigned_counselor_id, entity_type, status, notes, branch_id
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'warm','warm',$10,$11,$12,'lead',$13,$14,$15)
       ON CONFLICT (id) DO NOTHING`,
       [
         payload.id, studentId, payload.email, payload.phone, payload.first_name, payload.last_name, countries,
         payload.field_of_interest, payload.academic_score, payload.lead_source,
-        isUuid(telecallerId) ? telecallerId : null,
-        isUuid(counselorId) ? counselorId : null,
-        payload.status, payload.notes,
+        staffSqlKey(telecallerId),
+        null,
+        payload.status, payload.notes, branchId,
       ],
-    ).catch(() => {});
-  }
-  await jsonUpsert("student_leads", payload, { branchId: req.scope?.allBranches ? null : req.scope?.branchId });
-  if (telecallerId || counselorId) {
+    );
+    return jsonUpsert("student_leads", payload, { client, branchId });
+  });
+  if (saved.error) return res.status(saved.status).json({ error: saved.error });
+  if (telecallerId) {
     await whatsapp.syncConversationForLead(payload);
   }
 
   // CRM 2.7: a new lead is an automation event like any other. Rules bound to
   // lead_created fire here; if none are switched on, nothing happens.
-  await fireLeadEvent("lead_created", payload, { telecallerId, counselorId });
-  if (telecallerId) await onLeadOwnerChanged(payload, "telecaller", telecallerId, false);
-  if (counselorId) await onLeadOwnerChanged(payload, "counselor", counselorId, false);
+  await fireLeadEvent("lead_created", payload, { telecallerId, counselorId: null });
+  if (telecallerId) {
+    await audit(req, "lead.initial_assignment", "student_leads", payload.id, {
+      kind: "telecalling", from: null, to: telecallerId, branchId: payload.branch_id || req.scope?.branchId,
+    });
+    await onLeadOwnerChanged(payload, "telecaller", telecallerId, false);
+  }
   if (telecallerId) {
     const waNote = payload.phone || payload.whatsapp_number ? " WhatsApp chat is in your telecaller inbox." : "";
     await notify(
@@ -3093,26 +3351,58 @@ router.post("/api/leads", auth, async (req, res) => {
       "New lead assigned",
       `${payload.first_name} ${payload.last_name} was assigned to you.${waNote}`,
       "info",
-      payload.phone ? `/whatsapp?lead=${payload.id}` : "/queue",
-    );
-  }
-  if (counselorId) {
-    await notify(
-      counselorId,
-      "New lead assigned",
-      `${payload.first_name} ${payload.last_name} was assigned to you.`,
-      "info",
-      "/counselor/students",
+      await callerDestination(telecallerId, payload.id),
     );
   }
   res.json(payload);
-});
+}));
 
 function isConvertedForAssignment(lead) {
   return lead?.entity_type === "student" || lead?.lead_status === "converted";
 }
 
+async function savePreselection(req, res) {
+  const body = req.body;
+  const result = await withCallingLead(req, async (client, lead) => {
+    if (isConvertedForAssignment(lead) || lead.assigned_counselor_id || !lead.branch_id
+        || (lead.assigned_telecaller_id || null) !== body.expectedCallerId
+        || (lead.pending_counselor?.selectedAt || null) !== body.expectedSelection
+        || lead.branch_id !== body.expectedBranchId) {
+      return { status: 409, error: "The branch, caller or assignment changed. Refresh this lead." };
+    }
+    const caller = body.assigned_telecaller_id || lead.assigned_telecaller_id;
+    const plan = body.pendingCounselorId === null ? null
+      : await planOverride(client, req.user, caller, body.pendingCounselorId, lead.branch_id);
+    if (plan?.error) return plan;
+    const patch = { pending_counselor: plan?.pending || null, updated_at: new Date().toISOString() };
+    if (plan && plan.caller !== lead.assigned_telecaller_id) {
+      patch.assigned_telecaller_id = plan.caller;
+      patch.assigned_telecaller_at = patch.updated_at;
+      patch.status = "assigned";
+      if (isUuid(lead.id)) await client.query(
+        "UPDATE student_leads SET assigned_telecaller_id=$2, assigned_telecaller_at=$3, status='assigned' WHERE id=$1",
+        [lead.id, staffSqlKey(plan.caller), patch.updated_at]);
+    }
+    await client.query("UPDATE app_records SET data=data || $2::jsonb, updated_at=now() WHERE table_name='student_leads' AND id=$1",
+      [lead.id, JSON.stringify(patch)]);
+    await auditOn(client, req, "lead.preselect", "student_leads", lead.id, {
+      branchId: lead.branch_id, from: lead.pending_counselor || null, to: patch.pending_counselor,
+      previousCaller: lead.assigned_telecaller_id,
+    });
+    return { before: lead, updated: { ...lead, ...patch } };
+  }, { superOverride: true });
+  if (result.error) return res.status(result.status).json({ error: result.error });
+  if (result.before.assigned_telecaller_id !== result.updated.assigned_telecaller_id) {
+    await syncOwnershipOnAssignment(result.before, result.updated, { reason: body.transferReason });
+    const login = result.updated.assigned_telecaller_id;
+    await notify(login, "Lead assigned", "Super Admin assigned you a lead to call.", "info",
+      await callerDestination(login, result.updated.id));
+  }
+  res.json({ ok: true, lead: result.updated });
+}
+
 router.patch("/api/leads/:id", auth, async (req, res) => {
+  if (req.body.pendingCounselorId !== undefined) return safely(savePreselection)(req, res);
   const allowed = [
     "lead_status", "lead_stage", "notes", "next_follow_up_date", "last_contact_date",
     "conversion_date", "entity_type", "assigned_counselor_id", "assigned_telecaller_id", "status", "priority",
@@ -3142,12 +3432,42 @@ router.patch("/api/leads/:id", auth, async (req, res) => {
   // ACCESS-03B: the lead and any new assignee must be inside the caller's branches. For a branch
   // Admin this is what limits reassignment to their own people: a telecaller in another branch is
   // not in their scope, so checkStaffInScope refuses with 403 before anything is written.
-  if (!(await allow(res, checkLeadInScope(pool, req.scope, req.params.id)))) return;
+  // Clearing an owner is also an ownership write. Keep it scoped to the exact lead.
+  const assigning = patch.assigned_counselor_id !== undefined || patch.assigned_telecaller_id !== undefined;
+  const scopeCheck = await checkLeadInScope(pool, req.scope, req.params.id);
+  if (!scopeCheck.ok && !(assigning && scopeCheck.code === "NOT_FOUND")) {
+    return allow(res, scopeCheck);
+  }
   for (const assignee of [patch.assigned_counselor_id, patch.assigned_telecaller_id]) {
     if (assignee && !(await allow(res, checkStaffInScope(pool, req.scope, assignee)))) return;
   }
   const jsonLeads = await jsonTable("student_leads");
-  const current = findLeadJsonRecord(jsonLeads, req.params.id);
+  let current = findLeadJsonRecord(jsonLeads, req.params.id);
+  if (assigning && !current && isUuid(req.params.id)) {
+    const { rows } = await pool.query("SELECT * FROM student_leads WHERE id = $1", [req.params.id]);
+    if (rows[0]) current = asLead(rows[0]);
+  }
+  if (assigning && !current) return res.status(404).json({ error: "Lead not found." });
+  if (assigning && !branchInScope(req.scope, current.branch_id)) {
+    return res.status(403).json({ error: "Lead outside your branches.", code: "CROSS_BRANCH" });
+  }
+  if (assigning && ((body.expectedState && body.expectedState !== (isConvertedForAssignment(current) ? "student" : "lead"))
+      || (body.expectedCounselorId !== undefined && body.expectedCounselorId !== (current.assigned_counselor_id || null))
+      || (body.expectedCallerId !== undefined && body.expectedCallerId !== (current.assigned_telecaller_id || null)))) {
+    return res.status(409).json({ error: "Assignment changed. Refresh before trying again." });
+  }
+  if (assigning && current.pending_counselor && !isConvertedForAssignment(current)) {
+    return res.status(409).json({ error: "Super Admin must update or remove the pending counselor selection first." });
+  }
+  if (patch.assigned_counselor_id && !isConvertedForAssignment(current)) {
+    if (patch.assigned_telecaller_id) {
+      return res.status(409).json({ error: "Choose one caller.", code: "ONE_OWNER" });
+    }
+    const login = await openLeadCaller(req, res, patch.assigned_counselor_id);
+    if (!login) return;
+    patch.assigned_telecaller_id = login;
+    patch.assigned_counselor_id = null;
+  }
   // One owner: a telecaller OR a counselor. Assigning a counselor takes the telecaller off (applyLeadPatch);
   // explicitly asking for both is refused, except for the Super Admin, who sets the rules.
   if (req.user?.role !== ROLES.SUPER_ADMIN && (patch.assigned_counselor_id || patch.assigned_telecaller_id)) {
@@ -3222,19 +3542,11 @@ router.patch("/api/leads/:id", auth, async (req, res) => {
       }
     }
   }
-  const updated = await applyLeadPatch(req.params.id, patch);
-  await syncOwnershipOnAssignment(current, updated);
-  // Taking work off one colleague and giving it to another is worth a trail of its own, with both
-  // ends of the move on it.
-  if (patch.assigned_telecaller_id !== undefined
-      && String(patch.assigned_telecaller_id || "") !== String(current?.assigned_telecaller_id || "")) {
-    await audit(req, "lead.telecaller", "student_leads", req.params.id, {
-      from: current?.assigned_telecaller_id || null,
-      to: patch.assigned_telecaller_id || null,
-      branchId: current?.branch_id || null,
-      undo: { kind: "lead_owner", leadId: String(req.params.id), field: "assigned_telecaller_id", value: current?.assigned_telecaller_id || null, expect: patch.assigned_telecaller_id || null },
-    });
-  }
+  const updated = assigning && body.expectedState
+    ? await saveCheckedAssignment(current, patch)
+    : await applyLeadPatch(req.params.id, patch, assigning ? current : null);
+  if (!updated) return res.status(409).json({ error: "Assignment changed. Refresh before trying again." });
+  await syncOwnershipOnAssignment(current, updated, { req, reason: body.transferReason });
   if (patch.assigned_telecaller_id && String(patch.assigned_telecaller_id) !== String(current?.assigned_telecaller_id || "")) {
     const hasWhatsApp = Boolean(updated.whatsapp_number || updated.phone || updated.lead_source === "whatsapp");
     const waNote = hasWhatsApp ? " Their chat — app and WhatsApp together — is in Messages." : "";
@@ -3243,28 +3555,23 @@ router.patch("/api/leads/:id", auth, async (req, res) => {
       updated.lead_source === "whatsapp" ? "WhatsApp lead assigned" : "Lead assigned",
       `${updated.first_name || "A lead"} was assigned to you.${waNote}`,
       "info",
-      `/chat?lead=${updated.id}`,
+      await callerDestination(patch.assigned_telecaller_id, updated.id),
     );
   }
-  if (patch.assigned_counselor_id && String(patch.assigned_counselor_id) !== String(current?.assigned_counselor_id || "")) {
+  if (updated.assigned_counselor_id && updated.assigned_counselor_id !== current?.assigned_counselor_id) {
     const waNote = updated.lead_source === "whatsapp" || updated.whatsapp_number ? " WhatsApp thread included." : "";
     await notify(
-      patch.assigned_counselor_id,
+      updated.assigned_counselor_id,
       updated.entity_type === "student" || updated.lead_status === "converted" ? "Student assigned" : "Lead assigned",
       `${updated.first_name || "A lead"} was assigned to you.${waNote}`,
       "info",
-      `/admin/counselors/${patch.assigned_counselor_id}`,
+      "/students",
     );
   }
   res.json({ ok: true, lead: updated });
 });
 
-// Admins assign counselors; only the assigned counselor converts a lead from their portal.
-router.post("/api/leads/:id/convert", auth, (_req, res) => {
-  res.status(403).json({
-    error: "Only the assigned telecaller can convert a lead, including a counselor assigned to telecall.",
-  });
-});
+router.post("/api/leads/:id/convert", superAdminAuth, (req, res) => finishLeadConversion(req, res, true));
 
 /**
  * Raise a commission when a referred lead converts. Called from every
@@ -3281,26 +3588,12 @@ async function commissionOnConvert(req, leadId) {
   }
 }
 
-// Retired (28 Sep 2026): counselor-side conversion, including the WhatsApp
-// path this route was built for. Not called from the counselor frontend
-// (grepped — nothing wires to it). Conversion is now telecaller/admin-only
-// everywhere, so a WhatsApp-sourced lead needs the same telecaller
-// qualification step as any other before a counselor should be touching it.
-// If the client wants a WhatsApp-specific fast path back, it needs its own
-// explicit decision — not a quiet exception to the rest of this fix.
-router.post("/api/counselor/leads/:id/convert", counselorAuth, async (req, res) => {
-  // Allowed only when this counsellor is the lead's telecaller (see
-  // convertAsTelecaller); ownedLead refuses every other lead.
-  const owned = await ownedLead(req.user.id, req.params.id, req.scope);
-  if (!owned.error) return convertAsTelecaller(req, res);
-  res.status(403).json({
-    error: "Only the assigned telecaller can convert this lead. Ask admin to give you this lead as telecaller.",
-  });
-});
+// Counselors use the same ownership and qualification checks as telecallers.
+router.post("/api/counselor/leads/:id/convert", counselorAuth, convertAsTelecaller);
 
 router.post("/api/leads/bulk-assign", auth, async (req, res) => {
   const ids = Array.isArray(req.body.ids) ? req.body.ids.map(String) : [];
-  const counselorId = req.body.counselorId ? String(req.body.counselorId) : "";
+  const counselorId = req.body.counselorId ? await resolveCounselorId(req.body.counselorId) : "";
   if (!ids.length) return res.status(400).json({ error: "Select at least one student." });
   if (!counselorId) return res.status(400).json({ error: "Choose a counselor to assign." });
   if (!(await allow(res, checkStaffInScope(pool, req.scope, counselorId)))) return;
@@ -3311,6 +3604,7 @@ router.post("/api/leads/bulk-assign", auth, async (req, res) => {
     .query("SELECT branch_id FROM user_branches WHERE user_id = $1", [counselorId])
     .catch(() => ({ rows: [] }));
   const counselorBranchIds = counselorMembership.rows.map((row) => String(row.branch_id));
+  const formerOwners = new Map();
   let count = 0;
   let skippedBranch = 0;
   let skippedScope = 0;
@@ -3318,7 +3612,7 @@ router.post("/api/leads/bulk-assign", auth, async (req, res) => {
   // an unconverted lead was dropped by a bare `continue` - so a caller was told the assignment had
   // happened when it had not, and nothing said conversion was the reason.
   const skipped = [];
-  for (const id of ids) {
+  for (const id of new Set(ids)) {
     const jsonLeads = await jsonTable("student_leads");
     const lead = jsonLeads.find((row) => String(row.id) === id);
     if (!lead) { skipped.push({ id, reason: "no_such_lead", message: "That record no longer exists." }); continue; }
@@ -3341,17 +3635,20 @@ router.post("/api/leads/bulk-assign", auth, async (req, res) => {
       skipped.push({ id, reason: "counselor_other_branch", message: "That counselor does not work in this record's branch." });
       continue;
     }
-    const updated = await applyLeadPatch(id, { assigned_counselor_id: counselorId, status: "assigned" });
-    await syncOwnershipOnAssignment(lead, updated);
+    if (lead.assigned_counselor_id === counselorId) continue;
+    const updated = await saveCheckedAssignment(lead, { assigned_counselor_id: counselorId, status: "assigned" });
+    if (!updated) continue;
+    await syncOwnershipOnAssignment(lead, updated, { req, batch: true, formerOwners });
     count += 1;
   }
+  await notifyFormerOwners(formerOwners);
   if (count) {
     await notify(
       counselorId,
       "Students assigned",
       `${count} student(s) were assigned to you with full history.`,
       "info",
-      "/counselor/students",
+      "/students",
     );
   }
   // Assigning nobody is not success. Say so with a status the caller cannot read past, and give the
@@ -3376,6 +3673,7 @@ router.post("/api/leads/bulk-assign-telecaller", auth, async (req, res) => {
   if (!ids.length || !telecallerId) return res.status(400).json({ error: "Select leads and a telecaller." });
   if (!(await allow(res, checkStaffInScope(pool, req.scope, telecallerId)))) return;
   if (await refuseInactiveAssignee(req, res, telecallerId)) return;
+  const formerOwners = new Map();
   let count = 0;
   let skippedScope = 0;
   let skippedConverted = 0;
@@ -3385,17 +3683,19 @@ router.post("/api/leads/bulk-assign-telecaller", auth, async (req, res) => {
     if (!lead) continue;
     if (!branchInScope(req.scope, lead.branch_id)) { skippedScope += 1; continue; }
     if (isConvertedForAssignment(lead)) { skippedConverted += 1; continue; }
-    if (String(lead.assigned_telecaller_id || "") === telecallerId || lead.assigned_counselor_id) continue;
-    const updated = await applyLeadPatch(id, { assigned_telecaller_id: telecallerId, status: "assigned" });
-    await syncOwnershipOnAssignment(lead, updated);
+    if (lead.pending_counselor || String(lead.assigned_telecaller_id || "") === telecallerId || lead.assigned_counselor_id) continue;
+    const updated = await saveCheckedAssignment(lead, { assigned_telecaller_id: telecallerId, status: "assigned" });
+    if (!updated) continue;
+    await syncOwnershipOnAssignment(lead, updated, { req, batch: true, formerOwners });
     count += 1;
   }
+  await notifyFormerOwners(formerOwners);
   if (count) await notify(
     telecallerId,
     "Leads assigned",
     `${count} lead(s) were assigned to you with full history.`,
     "info",
-    "/telecaller",
+    await callerDestination(telecallerId),
   );
   res.json({ ok: true, count, skippedScope, ...(skippedConverted ? { skippedConverted } : {}) });
 });
@@ -3905,6 +4205,7 @@ async function undoLeadOwner(u) {
   const rows = await jsonTable("student_leads");
   const lead = rows.find((l) => String(l.id) === String(u.leadId));
   if (!lead) return "missing";
+  if (lead.pending_counselor || (u.field === "assigned_telecaller_id" && isConvertedForAssignment(lead))) return "changed";
   if (String(lead[u.field] || "") !== String(u.expect || "")) return "changed";
   const before = { ...lead };
   const updated = await applyLeadPatch(lead.id, {
@@ -3971,12 +4272,16 @@ async function runTransferPlan(req, plan, from, to) {
   const batch = crypto.randomUUID();
   for (const lead of plan.move) {
     const before = { ...lead };
-    const updated = await applyLeadPatch(lead.id, {
+    const updated = await saveCheckedAssignment(lead, {
       [field]: value,
       status: "assigned",
       ...(lead.newBranchId ? { branch_id: lead.newBranchId } : {}),
     });
-    await syncOwnershipOnAssignment(before, updated);
+    if (!updated) {
+      plan.skipped.push({ id: lead.id, reason: "Assignment changed or pending Super Admin selection" });
+      continue;
+    }
+    await syncOwnershipOnAssignment(before, updated, { reason: plan.reason, batch: true });
     await audit(req, "lead.transfer", "student_leads", lead.id, {
       kind: plan.kind, from: from.id, to: to.id, reason: plan.reason, branchId: lead.branch_id || null,
       ...(lead.newBranchId ? { movedToBranchId: lead.newBranchId } : {}),
@@ -3992,9 +4297,13 @@ async function runTransferPlan(req, plan, from, to) {
     await notify(
       to.id,
       plan.kind === "counseling" ? "Students transferred to you" : "Leads transferred to you",
-      `${moved.length} ${plan.kind === "counseling" ? "student(s)" : "lead(s)"} from ${from.name} were transferred to you, with their history. Reason: ${plan.reason}`,
+      `${moved.length} ${plan.kind === "counseling" ? "student(s)" : "lead(s)"} from ${from.name} were transferred to you, with their history. Reason: ${transferCategory(plan.reason)}`,
       "info",
-      plan.kind === "counseling" ? "/counselor/students" : "/telecaller/queue",
+      plan.kind === "counseling" ? "/students" : await callerDestination(to.id),
+    );
+    await notify(from.id, "Work transferred",
+      `${moved.length} case(s) transferred to ${to.name} · ${transferCategory(plan.reason)}`, "info",
+      plan.kind === "counseling" ? "/students" : await callerDestination(from.id),
     );
   }
   return { moved, batch };
@@ -4150,14 +4459,14 @@ router.post("/api/counselors/:id/transfer", staffMoveAuth, async (req, res) => {
     if (!(await allow(res, checkStaffInScope(pool, req.scope, req.params.id)))) return;
     if (!(await allow(res, checkStaffInScope(pool, req.scope, targetCounselorId)))) return;
     if (await refuseCrossBranchTransfer(res, req.params.id, targetCounselorId, req)) return;
-    const count = await transferCounselorStudents(req.params.id, targetCounselorId, { rebranchTo: await receiverBranchesForSuperAdmin(req, targetCounselorId) });
+    const count = await transferCounselorStudents(req.params.id, targetCounselorId, { req, rebranchTo: await receiverBranchesForSuperAdmin(req, targetCounselorId) });
     if (count > 0) {
       await notify(
-        targetCounselorId,
+        await resolveCounselorId(targetCounselorId),
         "Students transferred",
         `${count} student(s) were transferred to you with full conversation history.`,
         "info",
-        "/counselor/students",
+        "/students",
       );
     }
     res.json({ ok: true, count });
@@ -4175,14 +4484,14 @@ router.post("/api/telecallers/:id/transfer", staffMoveAuth, async (req, res) => 
     if (!(await allow(res, checkStaffInScope(pool, req.scope, req.params.id)))) return;
     if (!(await allow(res, checkStaffInScope(pool, req.scope, targetTelecallerId)))) return;
     if (await refuseCrossBranchTransfer(res, req.params.id, targetTelecallerId, req)) return;
-    const count = await transferTelecallerLeads(req.params.id, targetTelecallerId, { rebranchTo: await receiverBranchesForSuperAdmin(req, targetTelecallerId) });
+    const count = await transferTelecallerLeads(req.params.id, targetTelecallerId, { req, rebranchTo: await receiverBranchesForSuperAdmin(req, targetTelecallerId) });
     if (count > 0) {
       await notify(
         targetTelecallerId,
         "Leads transferred",
         `${count} open lead(s) were transferred to you with full chat history.`,
         "info",
-        "/telecaller/leads",
+        "/queue",
       );
     }
     res.json({ ok: true, count });
@@ -4212,14 +4521,14 @@ router.post("/api/telecallers/:id/remove", staffMoveAuth, async (req, res) => {
 
     let transferred = 0;
     if (targetTelecallerId && assigned.length > 0) {
-      transferred = await transferTelecallerLeads(req.params.id, targetTelecallerId, { rebranchTo: await receiverBranchesForSuperAdmin(req, targetTelecallerId) });
+      transferred = await transferTelecallerLeads(req.params.id, targetTelecallerId, { req, rebranchTo: await receiverBranchesForSuperAdmin(req, targetTelecallerId) });
       if (transferred > 0) {
         await notify(
           targetTelecallerId,
           "Leads transferred",
           `${transferred} open lead(s) were transferred to you before the previous telecaller was removed.`,
           "info",
-          "/telecaller/leads",
+          "/queue",
         );
       }
     }
@@ -4321,7 +4630,7 @@ router.post("/api/counselors/:id/remove", staffMoveAuth, async (req, res) => {
 
     let transferred = 0;
     if (targetCounselorId && assigned.length > 0) {
-      transferred = await transferCounselorStudents(req.params.id, targetCounselorId, { rebranchTo: await receiverBranchesForSuperAdmin(req, targetCounselorId) });
+      transferred = await transferCounselorStudents(req.params.id, targetCounselorId, { req, rebranchTo: await receiverBranchesForSuperAdmin(req, targetCounselorId) });
       if (transferred > 0) {
         await notify(
           targetCounselorId,
@@ -4878,7 +5187,8 @@ async function autoAssignTelecallers() {
     }
     if (!target) break;
 
-    const updated = await applyLeadPatch(lead.id, { assigned_telecaller_id: target, status: "assigned" });
+    const updated = await saveCheckedAssignment(lead, { assigned_telecaller_id: target, status: "assigned" });
+    if (!updated) continue;
     await whatsapp.syncConversationForLead(updated);
     load.set(target, lowest + 1);
     assigned += 1;
@@ -4921,7 +5231,7 @@ async function coolStaleLeads(startedAt) {
       "Lead went cold",
       `${name} has had no logged call for ${COLD_AFTER_DAYS} days and is now cold. Call them or hand it back.`,
       "warning",
-      "/telecaller",
+      await callerDestination(lead.assigned_telecaller_id, lead.id),
     );
     cooled += 1;
   }

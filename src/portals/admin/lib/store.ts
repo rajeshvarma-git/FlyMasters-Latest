@@ -147,3 +147,12 @@ export function useAdminStore() {
   }, []);
   return { ...data, error };
 }
+
+export async function markAdminNotificationsRead(body: { all?: boolean; ids?: string[] }) {
+  try {
+    await api("/notifications/read", { method: "POST", body });
+    await refreshStore();
+  } catch {
+    // Keep the server's unread status if the write did not succeed.
+  }
+}

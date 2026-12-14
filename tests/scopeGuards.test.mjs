@@ -43,7 +43,7 @@ const H = {
 };
 
 /** accounts: id -> { branches: [] }.  leads: id -> branchId.  Records every write with its parameters. */
-function world({ accounts = {}, leads = {}, leadData = {} } = {}) {
+function world({ accounts = {}, leads = {}, leadData = {}, profiles = {}, sqlLeads = {} } = {}) {
   const writes = [];
   const originalQuery = pool.query.bind(pool);
   const originalConnect = pool.connect.bind(pool);
@@ -60,11 +60,20 @@ function world({ accounts = {}, leads = {}, leadData = {} } = {}) {
       return { rows: Object.entries(accounts).flatMap(([id, a]) => (a.branches || []).map((b) => ({ user_id: id, branch_id: b }))) };
     }
     if (/^SELECT id FROM auth_users WHERE id::text/.test(text)) return { rows: accounts[params[0]] ? [{ id: params[0] }] : [] };
-    if (/^SELECT a\.id FROM counselor_users/.test(text)) return { rows: [] };
+    if (/^SELECT a\.id FROM counselor_users/.test(text)) return { rows: profiles[params[0]] ? [{ id: profiles[params[0]] }] : [] };
+    if (/^SELECT \* FROM student_leads WHERE id =/.test(text)) return { rows: sqlLeads[params[0]] ? [sqlLeads[params[0]]] : [] };
+    if (/^SELECT role, branch_id, is_active FROM user_roles/.test(text)) {
+      const a = accounts[params[0]];
+      return { rows: a ? [{ role: a.role, branch_id: a.branches[0], is_active: a.active !== false }] : [] };
+    }
     if (/^SELECT id, lower\(email\)/.test(text)) return { rows: accounts[params[0]] ? [{ id: params[0], email: `${params[0]}@x.test` }] : [] };
     if (/^SELECT role, branch_id FROM user_roles/.test(text)) { const a = accounts[params[0]]; return { rows: a ? [{ role: a.role || "counselor", branch_id: a.branches?.[0] ?? null }] : [] }; }
     if (/^SELECT branch_id FROM user_branches WHERE user_id/.test(text)) return { rows: (accounts[params[0]]?.branches || []).map((b) => ({ branch_id: b })) };
     if (/^SELECT branch_id FROM app_records WHERE table_name = 'student_leads' AND id::text/.test(text)) return { rows: params[0] in leads ? [{ branch_id: leads[params[0]] }] : [] };
+    if (text.startsWith("SELECT data, branch_id FROM app_records WHERE table_name='student_leads' AND id=$1 FOR UPDATE")) {
+      const id = params[0];
+      return { rows: id in leads ? [{ data: { id, entity_type: "student", lead_status: "converted", ...leadData[id] }, branch_id: leads[id] }] : [] };
+    }
     if (/^SELECT DISTINCT branch_id FROM app_records/.test(text)) return { rows: [] };
     if (/^SELECT id, data, branch_id, created_at FROM app_records WHERE table_name = \$1/.test(text) && params[0] === "student_leads") {
       return { rows: Object.entries(leads).map(([id, branch_id]) => ({ id, data: { id, entity_type: "student", lead_status: "converted", ...(leadData[id] || {}) }, branch_id, created_at: "2026-01-01" })) };
@@ -88,6 +97,47 @@ async function call(handler, { role = "admin", scope, params = {}, body = {} }) 
 }
 const withWorld = async (setup, fn) => { const w = world(setup); try { return await fn(w); } finally { w.restore(); } };
 const refused = (r) => r.code === 403 && r.body?.code;
+
+test("open lead creation and reassignment use the counselor login as caller only", async () => {
+  const accounts = { login: { role: "counselor", branches: [A] } };
+  const profiles = { profile: "login" };
+  const leadData = { lead: { entity_type: "lead", lead_status: "warm", assigned_telecaller_id: "old" } };
+  const scope = { ...scoped(A), branchId: A };
+  await withWorld({ accounts, profiles, leads: { lead: A }, leadData }, async ({ writes }) => {
+    const created = await call(route("/api/leads", "post"), { scope, body: { counselorId: "profile" } });
+    assert.equal(created.code, 200, JSON.stringify(created.body));
+    const changed = await call(H.leadPatch, { scope, params: { id: "lead" }, body: { assigned_counselor_id: "profile" } });
+    assert.equal(changed.code, 200, JSON.stringify(changed.body));
+    const saved = writes.filter(w => w.params[1] === "student_leads" && w.text.startsWith("INSERT INTO app_records"));
+    assert.equal(saved.length, 2);
+    for (const write of saved) {
+      const row = JSON.parse(write.params[2]);
+      assert.equal(row.assigned_telecaller_id, "login");
+      assert.equal(row.assigned_counselor_id, null);
+      assert.ok(!row.converted_by_telecaller_id);
+    }
+  });
+});
+
+test("SQL-only caller assignment preserves identity and branch and denies other branches", async () => {
+  const id = "77777777-0000-4000-8000-000000000001";
+  const accounts = { login: { role: "counselor", branches: [A] } };
+  const sqlLeads = { [id]: { id, user_id: "student", branch_id: B, entity_type: "lead", phone: "1234" } };
+  await withWorld({ accounts, sqlLeads }, async ({ writes }) => {
+    const assign = () => call(H.leadPatch, { scope: scoped(A), params: { id }, body: { counselorId: "login" } });
+    assert.equal((await assign()).code, 403);
+    assert.deepEqual(writes, []);
+    sqlLeads[id].branch_id = A;
+    const result = await assign();
+    assert.equal(result.code, 200, JSON.stringify(result.body));
+    const saved = writes.find(w => w.text.startsWith("INSERT INTO app_records") && w.params[1] === "student_leads");
+    assert.equal(saved.params[3], A);
+    const row = JSON.parse(saved.params[2]);
+    assert.equal(row.user_id, "student");
+    assert.equal(row.phone, "1234");
+    assert.equal(row.assigned_telecaller_id, "login");
+  });
+});
 
 test("staff transfer/remove: a person from another branch, or one who also works in another branch, is refused and nothing is written", async () => {
   const accounts = { cA: { branches: [A] }, cA2: { branches: [A] }, cB: { branches: [B] }, cAB: { branches: [A, B] }, tA: { role: "telecaller", branches: [A] }, tB: { role: "telecaller", branches: [B] } };

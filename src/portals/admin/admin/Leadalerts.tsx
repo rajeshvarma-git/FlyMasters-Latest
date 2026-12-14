@@ -1110,8 +1110,8 @@ export default function LeadAlerts() {
         method: "PATCH",
         body:
           mode === "telecaller"
-            ? { assigned_telecaller_id: assigneeId, status: "assigned" }
-            : { assigned_counselor_id: assigneeId, status: "assigned" },
+            ? { assigned_telecaller_id: assigneeId, expectedState: "lead", expectedCallerId: lead.assigned_telecaller_id || null, status: "assigned" }
+            : { assigned_counselor_id: assigneeId, expectedState: "student", expectedCounselorId: null, status: "assigned" },
       });
       setAssignedIds((prev) => new Set(prev).add(lead.id));
       setToast(`Assigned to ${assigneeName}`);

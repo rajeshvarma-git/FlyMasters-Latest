@@ -17,6 +17,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { randomBytes, randomUUID } from "node:crypto";
 import pg from "pg";
+import { staffSqlKey } from "../server/lib/staffSqlKey.mjs";
 
 const URL = process.env.TEST_DATABASE_URL;
 const skip = URL ? false : "set TEST_DATABASE_URL to run the PostgreSQL checks";
@@ -200,6 +201,44 @@ test("an unknown branch is refused before anything is written", { skip }, async 
 
 // ---- telecaller reassignment -------------------------------------------------------------------
 
+test("text login survives create and reassignment, only the matching UUID mirror changes", { skip }, async () => {
+  const first = await staff("telecaller", A);
+  const next = await staff("telecaller", A);
+  const outsider = await staff("telecaller", B);
+  const actor = adminOf(A);
+  // Creation uses the primary branch supplied by accessScope, in addition to the allowed list.
+  actor.scope.branchId = A;
+  const created = await call(layerFor("/api/leads", "post"), {
+    actor, body: { email: "mirror@x.test", firstName: "Mirror", telecallerId: first },
+  });
+  assert.equal(created.code, 200, JSON.stringify(created.body));
+  const id = created.body.id;
+  const other = randomUUID();
+  const unchanged = randomUUID();
+  await pool.query("INSERT INTO student_leads (id, user_id, email, assigned_telecaller_id) VALUES ($1,$2,$3,$4)",
+    [other, id, "other@x.test", unchanged]);
+  const sqlOwner = async key => (await pool.query(
+    "SELECT assigned_telecaller_id FROM student_leads WHERE id=$1", [key])).rows[0].assigned_telecaller_id;
+  const assign = assigned_telecaller_id => call(h.patch, { actor, params: { id }, body: { assigned_telecaller_id } });
+  assert.match(String(first), /^user-/);
+  assert.equal(await branchOf(id), A);
+  assert.equal(await sqlOwner(id), staffSqlKey(first));
+  assert.equal(await telecallerOf(id), first);
+  assert.equal((await assign(outsider)).code, 403);
+  assert.equal(await sqlOwner(id), staffSqlKey(first));
+  assert.equal(await telecallerOf(id), first);
+  assert.equal((await auditRows("lead.telecaller", id)).length, 0);
+  assert.equal((await assign(next)).code, 200);
+  assert.equal(await telecallerOf(id), next);
+  assert.equal(await sqlOwner(id), staffSqlKey(next));
+  assert.notEqual(staffSqlKey(first), staffSqlKey(next));
+  assert.equal(await sqlOwner(other), unchanged);
+  assert.equal((await assign(null)).code, 200);
+  assert.equal(await sqlOwner(id), null);
+  assert.equal(await telecallerOf(id), null);
+  assert.equal(await sqlOwner(other), unchanged);
+});
+
 test("a branch Admin reassigns between two telecallers in their own branch, and it is audited", { skip }, async () => {
   const first = await staff("telecaller", A);
   const second = await staff("telecaller", A);
@@ -344,6 +383,144 @@ test("a branch Admin cannot create a lead with both a telecaller and a counselor
   assert.equal(r.body.code, "ONE_OWNER");
   const boss = await call(create, { actor: SUPER, body: { email: `one.owner.boss.${seq}@x.test`, firstName: "Two", telecallerId: caller, counselorId: counselor } });
   assert.equal(boss.code, 200, JSON.stringify(boss.body));
+  assert.equal(boss.body.assigned_telecaller_id, caller);
+  assert.equal(boss.body.assigned_counselor_id, null);
+  assert.equal(boss.body.pending_counselor.counselorId, counselor);
+  assert.equal(await branchOf(boss.body.id), A);
+});
+
+const stored = async id => (await pool.query("SELECT data FROM app_records WHERE id=$1 AND table_name='student_leads'", [id])).rows[0].data;
+const plan = (id, caller, counselor, actor = SUPER, extra = {}) => call(h.patch, {
+  actor, params: { id }, body: { assigned_telecaller_id: caller, pendingCounselorId: counselor,
+    expectedCallerId: null, expectedSelection: null, expectedBranchId: A, ...extra },
+});
+const directConvert = (id, actor = SUPER, body = {}) => call(layerFor("/api/leads/:id/convert", "post"), { actor, params: { id }, body });
+
+for (const same of [true, false]) {
+  test(`Super Admin preselection keeps caller eligible and activates ${same ? "the same" : "a different"} counselor once`, { skip }, async () => {
+    const caller = await staff("counselor", A);
+    const chosen = same ? caller : await staff("counselor", A);
+    const admin = await staff("admin", A);
+    const head = await staff("branch_head", A);
+    const other = await staff("branch_head", B);
+    const id = await lead();
+    await pool.query("UPDATE app_records SET data=data || $2::jsonb WHERE id=$1", [id,
+      JSON.stringify({ preferred_countries: ["Canada"], field_of_interest: "Business" })]);
+    const saved = await plan(id, caller, chosen);
+    assert.equal(saved.code, 200, JSON.stringify(saved.body));
+    assert.equal((await plan(id, caller, chosen)).code, 409);
+    const before = await stored(id);
+    assert.equal(before.assigned_telecaller_id, caller);
+    assert.ok(!before.assigned_counselor_id);
+    assert.equal(before.pending_counselor.selectedBy, SUPER.id);
+    const state = await call([lastFor("/api/state", "get")], { actor: SUPER });
+    assert.ok(state.body.telecallers.some(t => t.id === caller && t.can_telecall));
+    assert.ok(state.body.counselors.some(c => c.auth_user_id === caller && c.branch_ids.includes(A)));
+    const convert = who => call([lastFor("/api/counselor/leads/:id/convert", "post")], {
+      params: { id }, actor: { id: who, role: "counselor", scope: adminOf(A).scope },
+    });
+    if (!same) assert.equal((await convert(chosen)).code, 403);
+    const results = await Promise.all([convert(caller), convert(caller)]);
+    for (const result of results) assert.equal(result.code, 200, JSON.stringify(result.body));
+    const after = await stored(id);
+    assert.equal(after.assigned_counselor_id, chosen);
+    assert.equal(after.assigned_telecaller_id, null);
+    assert.equal(after.converted_by_telecaller_id, caller);
+    assert.equal(after.pending_counselor, null);
+    assert.equal(after.status, "assigned");
+    assert.equal((await auditRows("lead.convert", id)).length, 1);
+    const notes = (await pool.query("SELECT data FROM app_records WHERE table_name='notifications' AND data->>'action_url'=$1", [`/admin/students/${id}`])).rows.map(r => r.data);
+    for (const user of [admin, head]) {
+      const sent = notes.filter(n => n.user_id === user);
+      assert.equal(sent.length, 1);
+      assert.match(sent[0].title, /Super Admin exception/);
+    }
+    assert.ok(!notes.some(n => n.user_id === other));
+  });
+}
+
+test("override is privileged and branch-safe, invalid selection falls back to manual assignment", { skip }, async () => {
+  const id = await lead();
+  const caller = await staff("telecaller", A);
+  const selected = await staff("counselor", A);
+  const wrong = await staff("counselor", B);
+  assert.equal((await plan(id, caller, selected, adminOf(A))).code, 403);
+  assert.equal((await directConvert(id, adminOf(A))).code, 403);
+  assert.equal((await plan(id, caller, wrong)).code, 409);
+  assert.equal((await plan(id, caller, caller)).code, 409);
+  assert.ok(!(await stored(id)).pending_counselor);
+  assert.equal((await plan(id, caller, selected)).code, 200);
+  await pool.query("UPDATE user_roles SET is_active=false WHERE user_id=$1", [selected]);
+  const result = await directConvert(id);
+  assert.equal(result.code, 200, JSON.stringify(result.body));
+  const after = await stored(id);
+  assert.equal(after.assigned_counselor_id, null);
+  assert.equal(after.status, "unassigned");
+  assert.equal(after.counselor_override.outcome, "needs_assignment");
+  assert.equal(after.converted_by_super_admin_id, SUPER.id);
+  assert.equal(after.converted_by_telecaller_id, null);
+  assert.equal((await directConvert(id)).code, 200);
+  assert.equal((await auditRows("lead.direct_conversion", id)).length, 1);
+});
+
+test("competing Admin caller selection and Super Admin preselection have one winner", { skip }, async () => {
+  const id = await lead();
+  const first = await staff("counselor", A);
+  const second = await staff("counselor", A);
+  const [normal, override] = await Promise.all([
+    call(h.patch, { actor: adminOf(A), params: { id }, body: {
+      assigned_telecaller_id: first, expectedCallerId: null, expectedState: "lead",
+    } }),
+    plan(id, second, second),
+  ]);
+  assert.deepEqual([normal.code, override.code].sort(), [200, 409]);
+  assert.equal(await telecallerOf(id), normal.code === 200 ? first : second);
+});
+
+test("regular assignment keeps a counselor in both pickers and routes them back to their own portal", { skip }, async () => {
+  const id = await lead();
+  const caller = await staff("counselor", A);
+  const actor = adminOf(A);
+  const patch = body => call(h.patch, { actor, params: { id }, body });
+  const state = async () => (await call([lastFor("/api/state", "get")], { actor })).body;
+  await pool.query("UPDATE app_records SET data=data || $2::jsonb WHERE id=$1", [id,
+    JSON.stringify({ preferred_countries: ["Canada"], field_of_interest: "Business" })]);
+  assert.equal((await patch({ assigned_telecaller_id: caller, expectedCallerId: null, expectedState: "lead" })).code, 200);
+  const callerState = await state();
+  assert.equal(callerState.users.find(r => r.id === caller).role, "counselor");
+  assert.equal(callerState.telecallers.filter(r => r.id === caller).length, 1);
+  const alerts = async () => (await pool.query("SELECT data FROM app_records WHERE table_name='notifications' AND data->>'user_id'=$1", [caller])).rows.map(r => r.data.action_url);
+  assert.ok((await alerts()).includes("/leads"));
+  const converted = await call([lastFor("/api/counselor/leads/:id/convert", "post")], {
+    params: { id }, actor: { id: caller, role: "counselor", scope: actor.scope },
+  });
+  assert.equal(converted.code, 200);
+  const waiting = await state();
+  assert.equal(waiting.leads.find(r => r.id === id).assigned_counselor_id, null);
+  const options = waiting.counselors.filter(r => r.auth_user_id === caller);
+  assert.equal(options.length, 1);
+  assert.equal((await patch({ assigned_telecaller_id: caller, expectedState: "lead" })).code, 409);
+  const decision = { expectedState: "student", expectedCounselorId: null, assigned_counselor_id: options[0].id };
+  assert.equal((await patch(decision)).code, 200);
+  assert.equal((await patch(decision)).code, 409);
+  assert.equal((await stored(id)).assigned_counselor_id, caller);
+  assert.equal((await stored(id)).converted_by_telecaller_id, caller);
+  assert.ok((await alerts()).includes("/students"));
+});
+
+test("canceling a preselection preserves the caller and invalidates stale direct conversion", { skip }, async () => {
+  const id = await lead();
+  const caller = await staff("counselor", A);
+  const saved = await plan(id, caller, caller);
+  const expected = { expectedCallerId: caller, expectedBranchId: A, expectedSelection: saved.body.lead.pending_counselor.selectedAt };
+  assert.equal((await plan(id, caller, null, SUPER, expected)).code, 200);
+  assert.equal(await telecallerOf(id), caller);
+  assert.equal((await directConvert(id, SUPER, expected)).code, 409);
+  assert.equal((await directConvert(id)).code, 200);
+  const student = await stored(id);
+  assert.equal(student.assigned_counselor_id, null);
+  assert.equal(student.assigned_telecaller_id, null);
+  assert.equal(student.converted_by_super_admin_id, SUPER.id);
 });
 
 test("asking for both owners on an existing student: refused for a branch Admin, kept for the Super Admin", { skip }, async () => {
@@ -361,4 +538,74 @@ test("asking for both owners on an existing student: refused for a branch Admin,
   const boss = await call(h.patch, { actor: SUPER, params: { id }, body });
   assert.equal(boss.code, 200, JSON.stringify(boss.body));
   assert.equal(await telecallerOf(id), String(caller), "the Super Admin's choice of two owners was overridden");
+});
+
+for (const role of ["telecaller", "counselor"]) {
+  test(`${role} retains only personal calls after transfer, return and counseling handoff`, { skip }, async () => {
+    const a = await staff(role, A);
+    const b = await staff("counselor", A);
+    const id = await lead();
+    const actor = { id: a, role, scope: adminOf(A).scope };
+    const patch = body => call(h.patch, { actor: adminOf(A), params: { id }, body });
+    const assign = (from, to) => patch({ assigned_telecaller_id: to, expectedCallerId: from,
+      expectedState: "lead", transferReason: "Leave (confidential details)" });
+    const contact = (who, note) => call([lastFor(`/api/${who.role}/leads/:id/contact`, "post")],
+      { actor: who, params: { id }, body: { outcome: "other", note } });
+    const router = role === "telecaller" ? core : (await import("../server/routes/counselor.mjs")).default;
+    const read = async (scope = actor.scope) => {
+      const handler = router.stack.find(l => l.route?.path === `/api/${role}/state`).route.stack.at(-1).handle;
+      const res = await call([handler], { actor: { ...actor, scope } });
+      assert.equal(res.code, 200, JSON.stringify(res.body).slice(0,200));
+      return res.body;
+    };
+    assert.equal((await assign(null, a)).code, 200);
+    assert.equal((await contact(actor, " ")).code, 400);
+    assert.equal((await contact(actor, "original work")).code, 200);
+    assert.equal((await assign(a, b)).code, 200);
+    assert.equal((await assign(a, b)).code, 409);
+    assert.equal((await contact(actor, "old link")).code, 403);
+    assert.equal((await contact({ ...actor, id: b, role: "counselor" }, "later private note")).code, 200);
+    const managerEvents = async branch => (await call([lastFor("/api/state", "get")], { actor: adminOf(branch) })).body.assignmentActivity;
+    const moved = (await managerEvents(A)).filter(e => e.entity_id === id && e.from === a && e.to === b);
+    assert.equal(moved.length, 1);
+    assert.equal(moved[0].actor_role, "admin");
+    assert.equal((await managerEvents(B)).some(e => e.entity_id === id), false);
+    const old = await read();
+    assert.ok(!old.leads.some(l => l.id === id));
+    assert.ok(!JSON.stringify(old).includes("later private note"));
+    assert.ok(!JSON.stringify(old).includes("confidential details"));
+    assert.equal(old.callingHistory.filter(e => e.reason === "Leave").length, 1);
+    assert.equal(old.notifications.filter(n => n.title === "Work transferred").length, 1);
+    assert.equal((await read(adminOf(B).scope)).callingHistory.length, 0);
+    assert.equal((await assign(b, a)).code, 200);
+    assert.deepEqual((await read()).callingHistory.filter(e => e.kind === "Call").map(e => e.note), ["original work"]);
+    await pool.query("UPDATE app_records SET data=data || $2::jsonb WHERE id=$1", [id,
+      JSON.stringify({ preferred_countries: ["Canada"], field_of_interest: "Business" })]);
+    const convert = () => call([lastFor(`/api/${role}/leads/:id/convert`, "post")], { actor, params: { id } });
+    assert.equal((await convert()).code, 200);
+    assert.equal((await convert()).code, 200);
+    assert.equal((await patch({ assigned_counselor_id: b, expectedState: "student", expectedCounselorId: null })).code, 200);
+    await pool.query("UPDATE app_records SET data=data || $2::jsonb WHERE id=$1", [id, JSON.stringify({ notes: "counseling secret" })]);
+    const final = await read();
+    assert.ok(!JSON.stringify(final).includes("counseling secret"));
+    assert.equal(final.callingHistory.filter(e => e.kind === "Converted").length, 1);
+    assert.equal(final.callingHistory.filter(e => e.reason === "Counseling handoff").length, 1);
+    await pool.query("UPDATE user_roles SET is_active=false WHERE user_id=$1", [a]);
+    assert.equal((await read()).callingHistory.length, 0);
+  });
+}
+
+test("bulk calling reassignment groups both bells and retry sends nothing", { skip }, async () => {
+  const previous = await staff("telecaller", A);
+  const next = await staff("counselor", A);
+  const ids = [await lead({ telecallerId: previous }), await lead({ telecallerId: previous })];
+  const assign = () => call(layerFor("/api/leads/bulk-assign-telecaller", "post"), {
+    actor: adminOf(A), body: { ids: [...ids, ids[0]], telecallerId: next },
+  });
+  assert.equal((await assign()).body.count, 2);
+  assert.equal((await assign()).body.count, 0);
+  const notes = (await pool.query("SELECT data FROM app_records WHERE table_name='notifications' AND data->>'user_id'=ANY($1::text[])", [[previous, next]])).rows.map(r => r.data);
+  assert.equal(notes.filter(n => n.user_id === next && n.action_url === "/leads").length, 1);
+  assert.equal(notes.filter(n => n.user_id === previous && n.action_url === "/queue").length, 1);
+  assert.equal(notes.length, 2);
 });

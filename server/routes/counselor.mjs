@@ -1,3 +1,4 @@
+import { callingHistory } from "../lib/callingHistory.mjs";
 /**
  * Counselor API.
  *
@@ -13,7 +14,7 @@
 import express from "express";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import { randomBytes, scryptSync, timingSafeEqual, createHash } from "crypto";
+import { randomBytes, scryptSync, timingSafeEqual } from "crypto";
 
 /**
  * The key to use in the SQL tables whose counselor_id column is a UUID. A person created as a telecaller
@@ -22,12 +23,8 @@ import { randomBytes, scryptSync, timingSafeEqual, createHash } from "crypto";
  * is used as is; anything else maps to a fixed UUID derived from it, so the same person always gets the
  * same key.
  */
-export function sqlCounselorKey(id) {
-  const value = String(id || "");
-  if (/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) return value;
-  const h = createHash("sha1").update(`counselor:${value}`).digest("hex");
-  return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
-}
+import { staffSqlKey as sqlCounselorKey } from "../lib/staffSqlKey.mjs";
+export { sqlCounselorKey };
 import { readFileSync, existsSync } from "fs";
 import path from "path";
 import { sendVerificationEmail } from "../lib/email.mjs";
@@ -301,10 +298,10 @@ export async function myAssignedLeads(counselorId, scope = null) {
   // A counsellor can also be given telecaller work on a lead (admin picks
   // them in the telecaller list), so a lead is theirs either way.
   const mine = (row) => (own.has(String(row.assigned_counselor_id || ""))
-    || own.has(String(row.assigned_telecaller_id || "")))
+    || (row.entity_type !== "student" && row.lead_status !== "converted" && own.has(String(row.assigned_telecaller_id || ""))))
     && inScope(row);
   const leads = mergeStudents(
-    sqlLeads.rows.filter(mine).map((row) => asLead(row, counselorId, own)),
+    sqlLeads.rows.filter(row => mine(row) && !jsonLeads.some(j => j.id === row.id)).map((row) => asLead(row, counselorId, own)),
     jsonLeads.filter(mine).map((row) => asLead(row, counselorId, own)),
   );
   const leadIds = new Set();
@@ -1089,6 +1086,7 @@ router.get("/api/counselor/state", counselorAuth, async (req, res) => {
   ]);
 
   res.json({
+    callingHistory: await callingHistory(req),
     leads: mergedLeads,
     conversations: mergedConversations,
     messages: mergedMessages,
@@ -1163,7 +1161,8 @@ router.patch("/api/counselor/leads/:id", counselorAuth, async (req, res) => {
   if (!current) return res.status(404).json({ error: "Lead not found." });
 
   const owned = counselorAliases.has(String(current.assigned_counselor_id || ""))
-    || counselorAliases.has(String(current.assigned_telecaller_id || ""));
+    || (current.entity_type !== "student" && current.lead_status !== "converted" && counselorAliases.has(String(current.assigned_telecaller_id || "")));
+  if (!req.scope?.allBranches && !req.scope?.branchIds?.includes(current.branch_id)) return res.status(403).json({ error: "Outside your branch." });
   if (!owned) return res.status(403).json({ error: "This lead is not assigned to you." });
 
   // Conversion is no longer a counselor action (28 Sep 2026). In the intended

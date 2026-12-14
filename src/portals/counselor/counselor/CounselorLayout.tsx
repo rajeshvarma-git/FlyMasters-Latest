@@ -1,3 +1,4 @@
+import { telecallingLeads } from "@counselor/lib/workload";
 import { NavLink, Outlet } from "react-router-dom";
 import {
   BookOpen,
@@ -64,9 +65,7 @@ export default function CounselorLayout() {
   const store = useLocalStore();
   const unread = store.notifications.filter((item) => item.user_id === user?.id && !item.is_read).length;
   const unreadChats = useCaseUnread();
-  const openLeadCount = (store.leads || []).filter(
-    (lead) => (lead.assigned_telecaller_id === user?.id) && lead.entity_type !== "student" && lead.lead_status !== "converted",
-  ).length;
+  const openLeadCount = telecallingLeads(store.leads || [], user?.id).length;
   const pendingApps = (store.applications || []).filter(
     (item) => ["draft", "in_progress", "pending_counselor", "submitted", "returned"].includes(item.status),
   ).length;

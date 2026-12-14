@@ -1,8 +1,10 @@
+import { Link } from "react-router-dom";
+import { adminNotificationTarget } from "@admin/lib/notificationLink";
 import { FormEvent, useState } from "react";
 import { Bell } from "lucide-react";
 import { format } from "date-fns";
 import { api } from "@admin/lib/api";
-import { refreshStore, useAdminStore } from "@admin/lib/store";
+import { markAdminNotificationsRead, refreshStore, useAdminStore } from "@admin/lib/store";
 import { displayName, personName } from "@admin/lib/utils";
 import { Button } from "@admin/components/ui/Button";
 import { Card } from "@admin/components/ui/Card";
@@ -73,9 +75,15 @@ export default function Notifications() {
         </form>
       </Card>
       <div className="grid gap-3">
-        {store.notifications.slice(0, 40).map((item) => (
+        {[...store.notifications].sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, 40).map((item) => (
           <Card key={item.id} className="p-4">
-            <p className="font-medium">{item.title}</p>
+            <p className="font-medium">{item.title}{!item.is_read && <span className="ml-2 text-xs text-sky-700">Unread</span>}</p>
+            {adminNotificationTarget(item.action_url) && (
+              <Link className="text-sm font-medium text-sky-700 underline" to={adminNotificationTarget(item.action_url)}
+                onClick={() => { if (!item.is_read) void markAdminNotificationsRead({ ids: [item.id] }); }}>
+                {adminNotificationTarget(item.action_url).startsWith("/students/") ? "Review student" : "Open"}
+              </Link>
+            )}
             <p className="text-sm text-slate-600">{item.message}</p>
             <p className="mt-1 text-xs text-slate-400">
               {personName([...store.leads, ...store.users.map((user) => ({ ...user, user_id: user.id }))], item.user_id)}

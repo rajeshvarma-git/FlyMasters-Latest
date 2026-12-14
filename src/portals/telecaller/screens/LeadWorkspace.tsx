@@ -13,14 +13,7 @@ import { Button } from "@telecaller/components/ui/Button";
 import { Card } from "@telecaller/components/ui/Card";
 import { Input, Label, Select, Textarea } from "@telecaller/components/ui/Field";
 
-const OUTCOMES = [
-  ["connected", "Spoke to them"],
-  ["no_answer", "No answer"],
-  ["busy", "Busy, call later"],
-  ["callback", "Asked for callback"],
-  ["wrong_number", "Wrong number"],
-  ["not_interested", "Not interested"],
-] as const;
+import { callOutcomes as OUTCOMES } from "../../../shared/callOutcomes.mjs";
 
 export default function LeadWorkspace() {
   const { id = "" } = useParams();
@@ -36,7 +29,7 @@ export default function LeadWorkspace() {
 
   const lead = store.leads.find((row) => row.id === id) || null;
 
-  if (!lead) {
+  if (!lead || isConvertedStudent(lead)) {
     return (
       <div>
         <Link to="/queue" className="mb-4 inline-flex items-center gap-2 text-sm text-slate-600 hover:text-sky-600">
@@ -49,7 +42,6 @@ export default function LeadWorkspace() {
     );
   }
 
-  const converted = isConvertedStudent(lead);
   const whatsappConversation = store.whatsappConversations.find((row) => String(row.lead_id) === String(lead.id));
   const canWhatsApp = Boolean(whatsappConversation || lead.phone || lead.whatsapp_number);
   const { missing } = conversionDetails(lead);
@@ -142,14 +134,14 @@ export default function LeadWorkspace() {
               <h1 className="text-xl font-bold sm:text-2xl">
                 {displayName(lead.first_name, lead.last_name, lead.email)}
               </h1>
-              <Badge value={converted ? "converted" : lead.lead_status || "warm"} />
+              <Badge value={lead.lead_status || "warm"} />
               <Badge value={lead.lead_source || "manual"} />
               {isWhatsAppLead(lead) && lead.lead_source !== "whatsapp" && (
                 <Badge value="whatsapp" className="normal-case">WhatsApp</Badge>
               )}
             </div>
             <StudySummary lead={lead} />
-            {!converted && <RankedChoices leadId={lead.id} request={api} />}
+            {<RankedChoices leadId={lead.id} request={api} />}
             <div className="mt-3 flex flex-wrap gap-4 text-sm">
               {lead.phone || lead.whatsapp_number ? (
                 <a href={`tel:${lead.phone || lead.whatsapp_number}`} className="flex items-center gap-1.5 font-semibold text-sky-700 hover:underline">
@@ -166,7 +158,7 @@ export default function LeadWorkspace() {
             </div>
           </div>
           <div className="flex shrink-0 gap-2">
-            {canWhatsApp && !converted && (
+            {canWhatsApp && (
               <Link to={`/whatsapp?lead=${lead.id}`}>
                 <Button variant="secondary">
                   <Smartphone className="h-4 w-4" /> WhatsApp
@@ -180,12 +172,12 @@ export default function LeadWorkspace() {
                 </Button>
               </Link>
             )}
-            {!converted && !confirmingConvert && (
+            {!confirmingConvert && (
               <Button disabled={busy || missing.length > 0} onClick={() => setConfirmingConvert(true)}>
                 <UserCheck className="h-4 w-4" /> Convert to student
               </Button>
             )}
-            {!converted && confirmingConvert && (
+            {confirmingConvert && (
               <div role="group" aria-label="Confirm conversion" className="flex flex-wrap items-center gap-2">
                 <span className="text-sm font-medium">
                   Convert {displayName(lead.first_name, lead.last_name, lead.email)} to a student?
@@ -198,7 +190,7 @@ export default function LeadWorkspace() {
             )}
           </div>
         </div>
-        {!converted && missing.length > 0 && (
+        {missing.length > 0 && (
           <p className="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-800">
             Capture {missing.join(", ")} before you can convert.
           </p>
@@ -208,25 +200,6 @@ export default function LeadWorkspace() {
       {error && <Card className="mt-4 border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{error}</Card>}
       {saved && <Card className="mt-4 border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{saved}</Card>}
 
-      {converted ? (
-        <div className="mt-4 grid gap-4">
-          <Card className="p-8 text-center text-sm text-slate-500">
-            Converted. You have left the WhatsApp chat. An admin now assigns their country counselor.
-          </Card>
-          {/* The call history stays visible after conversion. It used to disappear the moment the
-              telecaller converted, which took away the record of their own work just when someone
-              might ask them about it. Read-only: logging a call belongs to the pre-conversion lead. */}
-          {lead.notes && (
-            <Card className="p-5">
-              <p className="font-semibold">Call history</p>
-              <p className="mt-1 text-xs text-slate-500">Your notes from before the handover, kept for reference.</p>
-              <pre className="mt-3 whitespace-pre-wrap font-sans text-sm text-slate-600">
-                {formatNotesDates(lead.notes)}
-              </pre>
-            </Card>
-          )}
-        </div>
-      ) : (
         <div className="mt-4 grid gap-4 lg:grid-cols-2">
           <Card className="p-5">
             <p className="font-semibold">Log this call</p>
@@ -323,7 +296,6 @@ export default function LeadWorkspace() {
             </Card>
           )}
         </div>
-      )}
     </div>
   );
 }

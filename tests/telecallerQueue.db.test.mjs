@@ -260,6 +260,8 @@ test("chats: open, send and mark read work for an allowed lead", { skip }, async
 
 for (const [label, lose] of Object.entries({
   "the lead is reassigned": (leadId) => reassign(leadId, T2),
+  "conversion retains the caller for credit": leadId => pool.query(
+    "UPDATE app_records SET data=data || $2::jsonb WHERE id=$1", [leadId, { entity_type: "student", lead_status: "converted" }]),
   "the lead moves to another branch": (leadId) => moveToBranch(leadId, B2),
 })) {
   test(`chats: when ${label}, the old telecaller cannot send, mark read or open a chat, the chat leaves their queue, and nothing is written`, { skip }, async () => {

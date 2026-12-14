@@ -123,6 +123,10 @@ test("a branch admin moves a leaver's leads to a colleague in the same branch, w
   assert.equal((await leadRow("T-1")).assigned_telecaller_id, colleague.id);
   assert.equal((await leadRow("T-3")).assigned_telecaller_id, leaver.id, "a lead from another branch was moved");
 
+  const bells = (await pool.query("SELECT data FROM app_records WHERE table_name='notifications'")).rows.map(row => row.data);
+  assert.equal(bells.filter(row => row.user_id === colleague.id && row.title === "Leads transferred to you").length, 1);
+  assert.equal(bells.filter(row => row.user_id === leaver.id && row.title === "Work transferred").length, 1);
+  assert.equal((await pool.query("SELECT id FROM alert_queue WHERE entity_id IN ('T-1','T-2') AND user_id=$1", [colleague.id])).rowCount, 0);
   const trail = await audits("lead.transfer");
   assert.ok(trail.some((row) => row.entity_id === "T-1" && JSON.stringify(row.detail).includes("Resigned")), "the reason was not kept on the lead's history");
   assert.equal((await audits("staff.transfer_work")).length >= 1, true);

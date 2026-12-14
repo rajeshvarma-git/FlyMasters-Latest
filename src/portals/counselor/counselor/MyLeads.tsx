@@ -1,3 +1,4 @@
+import { CallingHistory } from "../../../shared/CallingHistory";
 import { RankedChoices } from "@shared/RankedChoices";
 import { api } from "@counselor/lib/api";
 import { conversionDetails } from "@shared/conversion.mjs";
@@ -8,21 +9,15 @@ import { Link } from "react-router-dom";
 import { useAuth } from "@counselor/context/AuthContext";
 import { saveCallingDetails, convertLeadAsTelecaller, logLeadCall, useLocalStore } from "@counselor/lib/store";
 import type { LeadStatus } from "@counselor/lib/types";
-import { isOpenLead } from "@counselor/lib/utils";
 import { Badge } from "@counselor/components/ui/Badge";
 import { Button } from "@counselor/components/ui/Button";
 import { Card } from "@counselor/components/ui/Card";
 import { Input, Label, Select, Textarea } from "@counselor/components/ui/Field";
 
 const STATUSES: LeadStatus[] = ["cold", "warm", "hot"];
-const OUTCOMES: { value: string; label: string }[] = [
-  { value: "connected", label: "Connected" },
-  { value: "no_answer", label: "No answer" },
-  { value: "busy", label: "Busy" },
-  { value: "callback", label: "Asked for a callback" },
-  { value: "wrong_number", label: "Wrong number" },
-  { value: "not_interested", label: "Not interested" },
-];
+import { callOutcomes } from "../../../shared/callOutcomes.mjs";
+import { telecallingLeads } from "@counselor/lib/workload";
+const OUTCOMES = callOutcomes.map(([value, label]) => ({ value, label }));
 
 /**
  * LEADS TO CALL — the telecalling half of a counselor's login.
@@ -51,10 +46,7 @@ export default function MyLeads() {
   // The server already limits this list to the person's own leads (branch + alias aware).
   const leads = useMemo(
     () =>
-      store.leads.filter(
-        (lead) =>
-          (lead.assigned_telecaller_id === user?.id || lead.assigned_counselor_id === user?.id) && isOpenLead(lead),
-      ),
+      telecallingLeads(store.leads, user?.id),
     [store.leads, user?.id],
   );
   const selected = leads.find((lead) => lead.id === selectedId) || leads[0] || null;
@@ -109,6 +101,7 @@ export default function MyLeads() {
 
   return (
     <div>
+      <CallingHistory events={store.callingHistory} />
       <div className="mb-6 flex items-center gap-3">
         <PhoneCall className="h-6 w-6 text-sky-500" />
         <div>
@@ -238,7 +231,7 @@ export default function MyLeads() {
               </div>
               <div className="mt-3">
                 <Label>What did they say?</Label>
-                <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder="Budget, intake, documents they have" />
+                <Textarea value={note} onChange={(e) => setNote(e.target.value)} placeholder={outcome === "other" ? "Enter the reason (required)" : "Budget, intake, documents they have"} />
               </div>
               <div className="mt-3 flex justify-end">
                 <Button disabled={busy === "call"} onClick={() => void saveCall()}>{busy === "call" ? "Saving…" : "Save call"}</Button>

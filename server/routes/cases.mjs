@@ -50,7 +50,7 @@ const SHARED_COUNSELOR_ID = "local-counselor-1";
 const STAFF_ROLES = new Set([
   ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.BRANCH_HEAD, ROLES.COUNSELOR, ROLES.TELECALLER,
 ]);
-// Managers whose case access is bounded by req.scope (see scopeBranchHead / canStaffAccess).
+// Managers whose case access is bounded by req.scope (see branchScope / canStaffAccess).
 const BRANCH_SCOPED_MANAGERS = new Set([ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.BRANCH_HEAD]);
 const MAX_MESSAGE = 2000;
 const AI_NAME = "AI Advisor";
@@ -1513,13 +1513,9 @@ async function canStaffAccess(req, lead) {
     return Boolean(req.scope?.allBranches)
       || (req.scope?.branchIds || []).map(String).includes(String(lead.branch_id || ""));
   }
-  if (role === ROLES.TELECALLER) return String(lead.assigned_telecaller_id || "") === String(req.user.id);
-  if (role === ROLES.COUNSELOR) {
-    const aliases = await counselorAliases(req.user);
-    // Theirs as counsellor, or as the telecaller on it (a counsellor can be
-    // given telecalling work).
-    return [lead.assigned_counselor_id, lead.assigned_telecaller_id]
-      .some((id) => id && aliases.has(String(id)));
+  if (role === ROLES.TELECALLER || role === ROLES.COUNSELOR) {
+    const aliases = role === ROLES.COUNSELOR ? await counselorAliases(req.user) : new Set([String(req.user.id)]);
+    return staffOwnsLiveCase(req, lead, aliases);
   }
   return false;
 }
@@ -1529,12 +1525,12 @@ function requireStaff(req, res, next) {
   next();
 }
 
-// Telecallers and counselors reach a case by assignment, not by branch, so
-// only the branch-scoped managers (Branch Head, Admin) go through branch scoping here.
-// Super Admin and, while ADMIN_SCOPE_ENFORCED is off, Admin resolve to allBranches.
-function scopeBranchHead(req, res, next) {
-  if (BRANCH_SCOPED_MANAGERS.has(req.user?.role)) return branchScope(req, res, next);
-  next();
+// The retained caller ID credits conversion only. A live assignment and branch are both required.
+function staffOwnsLiveCase(req, lead, aliases) {
+  if (!req.scope?.allBranches && !req.scope?.branchIds?.includes(String(lead.branch_id))) return false;
+  const calling = lead.entity_type !== "student" && lead.lead_status !== "converted";
+  return (calling && aliases.has(String(lead.assigned_telecaller_id || "")))
+    || (req.user.role === ROLES.COUNSELOR && aliases.has(String(lead.assigned_counselor_id || "")));
 }
 
 function requireStudent(req, res, next) {
@@ -2238,17 +2234,21 @@ router.post("/api/case/me/messages", anySession, requireStudent, async (req, res
 
 // -------------------------------------------------------------------- staff
 
-router.get("/api/case/inbox", anySession, requireStaff, scopeBranchHead, async (req, res) => {
+router.get("/api/case/inbox", anySession, requireStaff, branchScope, async (req, res) => {
   try {
     const role = req.user.role;
     let leads;
     if (role === ROLES.TELECALLER) {
-      leads = await rowsWhere("student_leads", "assigned_telecaller_id", req.user.id);
+      const ids = new Set([String(req.user.id)]);
+      leads = (await rowsWhere("student_leads", "assigned_telecaller_id", req.user.id))
+        .filter(lead => staffOwnsLiveCase(req, lead, ids));
     } else if (role === ROLES.COUNSELOR) {
       const aliases = [...(await counselorAliases(req.user))];
       const asCounselor = await rowsWhere("student_leads", "assigned_counselor_id", aliases);
       const asTelecaller = await rowsWhere("student_leads", "assigned_telecaller_id", aliases);
-      leads = [...new Map([...asCounselor, ...asTelecaller].map((l) => [String(l.id), l])).values()];
+      const ids = new Set(aliases);
+      leads = [...new Map([...asCounselor, ...asTelecaller].map((l) => [String(l.id), l])).values()]
+        .filter(lead => staffOwnsLiveCase(req, lead, ids));
     } else {
       const all = await jsonTable("case_conversations");
       const byUser = await rowsWhere("student_leads", "user_id", all.map((c) => c.student_user_id));
@@ -2353,7 +2353,7 @@ router.get("/api/case/lead/:leadId/preferences", anySession, requireStaff, branc
   }
 });
 
-router.get("/api/case/lead/:leadId", anySession, requireStaff, scopeBranchHead, async (req, res) => {
+router.get("/api/case/lead/:leadId", anySession, requireStaff, branchScope, async (req, res) => {
   try {
     const lead = await staffLead(req, res);
     if (!lead) return;
@@ -2398,7 +2398,7 @@ router.get("/api/case/lead/:leadId", anySession, requireStaff, scopeBranchHead, 
   }
 });
 
-/** Once a lead is converted the chat belongs to the counselor and admin; the telecaller can read it but not reply. */
+/** Once a lead is converted the chat belongs to the counselor and admin; historical callers lose access. */
 function telecallerLocked(req, lead) {
   return req.user.role === ROLES.TELECALLER && (lead.entity_type === "student" || lead.lead_status === "converted");
 }
@@ -2407,7 +2407,7 @@ function staffSenderRole(role) {
   return role === ROLES.COUNSELOR || role === ROLES.TELECALLER ? role : "admin";
 }
 
-router.post("/api/case/lead/:leadId/messages", anySession, requireStaff, scopeBranchHead, async (req, res) => {
+router.post("/api/case/lead/:leadId/messages", anySession, requireStaff, branchScope, async (req, res) => {
   const text = cleanText(req.body?.message ?? req.body?.text);
   if (!text) return res.status(400).json({ error: "Message cannot be empty." });
   try {
@@ -2441,7 +2441,7 @@ router.post("/api/case/lead/:leadId/messages", anySession, requireStaff, scopeBr
 });
 
 /** Approve an AI FAQ answer as-is, or correct its text. The student sees the correction. */
-router.post("/api/case/lead/:leadId/messages/:messageId/review", anySession, requireStaff, scopeBranchHead, async (req, res) => {
+router.post("/api/case/lead/:leadId/messages/:messageId/review", anySession, requireStaff, branchScope, async (req, res) => {
   try {
     const lead = await staffLead(req, res);
     if (!lead) return;

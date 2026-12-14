@@ -284,6 +284,9 @@ export default function Students() {
                 </span>
               </span>
               <span className="flex flex-wrap items-center justify-end gap-2">
+                {student.counselor_override?.outcome === "activated" && student.assigned_counselor_id === student.counselor_override.counselorId && (
+                  <span className="rounded-lg bg-amber-100 px-2 py-1 text-xs font-semibold text-amber-900">Super Admin exception</span>
+                )}
                 {!student.assigned_counselor_id && (
                   <Badge value="unassigned" className="normal-case">No counselor</Badge>
                 )}

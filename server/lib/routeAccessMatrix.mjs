@@ -52,10 +52,6 @@ const ACTION_OVERRIDES = {
 // Empty since ACCESS-03B batch 3: a new entry here must be a real, recorded gap.
 const GAPS = {};
 
-// Handlers that read and change nothing: they only refuse. Safe by construction.
-const REFUSES = {
-  "POST /api/leads/:id/convert": "the handler only answers 403 (conversion is done from the counselor portal); nothing is read or changed",
-};
 
 // Shared configuration changeable by Admin/Branch Head: not branch data, but it affects every branch.
 const DECISION_PREFIXES = ["/api/comms/templates", "/api/comms/rules", "/api/comms/reminders", "/api/comms/events", "/api/comms/auto-response",
@@ -126,7 +122,6 @@ export function classifyRoute(route) {
   }
   if (POLICY[key]) return { ...base, scope: "branch", verdict: "enforced", note: "checked by accessPolicy.mjs before any write (self-change, whole target scope, privileged roles, delegation)" };
   if (who.length === 1 && who[0] === "super_admin") return { ...base, scope: "super-only", verdict: "enforced", note: "Super Admin only" };
-  if (REFUSES[key]) return { ...base, scope: "branch", verdict: "ok", note: REFUSES[key] };
   if (GAPS[key]) return { ...base, scope: key.includes("/branches") ? "global-config" : "branch", verdict: "gap", note: GAPS[key] };
 
   const adminish = who.some((w) => ADMINISH.includes(w));

@@ -94,6 +94,7 @@ export interface WhatsAppMessage {
 }
 
 export interface TelecallerState {
+  callingHistory?: import("../../../shared/CallingHistory").CallingEvent[];
   leads: Lead[];
   notifications: NotificationRow[];
   counselors: CounselorSummary[];

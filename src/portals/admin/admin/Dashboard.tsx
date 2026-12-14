@@ -1,3 +1,5 @@
+import { adminNotificationTarget } from "@admin/lib/notificationLink";
+import { markAdminNotificationsRead } from "@admin/lib/store";
 // // import { Link } from "react-router-dom";
 // // import { BookOpen, FileText, GraduationCap, Phone, PhoneCall, Target, Users, Wallet } from "lucide-react";
 // // import { format } from "date-fns";
@@ -235,8 +237,12 @@ import { leadsCalledBy, studentsCounseledBy } from "@shared/workload";
 export default function Dashboard() {
   const store = useAdminStore();
   const [workTab, setWorkTab] = useState<"counselors" | "telecallers">("counselors");
-  // Admin sees the whole pipeline. Leads are read-only here — only a telecaller can
-  // convert one, and only an admin can attach a counselor after that.
+  const staffLabel = (id?: string) => {
+    const person = store.users.find(user => user.id === id);
+    return person ? [person.first_name, person.last_name].filter(Boolean).join(" ") || person.email : id || "Unassigned";
+  };
+  const exceptions = store.notifications.filter(n => !n.is_read &&
+    (n.title === "Super Admin exception · Counselor already assigned" || n.title === "Action required · Preselected counselor unavailable"));
   const leads = store.leads.filter((lead) => !isConvertedStudent(lead));
   const students = store.leads.filter((lead) => isConvertedStudent(lead));
   const unassignedCounselor = students.filter((lead) => !lead.assigned_counselor_id);
@@ -291,6 +297,33 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {!!store.assignmentActivity?.length && (
+        <details className="mb-4 rounded-xl border bg-white p-4">
+          <summary className="cursor-pointer font-semibold">Recent assignments and handoffs</summary>
+          <ol className="max-h-72 divide-y overflow-auto">
+            {store.assignmentActivity.map(event => {
+              const lead = store.leads.find(row => row.id === event.entity_id);
+              return <li className="py-2 text-sm" key={event.id}>
+                <strong>{lead?.first_name || "Case"} {lead?.last_name}</strong> · {event.kind} · {staffLabel(event.actor_id)} ({event.actor_role})
+                <p>{event.from ? staffLabel(event.from) : "Unassigned"} → {staffLabel(event.to)} {event.reason && " · " + event.reason}</p>
+                <time className="text-xs text-slate-500">{new Date(event.created_at).toLocaleString("en-IN")}</time>
+              </li>;
+            })}
+          </ol>
+        </details>
+      )}
+      {exceptions.length > 0 && (
+        <Card className="mb-4 border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
+          <strong>Super Admin assignments · {exceptions.length} unread</strong>
+          {exceptions.slice(0, 3).map(item => (
+            <p key={item.id} className="mt-1">{item.message}{" "}
+              <Link className="font-semibold underline" to={adminNotificationTarget(item.action_url) || "/notifications"}
+                onClick={() => void markAdminNotificationsRead({ ids: [item.id] })}>Review student</Link>
+            </p>
+          ))}
+          <Link className="mt-2 inline-block underline" to="/notifications">All notifications</Link>
+        </Card>
+      )}
       {stranded.length > 0 && (
         <Card className="mb-4 border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
           <strong>{stranded.length} lead{stranded.length === 1 ? "" : "s"} waiting for assignment.</strong>{" "}

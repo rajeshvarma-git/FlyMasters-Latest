@@ -1,8 +1,8 @@
+import { adminNotificationTarget } from "@admin/lib/notificationLink";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Bell } from "lucide-react";
-import { refreshStore, useAdminStore } from "@admin/lib/store";
-import { api } from "@admin/lib/api";
+import { markAdminNotificationsRead as markRead, useAdminStore } from "@admin/lib/store";
 import { Button } from "@admin/components/ui/Button";
 
 function formatWhen(value: string) {
@@ -27,14 +27,6 @@ export default function NotificationBell({
   const navigate = useNavigate();
   const [open, setOpen] = useState(false);
 
-  const markRead = async (body: { all?: boolean; ids?: string[] }) => {
-    try {
-      await api("/notifications/read", { method: "POST", body });
-      await refreshStore();
-    } catch {
-      // The next refresh shows the real state.
-    }
-  };
   const rootRef = useRef<HTMLDivElement>(null);
 
   const items = useMemo(
@@ -105,7 +97,7 @@ export default function NotificationBell({
                 tabIndex={0}
                 onClick={() => {
                   if (!row.is_read) void markRead({ ids: [row.id] });
-                  const target = String((row as { action_url?: string }).action_url || "").replace(/^\/admin(?=\/|$)/, "");
+                  const target = adminNotificationTarget(row.action_url);
                   if (target.startsWith("/")) {
                     setOpen(false);
                     navigate(target);

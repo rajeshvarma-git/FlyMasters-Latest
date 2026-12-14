@@ -1,4 +1,6 @@
 import { RankedChoices } from "@shared/RankedChoices";
+import { caseById } from "@admin/lib/assignmentChoices";
+import HandoffActions from "@admin/components/HandoffActions";
 import { useEffect, useMemo, useState } from "react";
 import { suspendedLabel, telecallerChoices } from "@admin/lib/telecallerChoices";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
@@ -90,7 +92,7 @@ export default function LeadDetail() {
     setSearchParams(next, { replace: true });
   };
 
-  const lead = store.leads.find((row) => row.id === id || row.user_id === id) || null;
+  const lead = caseById(store.leads, id);
 
   const telecallerMessages = useMemo(() => {
     if (!lead) return [];
@@ -121,12 +123,14 @@ export default function LeadDetail() {
   }, []);
 
   /** Hands the lead to another telecaller. The server refuses anyone outside the caller's branches. */
+  const [transferReason, setTransferReason] = useState("Assignment changed");
   const assignTelecaller = async (telecallerId: string) => {
-    if (!id) return;
+    if (!lead) return;
     setSaving("telecaller");
     setSaveError(null);
     try {
-      await api(`/leads/${id}`, { method: "PATCH", body: { assigned_telecaller_id: telecallerId } });
+      await api(`/leads/${lead.id}`, { method: "PATCH", body: { transferReason, assigned_telecaller_id: telecallerId, expectedState: "lead", expectedCallerId: lead.assigned_telecaller_id || null } });
+      setTransferReason("Assignment changed");
       await refreshStore();
     } catch (error) {
       setSaveError({ where: "telecaller", text: error instanceof Error ? error.message : "Could not reassign this lead" });
@@ -137,11 +141,11 @@ export default function LeadDetail() {
 
   /** Moves the record to another branch. Super Admin only, enforced on the server. */
   const assignBranch = async (branchId: string) => {
-    if (!id || !branchId) return;
+    if (!lead || !branchId) return;
     setSaving("branch");
     setSaveError(null);
     try {
-      await api(`/leads/${id}/branch`, { method: "POST", body: { branchId } });
+      await api(`/leads/${lead.id}/branch`, { method: "POST", body: { branchId } });
       await refreshStore();
     } catch (error) {
       setSaveError({ where: "branch", text: error instanceof Error ? error.message : "Could not move this record" });
@@ -226,6 +230,7 @@ export default function LeadDetail() {
         </div>
       </Card>
 
+      <HandoffActions key={lead.id} lead={lead} disabled={!!saving} />
       <Card className="mt-4 p-5">
         <dl className="grid grid-cols-[130px_1fr] gap-x-4 gap-y-2 text-sm">
           <dt className="text-slate-500">Telecaller</dt>
@@ -234,10 +239,17 @@ export default function LeadDetail() {
                 through the API. The list is the one /api/state already sends, which a branch Admin
                 receives filtered to their own branches - and the server checks it again. */}
             <div className="flex flex-wrap items-center gap-2">
+              {lead.assigned_telecaller_id && !lead.pending_counselor && (
+                <label className="text-xs text-slate-600">Reason for next transfer
+                  <Select value={transferReason} onChange={e => setTransferReason(e.target.value)}>
+                    {["Assignment changed", "Leave", "Absence", "Resignation", "Workload"].map(r => <option key={r}>{r}</option>)}
+                  </Select>
+                </label>
+              )}
               <Select
                 className="w-56"
                 value={lead.assigned_telecaller_id || ""}
-                disabled={saving !== ""}
+                disabled={saving !== "" || !!lead.pending_counselor}
                 onChange={(e) => void assignTelecaller(e.target.value)}
               >
                 <option value="">Unassigned</option>
@@ -270,7 +282,7 @@ export default function LeadDetail() {
                 <Select
                   className="w-56"
                   value={lead.branch_id || ""}
-                  disabled={saving !== ""}
+                  disabled={saving !== "" || !!lead.pending_counselor}
                   onChange={(e) => void assignBranch(e.target.value)}
                 >
                   <option value="">No branch yet</option>

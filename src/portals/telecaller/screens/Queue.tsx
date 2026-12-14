@@ -1,3 +1,4 @@
+import { CallingHistory } from "../../../shared/CallingHistory";
 // import { useMemo, useState } from "react";
 // import { Link } from "react-router-dom";
 // import { ChevronRight, PhoneCall } from "lucide-react";
@@ -217,6 +218,7 @@ export default function Queue() {
 
   return (
     <div>
+      <CallingHistory events={store.callingHistory} />
       <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-center gap-3">
           <PhoneCall className="h-6 w-6 shrink-0 text-sky-500" />

@@ -453,6 +453,9 @@ export async function visibleRows(viewer: Viewer | null, table: string, rows: an
   if (!viewer) return PUBLIC_READ.has(table) ? rows : null;
   if (!OWNED.has(table)) return null;
   let mine = rows.filter((row) => ownsRow(viewer, row));
+  if (table === "student_leads") {
+    return mine.map(({ pending_counselor, counselor_override, converted_by_super_admin_id, ...student }) => student);
+  }
   if (DOCUMENT_TYPE_TABLES.has(table)) mine = await withoutStaffOnlyDocuments(viewer, mine);
   if (["documents", "document_requests", "document_versions"].includes(table)) {
     return visibleCountryDocumentRows(viewer, mine);
@@ -475,6 +478,12 @@ type Mutation = { action: string; table: string; rows?: any[]; payload?: any; fi
  */
 export async function checkMutation(viewer: Viewer | null, mutation: Mutation, matching: any[]): Promise<string | null> {
   const table = String(mutation.table || "");
+  if (table === "student_leads") {
+    const changes = mutation.action === "update" ? [mutation.payload || {}] : mutation.rows || [];
+    if (changes.some(row => ["pending_counselor", "counselor_override", "converted_by_super_admin_id"].some(key => key in row))) {
+      return "Use the dedicated Super Admin assignment and conversion actions.";
+    }
+  }
   if (viewer?.admin) return null;
   if (mutation.action === "insert" && PUBLIC_INSERT.has(table)) return null;
   if (!viewer) return "Sign in required.";

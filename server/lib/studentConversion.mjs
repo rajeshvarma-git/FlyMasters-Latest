@@ -1,36 +1,49 @@
 import { conversionDetails } from "../../src/shared/conversion.mjs";
+import { eligiblePreselection } from "./leadOverride.mjs";
+import { staffSqlKey } from "./staffSqlKey.mjs";
 
 // Lock the authorized lead again inside the transaction. Recheck both
 // ownership and branch before using the latest persisted qualification.
-export async function convertOwnedLead(client, snapshot) {
+export async function convertOwnedLead(client, snapshot, { directActor = null } = {}) {
   const id = String(snapshot.id);
   const { rows: [row] } = await client.query(
     "SELECT data, branch_id FROM app_records WHERE table_name='student_leads' AND id=$1 FOR UPDATE", [id]);
   const lead = row?.data;
-  if (!lead?.assigned_telecaller_id || String(lead.assigned_telecaller_id) !== String(snapshot.assigned_telecaller_id)
+  if (!lead || (!directActor && !lead.assigned_telecaller_id) || String(lead.assigned_telecaller_id) !== String(snapshot.assigned_telecaller_id)
       || (row.branch_id ?? null) !== (snapshot.branch_id ?? null)) {
     return { status: 403, error: "The assignment changed. Refresh your leads." };
   }
   const before = { ...lead, id, branch_id: row.branch_id };
   if (lead.entity_type === "student" || lead.lead_status === "converted") return { updated: before, already: true };
   const { phone, missing } = conversionDetails(lead);
-  if (missing.length) return { status: 400, error: `Capture ${missing.join(", ")} before converting.` };
+  if (missing.length && !directActor) return { status: 400, error: `Capture ${missing.join(", ")} before converting.` };
   const stamp = new Date().toISOString();
+  const chosen = await eligiblePreselection(client, before);
+  const releaseCaller = Boolean(chosen || directActor);
   const patch = {
     lead_status: "converted", lead_stage: "converted", entity_type: "student",
-    conversion_date: stamp, last_contact_date: stamp, updated_at: stamp, phone,
-    assigned_counselor_id: null, assigned_counselor_at: null, status: "unassigned",
-    converted_by_telecaller_id: String(lead.assigned_telecaller_id),
+    conversion_date: stamp, updated_at: stamp,
+    last_contact_date: directActor ? lead.last_contact_date || null : stamp,
+    phone: directActor ? lead.phone || null : phone,
+    assigned_counselor_id: chosen, assigned_counselor_at: chosen ? stamp : null,
+    status: chosen ? "assigned" : "unassigned",
+    converted_by_telecaller_id: directActor ? null : String(lead.assigned_telecaller_id),
+    ...(directActor && { converted_by_super_admin_id: directActor }),
+    ...(releaseCaller && { assigned_telecaller_id: null, assigned_telecaller_at: null }),
+    ...(lead.pending_counselor && { pending_counselor: null,
+      counselor_override: { ...lead.pending_counselor, outcome: chosen ? "activated" : "needs_assignment" } }),
   };
   // JSON-only leads have no relational mirror. Never update multiple leads
   // merely because they share a user ID.
   if (/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id)) {
     const result = await client.query(`
       UPDATE student_leads SET lead_status='converted', lead_stage='converted', entity_type='student',
-        conversion_date=$2, last_contact_date=$2, phone=$3, assigned_counselor_id=NULL,
-        assigned_counselor_at=NULL, status='unassigned'
+        conversion_date=$2, last_contact_date=$4, phone=$3, assigned_counselor_id=$5,
+        assigned_counselor_at=$6, status=$7,
+        assigned_telecaller_id=CASE WHEN $8 THEN NULL ELSE assigned_telecaller_id END,
+        assigned_telecaller_at=CASE WHEN $8 THEN NULL ELSE assigned_telecaller_at END
       WHERE id=$1 OR (user_id=$1 AND NOT EXISTS (SELECT 1 FROM student_leads WHERE id=$1))`,
-      [id, stamp, phone]);
+      [id, stamp, patch.phone, patch.last_contact_date, staffSqlKey(chosen), patch.assigned_counselor_at, patch.status, releaseCaller]);
     if (result.rowCount > 1) throw new Error("Multiple lead records need review before conversion.");
   }
   await client.query("UPDATE app_records SET data=data || $2::jsonb, updated_at=now() WHERE table_name='student_leads' AND id=$1", [id, JSON.stringify(patch)]);
