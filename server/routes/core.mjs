@@ -189,6 +189,9 @@ function coalesceLeadRow(a, b) {
   return {
     ...a,
     ...b,
+    // A JSON record written for a SQL-only sign-up may carry no user_id; it must not blank the SQL one,
+    // or the lead can no longer be found by its portal user id.
+    user_id: b.user_id || a.user_id || b.user_id,
     assigned_counselor_id: b.assigned_counselor_id || a.assigned_counselor_id || null,
     assigned_telecaller_id: b.assigned_telecaller_id || a.assigned_telecaller_id || null,
     assigned_counselor_at: (b.assigned_counselor_id ? b.assigned_counselor_at : null)
@@ -266,6 +269,52 @@ async function resolveCounselorId(rawId) {
   // ensureCounselorLogin() and the counselor-portal alias resolution for the
   // other half of this fix.
   return found.auth_user_id || found.id;
+}
+
+/**
+ * The id a counselor signs in with. ownedLead compares the caller's req.user.id against a lead's
+ * assigned_telecaller_id, so a counselor holding an open lead must be stored under this id.
+ */
+async function counselorLoginId(rawId) {
+  if (!rawId) return null;
+  const id = String(rawId);
+  const found = (await loadCounselors()).find(
+    (row) => [row.id, row.auth_user_id, row.user_id].some((value) => value != null && String(value) === id),
+  );
+  if (!found) return id;
+  return String(found.auth_user_id || found.user_id || found.id);
+}
+
+/** One lead exactly as the portal shows it (SQL + JSON merged, as loadWorkLeads), found by id or user_id. */
+async function findWorkLead(id) {
+  return findInWorkLeads(await loadWorkLeads(), id);
+}
+
+function findInWorkLeads(leads, id) {
+  const key = String(id);
+  return (
+    leads.find((row) => String(row.id) === key)
+    || leads.find((row) => row.user_id != null && String(row.user_id) === key)
+    || null
+  );
+}
+
+/**
+ * RULE (owner, Dec 2026): an open (unconverted) lead has ONE owner, stored in assigned_telecaller_id,
+ * whether that person is a telecaller or a counselor. A counselor given an open lead holds it as its
+ * telecaller: they log calls on it and convert it. assigned_counselor_id is only for converted students.
+ *
+ * Rewrites `patch` in place when it gives a counselor an open lead and names no telecaller (a request that
+ * names both is left for the one-owner check, and the Super Admin may set two). `lead` is the merged lead
+ * (findWorkLead); with no lead found nothing is rewritten. Returns true when it rewrote the patch.
+ */
+async function counselorHoldsOpenLead(lead, patch) {
+  if (!lead || !patch?.assigned_counselor_id || patch.assigned_telecaller_id) return false;
+  const convertsNow = patch.lead_status === "converted" || patch.entity_type === "student";
+  if (convertsNow || !isOpenLeadRecord(lead)) return false;
+  patch.assigned_telecaller_id = await counselorLoginId(patch.assigned_counselor_id);
+  patch.assigned_counselor_id = null;
+  return true;
 }
 
 function mergeById(...lists) {
@@ -1377,15 +1426,26 @@ async function applyLeadPatch(id, patch, assignmentLead = null, client = pool) {
   }
 
   const shared = client !== pool ? assignmentLead
-    : findLeadJsonRecord(await jsonTable("student_leads"), id) || assignmentLead || { id };
+    : findLeadJsonRecord(await jsonTable("student_leads"), id) || assignmentLead || (await findWorkLead(id)) || { id };
   const now = new Date().toISOString();
+
+  // Whether the lead is converted is judged on the merged lead (SQL + JSON), so a SQL-only portal
+  // sign-up behaves like any other. Only read when a counselor is being given the record.
+  const whole = client === pool && patch.assigned_counselor_id ? ((await findWorkLead(id)) || shared) : shared;
+  // A counselor given an OPEN lead holds it as its telecaller (see counselorHoldsOpenLead).
+  await counselorHoldsOpenLead(whole, patch);
+  const convertedLead = patch.lead_status === "converted" || patch.entity_type === "student" || !isOpenLeadRecord(whole);
 
   // One owner: a telecaller OR a counselor, never both. When a counselor takes a student, the telecaller
   // comes off. Who converted the student is kept (JSON only) so the telecaller's Converted list and
-  // conversion rate still count it.
+  // conversion rate still count it. That is only ever written for a converted student: an open lead
+  // that moves from a telecaller to a counselor was not converted by anyone.
   const jsonOnly = {};
-  if (patch.assigned_counselor_id && patch.assigned_telecaller_id === undefined && shared.assigned_telecaller_id) {
-    jsonOnly.converted_by_telecaller_id = shared.converted_by_telecaller_id || String(shared.assigned_telecaller_id);
+  const heldBy = shared.assigned_telecaller_id || whole.assigned_telecaller_id;
+  if (patch.assigned_counselor_id && patch.assigned_telecaller_id === undefined && heldBy) {
+    if (convertedLead) {
+      jsonOnly.converted_by_telecaller_id = shared.converted_by_telecaller_id || whole.converted_by_telecaller_id || String(heldBy);
+    }
     patch.assigned_telecaller_id = null;
   }
 
@@ -2347,12 +2407,18 @@ function sameLoginIds(users, counselors, id) {
 async function leadInCallerScope(scope, lead) {
   if (scope === undefined) throw new Error("A lead access check needs the caller's branch scope.");
   const check = await checkLeadInScope(pool, scope, lead.id);
-  return check.ok ? null : "That lead is outside your branches.";
+  if (check.ok) return null;
+  // A SQL-only portal sign-up has no JSON record for checkLeadInScope to read: judge it by the branch
+  // the merged lead carries instead. A lead with no branch stays refused for a branch-limited caller.
+  if (check.code === "NOT_FOUND" && branchInScope(scope, lead.branch_id)) return null;
+  return "That lead is outside your branches.";
 }
 
-async function ownedLead(telecallerId, leadId, scope) {
-  const rows = await jsonTable("student_leads");
-  const lead = rows.find((row) => String(row.id) === String(leadId));
+async function ownedLead(telecallerId, leadId, scope, workLeads = null) {
+  // The merged lead (SQL + JSON), matched by id or user_id, so a counselor or telecaller can work a
+  // SQL-only portal sign-up they hold, not only a lead with a JSON record under that exact id.
+  // `workLeads` (loadWorkLeads()) may be passed in when checking many leads at once.
+  const lead = workLeads ? findInWorkLeads(workLeads, leadId) : await findWorkLead(leadId);
   if (!lead) return { error: "Lead not found." };
   if (isConvertedForAssignment(lead) || !(await callerMatches(telecallerId, lead))) return { error: "That lead is not assigned to you." };
   const outside = await leadInCallerScope(scope, lead);
@@ -2466,7 +2532,7 @@ async function ownedConversationLead(req, conversation) {
  * WhatsApp threads: a thread is the telecaller's only through a lead that passes ownedLead (assigned to them
  * now, in their branches now). A thread whose lead cannot be found is refused, never guessed.
  */
-async function telecallerOwnsThread(req, conversation, leads) {
+async function telecallerOwnsThread(req, conversation, leads, workLeads = null) {
   const byId = (leads || []).filter((lead) => String(lead.id) === String(conversation?.lead_id || "\u0000"));
   const candidates = byId.length
     ? byId
@@ -2477,7 +2543,7 @@ async function telecallerOwnsThread(req, conversation, leads) {
             whatsapp.phonesMatch(lead.whatsapp_number, conversation.phone_number)),
       );
   for (const lead of candidates) {
-    if (!(await ownedLead(req.user.id, lead.id, req.scope)).error) return true;
+    if (!(await ownedLead(req.user.id, lead.id, req.scope, workLeads)).error) return true;
   }
   return false;
 }
@@ -3459,7 +3525,8 @@ router.patch("/api/leads/:id", auth, async (req, res) => {
   if (assigning && current.pending_counselor && !isConvertedForAssignment(current)) {
     return res.status(409).json({ error: "Super Admin must update or remove the pending counselor selection first." });
   }
-  if (patch.assigned_counselor_id && !isConvertedForAssignment(current)) {
+  const counselorAsTelecaller = Boolean(patch.assigned_counselor_id && !isConvertedForAssignment(current));
+  if (counselorAsTelecaller) {
     if (patch.assigned_telecaller_id) {
       return res.status(409).json({ error: "Choose one caller.", code: "ONE_OWNER" });
     }
@@ -3497,42 +3564,38 @@ router.patch("/api/leads/:id", auth, async (req, res) => {
   // whoever is doing the assigning.
   // The Super Admin is the owner and is not limited by branch: the lead follows the telecaller into
   // their branch. Everyone else must keep the telecaller in the lead's own branch.
-  if (patch.assigned_telecaller_id && current?.branch_id) {
+  const leadBranchId = current?.branch_id || null;
+  if (patch.assigned_telecaller_id && leadBranchId) {
     const membership = await pool
       .query("SELECT branch_id FROM user_branches WHERE user_id = $1", [patch.assigned_telecaller_id])
       .catch(() => ({ rows: [] }));
     const telecallerBranchIds = membership.rows.map((row) => String(row.branch_id));
-    if (telecallerBranchIds.length && !telecallerBranchIds.includes(String(current.branch_id))) {
+    if (telecallerBranchIds.length && !telecallerBranchIds.includes(String(leadBranchId))) {
       if (!req.scope.allBranches) {
         return res.status(403).json({
-          error: "That telecaller does not work in this record's branch.",
+          error: counselorAsTelecaller
+            ? "That counselor does not work in this lead's branch."
+            : "That telecaller does not work in this record's branch.",
           code: "CROSS_BRANCH",
         });
       }
       patch.branch_id = telecallerBranchIds[0];
     }
   }
-  // A counselor is only ever handed an already-converted student — assigning
-  // one to a pre-conversion lead is the same bypass /claim used to allow,
-  // just from the admin side instead of the counselor side.
-  if (patch.assigned_counselor_id && current) {
-    const alreadyConverted = current.entity_type === "student" || current.lead_status === "converted";
-    if (!alreadyConverted) {
-      return res.status(400).json({
-        error: "This lead hasn't been converted to a student yet. Assign a telecaller first; assign a counselor after conversion.",
-      });
-    }
+  // A counselor given an open lead was turned into its telecaller above, so only a converted student
+  // reaches here with assigned_counselor_id.
+  if (patch.assigned_counselor_id) {
     // Branch check: don't hand a student to a counselor outside their
     // branch. Soft-fails open when either side has no branch on record yet
     // (doc 03 flags real leads still missing branch_id) rather than blocking
     // legitimate assignments on incomplete legacy data — but blocks a clear
     // cross-branch conflict.
-    if (current.branch_id) {
+    if (leadBranchId) {
       const membership = await pool
         .query("SELECT branch_id FROM user_branches WHERE user_id = $1", [patch.assigned_counselor_id])
         .catch(() => ({ rows: [] }));
       const counselorBranchIds = membership.rows.map((row) => String(row.branch_id));
-      if (counselorBranchIds.length && !counselorBranchIds.includes(String(current.branch_id))) {
+      if (counselorBranchIds.length && !counselorBranchIds.includes(String(leadBranchId))) {
         if (!req.scope.allBranches) {
           return res.status(400).json({
             error: "That counselor is not assigned to this student's branch.",
@@ -4882,7 +4945,8 @@ router.get("/api/whatsapp/conversations", staffChatAuth, async (req, res) => {
       .filter((row) => managerSeesConversation(req.user, req.scope, row, leads));
     if (req.user.role === "telecaller") {
       // Assignment alone is not enough for a telecaller: the thread's lead must also be in their branches.
-      const keep = await Promise.all(conversations.map((row) => telecallerOwnsThread(req, row, leads)));
+      const workLeads = await loadWorkLeads();
+      const keep = await Promise.all(conversations.map((row) => telecallerOwnsThread(req, row, leads, workLeads)));
       conversations = conversations.filter((_row, index) => keep[index]);
     }
     if (req.user.role === "counselor") {
@@ -5827,6 +5891,59 @@ router.post("/api/leads/:id/referral", auth, async (req, res) => {
  * WhatsApp credentials and the same in-app notifier as the rest of the
  * platform, rather than standing up a second client with its own config.
  */
+/**
+ * One-time data fix for the open-lead rule (Dec 2026, see counselorHoldsOpenLead). Every lead record that
+ * is NOT converted (judged on the merged lead, as loadWorkLeads) and still has assigned_counselor_id set
+ * gets that person's login id as assigned_telecaller_id, assigned_counselor_id null, and no
+ * converted_by_telecaller_id. Both stores are updated. Idempotent: a second run finds nothing.
+ * With apply=false it only reports. Run through scripts/fix-counselor-open-leads.mjs.
+ */
+export async function fixCounselorHeldOpenLeads({ apply = false } = {}) {
+  const merged = await loadWorkLeads();
+  const [sqlRows, jsonRows] = await Promise.all([
+    pool
+      .query("SELECT id, user_id, first_name, last_name, entity_type, lead_status, assigned_counselor_id, assigned_telecaller_id FROM student_leads")
+      .then((result) => result.rows)
+      .catch(() => []),
+    jsonTable("student_leads"),
+  ]);
+  const wholeOf = (row) => findInWorkLeads(merged, row.id) || (row.user_id ? findInWorkLeads(merged, row.user_id) : null) || row;
+  const isOpen = (row) => isOpenLeadRecord(row) && isOpenLeadRecord(wholeOf(row));
+  const changes = [];
+  for (const [store, rows] of [["sql", sqlRows], ["json", jsonRows]]) {
+    for (const row of rows) {
+      const strayConvertedBy = store === "json" && Boolean(row.converted_by_telecaller_id);
+      if (!(row.assigned_counselor_id || strayConvertedBy) || !isOpen(row)) continue;
+      const login = row.assigned_counselor_id ? await counselorLoginId(row.assigned_counselor_id) : null;
+      const telecallerBefore = row.assigned_telecaller_id ? String(row.assigned_telecaller_id) : null;
+      changes.push({
+        id: String(row.id),
+        store,
+        name: [row.first_name, row.last_name].filter(Boolean).join(" ") || null,
+        counselorBefore: row.assigned_counselor_id ? String(row.assigned_counselor_id) : null,
+        telecallerBefore,
+        telecallerAfter: login || telecallerBefore,
+        clearedConvertedBy: strayConvertedBy,
+      });
+      if (!apply) continue;
+      if (store === "sql") {
+        await pool.query(
+          "UPDATE student_leads SET assigned_telecaller_id = $2, assigned_counselor_id = NULL, assigned_counselor_at = NULL WHERE id = $1",
+          [row.id, isUuid(login) ? login : null],
+        );
+        continue;
+      }
+      const owner = login ? { assigned_telecaller_id: login, assigned_counselor_id: null, assigned_counselor_at: null } : {};
+      // jsonb `-` drops converted_by_telecaller_id; the merge then writes the owner fields.
+      await pool.query(
+        "UPDATE app_records SET data = (data - 'converted_by_telecaller_id') || $2::jsonb, updated_at = now() WHERE table_name = 'student_leads' AND id = $1",
+        [String(row.id), JSON.stringify(owner)],
+      );
+    }
+  }
+  return changes;
+}
+
 export { whatsapp, notify };
 
 export default router;
