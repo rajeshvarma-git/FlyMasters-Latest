@@ -3,6 +3,7 @@ import { createHash, createHmac, randomInt, randomUUID, timingSafeEqual } from "
 import type { PoolClient } from "pg";
 import type { IncomingMessage, ServerResponse } from "http";
 import jwt from "jsonwebtoken";
+import { studentPortalAccess } from "../lib/studentChatVerification.mjs";
 import { getPool, mutateAppState, readAppState } from "./postgres";
 import { getSessionByToken, readBearerToken, type PublicUser } from "./studentAuth";
 import { deliveryStatusPatch, whatsappWindowOpen, latestWhatsAppInbound } from "../lib/waDelivery.mjs";
@@ -595,7 +596,7 @@ async function handleSendOtp(req: IncomingMessage, res: ServerResponse) {
       status: "failed", error: String(error?.message || "").slice(0, 300),
     }).catch(() => null);
     sendJson(res, error.status && error.status < 500 ? 400 : 502, {
-      error: `${error.message || "Could not send the WhatsApp OTP template."}${metaCode ? ` (Meta code ${metaCode})` : ""}`,
+      error: "We could not send your WhatsApp code. Please retry later or contact Fly Masters support.",
     });
     return;
   }
@@ -671,7 +672,9 @@ async function handleStatus(_req: IncomingMessage, res: ServerResponse) {
 async function handleVerificationStatus(req: IncomingMessage, res: ServerResponse) {
   const { user } = await requireSession(req);
   const [profile, lead] = await Promise.all([findProfileForUserOrPhone(user.id), findLeadForUserOrPhone(user.id)]);
-  sendJson(res, 200, publicVerification(user.id, profile, lead));
+  const access = await studentPortalAccess(getPool(), user.id);
+  res.setHeader("Cache-Control", "private, no-store");
+  sendJson(res, 200, { ...publicVerification(user.id, profile, lead), verified: access.verified, portal_required: access.required });
 }
 
 /**

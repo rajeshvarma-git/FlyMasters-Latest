@@ -14,7 +14,7 @@ import {
 
 type GateStep = 'loading' | 'phone' | 'otp' | 'verified';
 
-export function WhatsAppVerificationGate({ children }: { children: React.ReactNode }) {
+export function WhatsAppVerificationGate({ children, portalUserId, onSignOut }: { children: React.ReactNode; portalUserId?: string; onSignOut?: () => void }) {
   const [step, setStep] = useState<GateStep>('loading');
   const [phone, setPhone] = useState('');
   const [displayPhone, setDisplayPhone] = useState('');
@@ -27,7 +27,8 @@ export function WhatsAppVerificationGate({ children }: { children: React.ReactNo
       try {
         const result = await getWhatsAppVerificationStatus();
         if (cancelled) return;
-        if (result.verified) {
+        if (portalUserId && result.user_id !== portalUserId) throw new Error("Session changed. Please sign in again.");
+        if (result.verified || (portalUserId && result.portal_required === false)) {
           setDisplayPhone(result.phone_number || '');
           setStep('verified');
           return;
@@ -46,7 +47,7 @@ export function WhatsAppVerificationGate({ children }: { children: React.ReactNo
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [portalUserId]);
 
   const requestCode = async () => {
     if (sending) return;
@@ -80,6 +81,11 @@ export function WhatsAppVerificationGate({ children }: { children: React.ReactNo
     try {
       const result = await verifyWhatsAppOtp(phone, code);
       if (!result.verified) throw new Error('WhatsApp verification did not complete. Please try again.');
+      if (portalUserId) {
+        // Recheck the persisted verification and load profile data previously denied by the API.
+        window.location.reload();
+        return;
+      }
       setDisplayPhone(result.phone_number);
       setStep('verified');
     } catch (error: any) {
@@ -100,6 +106,7 @@ export function WhatsAppVerificationGate({ children }: { children: React.ReactNo
     );
   }
 
+  if (step === 'verified' && portalUserId) return <>{children}</>;
   if (step === 'verified') {
     return (
       <div className="space-y-4">
@@ -113,6 +120,7 @@ export function WhatsAppVerificationGate({ children }: { children: React.ReactNo
   }
 
   return (
+    <div className={portalUserId ? "mx-auto max-w-xl px-4 py-16" : undefined}>
     <Card className="glass-card max-w-xl">
       <CardHeader>
         <div className="flex items-center gap-3">
@@ -124,7 +132,7 @@ export function WhatsAppVerificationGate({ children }: { children: React.ReactNo
             <CardDescription>
               {step === 'otp'
                 ? `We sent a 6-digit code to ${displayPhone || 'your WhatsApp'}.`
-                : 'First, verify your WhatsApp number. Then we’ll help you explore your study options.'}
+                : 'Verify your WhatsApp number to access your dashboard, universities and applications.'}
             </CardDescription>
           </div>
         </div>
@@ -176,5 +184,7 @@ export function WhatsAppVerificationGate({ children }: { children: React.ReactNo
         {status ? <p className="text-sm text-destructive">{status}</p> : null}
       </CardContent>
     </Card>
+    {portalUserId && <Button variant="outline" className="mt-4" onClick={onSignOut}>Sign out</Button>}
+    </div>
   );
 }

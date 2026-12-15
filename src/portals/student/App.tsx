@@ -4,7 +4,8 @@ import { Toaster as Sonner } from "@student/components/ui/sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Routes, Route, useLocation } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
-import { AuthProvider } from "@student/hooks/useAuth";
+import { WhatsAppVerificationGate } from "@student/components/whatsapp/WhatsAppVerificationGate";
+import { AuthProvider, useAuth } from "@student/hooks/useAuth";
 import { PWAInstallPrompt } from "@student/components/PWAInstallPrompt";
 import { OfflineIndicator } from "@student/components/OfflineIndicator";
 import { MobileHeader } from "@student/components/MobileHeader";
@@ -35,6 +36,18 @@ function MobileShell({ children }: { children: React.ReactNode }) {
         {children}
       </main>
     </>
+  );
+}
+
+function StudentAccess({ children }: { children: React.ReactNode }) {
+  const { user, loading, signOut } = useAuth();
+  const { pathname } = useLocation();
+  if (loading) return <div role="status">Checking your session…</div>;
+  if (!user || pathname === "/auth") return <>{children}</>;
+  return (
+    <WhatsAppVerificationGate key={user.id} portalUserId={user.id} onSignOut={signOut}>
+      {children}
+    </WhatsAppVerificationGate>
   );
 }
 
@@ -78,6 +91,7 @@ const App = () => {
               <Toaster />
               <Sonner />
               <OfflineIndicator />
+              <StudentAccess>
               <MobileShell>
                 <Routes>
                   <Route path="/" element={<Index />} />
@@ -96,6 +110,7 @@ const App = () => {
               </MobileShell>
               <MobileAssistiveTouch />
               <PWAInstallPrompt />
+              </StudentAccess>
             </div>
           </AuthProvider>
         </>

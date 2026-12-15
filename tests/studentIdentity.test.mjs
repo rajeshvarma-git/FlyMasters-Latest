@@ -23,6 +23,9 @@ const future = () => new Date(Date.now() + 60_000);
 function withAccount(state, fn) {
   const handler = async (sql) => {
     const text = String(sql);
+    if (text.includes("table_name IN ('profiles','student_leads')")) {
+      return { rows: [{ table_name: "profiles", data: { whatsapp_verified: true, whatsapp_number: "919000000001" } }] };
+    }
     if (state === "db-down" && text.includes("FROM auth_users u")) throw new Error("db down");
     if (text.includes("FROM auth_users u")) return { rows: [state === "missing" ? noRole : state === "disabled" ? account({ is_active: false }) : account()] };
     if (text.includes("FROM auth_sessions s") && text.includes("user_metadata")) return { rows: [{ token: "tok", expires_at: future(), id: "u1", email: "u1@x.com", user_metadata: {} }] };

@@ -1,6 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hasVerifiedChatPhone } from '../server/lib/studentChatVerification.mjs';
+import { hasVerifiedChatPhone, studentPortalAccess } from '../server/lib/studentChatVerification.mjs';
+
+test('portal checks self-signups across source changes and fails closed on missing records', async () => {
+  const check = async (...rows) => (await studentPortalAccess({ query: async () => ({ rows }) }, 'one')).required;
+  const lead = source => ({ table_name: 'student_leads', data: { lead_source: source } });
+  const profile = { table_name: 'profiles', data: { student_self_signup: true } };
+  assert.equal(await check(), true);
+  assert.equal(await check(lead('student_site')), true);
+  assert.equal(await check(profile, lead('referral')), true);
+  assert.equal(await check(lead('admin_created')), false);
+  assert.equal(await check(profile, lead('student_site'), { table_name: 'profiles',
+    data: { whatsapp_verified: true, whatsapp_number: '919876543210' } }), false);
+});
 
 test('a collected number does not substitute for WhatsApp verification', () => {
   assert.equal(hasVerifiedChatPhone({ phone: '9876543210', whatsapp_number: '919876543210' }, null), false);

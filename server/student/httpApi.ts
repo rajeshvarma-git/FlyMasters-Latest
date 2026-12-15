@@ -28,6 +28,7 @@ import {
   requestPasswordReset,
   resetPasswordWithToken,
 } from "./studentAuth";
+import { studentPortalAccess, PORTAL_VERIFICATION_REQUIRED } from "../lib/studentChatVerification.mjs";
 import { chooseBranchForStudent, listChoosableBranches } from "../lib/studentBranchChoice.mjs";
 import { handleWhatsAppRequest, isWhatsAppConfigured, isWhatsAppPath, sendWhatsAppOtpTemplate } from "./whatsapp";
 import { checkLoginCode, resendLoginCode } from "../lib/loginMfa.mjs";
@@ -185,6 +186,16 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
       return;
     }
 
+    // Authentication, OTP and role discovery must work before the portal unlocks.
+    const bootstrap = req.method === "GET" && parsed.searchParams.get("table") === "user_roles" && url === "/__local_db";
+    if (!bootstrap && ["/__local_db", "/__storage", "/__branches", "/__branch_choice",
+      "/api/whatsapp/my-thread", "/api/whatsapp/app-message"].includes(url)) {
+      const viewer = await viewerFromRequest(req);
+      if (viewer?.role === "student" && (await studentPortalAccess(getPool(), viewer.userId)).required) {
+        sendJson(res, 403, PORTAL_VERIFICATION_REQUIRED);
+        return;
+      }
+    }
     if (isWhatsAppPath(url)) {
       await handleWhatsAppRequest(req, res);
       return;

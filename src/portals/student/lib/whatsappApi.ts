@@ -29,6 +29,8 @@ export type WhatsAppMessage = {
 };
 
 export type WhatsAppVerificationStatus = {
+  user_id?: string;
+  portal_required?: boolean;
   verified: boolean;
   phone_number: string | null;
   verified_at: string | null;

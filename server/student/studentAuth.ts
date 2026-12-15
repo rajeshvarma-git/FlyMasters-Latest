@@ -244,7 +244,7 @@ export async function signUpUser(input: {
   const record = (table: string, data: { id: string } & Record<string, unknown>) => ({ table, data: { ...data, created_at: now, updated_at: now } });
   const leadId = crypto.randomUUID();
   const records = [
-    record("profiles", { id: crypto.randomUUID(), user_id: user.id, first_name: firstName, last_name: lastName }),
+    record("profiles", { id: crypto.randomUUID(), user_id: user.id, first_name: firstName, last_name: lastName, student_self_signup: true }),
     record("student_leads", {
       id: leadId,
       user_id: user.id,

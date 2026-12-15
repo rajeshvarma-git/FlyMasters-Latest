@@ -103,7 +103,15 @@ test(
           );
         const phone_number = "+919000000" + String(i).padStart(3, "0");
         assert.equal((await call(wa + "verification-status")).verified, false);
+        assert.equal((await call(wa + "verification-status")).portal_required, true);
         await call("/api/case/me", undefined, 403);
+        for (const table of ["universities", "user_favorites", "applications", "documents", "student_leads"]) {
+          assert.equal((await call("/__local_db?table=" + table, undefined, 403)).code, "WHATSAPP_VERIFICATION_REQUIRED");
+        }
+        await call("/__local_db", {action:"insert",table:"user_favorites"}, 403);
+        await call("/__branches", undefined, 403);
+        await call("/__storage", undefined, 403);
+        await call("/__local_db?table=user_roles");
         await call(wa + "send-otp", { phone_number });
         assert.equal(sends, i + 1);
         if (!i) {
@@ -117,6 +125,8 @@ test(
         }
         assert.equal((await call(wa + "verify-otp", { phone_number, code })).verified, true);
         assert.equal((await call(wa + "verification-status")).verified, true);
+        assert.equal((await call(wa + "verification-status")).portal_required, false);
+        await call("/__local_db?table=universities");
         if (!i) await call(wa + "verify-otp", { phone_number, code }, 400);
         const thread = await call("/api/case/me");
         assert.equal(thread.intake_complete, false);
