@@ -18,7 +18,7 @@ flowchart TD
   B5 --> A6
   A6["07 · Conversion"]:::plan --> B6["✓ Conversion and rollback"]:::done
   B6 --> A7
-  A7["08 · Assignment"]:::plan --> B7["Queues split · caller assignment blocked"]:::partial
+  A7["08 · Assignment"]:::plan --> B7["✓ Standard caller and counselor assignment"]:::done
   B7 --> A8
   A8["09 · Applications"]:::plan --> B8["✓ Consent and atomic start"]:::done
   B8 --> A9
@@ -61,11 +61,11 @@ Run tests/studentOtpFlow.db.test.mjs with TEST_DATABASE_URL pointing at disposab
 
 The improvement is concentrated in OTP processing. The sample excludes browser rendering, network and provider latency, concurrent load and real catalogue data. Signup and chat improvements remain unproven. The build still warns about a large App bundle.
 
-## Next development action · 08
+## Next verification · 08
 
-Resolve the open-lead assignment mismatch before checklist work. In server/routes/core.mjs, POST /api/leads with counselorId stores an open lead under assigned_counselor_id. PATCH /api/leads/:id rejects the same choice for an existing open JSON lead. A local probe using the scopeGuards simulated database returned 400 for a same-branch Admin and 403 across branches, both with zero writes. Leadalerts uses separate queues. counselorCalling.db starts with the caller already assigned, so it misses this handoff.
+Run T07 in the browser with two branches. Pass when a scoped Admin can assign a counselor as the caller, the caller logs contact and converts once on retry, and Admin sees the student awaiting assignment after refresh. In separate runs, assign the same employee and another eligible counselor. Both paths must preserve conversion credit and the conversation, and another branch must have no access or writes.
 
-Use main c69a7be's tests/counselorOpenLead.db.test.mjs as the regression case alongside branch scopeGuards and counselorCalling.db. Pass when an authorized Admin can create or assign an open lead to a dual-role caller by login ID in assigned_telecaller_id alone, with no counselor or conversion credit until the relevant later action. Verify SQL-only and mirrored leads, call logging, one conversion on retry, separate manual counselor assignment and zero cross-branch writes. T07 still needs live two-branch QA.
+The standard path keeps counselor assignment manual. The same revision introduces a Super Admin exception for explicit counselor preselection or direct conversion. An eligible preselection activates at conversion. If it becomes invalid, the student waits for manual assignment. The baseline and workbook specify manual handoff. Record the owner's decision on this exception separately before release acceptance.
 
 ## Checklist follow-up · 10
 
@@ -87,14 +87,16 @@ Test a BTech graduate requesting a master's in Computer Science on staging. Conf
 |04|S07–11|a9c4684 and studentAtomic tests. Check historic records and concurrent writes against staging.|
 |05|S14|studentMatches tests and isolated PGlite query passed for active MSc, inactive, wrong degree and near-match subject. Switching Masters to Bachelors returned MSc then BTech in an isolated database. Staging, eligibility, budget and intake remain unverified.|
 |06|S15|StudentUniversities Add saves a favorite. studentRanking tests and isolated PGlite confirmed rank persistence, isolation and stale rejection. Read-only rankings connected to Admin lead/student details, caller and counselor views and accepted shortlist. staffPreferences.db verifies ordering, scoped access, conversion handoff and no application creation. Component checks covered late responses and on-demand loading. Staging pending.|
-|07|S17|Both caller screens and core.mjs use shared conversion checks. studentConversion tests cover stale owner, branch, required fields and retries. Isolated PGlite confirmed rollback and international phone preservation. Verify staff history, alerts and cross-branch handoff on staging.|
-|08|S16|Leadalerts separates the two queues. scopeGuards covers converted-student rejection in PATCH and bulk, plus branch isolation with simulated data. Scheduled unassigned digests removed. Verify live dual roles, concurrent saves and persistent alert dismissal.|
+|07|S17|Both caller screens use shared conversion checks. studentConversion covers stale owner, branch, required fields and retries. Ordinary conversion leaves counselor ownership open. The new Super Admin exception has separate checks and awaits an architecture decision. Verify staff history and handoff in the browser.|
+|08|S16|Leadalerts separates the queues. scopeGuards verifies SQL-only caller assignment and branch denial. counselorOpenLead.db and leadAssignmentAuthz.db cover assigning a counselor as caller, conversion, same-person manual counselor assignment, conversion credit and denial outside a branch Admin’s scope. Browser T07 and the exception decision remain open.|
 |09|S18|applicationWrites.db verifies current counselor and branch, consent, retries, rollback, course and intake separation, mirrored summaries and stale writes. Admin Applications already renders the counselor name. Live transitions, legacy links and notification delivery still need acceptance.|
 |10|S19–20|documentTargeting tests cover degree. Check published country list through upload and review.|
 |11|S18 S21–26|Admin, Telecaller and Counselor badges count inbox rows separately from pop-ups. React component checks reproduced and verified retry for failed Open, Dismiss and Snooze. alertLifecycle.db covers ownership, expiry, conversion and later assignment. Earlier converted records were not backfilled. Cross-device QA, submission history, shared chat, privacy, performance and mobile remain open.|
-|12|S27–28|14 Dec 2026 focused local review at b372cb5 against main c69a7be (11 ahead, 2 behind). All 14 changed test files plus documentTargeting ran with locally installed dependencies. 54 passed, 0 failed, 6 PostgreSQL checks skipped without TEST_DATABASE_URL. No CI runs returned for either head. Full suite, typecheck and build were not repeated. Live QA and owner approval remain pending.|
+|12|S27–28|15 Dec 2026 reviewed fe73ae6, then the shared head of main and this branch. Local suite without PostgreSQL: 689 passed, 0 failed, 262 skipped. Focused disposable PostgreSQL 16 run: 41 passed, 0 failed or skipped across counselorOpenLead, leadAssignmentAuthz, staffPreferences, applicationWrites, studentOtpFlow and alertLifecycle. Typecheck and build passed with a large-chunk warning. No CI runs returned for the reviewed head. Live browser QA, real WhatsApp delivery and owner approval remain pending.|
 
 ### Prior verification
+
+14 Dec 2026 focused local review at b372cb5 against main c69a7be (11 ahead, 2 behind). All 14 changed test files plus documentTargeting ran with locally installed dependencies. 54 passed, 0 failed, 6 PostgreSQL checks skipped without TEST_DATABASE_URL. No CI runs returned for either head. Full suite, typecheck and build were not repeated. Live QA and owner approval remain pending.
 
 Earlier isolated PostgreSQL 16 run passed 917 with zero failures or skips, including studentOtpFlow.db, alertLifecycle.db and staffPreferences.db. Project typecheck, focused server typecheck for whatsapp.ts and build passed with bundle warning. Earlier PostgreSQL 16 local comparison on 13 Dec 2026 — main cfd1a3a passed 886, branch 774d23e passed 913, both zero failures and skips. Eight additional local assertions covered course matching, rank isolation, stale order, caller changes, conversion and retry. Typecheck and build passed with bundle warning. An exploratory PG19 run hit concurrent pgcrypto creation. Staging, browser, WhatsApp and owner approval pending.
 
