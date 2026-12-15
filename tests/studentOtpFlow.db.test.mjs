@@ -93,6 +93,12 @@ test(
           user_metadata: { first_name: "Example" },
         });
         token = session.access_token;
+        async function returnToChat() {
+          await call("/__auth", { action: "signout" });
+          token = null;
+          const signedIn = await call("/__auth", { action: "signin", email: "otp" + i + "@example.test", password: "local-test-password" });
+          token = signedIn.session.access_token;
+        }
         if (i === 0 && n)
           await pool.query(
             `
@@ -114,6 +120,10 @@ test(
         await call("/__local_db?table=user_roles");
         await call(wa + "send-otp", { phone_number });
         assert.equal(sends, i + 1);
+        if (!i) await returnToChat();
+        const pending = await call(wa + "verification-status");
+        assert.equal(pending.code_pending, true);
+        assert.equal(pending.phone_number.replace(/ /g, ""), phone_number);
         if (!i) {
           assert.equal(await delivery("mock-1"), "accepted");
           await receipt("mock-1", "delivered");
@@ -125,8 +135,8 @@ test(
         }
         assert.equal((await call(wa + "verify-otp", { phone_number, code })).verified, true);
         assert.equal((await call(wa + "verification-status")).verified, true);
-        assert.equal((await call(wa + "verification-status")).portal_required, false);
-        await call("/__local_db?table=universities");
+        assert.equal((await call(wa + "verification-status")).portal_required, true);
+        await call("/__local_db?table=universities", undefined, 403);
         if (!i) await call(wa + "verify-otp", { phone_number, code }, 400);
         const thread = await call("/api/case/me");
         assert.equal(thread.intake_complete, false);
@@ -141,9 +151,29 @@ test(
           "Confirm",
         ];
         for (const [index, message] of answers.entries()) {
-          const reply = await call("/api/case/me/messages", { message, client_message_id: "answer-" + index });
+          if (!i && index === 2) {
+            await returnToChat();
+            await pool.query(`UPDATE app_records SET data=data || '{"assigned_telecaller_id":"test-caller"}'::jsonb
+              WHERE table_name='student_leads' AND data->>'user_id'=$1`, [session.user.id]);
+          }
+          const resume = await call("/api/case/me");
+          if (!i && index === 2) {
+            assert.equal(resume.owner.role, "ai");
+            assert.equal(resume.intake_field, "country");
+            await pool.query(`UPDATE app_records SET data=data || '{"assigned_telecaller_id":null}'::jsonb
+              WHERE table_name='student_leads' AND data->>'user_id'=$1`, [session.user.id]);
+          }
+          assert.equal(resume.conversation_id, thread.conversation_id);
+          await call("/api/case/me/recommendations", undefined, 403);
+          const payload = { message, client_message_id: "student-answer-retry-" + index, expected_field: resume.intake_field };
+          const reply = await call("/api/case/me/messages", payload);
+          await call("/api/case/me/messages", payload);
+          await call("/api/case/me/messages", { ...payload, client_message_id: "stale-tab-answer-" + index }, 409);
+          assert.equal((await call("/api/case/me")).messages.length, resume.messages.length + reply.messages.length);
           assert.equal(reply.intake_complete, index === answers.length - 1, reply.messages.at(-1)?.body);
         }
+        assert.equal((await call(wa + "verification-status")).portal_required, false);
+        await call("/__local_db?table=universities");
         const refreshed = await call("/api/case/me");
         assert.equal(refreshed.intake_complete, true);
         assert.equal(refreshed.conversation_id, thread.conversation_id);
@@ -163,6 +193,13 @@ test(
         assert.equal(lead.current_qualification, "BTech");
         assert.equal(lead.preferences.target_degree, "Masters");
         await call("/api/case/me/recommendations");
+        if (!i) {
+          const callback = { message: "Please call me about my study plans.", client_message_id: "callback-request-001" };
+          await Promise.all([call("/api/case/me/messages", callback), call("/api/case/me/messages", callback)]);
+          const history = await call("/api/case/me");
+          assert.equal(history.messages.filter(m => m.body === callback.message).length, 1);
+          assert.equal(history.conversation_id, thread.conversation_id);
+        }
       }
       if (!n) {
         const phone_number = "+14165550123";

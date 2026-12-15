@@ -58,13 +58,13 @@ export interface CaseOwner {
 }
 
 export function getMyCase() {
-  return call<{ conversation_id: string; owner: CaseOwner; intake_complete: boolean; messages: CaseMessage[] }>('/case/me');
+  return call<{ conversation_id: string; owner: CaseOwner; intake_field: string | null; intake_complete: boolean; messages: CaseMessage[] }>('/case/me');
 }
 
-export function sendCaseMessage(message: string, clientMessageId?: string) {
-  return call<{ owner: CaseOwner; intake_complete: boolean; messages: CaseMessage[] }>('/case/me/messages', {
+export function sendCaseMessage(message: string, clientMessageId?: string, expectedField?: string | null) {
+  return call<{ owner: CaseOwner; intake_field: string | null; intake_complete: boolean; messages: CaseMessage[] }>('/case/me/messages', {
     method: 'POST',
-    body: JSON.stringify({ message, ...(clientMessageId ? { client_message_id: clientMessageId } : {}) }),
+    body: JSON.stringify({ message, expected_field: expectedField, ...(clientMessageId ? { client_message_id: clientMessageId } : {}) }),
   });
 }
 

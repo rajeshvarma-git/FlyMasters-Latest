@@ -11,7 +11,7 @@ test('portal checks self-signups across source changes and fails closed on missi
   assert.equal(await check(profile, lead('referral')), true);
   assert.equal(await check(lead('admin_created')), false);
   assert.equal(await check(profile, lead('student_site'), { table_name: 'profiles',
-    data: { whatsapp_verified: true, whatsapp_number: '919876543210' } }), false);
+    data: { whatsapp_verified: true, whatsapp_number: '919876543210' } }, { table_name: 'case_conversations', data: { intake_complete: true } }), true);
 });
 
 test('a collected number does not substitute for WhatsApp verification', () => {

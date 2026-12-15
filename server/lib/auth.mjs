@@ -11,7 +11,18 @@
  * ROLES; adding a branch-scoped role is a line in BRANCH_SCOPED_ROLES.
  */
 import jwt from "jsonwebtoken";
-import { studentPortalAccess, PORTAL_VERIFICATION_REQUIRED } from "./studentChatVerification.mjs";
+async function studentBlocked(req, id) {
+  const access = await studentPortalAccess(pool, id);
+  if (!access.required) return false;
+  if (access.verified) {
+    if ((req.method === "GET" && req.route?.path === "/api/case/me") ||
+        (req.method === "POST" && req.route?.path === "/api/case/me/messages")) return false;
+    req.studentBlock = ONBOARDING_REQUIRED;
+  }
+  return true;
+}
+
+import { studentPortalAccess, ONBOARDING_REQUIRED, PORTAL_VERIFICATION_REQUIRED } from "./studentChatVerification.mjs";
 import { JWT_SECRET } from "./env.mjs";
 import { pool } from "./db.mjs";
 import { scopeFor } from "./accessScope.mjs";
@@ -156,8 +167,8 @@ export async function anySession(req, res, next) {
       if (result.ok) {
         noteWarnings(result.identity);
         req.user = toRequestUser(result.identity);
-        if (req.user.role === ROLES.STUDENT && (await studentPortalAccess(pool, req.user.id)).required)
-          return res.status(403).json(PORTAL_VERIFICATION_REQUIRED);
+        if (req.user.role === ROLES.STUDENT && await studentBlocked(req, req.user.id))
+          return res.status(403).json(req.studentBlock || PORTAL_VERIFICATION_REQUIRED);
         return next();
       }
       // A valid JWT for a disabled or misconfigured account is refused outright.
@@ -193,8 +204,8 @@ export async function anySession(req, res, next) {
       branch_id: null,
       branch_ids: [],
     };
-    if (result.identity.role === ROLES.STUDENT && (await studentPortalAccess(pool, row.user_id)).required)
-      return res.status(403).json(PORTAL_VERIFICATION_REQUIRED);
+    if (result.identity.role === ROLES.STUDENT && await studentBlocked(req, row.user_id))
+      return res.status(403).json(req.studentBlock || PORTAL_VERIFICATION_REQUIRED);
     req.studentRealm = true;
     return next();
   } catch (error) {

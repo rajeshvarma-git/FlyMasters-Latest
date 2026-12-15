@@ -4,6 +4,7 @@ import { Toaster as Sonner } from "@student/components/ui/sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Routes, Route, useLocation } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
+import { VerifiedStudentCaseChat } from "@student/components/dashboard/student/StudentCaseChat";
 import { WhatsAppVerificationGate } from "@student/components/whatsapp/WhatsAppVerificationGate";
 import { AuthProvider, useAuth } from "@student/hooks/useAuth";
 import { PWAInstallPrompt } from "@student/components/PWAInstallPrompt";
@@ -45,7 +46,7 @@ function StudentAccess({ children }: { children: React.ReactNode }) {
   if (loading) return <div role="status">Checking your session…</div>;
   if (!user || pathname === "/auth") return <>{children}</>;
   return (
-    <WhatsAppVerificationGate key={user.id} portalUserId={user.id} onSignOut={signOut}>
+    <WhatsAppVerificationGate key={user.id} portalUserId={user.id} onSignOut={signOut} advisor={<VerifiedStudentCaseChat compact onboarding />}>
       {children}
     </WhatsAppVerificationGate>
   );

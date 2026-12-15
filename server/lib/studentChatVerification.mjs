@@ -22,10 +22,24 @@ export async function studentPortalAccess(db, userId) {
   const { rows } = await db.query(
     `SELECT table_name, data FROM app_records
       WHERE table_name IN ('profiles','student_leads') AND data->>'user_id'=$1
-        AND COALESCE(data->>'merged_into','')=''`, [String(userId)]);
-  const verified = rows.some(row => hasVerifiedChatPhone(row.data, null));
+        AND COALESCE(data->>'merged_into','')=''
+      UNION ALL SELECT table_name,data FROM app_records WHERE table_name='case_conversations'
+        AND data->>'student_user_id'=$1 AND COALESCE(data->>'merged_into','')=''`, [String(userId)]);
+  const verified = rows.some(row => row.table_name !== "case_conversations" && hasVerifiedChatPhone(row.data, null));
   const leads = rows.filter(row => row.table_name === "student_leads");
   const signup = !leads.length || rows.some(row => row.data.student_self_signup === true)
     || leads.some(row => row.data.lead_source === "student_site");
-  return { verified, required: signup && !verified };
+  const threads = rows.filter(row => row.table_name === "case_conversations");
+  const onboardingComplete = threads.length === 1 && confirmedIntake(threads[0].data);
+  return { verified, required: signup && (!verified || !onboardingComplete) };
 }
+
+export function confirmedIntake(thread) {
+  return thread.intake_complete === true && Boolean(thread.intake_confirmed_signature)
+    && thread.intake_confirmed_signature === thread.intake_shown_signature;
+}
+
+export const ONBOARDING_REQUIRED = {
+  code: "ONBOARDING_REQUIRED",
+  error: "Finish your advisor chat to open the student portal.",
+};

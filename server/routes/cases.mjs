@@ -42,7 +42,7 @@ import { geminiJson, geminiConfigured } from "../lib/gemini.mjs";
 import { sendWhatsAppText, sendWhatsAppOutreach, outreachTemplateName, outreachButtonText, whatsappSendConfigured, normalizeWaPhone } from "../lib/waSend.mjs";
 import { applicationNotificationId, buildApplicationEvent, STUDENT_WITHDRAWABLE } from "../lib/applicationWorkflow.mjs";
 
-import { hasVerifiedChatPhone, CHAT_VERIFICATION_REQUIRED } from "../lib/studentChatVerification.mjs";
+import { studentPortalAccess, confirmedIntake, hasVerifiedChatPhone, CHAT_VERIFICATION_REQUIRED } from "../lib/studentChatVerification.mjs";
 
 const router = express.Router();
 
@@ -770,7 +770,7 @@ async function handleContactAnswer(conversation, lead, text) {
 async function startIntake(conversation, profile, lead) {
   const known = knownProfile(profile, lead);
   const first = String(profile?.first_name || lead?.first_name || "").trim().split(/\s+/)[0];
-  const greeting = `Hi ${first || "there"}! 👋 I'm your AI study abroad advisor from Fly Masters.`;
+  const greeting = profile?.student_self_signup && hasVerifiedChatPhone(profile, lead) ? "Thanks for verifying your WhatsApp number. Let’s build your study profile." : `Hi ${first || "there"}! 👋 I'm your AI study abroad advisor from Fly Masters.`;
   const facts = Object.keys(LABELS).filter((k) => known[k]).map((k) => `${LABELS[k]}: ${known[k]}`);
   const note = facts.length ? ` I've loaded your profile (${facts.join(", ")}).` : "";
   const step = nextMissing(known);
@@ -796,6 +796,8 @@ async function syncIntake(conversation, studentUserId, lead, owner, { quiet = fa
   const known = knownProfile(profile, lead);
   const step = nextMissing(known);
   if (!step) {
+    if (conversation.intake_field === "confirm" && conversation.intake_shown_signature === summaryKey(known)
+        && !conversation.intake_confirmed_signature) return "same";
     if (quiet) {
       await patchConversation(conversation, { intake_field: "confirm", intake_complete: false });
     } else {
@@ -922,12 +924,18 @@ async function announceOwner(conversation, owner) {
 
 /** Everything that should happen when a thread is opened, by anyone. */
 async function prepareThread(studentUserId, lead, { sync = false, phone = null } = {}) {
-  const owner = await ownerOf(lead);
+  let owner = await ownerOf(lead);
   const conversation = await conversationFor(studentUserId, lead?.id, { phone });
+  // Assignment stays on the lead. Keep the guided prompts active until confirmation.
+  if (studentUserId && !confirmedIntake(conversation) && (await studentPortalAccess(pool, studentUserId)).required) {
+    owner = await ownerOf(null);
+    if (conversation.intake_complete) {
+      await patchConversation(conversation, { intake_complete: false, intake_field: null });
+      sync = true;
+    }
+  }
   if (studentUserId) await importLegacy(conversation, studentUserId);
-  // flow_version 2 = guided intake. Threads from before it (none, or the
-  // short-lived free-chat version) start the intake once, if the AI still
-  // owns the student; with a human already assigned there's no questionnaire.
+  // Start guided intake once, including for self-signups assigned before confirmation.
   if (conversation.flow_version !== 2) {
     await patchConversation(conversation, { flow_version: 2 });
     // The short-lived free-chat version opened with a generic greeting; the
@@ -1486,6 +1494,7 @@ export async function announceCaseOwner(leadId) {
     ? (await rowsWhere("case_conversations", "student_user_id", lead.user_id))[0]
     : (await rowsWhere("case_conversations", "lead_id", lead.id))[0];
   if (!conversation) return; // No chat yet; the notice is posted when one starts.
+  if (lead.user_id && !confirmedIntake(conversation) && (await studentPortalAccess(pool, lead.user_id)).required) return;
   await announceOwner(conversation, await ownerOf(lead));
 }
 
@@ -1617,7 +1626,19 @@ router.post("/api/case/me/profile", anySession, requireStudent, async (req, res)
   }
 });
 
-router.get("/api/case/me", anySession, requireStudent, async (req, res) => {
+// Serialize reads that initialize or advance intake with writes from other tabs.
+function advisorTurn(handler) {
+  return (req, res, next) => {
+    const key = "web:" + req.user.id;
+    const run = (inboundQueues.get(key) || Promise.resolve()).then(() => handler(req, res));
+    const tail = run.catch(next);
+    inboundQueues.set(key, tail);
+    tail.finally(() => { if (inboundQueues.get(key) === tail) inboundQueues.delete(key); });
+    return tail;
+  };
+}
+
+router.get("/api/case/me", anySession, requireStudent, advisorTurn(async (req, res) => {
   try {
     let lead = await leadForStudent(req.user.id);
     const profile = await jsonFind("profiles", "user_id", req.user.id).catch(() => null);
@@ -1630,14 +1651,14 @@ router.get("/api/case/me", anySession, requireStudent, async (req, res) => {
       conversation_id: conversation.id,
       can_reply: !telecallerLocked(req, lead),
       owner,
-      intake_complete: Boolean(conversation.intake_complete),
+      intake_field: conversation.intake_field ?? null, intake_complete: Boolean(conversation.intake_complete),
       messages: (await rawMessages(conversation.id)).map((m) => publicMessage(m)),
     });
   } catch (error) {
     console.error("[case] load failed:", error);
     res.status(500).json({ error: "Could not load your conversation." });
   }
-});
+}));
 
 /**
  * The same university matches the AI shows in the chat, for the dashboard:
@@ -2203,7 +2224,7 @@ router.post("/api/case/me/shortlists", anySession, requireStudent, async (req, r
   }
 });
 
-router.post("/api/case/me/messages", anySession, requireStudent, async (req, res) => {
+router.post("/api/case/me/messages", anySession, requireStudent, advisorTurn(async (req, res) => {
   const text = cleanText(req.body?.message ?? req.body?.text);
   if (!text) return res.status(400).json({ error: "Message cannot be empty." });
   try {
@@ -2212,25 +2233,41 @@ router.post("/api/case/me/messages", anySession, requireStudent, async (req, res
     if (!hasVerifiedChatPhone(profile, lead)) return res.status(403).json(CHAT_VERIFICATION_REQUIRED);
     const { owner, conversation } = await prepareThread(req.user.id, lead);
     const sourceId = caseMessageSourceId("student", req.user.id, req.body?.client_message_id);
+    if (req.body?.expected_field !== undefined && !sourceId) {
+      return res.status(400).json({ error: "A valid chat message ID is required." });
+    }
     const existing = sourceId && (await rawMessages(conversation.id)).find((m) => m.source_id === sourceId);
     if (existing) {
       if (existing.body !== text) return res.status(409).json({ error: "This retry id was already used for a different message." });
-      return res.json({ owner, intake_complete: Boolean(conversation.intake_complete), messages: [publicMessage(existing)] });
+      return res.json({ owner, intake_field: conversation.intake_field ?? null, intake_complete: Boolean(conversation.intake_complete), messages: [publicMessage(existing)] });
+    }
+    if (req.body.expected_field !== undefined && req.body.expected_field !== (conversation.intake_field ?? null)) {
+      return res.status(409).json({ error: "Your chat has moved on. Check the latest question." });
     }
     const before = new Set((await rawMessages(conversation.id)).map((m) => m.id));
     const message = await addMessage(conversation, { senderRole: "student", senderId: req.user.id, body: text, sourceId });
-    void notifyStaffOfChat(conversation, lead, text);
-    await handleStudentMessage(conversation, req.user.id, lead, owner, text);
+    if (conversation.intake_complete && text === "Please call me about my study plans.") {
+      if (owner.role === "ai") {
+        await notifyStaffAboutStudent(req.user.id, lead, {
+          title: "Student requested a call", message: (lead?.name || "Student") + " requested a call about study plans.",
+          notificationKey: "callback:" + message.id,
+        });
+      } else await notifyStaffOfChat(conversation, lead, text);
+      await aiSay(conversation, "Your call request is in this chat. You can keep asking questions here.");
+    } else {
+      void notifyStaffOfChat(conversation, lead, text);
+      await handleStudentMessage(conversation, req.user.id, lead, owner, text);
+    }
     await patchConversation(conversation, { student_last_read_at: new Date().toISOString() });
     const newMessages = (await rawMessages(conversation.id)).filter((m) => !before.has(m.id));
     await deliverToWhatsApp(conversation, newMessages);
     const created = [message, ...newMessages.filter((m) => m.id !== message.id)].map((m) => publicMessage(m));
-    res.json({ owner, intake_complete: Boolean(conversation.intake_complete), messages: created });
+    res.json({ owner, intake_field: conversation.intake_field ?? null, intake_complete: Boolean(conversation.intake_complete), messages: created });
   } catch (error) {
     console.error("[case] send failed:", error);
     res.status(500).json({ error: "Could not send your message." });
   }
-});
+}));
 
 // -------------------------------------------------------------------- staff
 

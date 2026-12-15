@@ -1,7 +1,7 @@
 import { studentOtpPhone } from '@shared/studentOtpPhone';
 import { useEffect, useState } from 'react';
-import { BadgeCheck, Loader2, MessageCircle } from 'lucide-react';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@student/components/ui/card';
+import { Loader2, MessageCircle } from 'lucide-react';
+import { Card, CardContent } from '@student/components/ui/card';
 import { Button } from '@student/components/ui/button';
 import { Input } from '@student/components/ui/input';
 import ChatInput from '@student/components/chat/ChatInput';
@@ -12,9 +12,15 @@ import {
   WhatsAppApiError,
 } from '@student/lib/whatsappApi';
 
-type GateStep = 'loading' | 'phone' | 'otp' | 'verified';
+type GateStep = 'error' | 'loading' | 'phone' | 'otp' | 'advisor' | 'verified';
 
-export function WhatsAppVerificationGate({ children, portalUserId, onSignOut }: { children: React.ReactNode; portalUserId?: string; onSignOut?: () => void }) {
+export function AdvisorOpening() {
+  return <div className="max-w-lg rounded-2xl rounded-tl-sm bg-sky-50 p-4 text-sm leading-relaxed text-slate-800">
+    Hi! I’m your Fly Masters study advisor. Let’s verify your WhatsApp number, then talk about your study plans. Once you confirm your answers, I’ll show you your dashboard.
+  </div>;
+}
+
+export function WhatsAppVerificationGate({ children, portalUserId, onSignOut, advisor }: { advisor?: React.ReactNode; children: React.ReactNode; portalUserId?: string; onSignOut?: () => void }) {
   const [step, setStep] = useState<GateStep>('loading');
   const [phone, setPhone] = useState('');
   const [displayPhone, setDisplayPhone] = useState('');
@@ -28,6 +34,10 @@ export function WhatsAppVerificationGate({ children, portalUserId, onSignOut }: 
         const result = await getWhatsAppVerificationStatus();
         if (cancelled) return;
         if (portalUserId && result.user_id !== portalUserId) throw new Error("Session changed. Please sign in again.");
+        if (portalUserId && result.verified && result.portal_required !== false) {
+          setStep('advisor');
+          return;
+        }
         if (result.verified || (portalUserId && result.portal_required === false)) {
           setDisplayPhone(result.phone_number || '');
           setStep('verified');
@@ -35,12 +45,17 @@ export function WhatsAppVerificationGate({ children, portalUserId, onSignOut }: 
         }
         if (result.phone_number) {
           setPhone(result.phone_number);
+          if (result.code_pending) {
+            setDisplayPhone(result.phone_number);
+            setStep('otp');
+            return;
+          }
         }
         setStep('phone');
       } catch (error: any) {
         if (cancelled) return;
         setStatus(error.message || 'Could not check WhatsApp verification.');
-        setStep('phone');
+        setStep('error');
       }
     };
     void load();
@@ -82,8 +97,9 @@ export function WhatsAppVerificationGate({ children, portalUserId, onSignOut }: 
       const result = await verifyWhatsAppOtp(phone, code);
       if (!result.verified) throw new Error('WhatsApp verification did not complete. Please try again.');
       if (portalUserId) {
-        // Recheck the persisted verification and load profile data previously denied by the API.
-        window.location.reload();
+        const saved = await getWhatsAppVerificationStatus();
+        if (saved.user_id !== portalUserId || !saved.verified) throw new Error("Please refresh to resume verification.");
+        setStep(saved.portal_required === false ? 'verified' : 'advisor');
         return;
       }
       setDisplayPhone(result.phone_number);
@@ -94,6 +110,14 @@ export function WhatsAppVerificationGate({ children, portalUserId, onSignOut }: 
       setSending(false);
     }
   };
+
+  if (step === 'error') {
+    return <div className="mx-auto max-w-xl space-y-4 p-6">
+      <p role="alert">{status}</p>
+      <Button onClick={() => window.location.reload()}>Retry</Button>
+      {onSignOut && <Button variant="ghost" onClick={onSignOut}>Sign out</Button>}
+    </div>;
+  }
 
   if (step === 'loading') {
     return (
@@ -106,38 +130,28 @@ export function WhatsAppVerificationGate({ children, portalUserId, onSignOut }: 
     );
   }
 
-  if (step === 'verified' && portalUserId) return <>{children}</>;
-  if (step === 'verified') {
-    return (
-      <div className="space-y-4">
-        <div className="flex items-center gap-2 text-sm text-emerald-700 bg-emerald-50 border border-emerald-100 rounded-lg px-3 py-2">
-          <BadgeCheck className="w-4 h-4" />
-          WhatsApp verified{displayPhone ? ` · ${displayPhone}` : ''}
-        </div>
-        {children}
-      </div>
-    );
-  }
+  if (step === 'verified') return <>{children}</>;
 
   return (
-    <div className={portalUserId ? "mx-auto max-w-xl px-4 py-16" : undefined}>
-    <Card className="glass-card max-w-xl">
-      <CardHeader>
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-emerald-500/15 text-emerald-600 flex items-center justify-center">
-            <MessageCircle className="w-5 h-5" />
+    <section className={portalUserId ? "mx-auto flex h-dvh max-w-3xl flex-col bg-background shadow-lg" : "flex min-h-0 flex-col overflow-auto"}>
+      {portalUserId && (
+        <header className="flex items-center gap-3 bg-gradient-to-r from-blue-600 to-sky-600 px-5 py-4 text-white">
+          <MessageCircle aria-hidden />
+          <div className="flex-1">
+            <h1 className="font-semibold">Fly Masters Advisor</h1>
+            <p className="text-xs">{step === 'advisor' ? 'WhatsApp verified · Study plans' : 'Getting started · WhatsApp verification'}</p>
           </div>
-          <div>
-            <CardTitle>{step === 'otp' ? 'Enter the WhatsApp code' : 'Verify your WhatsApp number'}</CardTitle>
-            <CardDescription>
-              {step === 'otp'
-                ? `We sent a 6-digit code to ${displayPhone || 'your WhatsApp'}.`
-                : 'Verify your WhatsApp number to access your dashboard, universities and applications.'}
-            </CardDescription>
+          <Button variant="ghost" onClick={onSignOut}>Sign out</Button>
+        </header>
+      )}
+      {step === 'advisor' ? advisor : (
+        <div className="flex flex-1 flex-col gap-4 overflow-auto p-4">
+          {portalUserId && <AdvisorOpening />}
+          {step === 'otp' && <div className="self-end rounded-2xl bg-primary px-4 py-2 text-primary-foreground">{displayPhone}</div>}
+          <div className="self-start rounded-2xl rounded-tl-sm bg-muted p-4 text-sm">
+            {step === 'otp' ? 'Enter the six-digit code I sent to your WhatsApp. It won’t be saved in this chat.' : 'What’s your WhatsApp number?'}
           </div>
-        </div>
-      </CardHeader>
-      <CardContent className="space-y-4">
+          <div className="mt-auto space-y-3 border-t pt-4">
         {step === 'phone' ? (
           <>
             <div className="flex gap-2">
@@ -164,7 +178,7 @@ export function WhatsAppVerificationGate({ children, portalUserId, onSignOut }: 
             </Button>
           </>
         ) : (
-          <div className="-mx-6 -mb-6">
+          <div className="w-full">
             <ChatInput
               otpMode
               phoneNumber={displayPhone || `+${studentOtpPhone(phone)}`}
@@ -182,9 +196,9 @@ export function WhatsAppVerificationGate({ children, portalUserId, onSignOut }: 
           </div>
         )}
         {status ? <p className="text-sm text-destructive">{status}</p> : null}
-      </CardContent>
-    </Card>
-    {portalUserId && <Button variant="outline" className="mt-4" onClick={onSignOut}>Sign out</Button>}
-    </div>
+          </div>
+        </div>
+      )}
+    </section>
   );
 }

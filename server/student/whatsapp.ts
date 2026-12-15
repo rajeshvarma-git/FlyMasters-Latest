@@ -674,7 +674,13 @@ async function handleVerificationStatus(req: IncomingMessage, res: ServerRespons
   const [profile, lead] = await Promise.all([findProfileForUserOrPhone(user.id), findLeadForUserOrPhone(user.id)]);
   const access = await studentPortalAccess(getPool(), user.id);
   res.setHeader("Cache-Control", "private, no-store");
-  sendJson(res, 200, { ...publicVerification(user.id, profile, lead), verified: access.verified, portal_required: access.required });
+  const latest = !access.verified && (await getPool().query(
+    `SELECT data FROM app_records WHERE table_name='whatsapp_verifications'
+     AND data->>'user_id'=$1 ORDER BY created_at DESC, id DESC LIMIT 1`, [user.id])).rows[0]?.data;
+  const pending = verificationWasSent(latest) && !latest?.verified_at &&
+    Date.parse(latest?.expires_at) > Date.now() && Number(latest?.attempts || 0) < MAX_VERIFY_ATTEMPTS;
+  sendJson(res, 200, { ...publicVerification(user.id, profile, lead), verified: access.verified,
+    portal_required: access.required, ...(pending ? { code_pending: true, phone_number: formatDisplayPhone(latest.phone_number) } : {}) });
 }
 
 /**

@@ -7,7 +7,7 @@ import UniversityResults from '@student/components/chat/UniversityResults';
 import ExpertHelpSection from '@student/components/chat/ExpertHelpSection';
 import ChatInput from '@student/components/chat/ChatInput';
 import type { UniversityRecommendation } from '@student/lib/universityRecommendations';
-import { WhatsAppVerificationGate } from '@student/components/whatsapp/WhatsAppVerificationGate';
+import { AdvisorOpening, WhatsAppVerificationGate } from '@student/components/whatsapp/WhatsAppVerificationGate';
 import { getMyCase, sendCaseMessage, type CaseMessage, type CaseOwner } from '@student/lib/caseChatApi';
 
 /**
@@ -49,7 +49,8 @@ function Avatar({ role }: { role: string }) {
   );
 }
 
-type DisplayMessage = CaseMessage & { local_status?: 'failed'; client_message_id?: string };
+const CALL_REQUEST = 'Please call me about my study plans.';
+type DisplayMessage = CaseMessage & { expectedField?: string | null; local_status?: 'failed'; client_message_id?: string };
 
 function Bubble({ m, onRetry }: { m: DisplayMessage; onRetry?: () => void }) {
   const isUser = m.sender_role === 'student';
@@ -103,6 +104,7 @@ function Bubble({ m, onRetry }: { m: DisplayMessage; onRetry?: () => void }) {
 }
 
 interface StudentCaseChatProps {
+  onboarding?: boolean;
   /** Fills its parent (the floating chat panel) with smaller spacing. */
   compact?: boolean;
   /** Called when a link in compact mode asks to open the full Messages page. */
@@ -115,7 +117,7 @@ export function StudentCaseChat(props: StudentCaseChatProps = {}) {
   return <WhatsAppVerificationGate><VerifiedStudentCaseChat {...props} /></WhatsAppVerificationGate>;
 }
 
-function VerifiedStudentCaseChat({ compact = false, onOpenFull, onOwnerChange }: StudentCaseChatProps) {
+export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFull, onOwnerChange }: StudentCaseChatProps) {
   const [messages, setMessages] = useState<DisplayMessage[]>([]);
   const [owner, setOwner] = useState<CaseOwner | null>(null);
   const [loading, setLoading] = useState(true);
@@ -125,11 +127,18 @@ function VerifiedStudentCaseChat({ compact = false, onOpenFull, onOwnerChange }:
   const endRef = useRef<HTMLDivElement>(null);
   const lastCount = useRef(0);
 
+  const field = useRef<string | null>(null);
+  const busy = useRef(false);
+  const revision = useRef(0);
   const load = useCallback(async () => {
+    if (busy.current) return;
+    const current = ++revision.current;
     const data = await getMyCase();
+    if (revision.current !== current) return;
+    field.current = data.intake_field;
     setMessages(data.messages);
     setOwner(data.owner);
-    setIntakeDone(Boolean((data as { intake_complete?: boolean }).intake_complete));
+    setIntakeDone(data.intake_complete);
     setLoadError('');
   }, []);
 
@@ -155,8 +164,10 @@ function VerifiedStudentCaseChat({ compact = false, onOpenFull, onOwnerChange }:
     }
   }, [messages, sending]);
 
-  const send = async (body: string, retryId?: string) => {
-    if (!body.trim() || sending) return;
+  const send = async (body: string, retryId?: string, expectedField = field.current) => {
+    if (!body.trim() || busy.current) return;
+    busy.current = true;
+    revision.current++;
     setSending(true);
     const clientMessageId = retryId || crypto.randomUUID();
     const temp: DisplayMessage = {
@@ -173,18 +184,21 @@ function VerifiedStudentCaseChat({ compact = false, onOpenFull, onOwnerChange }:
       review_status: null,
       reviewed_by_name: null,
       created_at: new Date().toISOString(),
+      expectedField,
       client_message_id: clientMessageId,
     };
     setMessages((prev) => [...prev.filter((m) => m.client_message_id !== clientMessageId), temp]);
     try {
-      const result = await sendCaseMessage(body, clientMessageId);
+      const result = await sendCaseMessage(body, clientMessageId, expectedField);
+      field.current = result.intake_field;
       setOwner(result.owner);
       setIntakeDone(Boolean(result.intake_complete));
-      setMessages((prev) => [...prev.filter((m) => m.id !== temp.id), ...result.messages]);
+      setMessages((prev) => [...prev.filter((m) => m.id !== temp.id && !result.messages.some(reply => reply.id === m.id)), ...result.messages]);
     } catch (error) {
       setMessages((prev) => prev.map((m) => m.id === temp.id ? { ...m, local_status: 'failed' as const } : m));
       toast.error(error instanceof Error ? error.message : 'Message not sent. Use Retry to send the same message safely.');
     } finally {
+      busy.current = false;
       setSending(false);
     }
   };
@@ -205,6 +219,8 @@ function VerifiedStudentCaseChat({ compact = false, onOpenFull, onOwnerChange }:
     );
   }
 
+  const lastStudentMessage = [...messages].reverse().find(m => m.sender_role === 'student');
+  const requested = lastStudentMessage?.body === CALL_REQUEST && !lastStudentMessage.local_status;
   const lastRecIndex = messages.map((m) => m.kind).lastIndexOf('recommendations');
 
   const body = (
@@ -221,6 +237,7 @@ function VerifiedStudentCaseChat({ compact = false, onOpenFull, onOwnerChange }:
             aria-label="Chat conversation"
             aria-live="polite"
           >
+            {onboarding && <AdvisorOpening />}
             {messages.map((m, index) => {
               if (m.kind === 'system') {
                 return (
@@ -273,12 +290,19 @@ function VerifiedStudentCaseChat({ compact = false, onOpenFull, onOwnerChange }:
                   </div>
                 );
               }
-              return <Bubble key={m.id} m={m} onRetry={m.local_status === 'failed' ? () => send(m.body, m.client_message_id) : undefined} />;
+              return <Bubble key={m.id} m={m} onRetry={m.local_status === 'failed' ? () => send(m.body, m.client_message_id, m.expectedField) : undefined} />;
             })}
             {sending && <EnhancedTypingIndicator />}
             <div ref={endRef} />
           </div>
 
+          {intakeDone && (
+            <div className="flex flex-wrap gap-3 px-4 py-2 text-sm">
+              {onboarding && <a className="rounded-full bg-primary px-4 py-2 text-primary-foreground" href="/student">Open dashboard</a>}
+              <button type="button" className="rounded-full border px-4 py-2" disabled={sending || requested}
+                onClick={() => send(CALL_REQUEST)}>{requested ? 'Call requested' : 'Request a call'}</button>
+            </div>
+          )}
           <ChatInput onSendMessage={send} isLoading={sending} otpMode={false} phoneNumber="" />
     </>
   );

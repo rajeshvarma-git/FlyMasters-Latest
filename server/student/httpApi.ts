@@ -28,7 +28,7 @@ import {
   requestPasswordReset,
   resetPasswordWithToken,
 } from "./studentAuth";
-import { studentPortalAccess, PORTAL_VERIFICATION_REQUIRED } from "../lib/studentChatVerification.mjs";
+import { studentPortalAccess, ONBOARDING_REQUIRED, PORTAL_VERIFICATION_REQUIRED } from "../lib/studentChatVerification.mjs";
 import { chooseBranchForStudent, listChoosableBranches } from "../lib/studentBranchChoice.mjs";
 import { handleWhatsAppRequest, isWhatsAppConfigured, isWhatsAppPath, sendWhatsAppOtpTemplate } from "./whatsapp";
 import { checkLoginCode, resendLoginCode } from "../lib/loginMfa.mjs";
@@ -191,8 +191,9 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
     if (!bootstrap && ["/__local_db", "/__storage", "/__branches", "/__branch_choice",
       "/api/whatsapp/my-thread", "/api/whatsapp/app-message"].includes(url)) {
       const viewer = await viewerFromRequest(req);
-      if (viewer?.role === "student" && (await studentPortalAccess(getPool(), viewer.userId)).required) {
-        sendJson(res, 403, PORTAL_VERIFICATION_REQUIRED);
+      const access = viewer?.role === "student" ? await studentPortalAccess(getPool(), viewer.userId) : null;
+      if (access?.required) {
+        sendJson(res, 403, access.verified ? ONBOARDING_REQUIRED : PORTAL_VERIFICATION_REQUIRED);
         return;
       }
     }
