@@ -492,35 +492,52 @@ test("competing Admin caller selection and Super Admin preselection have one win
   assert.equal(await telecallerOf(id), normal.code === 200 ? first : second);
 });
 
-test("regular assignment keeps a counselor in both pickers and routes them back to their own portal", { skip }, async () => {
-  const id = await lead();
-  const caller = await staff("counselor", A);
-  const actor = adminOf(A);
-  const patch = body => call(h.patch, { actor, params: { id }, body });
-  const state = async () => (await call([lastFor("/api/state", "get")], { actor })).body;
-  await pool.query("UPDATE app_records SET data=data || $2::jsonb WHERE id=$1", [id,
-    JSON.stringify({ preferred_countries: ["Canada"], field_of_interest: "Business" })]);
-  assert.equal((await patch({ assigned_telecaller_id: caller, expectedCallerId: null, expectedState: "lead" })).code, 200);
-  const callerState = await state();
-  assert.equal(callerState.users.find(r => r.id === caller).role, "counselor");
-  assert.equal(callerState.telecallers.filter(r => r.id === caller).length, 1);
-  assert.deepEqual(await assignmentLinks(caller, id, "/leads"), ["/leads"]);
-  const converted = await call([lastFor("/api/counselor/leads/:id/convert", "post")], {
-    params: { id }, actor: { id: caller, role: "counselor", scope: actor.scope },
-  });
-  assert.equal(converted.code, 200);
-  const waiting = await state();
-  assert.equal(waiting.leads.find(r => r.id === id).assigned_counselor_id, null);
-  const options = waiting.counselors.filter(r => r.auth_user_id === caller);
-  assert.equal(options.length, 1);
-  assert.equal((await patch({ assigned_telecaller_id: caller, expectedState: "lead" })).code, 409);
-  const decision = { expectedState: "student", expectedCounselorId: null, assigned_counselor_id: options[0].id };
-  assert.equal((await patch(decision)).code, 200);
-  assert.equal((await patch(decision)).code, 409);
-  assert.equal((await stored(id)).assigned_counselor_id, caller);
-  assert.equal((await stored(id)).converted_by_telecaller_id, caller);
-  assert.deepEqual(await assignmentLinks(caller, id, "/students"), ["/students"]);
-});
+for (const city of ["Hyderabad", "Vizag"]) {
+  for (const same of [true, false]) {
+    test(`${city}: regular assignment after counselor calling to ${same ? "same" : "different"} counselor`, { skip }, async () => {
+      const [branchId, otherBranch] = city === "Hyderabad" ? [A, B] : [B, A];
+      const id = await lead({ branchId });
+      const caller = await staff("counselor", branchId);
+      const recipient = same ? caller : await staff("counselor", branchId);
+      const actor = adminOf(branchId);
+      const patch = body => call(h.patch, { actor, params: { id }, body });
+      const state = async () => (await call([lastFor("/api/state", "get")], { actor })).body;
+      await pool.query("UPDATE app_records SET data=data || $2::jsonb WHERE id=$1", [id,
+        JSON.stringify({ preferred_countries: ["Canada"], field_of_interest: "Business" })]);
+      assert.equal((await patch({ assigned_telecaller_id: caller, expectedCallerId: null, expectedState: "lead" })).code, 200);
+      const outside = adminOf(otherBranch);
+      const foreignState = (await call([lastFor("/api/state", "get")], { actor: outside })).body;
+      assert.ok(!foreignState.leads.some(r => r.id === id));
+      const callerState = await state();
+      assert.equal(callerState.users.find(r => r.id === caller).role, "counselor");
+      assert.equal(callerState.telecallers.filter(r => r.id === caller).length, 1);
+      assert.deepEqual(await assignmentLinks(caller, id, "/leads"), ["/leads"]);
+      const convert = () => call([lastFor("/api/counselor/leads/:id/convert", "post")], {
+        params: { id }, actor: { id: caller, role: "counselor", scope: actor.scope },
+      });
+      assert.equal((await convert()).code, 200);
+      assert.equal((await convert()).code, 200);
+      assert.equal((await auditRows("lead.convert", id)).length, 1);
+      const waiting = await state();
+      assert.equal(waiting.leads.find(r => r.id === id).assigned_counselor_id, null);
+      const options = waiting.counselors.filter(r => r.auth_user_id === caller);
+      assert.equal(options.length, 1);
+      assert.equal((await patch({ assigned_telecaller_id: caller, expectedState: "lead" })).code, 409);
+      const selected = waiting.counselors.filter(r => r.auth_user_id === recipient);
+      assert.equal(selected.length, 1);
+      const decision = { expectedState: "student", expectedCounselorId: null, assigned_counselor_id: selected[0].id };
+      const denied = await call(h.patch, { actor: outside, params: { id }, body: decision });
+      assert.equal(denied.code, 403);
+      assert.equal((await stored(id)).assigned_counselor_id, null);
+      assert.equal((await patch(decision)).code, 200);
+      assert.equal((await patch(decision)).code, 409);
+      assert.equal((await stored(id)).assigned_counselor_id, recipient);
+      assert.equal((await stored(id)).converted_by_telecaller_id, caller);
+      assert.deepEqual(await assignmentLinks(recipient, id, "/students"), ["/students"]);
+      if (!same) assert.deepEqual(await assignmentLinks(caller, id, "/students"), []);
+    });
+  }
+}
 
 test("canceling a preselection preserves the caller and invalidates stale direct conversion", { skip }, async () => {
   const id = await lead();
