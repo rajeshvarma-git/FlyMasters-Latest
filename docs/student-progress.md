@@ -61,6 +61,15 @@ Run tests/studentOtpFlow.db.test.mjs with TEST_DATABASE_URL pointing at disposab
 
 The improvement is concentrated in OTP processing. The sample excludes browser rendering, network and provider latency, concurrent load and real catalogue data. Signup and chat improvements remain unproven. The build still warns about a large App bundle.
 
+### Step 5 · S16–S17 · 17 December 2026 · Browser acceptance pending
+
+- [x] Compared main and fix/student-atomic-intake at 4036752. In server/routes/core.mjs a single assignment could enter both alert_queue and notifications. Three strengthened PostgreSQL cases reproduced two deliveries each before the fix.
+- [x] bdbe9ec uses the queued alert when available and keeps the inbox fallback. Super Admin conversion keeps the transactional counselor notice and separate manager notices. No historical records changed.
+- [x] tests/leadAssignmentAuthz.db.test.mjs counts both stores for telecaller transfers, counselor calling, regular assignment and same/different counselor preselection. The two-branch tests also check scope, personal history, conversion credit, competing writes and retry. Full PostgreSQL 16 suite passed 952/952 with zero skips. Typecheck and build passed with a bundle size warning.
+- [ ] T07 visible walkthrough. Browser permission denied the isolated site before navigation. No portal received browser sign-off. No live provider test or release approval in this run.
+
+Next, use the patched build with Hyderabad and Vizag test accounts. Repeat with a Telecaller and a Counselor calling, then assign the same or another eligible counselor. Refresh Student, Admin, Branch Head, Super Admin and both staff views. Verify one conversion, one active counselor, one correct alert per recipient across both surfaces, preserved chat and credit, former caller history only and no cross-branch access. Repeat the Super Admin exception and check partner visibility on a referred case.
+
 ## Next verification · 08
 
 Run T07 in the browser with two branches. Pass when a scoped Admin can assign a counselor as the caller, the caller logs contact and converts once on retry, and Admin sees the student awaiting assignment after refresh. In separate runs, assign the same employee and another eligible counselor. Both paths must preserve conversion credit and the conversation, and another branch must have no access or writes.
