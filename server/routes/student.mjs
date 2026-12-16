@@ -13,6 +13,7 @@
  * Run under tsx so the original TypeScript modules load without a build step.
  */
 import express from "express";
+import { studentCaseEvents } from "../lib/stateCache.mjs";
 
 const router = express.Router();
 
@@ -32,6 +33,12 @@ router.use((req, res, next) => {
   // express strips the mount path; rebuild what the raw handler expects
   const pathname = req.originalUrl.split("?")[0];
   if (!isApiPath(pathname)) return next();
+  if (req.method === "POST" && (pathname === "/__branch_choice" ||
+      (pathname === "/__auth" && req.body?.action === "signup"))) {
+    res.once("finish", () => {
+      if (res.statusCode < 300) studentCaseEvents.emit("changed");
+    });
+  }
   handler(req, res).catch((error) => {
     console.error("Student API error:", error?.message || error);
     if (!res.headersSent) res.status(500).json({ error: "Student API failed" });

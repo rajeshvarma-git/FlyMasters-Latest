@@ -7,7 +7,7 @@ import pg from "pg";
 
 const url = process.env.TEST_DATABASE_URL;
 test(
-  "first student signup through WhatsApp verification and chat using a simulated Meta endpoint",
+  "verified signup and six branch handoffs preserve one case and scoped access with simulated Meta",
   { skip: !url },
   async () => {
     const schema = "otp_test_" + process.pid;
@@ -16,6 +16,8 @@ test(
     await admin.query("CREATE SCHEMA " + schema);
     process.env.DATABASE_URL = url + (url.includes("?") ? "&" : "?") + "options=-c%20search_path%3D" + schema;
     Object.assign(process.env, {
+      ADMIN_SCOPE_ENFORCED: "true",
+      STATE_CACHE_MS: process.env.FM_SCOPE_CACHE_MS || "100",
       WHATSAPP_API_KEY: "simulation",
       WHATSAPP_PHONE_NUMBER_ID: "test",
       WHATSAPP_APP_SECRET: "test-secret",
@@ -85,7 +87,8 @@ test(
         return rows[0]?.status;
       }
       const n = Number(process.env.FM_OTP_BENCH || 0);
-      for (let i = 0; i < (n ? 13 : 1); i++) {
+      const logins = [], ids = [], staff = [];
+      for (let i = 0; i < (n ? 13 : 6); i++) {
         const { session } = await call("/__auth", {
           action: "signup",
           email: "otp" + i + "@example.test",
@@ -185,6 +188,107 @@ test(
         const lead = rows.find((r) => r.table_name === "student_leads").data;
         assert.equal(profile.whatsapp_verified, true);
         assert.equal(lead.whatsapp_verified, true);
+        if (!n) {
+          const studentToken = token;
+          if (!i) {
+            const { createAccount } = await import("../server/lib/accountWrites.mjs");
+            const { hashPassword } = await import("../server/lib/password.mjs");
+            const { rows: branches } = await pool.query("INSERT INTO branches(name,code) VALUES ('Hyderabad','HYD'),('Vizag','VIZ') RETURNING id");
+            ids.push(...branches.map(b => b.id));
+            const password = "local-test-password";
+            const passwordHash = hashPassword(password);
+            for (const [index, branchIds] of [[ids[0]], [ids[1]], ids, [], [ids[1]], [ids[0]]].entries()) {
+              const email = `staff${index}@example.test`;
+              const role = index === 3 ? "super_admin" : index >= 4 ? "branch_head" : "admin";
+              await createAccount(pool, { id: "staff-" + index, email, passwordHash, role, branchIds, metadata: {} });
+              token = null;
+              const login = await call("/api/auth/signin", { email, password });
+              assert.ok(login.token);
+              logins.push(login.token);
+            }
+            for (const branchId of ids) {
+              const team = [];
+              for (const role of ["telecaller", "counselor", "counselor"]) {
+                token = logins[3];
+                const email = `team${staff.length}-${team.length}@example.test`;
+                const person = await call("/api/users", { email, password, firstName: role, lastName: "QA", role, branchId });
+                const login = await call("/api/auth/signin", { email, password });
+                team.push({ ...person, role, token: login.token });
+              }
+              staff.push(team);
+            }
+          }
+          const home = i % 2, away = 1 - home;
+          const check = async (index, visible) => {
+            token = logins[index];
+            const state = await call("/api/state");
+            const matches = row => row.user_id === session.user.id || row.email === lead.email;
+            assert.deepEqual(state.leads.filter(matches).map(row => row.id), visible ? [lead.id] : []);
+            if (!visible) assert.equal(state.users.some(matches), false);
+            const saved = await pool.query(`SELECT id FROM app_records WHERE table_name='student_leads'
+              AND (data->>'user_id'=$1 OR data->>'email'=$2)`, [session.user.id, lead.email]);
+            assert.deepEqual(saved.rows.map(row => row.id), [lead.id]);
+            const sql = await pool.query("SELECT id FROM student_leads WHERE user_id::text=$1 OR lower(email)=lower($2)", [session.user.id, lead.email]);
+            assert.ok(sql.rows.every(row => row.id === lead.id), "unexpected additional SQL lead");
+          };
+          const patch = async (index, body, status = 200) => {
+            const response = await realFetch(origin + "/api/leads/" + lead.id, {
+              method: "PATCH", headers: { authorization: "Bearer " + logins[index], "content-type": "application/json" },
+              body: JSON.stringify(body),
+            });
+            assert.equal(response.status, status, await response.text());
+          };
+          await check(3, true); // A real signup awaiting branch choice survives the global read.
+          token = studentToken;
+          await call("/__branch_choice", { branchId: ids[home] });
+          await check(away, false);
+          await check(away, false);
+          await check(4 + home, false);
+          for (const index of [home, 2, 3]) await check(index, true);
+          await new Promise(resolve => setTimeout(resolve, Number(process.env.STATE_CACHE_MS) + 20));
+          await check(away, false);
+          const caller = staff[home][i < 2 ? 0 : 1];
+          const owner = staff[home][i < 4 ? 1 : 2];
+          await patch(home, { assigned_telecaller_id: caller.id, expectedState: "lead", expectedCallerId: null });
+          token = caller.token;
+          for (let attempt = 0; attempt < 2; attempt++)
+            await call(`/api/${caller.role}/leads/${lead.id}/convert`, {});
+          await check(away, false);
+          await new Promise(resolve => setTimeout(resolve, Number(process.env.STATE_CACHE_MS) + 20));
+          await check(away, false);
+          const decision = { assigned_counselor_id: owner.counselorId, expectedState: "student", expectedCounselorId: null };
+          await patch(away, decision, 403);
+          await patch(home, decision);
+          await patch(home, decision, 409);
+          if (!i) {
+            const change = async (actor, branchIds, status) => {
+              const response = await realFetch(origin + "/api/users/staff-2/branches", {
+                method: "PUT", headers: { authorization: "Bearer " + logins[actor], "content-type": "application/json" },
+                body: JSON.stringify({ branchIds }),
+              });
+              assert.equal(response.status, status, await response.text());
+            };
+            await change(home, ids, 403);
+            await change(2, ids, 403);
+            await change(4, ids, 403);
+            await change(3, [ids[away]], 200);
+            await check(2, false);
+            await change(3, ids, 200);
+            const grants = await pool.query("SELECT actor_id FROM audit_log WHERE entity_id='staff-2' AND action='user.branches'");
+            assert.deepEqual(grants.rows.map(r => r.actor_id), ["staff-3", "staff-3"]);
+          }
+          await check(away, false);
+          await new Promise(resolve => setTimeout(resolve, Number(process.env.STATE_CACHE_MS) + 20));
+          await check(away, false);
+          for (const index of [home, 2, 3]) await check(index, true);
+          const audit = await pool.query("SELECT id FROM audit_log WHERE action='lead.convert' AND entity_id=$1", [lead.id]);
+          assert.equal(audit.rowCount, 1);
+          const saved = await pool.query("SELECT data FROM app_records WHERE table_name='student_leads' AND id=$1", [lead.id]);
+          assert.equal(saved.rows[0].data.assigned_counselor_id, owner.id);
+          assert.equal(saved.rows[0].data.converted_by_telecaller_id, caller.id);
+          token = studentToken;
+          assert.equal((await call("/api/case/me")).conversation_id, thread.conversation_id);
+        }
         assert.equal(lead.whatsapp_number, phone_number.slice(1));
         assert.equal(lead.assigned_telecaller_id, null);
         assert.equal(lead.assigned_counselor_id, null);
@@ -209,16 +313,16 @@ test(
         missingId = false;
         const send = () => call(wa + "send-otp", { phone_number }, null);
         assert.deepEqual((await Promise.all([send(), send()])).sort(), [200, 429]);
-        assert.equal(sends, 3);
-        await receipt("mock-3", "failed");
-        assert.equal(await delivery("mock-3"), "failed");
+        assert.equal(sends, 8);
+        await receipt("mock-8", "failed");
+        assert.equal(await delivery("mock-8"), "failed");
         await call(wa + "verify-otp", { phone_number, code }, 400);
         await call(wa + "send-otp", { phone_number });
         // A failed lead write must roll back both the profile update and code consumption.
         await pool.query(`ALTER TABLE app_records ADD CONSTRAINT reject_lead_update
           CHECK (table_name <> 'student_leads' OR data->>'whatsapp_number' <> '14165550123')`);
         await call(wa + "verify-otp", { phone_number, code }, 500);
-        assert.equal((await call(wa + "verification-status")).phone_number, "+91 9000000000");
+        assert.equal((await call(wa + "verification-status")).phone_number, "+91 9000000005");
         await pool.query("ALTER TABLE app_records DROP CONSTRAINT reject_lead_update");
         const verify = () => call(wa + "verify-otp", { phone_number, code }, null);
         assert.deepEqual((await Promise.all([verify(), verify()])).sort(), [200, 400]);
@@ -227,7 +331,7 @@ test(
         for (let i = 0; i < 5; i++) await call(wa + "verify-otp", { ...other, code: "000000" }, 400);
         await call(wa + "verify-otp", { ...other, code }, 429);
         await pool.query(
-          "UPDATE app_records SET data=data || jsonb_build_object('expires_at',now()-interval '1 minute') WHERE table_name='whatsapp_verifications' AND data->>'wa_message_id'='mock-5'",
+          "UPDATE app_records SET data=data || jsonb_build_object('expires_at',now()-interval '1 minute') WHERE table_name='whatsapp_verifications' AND data->>'wa_message_id'='mock-10'",
         );
         assert.match((await call(wa + "verify-otp", { ...other, code }, 400)).error, /expired/);
       }

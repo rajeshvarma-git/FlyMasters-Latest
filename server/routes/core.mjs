@@ -46,7 +46,7 @@ import { assignRole, setAccountBranches, createAccount, discardAccount, AccountW
 import { hrEnabled, hrOff, telecallerHrEnabled } from "../lib/hrSwitch.mjs";
 import { decideAccountAction } from "../lib/accessPolicy.mjs";
 import { loadAccountTarget } from "../lib/accountTargets.mjs";
-import { createStateCache, createThrottledJob, scopeKey } from "../lib/stateCache.mjs";
+import { studentCaseEvents, createStateCache, createThrottledJob, scopeKey } from "../lib/stateCache.mjs";
 import { planWorkTransfer, SKIP_REASONS } from "../lib/workTransfer.mjs";
 import { allow, branchInScope, checkLeadInScope, checkRecipientInScope, checkStaffInScope, managerSeesConversation, requireGlobalScope, checkRowInScope, checkLeaveInScope, staffAuthId } from "../lib/scopeGuards.mjs";
 import { noteWarnings, resolveAccountIdentity } from "../lib/accountIdentity.mjs";
@@ -1710,65 +1710,71 @@ async function loadStateUncached(scope = null) {
   // Hidden only while the record it was folded into still exists (a deleted student must not hide the lead).
   const leads = visibleLeads(allLeads);
 
-  const studentIds = new Set(users.filter((row) => row.role === "student").map((row) => row.id));
-  // Portal signups with no lead row of their own enter as HOT LEADS, not students.
-  // The one exception is somebody who already has real activity against their account
-  // (documents, applications, shortlists) — they were converted before this rule existed,
-  // so demoting them back to a lead would lose their place in the pipeline.
-  const activeStudentIds = new Set();
-  for (const row of [...sqlDocs.rows, ...jsonDocs, ...jsonApps]) {
-    if (row.user_id) activeStudentIds.add(String(row.user_id));
-  }
-  for (const row of [...sqlShort.rows, ...jsonShort]) {
-    if (row.student_id) activeStudentIds.add(String(row.student_id));
-  }
+  // Only the full inventory can establish a missing legacy signup. A scoped
+  // dashboard must never create a case for a student in another branch.
+  const limited = scope && !scope.allBranches;
+  if (!limited) {
+    const studentIds = new Set(users.filter((row) => row.role === "student").map((row) => row.id));
+    // Portal signups with no lead row of their own enter as HOT LEADS, not students.
+    // The one exception is somebody who already has real activity against their account
+    // (documents, applications, shortlists) — they were converted before this rule existed,
+    // so demoting them back to a lead would lose their place in the pipeline.
+    const activeStudentIds = new Set();
+    for (const row of [...sqlDocs.rows, ...jsonDocs, ...jsonApps]) {
+      if (row.user_id) activeStudentIds.add(String(row.user_id));
+    }
+    for (const row of [...sqlShort.rows, ...jsonShort]) {
+      if (row.student_id) activeStudentIds.add(String(row.student_id));
+    }
 
-  // New hot leads created this pass get persisted to student_leads (not just held in
-  // memory for display) so admins can see and manually assign a telecaller from
-  // Lead alerts or Telecaller leads.
-  const freshHotLeads = [];
-  for (const person of directory) {
-    if (!studentIds.has(person.user_id)) continue;
-    if (leads.some((lead) => String(lead.user_id) === person.user_id || emailsMatch(lead.email, person.email))) continue;
-    const alreadyWorking = activeStudentIds.has(String(person.user_id));
-    const synthLead = asLead({
-      id: person.user_id,
-      user_id: person.user_id,
-      email: person.email,
-      first_name: person.first_name,
-      last_name: person.last_name,
-      phone: person.phone,
-      assigned_counselor_id: null,
-      lead_source: "student_site",
-      entity_type: alreadyWorking ? "student" : "lead",
-      lead_status: alreadyWorking ? "converted" : "hot",
-      lead_stage: alreadyWorking ? "converted" : "hot",
-      status: alreadyWorking ? "converted" : "new",
-      created_at: new Date().toISOString(),
-    });
-    leads.push(synthLead);
-    if (!alreadyWorking) freshHotLeads.push(synthLead);
-  }
+    // New hot leads created this pass get persisted to student_leads (not just held in
+    // memory for display) so admins can see and manually assign a telecaller from
+    // Lead alerts or Telecaller leads.
+    const freshHotLeads = [];
+    for (const person of directory) {
+      if (!studentIds.has(person.user_id)) continue;
+      if (allLeads.some((lead) => String(lead.user_id) === person.user_id || emailsMatch(lead.email, person.email))) continue;
+      const alreadyWorking = activeStudentIds.has(String(person.user_id));
+      const synthLead = asLead({
+        id: person.user_id,
+        user_id: person.user_id,
+        email: person.email,
+        first_name: person.first_name,
+        last_name: person.last_name,
+        phone: person.phone,
+        assigned_counselor_id: null,
+        lead_source: "student_site",
+        entity_type: alreadyWorking ? "student" : "lead",
+        lead_status: alreadyWorking ? "converted" : "hot",
+        lead_stage: alreadyWorking ? "converted" : "hot",
+        status: alreadyWorking ? "converted" : "new",
+        created_at: new Date().toISOString(),
+      });
+      leads.push(synthLead);
+      if (!alreadyWorking) freshHotLeads.push(synthLead);
+    }
 
-  if (freshHotLeads.length) {
-    for (const lead of freshHotLeads) {
-      if (isUuid(lead.id)) {
-        await pool.query(
-          `INSERT INTO student_leads (
-            id, user_id, email, phone, first_name, last_name, lead_status, lead_stage,
-            lead_source, entity_type, status, created_at
-          ) VALUES ($1,$2,$3,$4,$5,$6,'hot','hot',$7,'lead','new',$8)
-          ON CONFLICT (id) DO NOTHING`,
-          [lead.id, lead.user_id, lead.email, lead.phone, lead.first_name, lead.last_name, lead.lead_source, lead.created_at],
-        ).catch(() => {});
+    if (freshHotLeads.length) {
+      for (const lead of freshHotLeads) {
+        if (isUuid(lead.id)) {
+          await pool.query(
+            `INSERT INTO student_leads (
+              id, user_id, email, phone, first_name, last_name, lead_status, lead_stage,
+              lead_source, entity_type, status, created_at
+            ) VALUES ($1,$2,$3,$4,$5,$6,'hot','hot',$7,'lead','new',$8)
+            ON CONFLICT (id) DO NOTHING`,
+            [lead.id, lead.user_id, lead.email, lead.phone, lead.first_name, lead.last_name, lead.lead_source, lead.created_at],
+          ).catch(() => {});
+        }
+        await jsonUpsert("student_leads", { ...lead });
       }
-      await jsonUpsert("student_leads", { ...lead });
     }
   }
 
+  const visibleStudents = new Set(leads.map(l => String(l.user_id || "")).filter(Boolean));
   const visibleAppIds = new Set(jsonApps.map((app) => String(app.id)));
   return {
-    users,
+    users: limited ? users.filter(u => u.role !== "student" || visibleStudents.has(String(u.id))) : users,
     // A suspended counselor keeps is_active (their counselor record is untouched; the Counselors page
     // still lists them), but `suspended` says their login is switched off, so pickers can leave them out.
     counselors: counselors.map((c) => {
@@ -1870,6 +1876,7 @@ const STATE_CACHE_MS = Number(
   process.env.STATE_CACHE_MS ?? (process.env.RAILWAY_GIT_COMMIT_SHA || process.env.NODE_ENV === "production" ? 4000 : 0),
 );
 const stateCache = createStateCache({ ttlMs: STATE_CACHE_MS, compute: (scope) => loadStateUncached(scope) });
+studentCaseEvents.on("changed", stateCache.invalidate);
 async function loadState(scope = null) {
   return stateCache.get(scopeKey(scope), scope);
 }

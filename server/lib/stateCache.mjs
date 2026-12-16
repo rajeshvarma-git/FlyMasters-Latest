@@ -1,3 +1,8 @@
+import { EventEmitter } from "node:events";
+
+// Student signup and branch choice run on a separate router from staff writes.
+export const studentCaseEvents = new EventEmitter();
+
 /**
  * A short-lived, shared cache for the big "everything this person may see" read.
  *
