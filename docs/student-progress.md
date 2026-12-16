@@ -18,7 +18,7 @@ flowchart TD
   B5 --> A6
   A6["07 · Conversion"]:::plan --> B6["✓ Conversion and rollback"]:::done
   B6 --> A7
-  A7["08 · Assignment"]:::plan --> B7["✓ Standard caller and counselor assignment"]:::done
+  A7["08 · Assignment"]:::plan --> B7["Handoff works · branch isolation failed"]:::partial
   B7 --> A8
   A8["09 · Applications"]:::plan --> B8["✓ Consent and atomic start"]:::done
   B8 --> A9
@@ -74,6 +74,16 @@ The improvement is concentrated in OTP processing. The sample excludes browser r
 
 Next, use the patched build with Hyderabad and Vizag test accounts. Repeat with a Telecaller and a Counselor calling, then assign the same or another eligible counselor. Refresh Student, Admin, Branch Head, Super Admin and both staff views. Verify one conversion, one active counselor, one correct alert per recipient across both surfaces, preserved chat and credit, former caller history only and no cross-branch access. Repeat the Super Admin exception and check partner visibility on a referred case.
 
+## Branch isolation regression · 08 · 17 December 2026
+
+At 7c510a1, shared by main and development, 77 focused PostgreSQL tests passed without skips. A separate HTTP run used fresh sign-ins, simulated OTP, confirmed intake and branch selection with ADMIN_SCOPE_ENFORCED enabled. Hyderabad and Vizag each passed the Telecaller, same-counselor and different-counselor handoffs on the original case. Conversion retry produced one audit event. The assigned caller and final counselor each received one stored assignment notice. Another branch could not assign the original case.
+
+**T07 failed on fresh signups.** After cache expiry, the other branch's Admin view returned a second lead for the same student in 6/6 journeys. A branchless lead persisted alongside the original after conversion. Without that other-branch read, all six controls kept a single case. In server/routes/core.mjs, loadStateUncached compares the full student directory with scoped leads and persists apparent misses. The prepared cases in tests/leadAssignmentAuthz.db.test.mjs check the original lead ID and miss duplicates with a different ID. This was reproduced only on disposable PostgreSQL.
+
+**Live Railway, 7c510a1.** Using the existing Super Admin session, five new QA staff logins and three manually entered test leads, verified the final owner in Admin and each recipient’s My Students list. Ameerpet passed counselor-as-caller to self and to another counselor. Kompally passed Telecaller to counselor. The different-counselor case required retry after an API error and a second assignment submission when the waiting queue cleared but student detail still showed no owner. Slow refreshes and incorrect Self sign-up labels were observed. This does not verify a scoped Admin, fresh live student signup, provider delivery or release approval.
+
+**Next check** — repeat all six fresh signups with both scoped Admin views before and after conversion and cache expiry. Require one canonical case per student, no record in the other branch, denied out-of-scope writes, one conversion and one manual owner. Keep live OTP, full browser acceptance and owner approval separate.
+
 ## Next verification · 08
 
 Run T07 in the browser with two branches. Pass when a scoped Admin can assign a counselor as the caller, the caller logs contact and converts once on retry, and Admin sees the student awaiting assignment after refresh. In separate runs, assign the same employee and another eligible counselor. Both paths must preserve conversion credit and the conversation, and another branch must have no access or writes.
@@ -101,7 +111,7 @@ Test a BTech graduate requesting a master's in Computer Science on staging. Conf
 |05|S14|studentMatches tests and isolated PGlite query passed for active MSc, inactive, wrong degree and near-match subject. Switching Masters to Bachelors returned MSc then BTech in an isolated database. Staging, eligibility, budget and intake remain unverified.|
 |06|S15|StudentUniversities Add saves a favorite. studentRanking tests and isolated PGlite confirmed rank persistence, isolation and stale rejection. Read-only rankings connected to Admin lead/student details, caller and counselor views and accepted shortlist. staffPreferences.db verifies ordering, scoped access, conversion handoff and no application creation. Component checks covered late responses and on-demand loading. Staging pending.|
 |07|S17|Both caller screens use shared conversion checks. studentConversion covers stale owner, branch, required fields and retries. Ordinary conversion leaves counselor ownership open. The new Super Admin exception has separate checks and awaits an architecture decision. Verify staff history and handoff in the browser.|
-|08|S16|Leadalerts separates the queues. scopeGuards verifies SQL-only caller assignment and branch denial. counselorOpenLead.db and leadAssignmentAuthz.db cover assigning a counselor as caller, conversion, same-person manual counselor assignment, conversion credit and denial outside a branch Admin’s scope. Browser T07 and the exception decision remain open.|
+|08|S16|Leadalerts separates the queues. scopeGuards verifies SQL-only caller assignment and branch denial. counselorOpenLead.db and leadAssignmentAuthz.db cover assigning a counselor as caller, conversion, same-person manual counselor assignment, conversion credit and denial outside a branch Admin’s scope. Fresh-login QA found an out-of-branch duplicate for the same student. T07 and the exception decision remain open.|
 |09|S18|applicationWrites.db verifies current counselor and branch, consent, retries, rollback, course and intake separation, mirrored summaries and stale writes. Admin Applications already renders the counselor name. Live transitions, legacy links and notification delivery still need acceptance.|
 |10|S19–20|documentTargeting tests cover degree. Check published country list through upload and review.|
 |11|S18 S21–26|Admin, Telecaller and Counselor badges count inbox rows separately from pop-ups. React component checks reproduced and verified retry for failed Open, Dismiss and Snooze. alertLifecycle.db covers ownership, expiry, conversion and later assignment. Earlier converted records were not backfilled. Cross-device QA, submission history, shared chat, privacy, performance and mobile remain open.|
