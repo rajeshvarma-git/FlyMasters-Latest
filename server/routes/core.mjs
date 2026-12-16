@@ -1040,7 +1040,7 @@ async function notifyFormerOwners(groups) {
   }
 }
 
-async function syncOwnershipOnAssignment(before, after, { req, reason, batch = false, formerOwners } = {}) {
+async function syncOwnershipOnAssignment(before, after, { req, reason, batch = false, formerOwners, counselorNotified = false } = {}) {
   if (!before || !after) return;
   const counselorChanged =
     String(before.assigned_counselor_id || "") !== String(after.assigned_counselor_id || "");
@@ -1093,16 +1093,18 @@ async function syncOwnershipOnAssignment(before, after, { req, reason, batch = f
   }
   await whatsapp.syncConversationForLead(after);
 
+  const delivered = {};
   // CRM 2.6.1 and 2.7: the person who just became responsible for this lead
   // gets an alert, and any automation rule bound to the event fires. Both are
   // best-effort — an alert or a template failure must never fail the
   // assignment the user asked for.
   if (counselorChanged && after.assigned_counselor_id) {
-    await onLeadOwnerChanged(after, "counselor", after.assigned_counselor_id, Boolean(before.assigned_counselor_id), batch);
+    delivered.counselor = await onLeadOwnerChanged(after, "counselor", after.assigned_counselor_id, Boolean(before.assigned_counselor_id), batch || counselorNotified);
   }
   if (telecallerChanged && after.assigned_telecaller_id) {
-    await onLeadOwnerChanged(after, "telecaller", after.assigned_telecaller_id, Boolean(before.assigned_telecaller_id), batch);
+    delivered.caller = await onLeadOwnerChanged(after, "telecaller", after.assigned_telecaller_id, Boolean(before.assigned_telecaller_id), batch);
   }
+  return delivered;
 }
 
 /**
@@ -1166,14 +1168,15 @@ async function callerDestination(login, leadId) {
  * One place where a change of owner turns into an alert and an automation
  * event. Wrapped so nothing here can throw into the request path.
  */
-async function onLeadOwnerChanged(lead, role, ownerId, hadOwnerBefore, batch = false) {
+async function onLeadOwnerChanged(lead, role, ownerId, hadOwnerBefore, skipAlert = false) {
+  let queued = null;
   // "X has been assigned and will assist you further" in the student's chat
   // (and on WhatsApp) right away, not only when someone next opens it.
   await announceCaseOwner(lead.id).catch((error) => console.error("case assignment notice failed:", error.message || error));
   try {
     const transferred = hadOwnerBefore;
     const name = lead.full_name || lead.name || lead.phone || "a lead";
-    if (!batch) await raiseAlert({
+    if (!skipAlert) queued = await raiseAlert({
       userId: String(ownerId),
       role,
       branchId: lead.branch_id || null,
@@ -1208,6 +1211,8 @@ async function onLeadOwnerChanged(lead, role, ownerId, hadOwnerBefore, batch = f
   } catch (error) {
     console.error("lead owner change side-effects failed:", error.message || error);
   }
+  // Use the inbox fallback only when the alert was not queued.
+  return Boolean(queued);
 }
 
 function counselorKeyIds(counselor) {
@@ -3150,7 +3155,7 @@ async function finishLeadConversion(req, res, direct) {
       id: updated.id, conversion_date: updated.conversion_date, entity_type: "student", lead_status: "converted",
     } });
     await fireLeadEvent("student_converted", updated);
-    await syncOwnershipOnAssignment(before, updated);
+    await syncOwnershipOnAssignment(before, updated, { counselorNotified: true }); // notifyConversion wrote the notice.
     // Only after the conversion really happened (it used to run before the
     // ownership check, so a refused convert still raised a partner commission).
     void commissionOnConvert(req, updated.id);
@@ -3408,9 +3413,8 @@ router.post("/api/leads", auth, safely(async (req, res) => {
     await audit(req, "lead.initial_assignment", "student_leads", payload.id, {
       kind: "telecalling", from: null, to: telecallerId, branchId: payload.branch_id || req.scope?.branchId,
     });
-    await onLeadOwnerChanged(payload, "telecaller", telecallerId, false);
   }
-  if (telecallerId) {
+  if (telecallerId && !(await onLeadOwnerChanged(payload, "telecaller", telecallerId, false))) {
     const waNote = payload.phone || payload.whatsapp_number ? " WhatsApp chat is in your telecaller inbox." : "";
     await notify(
       telecallerId,
@@ -3459,9 +3463,9 @@ async function savePreselection(req, res) {
   }, { superOverride: true });
   if (result.error) return res.status(result.status).json({ error: result.error });
   if (result.before.assigned_telecaller_id !== result.updated.assigned_telecaller_id) {
-    await syncOwnershipOnAssignment(result.before, result.updated, { reason: body.transferReason });
+    const delivered = await syncOwnershipOnAssignment(result.before, result.updated, { reason: body.transferReason });
     const login = result.updated.assigned_telecaller_id;
-    await notify(login, "Lead assigned", "Super Admin assigned you a lead to call.", "info",
+    if (!delivered.caller) await notify(login, "Lead assigned", "Super Admin assigned you a lead to call.", "info",
       await callerDestination(login, result.updated.id));
   }
   res.json({ ok: true, lead: result.updated });
@@ -3609,8 +3613,8 @@ router.patch("/api/leads/:id", auth, async (req, res) => {
     ? await saveCheckedAssignment(current, patch)
     : await applyLeadPatch(req.params.id, patch, assigning ? current : null);
   if (!updated) return res.status(409).json({ error: "Assignment changed. Refresh before trying again." });
-  await syncOwnershipOnAssignment(current, updated, { req, reason: body.transferReason });
-  if (patch.assigned_telecaller_id && String(patch.assigned_telecaller_id) !== String(current?.assigned_telecaller_id || "")) {
+  const delivered = await syncOwnershipOnAssignment(current, updated, { req, reason: body.transferReason });
+  if (!delivered.caller && patch.assigned_telecaller_id && String(patch.assigned_telecaller_id) !== String(current?.assigned_telecaller_id || "")) {
     const hasWhatsApp = Boolean(updated.whatsapp_number || updated.phone || updated.lead_source === "whatsapp");
     const waNote = hasWhatsApp ? " Their chat — app and WhatsApp together — is in Messages." : "";
     await notify(
@@ -3621,7 +3625,7 @@ router.patch("/api/leads/:id", auth, async (req, res) => {
       await callerDestination(patch.assigned_telecaller_id, updated.id),
     );
   }
-  if (updated.assigned_counselor_id && updated.assigned_counselor_id !== current?.assigned_counselor_id) {
+  if (!delivered.counselor && updated.assigned_counselor_id && updated.assigned_counselor_id !== current?.assigned_counselor_id) {
     const waNote = updated.lead_source === "whatsapp" || updated.whatsapp_number ? " WhatsApp thread included." : "";
     await notify(
       updated.assigned_counselor_id,

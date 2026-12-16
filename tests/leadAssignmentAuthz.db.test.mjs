@@ -248,6 +248,7 @@ test("a branch Admin reassigns between two telecallers in their own branch, and 
 
   assert.equal(r.code, 200, JSON.stringify(r.body));
   assert.equal(await telecallerOf(id), String(second));
+  assert.deepEqual(await assignmentLinks(second, id, `/leads/${id}`), [`/leads/${id}`]);
   const [entry] = await auditRows("lead.telecaller", id);
   assert.ok(entry, "taking a lead off one colleague and giving it to another was not audited");
   const details = detailsOf(entry);
@@ -396,6 +397,18 @@ const plan = (id, caller, counselor, actor = SUPER, extra = {}) => call(h.patch,
 });
 const directConvert = (id, actor = SUPER, body = {}) => call(layerFor("/api/leads/:id/convert", "post"), { actor, params: { id }, body });
 
+// Both surfaces render in the staff portal. Count one delivery across them.
+async function assignmentLinks(login, id, link) {
+  return (await pool.query(`
+    SELECT link FROM alert_queue WHERE user_id=$1 AND entity_id=$2 AND link=$3
+      AND alert_type IN ('lead_assigned','lead_transferred')
+    UNION ALL
+    SELECT data->>'action_url' FROM app_records WHERE table_name='notifications'
+      AND data->>'user_id'=$1 AND data->>'action_url'=$3
+      AND data->>'title' IN ('Student assigned','Lead assigned','New lead assigned','WhatsApp lead assigned')`,
+    [login, id, link])).rows.map(row => row.link);
+}
+
 for (const same of [true, false]) {
   test(`Super Admin preselection keeps caller eligible and activates ${same ? "the same" : "a different"} counselor once`, { skip }, async () => {
     const caller = await staff("counselor", A);
@@ -413,6 +426,7 @@ for (const same of [true, false]) {
     assert.equal(before.assigned_telecaller_id, caller);
     assert.ok(!before.assigned_counselor_id);
     assert.equal(before.pending_counselor.selectedBy, SUPER.id);
+    assert.deepEqual(await assignmentLinks(caller, id, "/leads"), ["/leads"]);
     const state = await call([lastFor("/api/state", "get")], { actor: SUPER });
     assert.ok(state.body.telecallers.some(t => t.id === caller && t.can_telecall));
     assert.ok(state.body.counselors.some(c => c.auth_user_id === caller && c.branch_ids.includes(A)));
@@ -429,6 +443,7 @@ for (const same of [true, false]) {
     assert.equal(after.pending_counselor, null);
     assert.equal(after.status, "assigned");
     assert.equal((await auditRows("lead.convert", id)).length, 1);
+    assert.deepEqual(await assignmentLinks(chosen, id, "/students"), ["/students"]);
     const notes = (await pool.query("SELECT data FROM app_records WHERE table_name='notifications' AND data->>'action_url'=$1", [`/admin/students/${id}`])).rows.map(r => r.data);
     for (const user of [admin, head]) {
       const sent = notes.filter(n => n.user_id === user);
@@ -489,8 +504,7 @@ test("regular assignment keeps a counselor in both pickers and routes them back 
   const callerState = await state();
   assert.equal(callerState.users.find(r => r.id === caller).role, "counselor");
   assert.equal(callerState.telecallers.filter(r => r.id === caller).length, 1);
-  const alerts = async () => (await pool.query("SELECT data FROM app_records WHERE table_name='notifications' AND data->>'user_id'=$1", [caller])).rows.map(r => r.data.action_url);
-  assert.ok((await alerts()).includes("/leads"));
+  assert.deepEqual(await assignmentLinks(caller, id, "/leads"), ["/leads"]);
   const converted = await call([lastFor("/api/counselor/leads/:id/convert", "post")], {
     params: { id }, actor: { id: caller, role: "counselor", scope: actor.scope },
   });
@@ -505,7 +519,7 @@ test("regular assignment keeps a counselor in both pickers and routes them back 
   assert.equal((await patch(decision)).code, 409);
   assert.equal((await stored(id)).assigned_counselor_id, caller);
   assert.equal((await stored(id)).converted_by_telecaller_id, caller);
-  assert.ok((await alerts()).includes("/students"));
+  assert.deepEqual(await assignmentLinks(caller, id, "/students"), ["/students"]);
 });
 
 test("canceling a preselection preserves the caller and invalidates stale direct conversion", { skip }, async () => {
