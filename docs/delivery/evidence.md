@@ -126,6 +126,12 @@ Started clean at d0c4c77 on fix/student-atomic-intake against main 7c510a1. Conc
 
 Initial focused checks passed 5/5. The first full run reported file-level failures in bulkAssign.db and dataPolicy without an assertion. Neither failure reproduced on a fresh database after the build finished. Cause undetermined. Final disposable PostgreSQL regression passed 962/962 with zero skips. Typecheck and build passed with the existing bundle warning. No hosted CI, provider or client sign-off recorded.
 
+## 17 December 2026 IST | Browser walkthrough correction
+
+Development b427891 changes only test scripts from main ee34431. Production version and database health were read back at ee34431. The supplied desktop reports show 22/38 originally and 37/38 combined. The previous 5.3 assertion looked for private notes in the former caller summary. Check the manager record and assigned counselor profile while keeping the summary restricted.
+
+The isolated browser origin was denied before login. No new browser score. Related isolated API checks passed 45/45. Both mock deliveries and the outbound denial passed separately. Syntax, 38 distinct step IDs and rejection of a nonlocal target passed. The corrected runner still needs a single permitted browser run with 38 passes, no blocks and no failures. Never use the mutating walkthrough on production.
+
 ## New entry template
 
 Copy one entry per meaningful change or verification. Preserve prior entries.
