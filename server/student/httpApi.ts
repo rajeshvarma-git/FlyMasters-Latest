@@ -447,10 +447,10 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
       }
       let result;
       try {
-        result = await mutateAppState(mutation);
+        result = await mutateAppState(mutation, viewer?.admin ? undefined : viewer?.userId);
       } catch (error: any) {
         // The whole mutation was rolled back; nothing was saved.
-        if (error?.code === "RECORD_TYPE_CONFLICT") {
+        if (error?.code === "RECORD_TYPE_CONFLICT" || error?.code === "UNAVAILABLE_UNIVERSITY") {
           sendJson(res, 409, { error: error.message, code: error.code });
           return;
         }

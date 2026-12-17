@@ -561,13 +561,37 @@ export async function mutateAppState(mutation: {
   payload?: any;
   filters?: FilterSpec[];
   upsertConflict?: string;
-}) {
+}, studentId?: string) {
   await ensureSchema();
   const client = await getPool().connect();
   const now = new Date().toISOString();
   try {
     await client.query("BEGIN");
-    const existing = await client.query("SELECT id, data FROM app_records WHERE table_name = $1", [mutation.table]);
+    const favorite = mutation.table === "user_favorites" && !!studentId;
+    if (favorite) {
+      await client.query("SELECT pg_advisory_xact_lock(hashtext('favorites:' || $1))", [studentId]);
+      if (mutation.action === "insert") {
+        const university = mutation.rows![0].university_id;
+        const saved = await client.query(
+          "SELECT id,data FROM app_records WHERE table_name='user_favorites' AND data->>'user_id'=$1 AND data->>'university_id'=$2 ORDER BY id LIMIT 1",
+          [studentId, university]);
+        if (saved.rowCount) {
+          await client.query("COMMIT");
+          return { data: { ...saved.rows[0].data, id: saved.rows[0].id }, count: 1 };
+        }
+        const school = await client.query(
+          "SELECT id FROM app_records WHERE table_name='universities' AND id=$1 AND coalesce(data->>'is_active','true')='true' FOR SHARE",
+          [university]);
+        if (!school.rowCount) throw Object.assign(new Error("University unavailable. Refresh the catalogue."), { code: "UNAVAILABLE_UNIVERSITY" });
+        const item = { id: crypto.randomUUID(), user_id: studentId, university_id: university, created_at: new Date().toISOString() };
+        await writeRecord(client, item.id, mutation.table, JSON.stringify(item), item);
+        await client.query("COMMIT");
+        return { data: item, count: 1 };
+      }
+    }
+    const existing = favorite
+      ? await client.query("SELECT id, data FROM app_records WHERE table_name = $1 AND data->>'user_id'=$2", [mutation.table, studentId])
+      : await client.query("SELECT id, data FROM app_records WHERE table_name = $1", [mutation.table]);
     const current = existing.rows.map((row) => ({ ...(row.data || {}), id: row.id }));
 
     if (mutation.action === "insert") {

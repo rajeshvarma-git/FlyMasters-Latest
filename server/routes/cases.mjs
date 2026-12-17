@@ -97,10 +97,7 @@ const COUNTRY_ALIASES = {
 function sameCountry(a, b) {
   const x = normalizeCountry(a).toLowerCase();
   const y = normalizeCountry(b).toLowerCase();
-  if (!x || !y) return false;
-  if (x === y) return true;
-  const word = (hay, needle) => new RegExp(`\\b${needle.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\b`).test(hay);
-  return word(x, y) || word(y, x);
+  return Boolean(x && x === y);
 }
 const GIBBERISH = /^[bcdfghjklmnpqrstvwxyz\d]{5,}$/i;
 
@@ -639,13 +636,38 @@ function studyLevel(qualification) {
   return /(12|twelfth|high school|\+2|plus two|intermediate|a[- ]?level|bachelor|b\.?tech|b\.?sc|undergraduate|ug\b)/i.test(qualification || "") ? "UG" : "PG";
 }
 
-async function recommendations(known) {
-  const countries = destinations(known.country);
+export function namedDestinations(text) {
+  const words = String(text).match(/[A-Za-z]+/g) || [];
+  const result = new Set();
+  for (let i = 0; i < words.length; i++) {
+    for (let size = Math.min(4, words.length - i); size > 0; size--) {
+      const name = words.slice(i, i + size).join(" ");
+      if (name.toLowerCase() === "us" && name !== "US") continue;
+      if (!isValidCountry(name)) continue;
+      result.add(normalizeCountry(name));
+      i += size - 1;
+      break;
+    }
+  }
+  return [...result];
+}
+
+// The profile allows a custom destination. Match it only against a complete
+// catalogue country name, without relaxing validation of onboarding answers.
+export function matchDestinations(known, profile, lead) {
+  const saved = [profile?.interested_countries, lead?.preferred_countries, lead?.preferences?.interested_countries]
+    .find(list => Array.isArray(list) && list.some(c => typeof c === "string" && c.trim()));
+  if (!saved) return destinations(known.country);
+  return [...new Set(saved.filter(c => typeof c === "string" && c.trim() &&
+    !/^(unknown|other|not sure|not decided|undecided)$/i.test(c.trim())).map(normalizeCountry))];
+}
+
+async function recommendations(known, countries = destinations(known.country)) {
   if (!countries.length) return [];
   const rows = await jsonTable("universities").catch(() => []);
-  const schools = rows.filter(u => u.is_active !== false &&
+  const schools = rows.filter(u => String(u.is_active ?? true) === "true" &&
     countries.some(country => sameCountry(u.country, country)));
-  const matches = await courseMatches(pool, schools, known).catch(error => {
+  const matches = await courseMatches(pool, schools, known, sameCountry).catch(error => {
     console.warn("Course lookup unavailable", error.code);
     return new Map();
   });
@@ -1692,8 +1714,10 @@ router.get("/api/case/me/recommendations", anySession, requireStudent, async (re
     ]);
     const known = knownProfile(profile, lead);
     const saved = new Set(favorites.map((f) => String(f.university_id)));
+    const countries = matchDestinations(known, profile, lead);
+    if (countries.length) known.country = countries.join(", ");
     const missing = STEPS.filter((s) => !String(known[s.key] || "").trim()).map((s) => LABELS[s.key] || s.key);
-    const universities = (await recommendations(known)).map((u) => ({ ...u, saved: saved.has(u.id) }));
+    const universities = (await recommendations(known, countries)).map((u) => ({ ...u, saved: saved.has(u.id) }));
     res.json({
       known,
       missing,
@@ -1819,9 +1843,10 @@ async function handleStudentMessage(conversation, studentUserId, lead, owner, te
   if (UNI_INTENT.test(text)) {
     const profile = studentUserId ? await jsonFind("profiles", "user_id", studentUserId).catch(() => null) : null;
     const known = knownProfile(profile, lead);
-    const named = text.toLowerCase().split(/[^a-z]+/).map((w) => COUNTRY_ALIASES[w]).find(Boolean);
-    const country = named || known.country;
-    const unis = country ? (await recommendations({ ...known, country })).slice(0, 4) : [];
+    const countries = namedDestinations(text);
+    if (!countries.length) countries.push(...matchDestinations(known, profile, lead));
+    const country = countries.join(", ");
+    const unis = country ? (await recommendations(known, countries)).slice(0, 4) : [];
     if (unis.length) {
       const list = unis.map((u, i) => `${i + 1}. ${u.name}${u.location ? ` (${u.location})` : ""}${u.ranking && u.ranking !== "University catalogue" ? ` — ${u.ranking}` : ""} — ${u.programs[0]}`).join("\n");
       await aiSay(conversation, `🎓 Catalogue options in ${country}:\n${list}\n\nWant fees, intakes or help applying? Tell me which one, and your advisor will confirm the details.`);

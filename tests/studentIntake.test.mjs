@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { knownProfile, nextMissing, validateStep, intakeSummary, summaryKey } from '../server/routes/cases.mjs';
+import { namedDestinations, matchDestinations, knownProfile, nextMissing, validateStep, intakeSummary, summaryKey } from '../server/routes/cases.mjs';
 
 test('BTech completed and Masters intended remain distinct across profile and lead reads', () => {
   const profile = { highest_qualification: 'BTech', target_degree: 'Masters', degree_level: 'Masters' };
@@ -40,4 +40,17 @@ test('confirmation fingerprint changes when the intended degree or intake is edi
   assert.equal(summaryKey(known), summaryKey({ ...known }));
   assert.notEqual(summaryKey(known), summaryKey({ ...known, target_degree: 'Diploma' }));
   assert.notEqual(summaryKey(known), summaryKey({ ...known, intake: 'January 2028' }));
+});
+
+test('profile recommendations keep custom destinations without accepting unknown onboarding input', () => {
+  const profile = { interested_countries: ['UK', 'United Kingdom', 'Portugal', 'Not sure'] };
+  const lead = { preferred_countries: ['Canada'] };
+  assert.deepEqual(matchDestinations(knownProfile(profile, lead), profile, lead), ['UK', 'Portugal']);
+  assert.deepEqual(matchDestinations({country:'Not sure'}), []);
+  assert.ok(validateStep('country', 'UnknownLand').error);
+});
+
+test('advisor recognizes complete country names and does not treat the pronoun us as USA', () => {
+  assert.deepEqual(namedDestinations('Show us universities in the United Kingdom and New Zealand'), ['UK', 'New Zealand']);
+  assert.deepEqual(namedDestinations('Compare US and Canada'), ['USA', 'Canada']);
 });

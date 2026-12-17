@@ -69,15 +69,12 @@ export function inferStudyLevel(qualification: string | undefined): 'UG' | 'PG' 
 /**
  * True when both name the same country, whatever spelling each side uses
  * ("USA" in a student's plan, "United States" in the university catalogue).
- * Whole-word fallback only, so "UK" never matches "Ukraine".
+ * Compare complete names after alias normalization.
  */
 export function matchesCountry(universityCountry: string, wanted: string) {
   const a = normalizeCountry(universityCountry).toLowerCase();
   const b = normalizeCountry(wanted).toLowerCase();
-  if (!a || !b) return false;
-  if (a === b) return true;
-  const word = (hay: string, needle: string) => new RegExp(`\\b${needle.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}\\b`).test(hay);
-  return word(a, b) || word(b, a);
+  return Boolean(a && a === b);
 }
 
 export function matchesAnyCountry(universityCountry: string, wanted: string[]) {

@@ -1,3 +1,4 @@
+import { rankedIds } from "../src/shared/rankedIds.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
@@ -345,6 +346,17 @@ test(
           token = logins[home];
           assert.equal((await call("/api/state")).leads.find(r => r.id === lead.id).field_of_interest, winner.course_preferences);
           await check(away, false);
+          token = studentToken;
+          const choices = await verifyRanking({ pool, call, own, i, user: session.user.id, subject: winner.course_preferences });
+          const readChoices = async (auth, allowed) => {
+            token = auth;
+            const response = await call("/api/case/lead/" + lead.id + "/preferences", undefined, allowed ? 200 : 404);
+            if (allowed) assert.deepEqual(response.choices, choices);
+          };
+          for (const index of [home, 2, 3, 5 - home]) await readChoices(logins[index], true);
+          for (const index of [away, 4 + home]) await readChoices(logins[index], false);
+          await readChoices(staff[away][0].token, false);
+          await readChoices(caller.token, true);
           token = caller.token;
           for (let attempt = 0; attempt < 2; attempt++)
             await call(`/api/${caller.role}/leads/${lead.id}/convert`, {});
@@ -355,6 +367,11 @@ test(
           await patch(away, decision, 403);
           await patch(home, decision);
           await patch(home, decision, 409);
+          await readChoices(owner.token, true);
+          await readChoices(caller.token, caller.id === owner.id);
+          await readChoices(staff[away][1].token, false);
+          await readChoices(logins[home], true);
+          await readChoices(logins[away], false);
           if (!i) {
             const change = async (actor, branchIds, status) => {
               const response = await realFetch(origin + "/api/users/staff-2/branches", {
@@ -462,3 +479,60 @@ test(
     }
   },
 );
+
+async function verifyRanking({ pool, call, own, i, user, subject }) {
+  if (!i) {
+    const add = (id, table, data) => pool.query("INSERT INTO app_records(id,table_name,data) VALUES ($1,$2,$3)", [id, table, { ...data, id }]);
+    for (const [id, country, ranking] of [["A","United Kingdom",80],["B","Canada",90],["C","UK",1],
+      ["D","USA",2],["E","Canada",3],["F","Canada East",4]]) {
+      await add(id, "universities", { name: "School " + id, country, ranking, is_active: id === "E" ? "false" : true });
+      for (const field of ["Physics","Chemistry"]) {
+        const course = { university_id:id, degree:"MSc", program_name:field, country:id === "A" ? "UK" : country };
+        await add(id + field, "university_programs", { ...course, is_active:id !== "C" });
+        if (id === "C") {
+          await add("wrong-level" + field, "university_programs", { ...course, degree:"BSc" });
+          await add("wrong-campus" + field, "university_programs", { ...course, country:"USA" });
+        }
+      }
+    }
+  }
+  const matches = async () => (await call("/api/case/me/recommendations")).universities;
+  const cards = await matches();
+  assert.deepEqual(cards.map(u => u.id), ["A","B","C"]);
+  for (const card of cards.slice(0,2)) assert.deepEqual(card.programs, ["MSc \u00b7 " + subject]);
+  assert.match(cards[2].programs[0], /Country only/);
+  assert.ok(cards.every(u => !u.saved));
+  const save = (id, status = 200, extra = {}) => call("/__local_db", {
+    action:"insert", table:"user_favorites", rows:[{ user_id:user, university_id:id, ...extra }],
+  }, status);
+  await save("E", 409);
+  await save("missing", 409);
+  await save("A", 403, { preference_rank:1 });
+  const pair = await Promise.all([save("A"),save("A")]);
+  assert.equal(pair[0].data.id, pair[1].data.id);
+  await save("B");
+  await save("C");
+  const read = async () => {
+    const rows = await own("user_favorites");
+    assert.equal(rows.length, 3);
+    return rankedIds(rows);
+  };
+  const before = await read(), after = [before[2], before[0], before[1]];
+  const rank = "/api/case/me/preferences/rank";
+  await call(rank, { before, after:["A","A","B"] }, 409);
+  await call(rank, { before, after:["A","B","D"] }, 409);
+  await call(rank, { before, after });
+  await call(rank, { before, after:before }, 409);
+  await save("A");
+  assert.deepEqual(await read(), after);
+  const filters = [{ op:"eq", column:"user_id", value:user }, { op:"eq", column:"university_id", value:after[2] }];
+  await call("/__local_db", { action:"update", table:"user_favorites", filters, payload:{ preference_rank:1 } }, 403);
+  await call("/__local_db", { action:"delete", table:"user_favorites", filters });
+  await call(rank, { before:after, after:before }, 409);
+  await save(after[2]);
+  assert.deepEqual(await read(), after);
+  assert.ok((await matches()).every(u => u.saved));
+  assert.equal((await own("applications")).length, 0);
+  assert.equal((await own("university_shortlists")).length, 0);
+  return after.map((id, index) => ({ rank:index+1, name:"School " + id }));
+}

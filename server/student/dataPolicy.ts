@@ -489,6 +489,14 @@ export async function checkMutation(viewer: Viewer | null, mutation: Mutation, m
   if (!viewer) return "Sign in required.";
   if (isBranchAdmin(viewer)) return branchAdminMutationError(viewer, mutation, matching);
   if (!OWNED.has(table) || READ_ONLY_OWNED.has(table)) return "Not allowed.";
+  if (table === "user_favorites") {
+    if (mutation.action === "insert") {
+      const rows = mutation.rows;
+      if (!Array.isArray(rows) || rows.length !== 1 || rows[0]?.user_id !== viewer.userId ||
+          typeof rows[0]?.university_id !== "string" || !rows[0].university_id.trim() ||
+          "preference_rank" in rows[0]) return "Save one university for your own account.";
+    } else if (mutation.action !== "delete") return "Use the preference ranking action.";
+  }
   const fieldError = studentFieldError(mutation, matching);
   if (fieldError) return fieldError;
   // Nothing about a staff-only document can be written, replaced or removed

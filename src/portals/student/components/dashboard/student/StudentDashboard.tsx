@@ -261,7 +261,7 @@ export function StudentDashboard() {
         <div className="mb-3 flex items-end justify-between gap-2">
           <div>
             <h2 className="text-lg font-semibold">Recommended for you</h2>
-            <p className="text-xs text-muted-foreground">Matched by your AI advisor from your profile — save the ones you like.</p>
+            <p className="text-xs text-muted-foreground">Course matches use your destination, intended degree and subject. Country-only suggestions need course review. Confirm eligibility, fees and intake with your counselor.</p>
           </div>
           <Link to="/student/universities" className="shrink-0 text-sm font-medium text-primary hover:underline">
             All universities →

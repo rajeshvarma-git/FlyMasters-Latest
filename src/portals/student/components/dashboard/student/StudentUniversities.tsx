@@ -70,7 +70,7 @@ export function StudentUniversities() {
     try {
       setLoading(true);
       const [{ data: catalog }, leadResult, profileResult] = await Promise.all([
-        supabase.from('universities').select('*').eq('is_active', true).order('ranking', { ascending: true }),
+        supabase.from('universities').select('*').order('ranking', { ascending: true }),
         user
           ? supabase.from('student_leads').select('preferred_countries, preferences').eq('user_id', user.id).maybeSingle()
           : Promise.resolve({ data: null }),
@@ -81,11 +81,12 @@ export function StudentUniversities() {
 
       const lead = leadResult.data;
       const extras = ((lead?.preferences as Record<string, any> | null) || {});
-      const fromLead = (lead?.preferred_countries || extras.interested_countries || profileResult.data?.interested_countries || []) as string[];
-      const destinations = Array.from(new Set(fromLead.map((item) => normalizeCountry(item)).filter(Boolean)));
+      const saved = [profileResult.data?.interested_countries, lead?.preferred_countries, extras.interested_countries]
+        .find(list => Array.isArray(list) && list.length) as string[] | undefined;
+      const destinations = Array.from(new Set((saved || []).map((item) => normalizeCountry(item)).filter(Boolean)));
 
       setPreferredCountries(destinations);
-      setUniversities(catalog || []);
+      setUniversities((catalog || []).filter(u => String(u.is_active ?? true) === "true"));
       setSelectedCountry(destinations.length > 0 ? 'profile' : '');
     } catch (error) {
       console.error('Error fetching universities:', error);
