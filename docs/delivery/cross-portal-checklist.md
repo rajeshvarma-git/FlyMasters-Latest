@@ -1,5 +1,12 @@
 # FlyMasters cross-portal delivery checklist
 
+**17 December 2026 | Phase 3 | Stages 05 and 06 | [c8748c2](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c8748c2)**
+
+- [x] Hyderabad and Vizag, three synthetic journeys each. The active UK and Canadian Masters programs matching the chosen subject appeared ahead of a country-only suggestion. Excluded an inactive school, an unrelated country and a partial country name. Inactive, wrong-level and wrong-country courses did not qualify as subject matches.
+- [x] Simultaneous saves returned one favorite. Rank three, reload, reject stale and duplicate orders, remove and save again. No application or counselor shortlist was created by ranking.
+- [x] Home Admin, multi-branch Admin, Super Admin, home Branch Head and assigned caller read the student order. Out-of-scope staff were denied. After conversion the current counselor retained access and the former caller lost it unless also assigned as counselor.
+- [ ] Repeat in a visible browser. Confirm eligibility, affordability and intake against verified course information. T08 application starts remain separate. No production changes.
+
 **17 December 2026 | Phase 2 | Stage 04 | [c20a3a3](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c20a3a3)**
 
 - [x] T06 in Hyderabad and Vizag. Each branch exercised a telecaller and counselors making calls, a stale student form, two competing saves, two identical retries, a failed second write and recovery. The student and home Admin saw the winning choice. The other branch's ordinary Admin could not see the case.

@@ -67,6 +67,14 @@ POST /api/case/me/profile checks expected_updated_at under the student transacti
 
 The guard depends on writers advancing profile.updated_at. It does not resolve legacy SQL-only records or protect against every staff-side overwrite. Check T13 before any repair.
 
+## Stages 05 and 06 (c8748c2)
+
+GET /api/case/me/recommendations reads the current profile, linked lead and favorites. Advisor queries can name multiple destinations. Country matches use complete normalized names. Active programs use intended degree and subject, including program_name. A conflicting campus country excludes that course. Up to six schools are returned, with course matches first. Existing chat messages remain historical snapshots.
+
+Student favorite insert, delete and POST /api/case/me/preferences/rank share a per-account transaction lock. Repeated saves reuse the stored ID. Students cannot edit ranks through generic row updates. A reorder must be a permutation of the current ordered IDs. Conflict returns HTTP 409. The student and staff share rankedIds. GET /api/case/lead/:leadId/preferences rechecks scope and current ownership. Pre-existing duplicate saves are collapsed on read. No historical cleanup or schema migration was performed.
+
+Roll back the matching and preference handlers with the student UI as a unit. Repeat studentOtpFlow.db, staffPreferences.db, studentRanking, studentMatches and studentIntake against disposable PostgreSQL before release.
+
 ## After each batch
 
 1. Run `git status -sb` and fetch exact refs with `git fetch origin refs/heads/main:refs/remotes/origin/main refs/heads/fix/student-atomic-intake:refs/remotes/origin/fix/student-atomic-intake`. Compare `git rev-list --left-right --count origin/main...HEAD`. Inspect upstream changes before writing. Never force-push.

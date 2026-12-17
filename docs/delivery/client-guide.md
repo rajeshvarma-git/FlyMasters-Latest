@@ -30,13 +30,21 @@ flowchart TD
  U --> P
  T -->|Saved| V["Student and scoped staff see the same preferences"]
  H --> J["05 · Explore possible matches"]
- J --> K["06 · Save and rank preferences"]
+ J --> M{"Active course matches destination, intended degree and subject?"}
+ M -->|Yes| N["Show course matches first"]
+ M -->|No| O["Label country-only suggestions for review"]
+ N --> K["06 - Save once and rank choices"]
+ O --> K
+ K --> W["Scoped managers and assigned caller see the order"]
+ W --> X["After conversion the current counselor sees the order"]
  classDef built fill:#dcfce7,stroke:#15803d,color:#14532d
  classDef verify fill:#fff1ce,stroke:#b45309,color:#78350f
- class A,B,E,F,G,H,K,P,Q,S,T,U,V built
- class C,D,I,J verify
+ class A,B,E,F,G,H,P,Q,S,T,U,V built
+ class C,D,I,J,M,N,O,K,W,X verify
  linkStyle default stroke:#2563eb,stroke-width:2px
 ```
+
+**University exercise.** Compare a course match with a country-only suggestion. Have the counselor check entry conditions, fees against the student's budget and intake availability before recommending an application. In Universities, save three choices and move the last to first under My preferences. Refresh the staff preference panel. Compare names and positions. Remove one choice in a second tab. A stale reorder must reload the latest set. Verify the new counselor sees it after handoff and that no application has started.
 
 **Profile training exercise.** Open the student profile. Have the assigned caller update the subject. Saving the older form should show a conflict. Record any unsaved changes before refreshing. Review the latest subject, choose two destinations and save. Compare the student and home branch views. A retry should leave one case and the same chat history.
 

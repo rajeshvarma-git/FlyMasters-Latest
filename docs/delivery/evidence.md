@@ -115,6 +115,17 @@ Started clean at 3498a32 on fix/student-atomic-intake against main 7c510a1. Prev
 
 Focused studentAtomic, studentHandoff, counselorCalling.db and studentOtpFlow.db passed 18/18. Full suite with student HTTP readback passed 960/960 on disposable PostgreSQL 16 with zero skips. The test injected a lead constraint failure and replayed requests after success to model a lost response. Calendar round trips including leap day passed in Kolkata, Los Angeles and Auckland. Typecheck and build passed. No hosted CI, live messages, browser acceptance or measured effort recorded.
 
+**17 December 2026 | Phase 3 | Stages 05 and 06 | [c8748c2](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c8748c2)**
+
+- [x] Hyderabad and Vizag, three synthetic journeys each. The active UK and Canadian Masters programs matching the chosen subject appeared ahead of a country-only suggestion. Excluded an inactive school, an unrelated country and a partial country name. Inactive, wrong-level and wrong-country courses did not qualify as subject matches.
+- [x] Simultaneous saves returned one favorite. Rank three, reload, reject stale and duplicate orders, remove and save again. No application or counselor shortlist was created by ranking.
+- [x] Home Admin, multi-branch Admin, Super Admin, home Branch Head and assigned caller read the student order. Out-of-scope staff were denied. After conversion the current counselor retained access and the former caller lost it unless also assigned as counselor.
+- [ ] Repeat in a visible browser. Confirm eligibility, affordability and intake against verified course information. T08 application starts remain separate. No production changes.
+
+Started clean at d0c4c77 on fix/student-atomic-intake against main 7c510a1. Concurrent inserts previously created duplicate rows. Matching missed program-name-only subjects, accepted partial country names and read the pronoun us as USA. See [workflow](client-guide.md) and [contract](engineering.md).
+
+Initial focused checks passed 5/5. The first full run reported file-level failures in bulkAssign.db and dataPolicy without an assertion. Neither failure reproduced on a fresh database after the build finished. Cause undetermined. Final disposable PostgreSQL regression passed 962/962 with zero skips. Typecheck and build passed with the existing bundle warning. No hosted CI, provider or client sign-off recorded.
+
 ## New entry template
 
 Copy one entry per meaningful change or verification. Preserve prior entries.

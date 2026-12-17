@@ -1,6 +1,6 @@
 # Change history
 
-Through [c20a3a3](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c20a3a391fbc9560057129f1fcace05b97fed6c4) · compared with [main 7c510a1](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7c510a1f200e5d0a81273ce1a338b42886bc9848) · 279 commits · 35 distinct PR numbers in commit titles.
+Through [c8748c2](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c8748c2118653f03ca0a6ab60cf5945eff8bf816) · compared with [main 7c510a1](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7c510a1f200e5d0a81273ce1a338b42886bc9848) · 281 commits · 35 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 42 | 6 |
+| 2026-12 | 44 | 6 |
 
 ## Areas changed
 
@@ -21,12 +21,12 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 170 |
-| tests | 121 |
+| server | 171 |
+| tests | 122 |
 | src/portals/admin | 83 |
-| docs | 66 |
+| docs | 67 |
 | Other and shared files | 58 |
-| src/portals/student | 48 |
+| src/portals/student | 49 |
 | src/portals/counselor | 36 |
 | scripts | 33 |
 | src/portals/telecaller | 22 |
@@ -36,6 +36,8 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
+| 2026-12-17 | [c8748c2](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c8748c2118653f03ca0a6ab60cf5945eff8bf816) |  | dev | Match active courses by destination and intent, serialize saves and verify ranked staff handoffs |
+| 2026-12-17 | [d0c4c77](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/d0c4c77f1953f363ceb5eb51d3287246f1708e4e) |  | dev | Document Phase 2 student and CRM synchronization, training and QA |
 | 2026-12-17 | [c20a3a3](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c20a3a391fbc9560057129f1fcace05b97fed6c4) |  | dev | Protect shared student profile edits and verify rollback and retries in both branches |
 | 2026-12-17 | [3498a32](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3498a321d63b0f910336add4405187f81b8d6c2f) |  | dev | Record Phase 1 signup journeys, advisor workflow and remaining acceptance checks |
 | 2026-12-17 | [4c93048](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4c93048351ee48eb6bc7de606c812a4a9783bbe9) |  | dev | Bind advisor confirmation to the reviewed summary and verify direct and referral signup across branches |

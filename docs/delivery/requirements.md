@@ -23,8 +23,8 @@ Test names refer to files in [tests](../../tests). Revision links are indexed in
 | S11 | Multi-country and unknown answers | Partial | studentIntake · destination parsing | UK and Canada synchronized locally. Verify custom choices through document targeting |
 | S12 | International phone verification | Partial | b372cb5 · simulated verification | Short international formats and provider delivery |
 | S13 | Referral persistence / dashboards | Partial | b574b7c · referralAttribution.db | Compare referred and manually entered sources through conversion |
-| S14 | Course-level recommendations | Partial | 475a8bc · studentMatches | Eligibility, budget and intake need evidence beyond country and subject |
-| S15 | Saved and ranked preferences | Built | 413d722 and fa490f8 · staffPreferences.db | Rank three, refresh all readers and reject stale order |
+| S14 | Course-level recommendations | Partial | c8748c2, studentMatches and two-branch HTTP | Eligibility, budget and intake need evidence beyond country and subject |
+| S15 | Saved and ranked preferences | Built | c8748c2, staffPreferences.db and studentOtpFlow.db | Repeat rank, remove and stale-tab checks in a visible browser |
 | S16 | Counseling request and manual assignment | Partial | 51629c9 and ef5954f · leadAssignmentAuthz.db | Request a call in chat, verify queues, browser isolation and exceptional notices |
 | S17 | Lead conversion preserves history | Built | 609a303 · studentConversion and studentOtpFlow.db | Retry after slow response, one conversion, identity and thread intact |
 | S18 | Application lifecycle | Partial | 6c7c9e6 · applicationWrites.db | Owner, consent, withdrawal, real submission evidence and history |
