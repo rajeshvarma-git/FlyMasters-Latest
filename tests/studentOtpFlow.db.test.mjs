@@ -2,12 +2,12 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { once } from "node:events";
 import express from "express";
-import { createHmac } from "node:crypto";
+import { randomUUID, createHmac } from "node:crypto";
 import pg from "pg";
 
 const url = process.env.TEST_DATABASE_URL;
 test(
-  "verified signup and six branch handoffs preserve one case and scoped access with simulated Meta",
+  "direct and referred signup and six branch handoffs preserve one case and scoped access with simulated Meta",
   { skip: !url },
   async () => {
     const schema = "otp_test_" + process.pid;
@@ -37,7 +37,7 @@ test(
           },
         }),
       );
-      for (const file of ["student", "cases", "core"])
+      for (const file of ["student", "cases", "core", "partner", "config"])
         app.use((await import("../server/routes/" + file + ".mjs")).default);
       server = app.listen(0, "127.0.0.1");
       await once(server, "listening");
@@ -88,14 +88,30 @@ test(
       }
       const n = Number(process.env.FM_OTP_BENCH || 0);
       const logins = [], ids = [], staff = [];
+      const partners = [];
+      if (!n) {
+        const { createAccount } = await import("../server/lib/accountWrites.mjs");
+        const { hashPassword } = await import("../server/lib/password.mjs");
+        for (const ref of ["ABC123", "XYZ789"]) {
+          const id = randomUUID(), email = ref.toLowerCase() + "@example.test", password = "local-test-password";
+          await createAccount(pool, { id, email, passwordHash: hashPassword(password), role: "partner" });
+          await pool.query("INSERT INTO partners(id,user_id,full_name,referral_code,is_active,login_enabled) VALUES ($1,$3,'Agent',$2,true,true)", [id, ref, id]);
+          partners.push({ id, token: (await call("/api/auth/signin", { email, password })).token });
+        }
+      }
       for (let i = 0; i < (n ? 13 : 6); i++) {
+        const referred = !n && (i === 2 || i === 3);
         const { session } = await call("/__auth", {
           action: "signup",
+          referral_code: referred ? " abc123 " : undefined,
           email: "otp" + i + "@example.test",
           password: "local-test-password",
           user_metadata: { first_name: "Example" },
         });
         token = session.access_token;
+        if (!n) await call("/__auth", {
+          action: "signup", email: "OTP" + i + "@example.test", password: "local-test-password", referral_code: "XYZ789",
+        }, 409);
         async function returnToChat() {
           await call("/__auth", { action: "signout" });
           token = null;
@@ -123,7 +139,7 @@ test(
         await call("/__local_db?table=user_roles");
         await call(wa + "send-otp", { phone_number });
         assert.equal(sends, i + 1);
-        if (!i) await returnToChat();
+        if (!i || referred) await returnToChat();
         const pending = await call(wa + "verification-status");
         assert.equal(pending.code_pending, true);
         assert.equal(pending.phone_number.replace(/ /g, ""), phone_number);
@@ -139,10 +155,16 @@ test(
         assert.equal((await call(wa + "verify-otp", { phone_number, code })).verified, true);
         assert.equal((await call(wa + "verification-status")).verified, true);
         assert.equal((await call(wa + "verification-status")).portal_required, true);
-        await call("/__local_db?table=universities", undefined, 403);
+        for (const table of ["universities", "user_favorites", "applications", "documents", "student_leads"])
+          await call("/__local_db?table=" + table, undefined, 403);
+        await call("/__branches", undefined, 403);
+        await call("/__storage", undefined, 403);
+        await call("/__local_db", { action: "insert", table: "user_favorites" }, 403);
         if (!i) await call(wa + "verify-otp", { phone_number, code }, 400);
         const thread = await call("/api/case/me");
         assert.equal(thread.intake_complete, false);
+        if (!n) await call("/api/case/me/messages", { message: "Confirm" }, 400);
+        let oldSummary;
         const answers = [
           "BTech",
           "Masters",
@@ -151,6 +173,7 @@ test(
           "80%",
           "September 2027",
           "INR 20 lakhs",
+          ...(referred ? ["Edit country", "Canada"] : []),
           "Confirm",
         ];
         for (const [index, message] of answers.entries()) {
@@ -159,6 +182,7 @@ test(
             await pool.query(`UPDATE app_records SET data=data || '{"assigned_telecaller_id":"test-caller"}'::jsonb
               WHERE table_name='student_leads' AND data->>'user_id'=$1`, [session.user.id]);
           }
+          if (referred) await returnToChat();
           const resume = await call("/api/case/me");
           if (!i && index === 2) {
             assert.equal(resume.owner.role, "ai");
@@ -168,7 +192,19 @@ test(
           }
           assert.equal(resume.conversation_id, thread.conversation_id);
           await call("/api/case/me/recommendations", undefined, 403);
-          const payload = { message, client_message_id: "student-answer-retry-" + index, expected_field: resume.intake_field };
+          const payload = { message, client_message_id: "student-answer-retry-" + index, expected_field: resume.intake_field, summary_version: resume.summary_version };
+          if (message === "Edit country") oldSummary = resume.summary_version;
+          if (message === "Confirm") {
+            assert.ok(resume.summary_version);
+            if (referred) {
+              assert.ok(oldSummary);
+              assert.notEqual(oldSummary, resume.summary_version);
+              assert.ok(resume.messages.at(-1).body.includes("Canada"));
+              await call("/api/case/me/messages", { ...payload, summary_version: oldSummary }, 409);
+            }
+            await call("/api/case/me/messages", { ...payload, summary_version: undefined }, 409);
+            assert.equal((await call(wa + "verification-status")).portal_required, true);
+          }
           const reply = await call("/api/case/me/messages", payload);
           await call("/api/case/me/messages", payload);
           await call("/api/case/me/messages", { ...payload, client_message_id: "stale-tab-answer-" + index }, 409);
@@ -184,6 +220,7 @@ test(
           "SELECT table_name,data FROM app_records WHERE table_name IN ('profiles','student_leads') AND data->>'user_id'=$1",
           [session.user.id],
         );
+        assert.equal(rows.length, 2);
         const profile = rows.find((r) => r.table_name === "profiles").data;
         const lead = rows.find((r) => r.table_name === "student_leads").data;
         assert.equal(profile.whatsapp_verified, true);
@@ -286,6 +323,13 @@ test(
           const saved = await pool.query("SELECT data FROM app_records WHERE table_name='student_leads' AND id=$1", [lead.id]);
           assert.equal(saved.rows[0].data.assigned_counselor_id, owner.id);
           assert.equal(saved.rows[0].data.converted_by_telecaller_id, caller.id);
+          const events = await pool.query("SELECT partner_id,outcome FROM referral_events WHERE lead_id=$1", [lead.id]);
+          assert.deepEqual(events.rows, referred ? [{ partner_id: partners[0].id, outcome: "captured" }] : []);
+          for (const partner of partners) {
+            token = partner.token;
+            const { referrals } = await call("/api/partner/referrals");
+            assert.equal(referrals.filter(r => r.id === lead.id).length, Number(referred && partner === partners[0]));
+          }
           token = studentToken;
           assert.equal((await call("/api/case/me")).conversation_id, thread.conversation_id);
         }

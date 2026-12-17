@@ -50,7 +50,7 @@ function Avatar({ role }: { role: string }) {
 }
 
 const CALL_REQUEST = 'Please call me about my study plans.';
-type DisplayMessage = CaseMessage & { expectedField?: string | null; local_status?: 'failed'; client_message_id?: string };
+type DisplayMessage = CaseMessage & { summaryVersion?: string | null; expectedField?: string | null; local_status?: 'failed'; client_message_id?: string };
 
 function Bubble({ m, onRetry }: { m: DisplayMessage; onRetry?: () => void }) {
   const isUser = m.sender_role === 'student';
@@ -127,6 +127,7 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
   const endRef = useRef<HTMLDivElement>(null);
   const lastCount = useRef(0);
 
+  const summary = useRef<string | null>(null);
   const field = useRef<string | null>(null);
   const busy = useRef(false);
   const revision = useRef(0);
@@ -135,6 +136,7 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
     const current = ++revision.current;
     const data = await getMyCase();
     if (revision.current !== current) return;
+    summary.current = data.summary_version;
     field.current = data.intake_field;
     setMessages(data.messages);
     setOwner(data.owner);
@@ -164,7 +166,7 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
     }
   }, [messages, sending]);
 
-  const send = async (body: string, retryId?: string, expectedField = field.current) => {
+  const send = async (body: string, retryId?: string, expectedField = field.current, summaryVersion = summary.current) => {
     if (!body.trim() || busy.current) return;
     busy.current = true;
     revision.current++;
@@ -184,12 +186,13 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
       review_status: null,
       reviewed_by_name: null,
       created_at: new Date().toISOString(),
-      expectedField,
+      expectedField, summaryVersion,
       client_message_id: clientMessageId,
     };
     setMessages((prev) => [...prev.filter((m) => m.client_message_id !== clientMessageId), temp]);
     try {
-      const result = await sendCaseMessage(body, clientMessageId, expectedField);
+      const result = await sendCaseMessage(body, clientMessageId, expectedField, summaryVersion);
+      summary.current = result.summary_version;
       field.current = result.intake_field;
       setOwner(result.owner);
       setIntakeDone(Boolean(result.intake_complete));
@@ -290,7 +293,7 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
                   </div>
                 );
               }
-              return <Bubble key={m.id} m={m} onRetry={m.local_status === 'failed' ? () => send(m.body, m.client_message_id, m.expectedField) : undefined} />;
+              return <Bubble key={m.id} m={m} onRetry={m.local_status === 'failed' ? () => send(m.body, m.client_message_id, m.expectedField, m.summaryVersion) : undefined} />;
             })}
             {sending && <EnhancedTypingIndicator />}
             <div ref={endRef} />
@@ -303,7 +306,8 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
                 onClick={() => send(CALL_REQUEST)}>{requested ? 'Call requested' : 'Request a call'}</button>
             </div>
           )}
-          <ChatInput onSendMessage={send} isLoading={sending} otpMode={false} phoneNumber="" />
+          {/* Discard a draft if polling replaces the question or summary in another tab. */}
+          <ChatInput key={summary.current ?? field.current ?? 'advisor'} onSendMessage={send} isLoading={sending} otpMode={false} phoneNumber="" />
     </>
   );
 

@@ -1638,6 +1638,14 @@ function advisorTurn(handler) {
   };
 }
 
+function studentIntakeState(conversation) {
+  return {
+    intake_field: conversation.intake_field ?? null,
+    intake_complete: Boolean(conversation.intake_complete),
+    summary_version: conversation.intake_field === "confirm" ? conversation.intake_shown_signature ?? null : null,
+  };
+}
+
 router.get("/api/case/me", anySession, requireStudent, advisorTurn(async (req, res) => {
   try {
     let lead = await leadForStudent(req.user.id);
@@ -1651,7 +1659,7 @@ router.get("/api/case/me", anySession, requireStudent, advisorTurn(async (req, r
       conversation_id: conversation.id,
       can_reply: !telecallerLocked(req, lead),
       owner,
-      intake_field: conversation.intake_field ?? null, intake_complete: Boolean(conversation.intake_complete),
+      ...studentIntakeState(conversation),
       messages: (await rawMessages(conversation.id)).map((m) => publicMessage(m)),
     });
   } catch (error) {
@@ -2239,7 +2247,14 @@ router.post("/api/case/me/messages", anySession, requireStudent, advisorTurn(asy
     const existing = sourceId && (await rawMessages(conversation.id)).find((m) => m.source_id === sourceId);
     if (existing) {
       if (existing.body !== text) return res.status(409).json({ error: "This retry id was already used for a different message." });
-      return res.json({ owner, intake_field: conversation.intake_field ?? null, intake_complete: Boolean(conversation.intake_complete), messages: [publicMessage(existing)] });
+      return res.json({ owner, ...studentIntakeState(conversation), messages: [publicMessage(existing)] });
+    }
+    if (!conversation.intake_complete && (!sourceId || req.body.expected_field === undefined)) {
+      return res.status(400).json({ error: "Reload the advisor chat to answer the current question." });
+    }
+    if (conversation.intake_field === "confirm" &&
+        (!conversation.intake_shown_signature || req.body.summary_version !== conversation.intake_shown_signature)) {
+      return res.status(409).json({ error: "Your summary changed. Review the latest answers before continuing." });
     }
     if (req.body.expected_field !== undefined && req.body.expected_field !== (conversation.intake_field ?? null)) {
       return res.status(409).json({ error: "Your chat has moved on. Check the latest question." });
@@ -2262,7 +2277,7 @@ router.post("/api/case/me/messages", anySession, requireStudent, advisorTurn(asy
     const newMessages = (await rawMessages(conversation.id)).filter((m) => !before.has(m.id));
     await deliverToWhatsApp(conversation, newMessages);
     const created = [message, ...newMessages.filter((m) => m.id !== message.id)].map((m) => publicMessage(m));
-    res.json({ owner, intake_field: conversation.intake_field ?? null, intake_complete: Boolean(conversation.intake_complete), messages: created });
+    res.json({ owner, ...studentIntakeState(conversation), messages: created });
   } catch (error) {
     console.error("[case] send failed:", error);
     res.status(500).json({ error: "Could not send your message." });
