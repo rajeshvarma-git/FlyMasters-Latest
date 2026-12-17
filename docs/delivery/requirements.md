@@ -1,0 +1,94 @@
+# Scope and acceptance register
+
+**Review date 17 December 2026 · Development 6e1fb39 · Main 7c510a1 · Release on hold**
+
+The [11 December workbook](https://docs.google.com/spreadsheets/d/1-BvvoYzjuIEPLEvDa83ZH89h2ciw0mHA/edit?usp=drivesdk&ouid=110006050793238486613&rtpof=true&sd=true) names 28 tasks and 14 acceptance scenarios. Its only closed task is S01. This register retains its identifiers and titles and adds the later engineering evidence. The source workbook has not been edited. A built item has implementation evidence for the stated behavior. Partial means additional work or verification remains. Review means coverage has not been established. Only a dated acceptance decision closes a journey.
+
+## Original tasks and current evidence
+
+Test names refer to files in [tests](../../tests). Revision links are indexed in [history](history.md). The [student tracker](../student-progress.md) holds the original dated observations.
+
+| ID | Workbook scope | Engineering status | Evidence | Remaining check |
+|---|---|---|---|---|
+| S01 | Confirm source baseline | Baseline | cfd1a3a · original workbook | Re-pin candidate before release |
+| S02 | WhatsApp verification first | Partial | b372cb5 · studentOtpFlow.db | Real code, signed receipt, one verification |
+| S03 | New signup opens chat | Built | 2cfe593 · studentChatVerification | Confirm every signup door, deep link and return |
+| S04 | Completed / intended study separation | Built | 0cd5e31 · studentIntake | Compare BTech and Masters after staff handoff |
+| S05 | Question order and intake | Built | studentIntake | Check order and intake on mobile |
+| S06 | Summary confirmation and edits | Built | studentIntake · summary signature | Edit, reconfirm and reject obsolete confirmation |
+| S07 | Resume and profile synchronization | Partial | 2cfe593 · studentOtpFlow.db | Resume each question and compare web with WhatsApp |
+| S08 | Transactional answer / profile saves | Built | 0cd5e31 · studentAtomic | Competing edits and timeout recovery on staging |
+| S09 | Reconcile historical mixed fields | Partial | studentHandoff | Dry run historic ambiguous records without guessing a degree |
+| S10 | Staff displays and edit permissions | Partial | a9c4684 · counselorCalling.db | Caller edits, former caller denial and staff refresh |
+| S11 | Multi-country and unknown answers | Partial | studentIntake · destination parsing | Unknown and custom choices through document targeting |
+| S12 | International phone verification | Partial | b372cb5 · simulated verification | Short international formats and provider delivery |
+| S13 | Referral persistence / dashboards | Partial | b574b7c · referralAttribution.db | Compare referred and manually entered sources through conversion |
+| S14 | Course-level recommendations | Partial | 475a8bc · studentMatches | Eligibility, budget and intake need evidence beyond country and subject |
+| S15 | Saved and ranked preferences | Built | 413d722 and fa490f8 · staffPreferences.db | Rank three, refresh all readers and reject stale order |
+| S16 | Counseling request and manual assignment | Partial | 51629c9 and ef5954f · leadAssignmentAuthz.db | Request a call in chat, verify queues, browser isolation and exceptional notices |
+| S17 | Lead conversion preserves history | Built | 609a303 · studentConversion and studentOtpFlow.db | Retry after slow response, one conversion, identity and thread intact |
+| S18 | Application lifecycle | Partial | 6c7c9e6 · applicationWrites.db | Owner, consent, withdrawal, real submission evidence and history |
+| S19 | Document template publication | Partial | documentTargeting · countryDocumentApproval | Publish a UK Masters rule and exclude Canada and Bachelors |
+| S20 | Document activation / upload / review | Partial | documentUploadAuthorization · two-stage gate | Upload, preview, review, reject, replace and revoke |
+| S21 | One conversation across channels | Partial | 1f49f35 · studentOtpFlow.db preserves seeded history | Bidirectional web and WhatsApp continuation with both staff roles |
+| S22 | Notifications and snooze state | Partial | bdbe9ec · alertLifecycle.db and leadAssignmentAuthz.db | Compare badge, dismiss, snooze, failed save and resolved states across devices |
+| S23 | Home next-action rules | Review | StudentDashboard.tsx | One valid next action after every state, no locked upload prompt |
+| S24 | Shared updates / performance | Partial | d17fde5 and 4dd1a1d · local timings in tracker | Separate server write, refresh, session renewal and mobile render |
+| S25 | Account privacy and deletion | Review | deletion.db and deleteAudit.db | Retention decision, files, dependencies and recovery in disposable environment |
+| S26 | Responsive student layout | Review | StudentCaseChat.tsx and StudentDashboard.tsx | Narrow widths, keyboard, navigation, accessibility and scroll |
+| S27 | Full regression / integration / browser tests | Partial | 6e1fb39 · 959 local checks recorded | Provider, visible browser, device, migration and failure evidence on one build |
+| S28 | Review and release | Hold | Release policy in baseline | Review exact candidate, approve, rehearse rollback, obtain deployment authority |
+
+## Acceptance scenarios
+
+All 14 remain open for candidate-level acceptance. The row order preserves the workbook. Run T04 during the OTP step and T13 before migration or release. Local tests can support a row without closing it.
+
+| ID | Original scenario | Stage | Pass condition |
+|---|---|---|---|
+| T01 | Direct signup | 01–04 | Direct signup enters advisor. Try dashboard and data endpoints before OTP and before confirmation. After confirmation find exactly one linked case. |
+| T02 | Referral signup and interrupted OTP | 01–04, 07 | Interrupt a referred signup. Verify valid code and referrer after reload, conversion and partner login. Second partner sees nothing. |
+| T03 | BTech completed / Masters desired | 03–04 | Compare completed BTech with requested Masters in chat, profile and staff after reload. |
+| T04 | Wrong/expired OTP and resend | 02 | Fail wrong and expired codes. Resend, change number and verify once. Match the provider message ID with a signed receipt. |
+| T05 | Refresh each question and edit summary | 03–04 | Refresh each question and edit the summary. Resume the right unanswered field and persist only the new confirmation. |
+| T06 | Save failure / timeout / retry | 04 | Interrupt a save, retry twice and compare profile, lead, message count and visible recovery. |
+| T07 | Manual staff handover | 07–08 | Run all six branch and caller combinations in the browser. Inspect both scoped Admins before and after cache expiry. Check exceptional conversion separately. |
+| T08 | Preferences to application | 05–06, 09 | Rank three, decline one, accept another. Double start yields one application and timeline event. Check actual submission and withdrawal. |
+| T09 | Country documents | 10 | Publish, activate, separately authorize, upload, return, replace and approve. Confirm blocked controls and all three portal views. |
+| T10 | Notifications across devices | 11 | Compare two devices and refresh after read, dismiss, failed snooze, successful snooze and resolution. Count per recipient. |
+| T11 | Data isolation and deletion | 08, 11 | Deny another student, partner, branch and former owner. Verify deletion, retention, file access and recovery on disposable data. |
+| T12 | Mobile and performance | 03, 11 | Test mobile keyboard, edits, scroll and navigation. Agree response targets and time API, refresh and rendering separately. |
+| T13 | Existing records and migration | 04, 11 | Dry-run ambiguous degrees, old links, resolved alerts and suspected duplicates. Compare counts and rehearse restore before any approved repair. |
+| T14 | Release candidate | 12 | Freeze the candidate, attach all results, review privacy and rollback and record owner acceptance. Deployment requires separate authority. |
+
+## Decisions and differences to retain
+
+| Source or issue | Working rule | Record before sign-off |
+|---|---|---|
+| CRM §§1.1, 2.4 and 2.5 allow configurable distribution, pools and automation | Ordinary flow uses manual assignment and one active counselor per student. Every counselor can call. Preserve the caller’s role and historical work | Retain this owner decision when reviewing any broader CRM wording |
+| Workbook S16 and S17 describe the standard manual journey | Owner explicitly allows Super Admin direct conversion and exceptional preselection. A failed selection returns to manual assignment | Demonstrate the alert to the appropriate managers and log the actor and receiver. Record formal exception acceptance separately |
+| CRM and owner follow-up discussion | Use supplied outcomes and reasons plus typed Other. No fixed timelines agreed for unreachable or not interested | Future intake rules and split credit stay deferred |
+| Roles and branch enforcement | Super Admin is global. Admin isolation requires ADMIN_SCOPE_ENFORCED. Branch Head, Counselor, Telecaller and Accountant retain role-specific scope | Confirm enforcement and account coverage on test environment. Global Admin visibility cannot prove isolation |
+| Temporary access defaults | 10 valid searches per minute per Admin, 24-hour single-case summary, same-role coverage up to 30 days | Implementation defaults pending client confirmation |
+| Original role matrix | Agent and Freelancer use partner access. Associate is absent from the current role list | Confirm whether Associate belongs in contracted scope. Do not create it during student acceptance |
+| 11 December handover describes sequential profile writes and India-only validation | Later transactional profile and lead saves and international handling supersede those descriptions | Keep limitations on shorter numbers, cross-channel writes and concurrency visible |
+| 14 December checklist describes a blocked counselor-as-caller route | Later assignment and role tests cover the path locally | Keep T07 browser acceptance open |
+
+## Student persona checks from the CRM document
+
+| Original CRM section | Where to verify | Unclosed requirement |
+|---|---|---|
+| §8.1 profile and assigned team | S07, S10, S16, S23 | Confirm student ID, photo, email, phone, date of birth, assigned branch, contact and counselor. Check student MFA separately from staff MFA |
+| §8 country checklist | S19–20, T09 | Check description, required or optional marker, formats, size limit, counselor request, due date and the correct request thread through replacement |
+| §§2.7 and 8 support | S21–22, T07 and T10 | Exercise the assigned chat, after-hours response, Report to Admin, escalation to Super Admin and student-visible resolution. Review server/routes/comms.mjs and verify enabled notification channels |
+| §§1.4 and 2.8–2.17 governance | Supporting scope, T11 and T14 | Verify integration authority, reporting, advertising source, automation, workforce access, commissions, security, backups, recovery and safeguards separately. Record the approved scope before declaring these complete |
+
+## Other original requirements to retain outside the immediate sequence
+
+The [testing sheet](https://docs.google.com/spreadsheets/d/1BhaAEDH-t4nJx6b09JemafGDmapjfKC7WCgTcK1c1P4/edit?usp=drivesdk), [initial architecture comparison](https://docs.google.com/spreadsheets/d/1iA1e-Y8dRC9vIfu3K0J7_h-s69onyoZJge7A3j-Fik4/edit?usp=drivesdk) and [earlier requirements](../handover/02_REQUIREMENTS_AND_GAPS.md) record additional items. These are review questions, not a claim that each reported defect still reproduces.
+
+- **Manager operations.** Check account creation feedback, duplicate navigation, assignment labels, post-conversion actions, batch lead import permissions, recent activity versus actual work, and the reminder schedule.
+- **Student and staff views.** Compare country recommendations, document previews and accepted versus rejected files, counselor identity on applications, separate navigation scrolling, mobile chat layout and accidental conversation mixing.
+- **Supporting roles.** Reconcile role profiles, clock-in, leave review, salary access, referrals and partner commissions, invoices and payout status against the CRM definitions and feature switches. The student suite does not accept a whole finance or HR module.
+- **Legacy records.** Keep repairs separate from code. Existing duplicates, historical alerts and ambiguous education records require review, owner authority and rollback evidence.
+
+No additional product work is scheduled by this register. Follow the [ordered plan](README.md).

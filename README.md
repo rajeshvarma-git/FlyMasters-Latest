@@ -1,5 +1,7 @@
 # Fly Masters Platform
 
+[Delivery record and current work order](docs/delivery/README.md) · [Client training flows](docs/delivery/client-guide.md) · [Technical handoff](docs/delivery/engineering.md)
+
 One repository, one deploy, one login for all four portals.
 
 **Two doors, one deployment.**

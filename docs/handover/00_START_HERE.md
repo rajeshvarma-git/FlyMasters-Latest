@@ -1,4 +1,6 @@
 # FlyMasters developer handover
+
+**Historical snapshot.** Start new work with the [current delivery record](../delivery/README.md). Compare the current source before using historical instructions.
 Verified source snapshot: 11 December 2026. Release status: HOLD.
 
 ## What the product does

@@ -1,5 +1,7 @@
 # FlyMasters student journey
 
+[Current work order](delivery/README.md) · [Shared portal diagrams](delivery/client-guide.md) · [Scope and acceptance scenarios](delivery/requirements.md) · [Dated verification](delivery/evidence.md)
+
 Blue shows the plan. Green ticks cover only the named implementation. Amber means partial work. Grey means review pending. No tick grants release approval.
 
 ```mermaid
@@ -15,10 +17,13 @@ flowchart TD
   A4["05 · Course matches"]:::plan --> B4["✓ Degree + field"]:::done
   B4 --> A5
   A5["06 · My preferences"]:::plan --> B5["✓ Add and rank"]:::done
-  B5 --> A6
+  B5 --> Caller["08a · Manager assigns a telecaller or a counselor as caller"]:::partial
+  Caller --> A6
   A6["07 · Conversion"]:::plan --> B6["✓ Conversion and rollback"]:::done
   B6 --> A7
-  A7["08 · Assignment"]:::plan --> B7["Isolation tests passed · browser pending"]:::partial
+  B5 -. Super Admin exception .-> Exception["Direct conversion or preselection · acceptance pending"]:::partial
+  Exception --> A7
+  A7["08b · Assign one counselor"]:::plan --> B7["Isolation tests passed · browser pending"]:::partial
   B7 --> A8
   A8["09 · Applications"]:::plan --> B8["✓ Consent and atomic start"]:::done
   B8 --> A9
@@ -33,6 +38,10 @@ flowchart TD
   classDef review fill:#f1f5f9,color:#334155,stroke:#94a3b8
   linkStyle default stroke:#2563eb,stroke-width:3px
 ```
+
+## 17 December 2026 · Scope review
+
+The source workbook confirms 28 tasks and 14 acceptance scenarios. The owner allows exceptional direct conversion and preselection. Verify the alert and audit separately before acceptance. Keep the existing implementation colors. Next run T01, T02 and T04 on a single approved test candidate. The later T07 walkthrough remains open. See the [ordered plan](delivery/README.md) and [cross-portal checklist](delivery/cross-portal-checklist.md).
 
 ## How to confirm a change
 
@@ -140,7 +149,7 @@ Test a BTech graduate requesting a master's in Computer Science on staging. Conf
 |09|S18|applicationWrites.db verifies current counselor and branch, consent, retries, rollback, course and intake separation, mirrored summaries and stale writes. Admin Applications already renders the counselor name. Live transitions, legacy links and notification delivery still need acceptance.|
 |10|S19–20|Degree targeting, country approval and upload authorization passed local checks. Browser publication, storage, review and correction remain open.|
 |11|S18 S21–26|Admin, Telecaller and Counselor badges count inbox rows separately from pop-ups. React component checks reproduced and verified retry for failed Open, Dismiss and Snooze. alertLifecycle.db covers ownership, expiry, conversion and later assignment. Earlier converted records were not backfilled. Cross-device QA, submission history, shared chat, privacy, performance and mobile remain open.|
-|12|S27–28|17 Dec 2026 reviewed b1e50d4 against main 7c510a1. Disposable PostgreSQL 16.16 suite passed 956/956 with zero failures or skips. Typecheck and build passed with a large bundle warning. GitHub returned no push or pull request runs for either head. Live QA on the patched revision, real WhatsApp delivery and owner approval remain pending.|
+|12|S27–28|17 Dec 2026 · Latest record 6e1fb39, 959 isolated passes with zero skips and 44 focused passes. Typecheck and build passed with a bundle warning. Browser, provider and owner approval remain open. Earlier review at b1e50d4 against main 7c510a1. Disposable PostgreSQL 16.16 suite passed 956/956 with zero failures or skips. Typecheck and build passed with a large bundle warning. GitHub returned no push or pull request runs for either head. Live QA on the patched revision, real WhatsApp delivery and owner approval remain pending.|
 
 ### Prior verification
 

@@ -1,0 +1,94 @@
+# FlyMasters cross-portal delivery checklist
+
+**17 December 2026 · Current order** — [Delivery record](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/fix/student-atomic-intake/docs/delivery/README.md). Resume the original student journey at T01, T02 and T04. The earlier batch below documents the staff handoff and its remaining browser gate. The reusable checkboxes are per-batch prompts. The dated entries record actual results.
+
+**14 December 2026 · First batch: caller assignment, conversion, counselor assignment**
+
+Use this before and after any change that affects more than one portal or a shared record. Review the portals affected by the operation: Student, Admin, Telecaller, Counselor, Super Admin or Branch Head, and Partner or Agent where referrals or visibility are involved.
+
+## 1. Keep the records separate
+
+| Record | What it holds |
+|---|---|
+| Architecture | States, allowed actions, permissions, data ownership and what survives each handoff. Define shared behavior once and link each portal to it. |
+| Progress | Numbered blue flow, green ticks for named implementation with evidence, amber for partial work, grey for review pending. Keep the 12 student stages and S01–S28 IDs stable. |
+| Implementation | One bounded change, the affected screens and APIs, storage impact, and any separate data repair. |
+| Testing | Commit tested, local passes/failures/skips, PostgreSQL results, browser QA, live provider evidence and owner acceptance. Record each separately. |
+| Backlog | What remains, dependencies and one next item with a pass condition. |
+
+**Student precedent.** The architecture baseline defines the journey. The progress tracker ties each stage to code and tests. Existing green ticks cover work such as signup chat entry, separate completed and intended degrees, atomic profile saves, ranking, conversion and application consent. Stage 08 is amber, stage 10 is partial, and stage 11 awaits review. Green ticks carry implementation evidence only. [Architecture baseline](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/fix/student-atomic-intake/docs/student-architecture-baseline.md) · [Student progress](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/fix/student-atomic-intake/docs/student-progress.md)
+
+## 2. Define the shared handoff once
+
+| Transition | Who acts | Expected result |
+|---|---|---|
+| Open lead → Caller assigned | Authorized Admin | A telecaller or a counselor acting as caller receives the open lead in the calling queue. |
+| Caller assigned → Student awaiting counselor | Assigned caller | Logs a call, qualifies and converts once. Admin sees the converted student after refresh. Keep caller credit, referral, profile, ranked preferences and conversation. Counselor ownership stays empty. |
+| Student awaiting counselor → Counselor assigned | Authorized Admin | Chooses the same employee or another eligible counselor. The assigned counselor sees the case. Branch access and original conversion history are preserved. |
+
+Track staff ownership, conversion history and application status separately. Application start requires its own consent and status transition. The student diagram should show caller assignment before conversion and counselor assignment after it, with S16 and S17 retained.
+
+## 3. Run this checklist in order
+
+- [ ] **Define.** Confirm the current and intended behavior against the baseline, client role definitions and acceptance workbook where available. Record who can act, required scope and rules for old records. Flag conflicts explicitly.
+- [ ] **Map impact.** For this action, record screen → route → stored fields → downstream screens, queues, alerts, reports and history. Include each affected role's read and write permissions. Check who sees the change after refresh and what happens on retry, transfer or failure.
+- [ ] **Compare.** Fetch both heads and record the SHAs, local changes and relevant tests. Identify what can be reused and flag overlapping work.
+- [ ] **Implement.** Change one bounded behavior. Keep dashboard work and legacy data repair as separate items unless the fix directly requires them.
+- [ ] **Verify.** Test success, denied access and retry. Check sending and receiving portals after refresh and compare the stored values and history. Record local tests, PostgreSQL skips, browser QA, live provider checks and owner acceptance separately.
+- [ ] **Track.** Update a tick only when its evidence changes. Downgrade regressions. For an authorized tracker write, guard the branch head and verify the saved diff. Record the next single action and its pass condition.
+
+**First batch pass condition.** Use two branches. Admin assigns Counselor A as caller. A logs a call and converts exactly once on retry. Admin reloads and sees the student awaiting a counselor. In separate runs, Admin assigns A and then B. Each path retains A's conversion credit, and unauthorized users cannot assign or open the case. Compare the relevant behavior and tests in [PR #36](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/36) with the student branch.
+
+### Branch isolation and access review · S16–S17 · ef5954f
+
+- [x] Reproduced the other-branch identity leak before the fix. Scoped staff reads now use actual leads and restrict student directory entries to the visible cases. Global access retains legacy signup recovery. Signup and branch choice invalidate the local staff cache.
+- [x] Disposable PostgreSQL, signed-in HTTP journeys with simulated WhatsApp in Hyderabad and Vizag. Telecaller to A, A to A and A to B passed in both directions with cache disabled and with a four-second cache, including expiry. Checked user ID and email, one app case, no extra SQL case, one conversion audit on retry, one owner, preserved chat, denied other-branch assignment and stale retry. Super Admin and a two-branch Admin retained access. Verified removal and restoration using the same Admin session and two audit entries.
+- [x] Final PostgreSQL suite 955 passed, zero skipped. Typecheck and build passed with the existing chunk warning.
+- [ ] Browser sign-off and production configuration remain unverified. No production reads, backfill, merge or deletion of existing duplicates. Review suspected existing duplicates separately by identity, branch, activity and canonical record before approving any repairs.
+
+**Current controls.** Admin branch restrictions require ADMIN_SCOPE_ENFORCED=true. When absent or false, Admin has global branch visibility. Super Admin remains global. Branch Head, Counselor, Telecaller and Accountant are always branch-limited with separate role and ownership checks. Student and partner access use their own identity and referral rules. Super Admin manages Admin and Branch Head memberships. Admin can manage ordinary staff only within permitted scope. Branch Heads cannot change memberships through the staff branch endpoint. Creation records user.create and changes record user.branches in Controls & activity. Continuous monitoring of every read was not established.
+
+**Membership controls and future work**
+
+- [x] Super Admin membership editor (development d39fd7f). Users supports creation, primary branch selection, multi-branch changes and removal with at least one active branch retained. Edits require a reason and record before/after membership in Branch history. Includes enforcement and coverage warnings. Synthetic Hyderabad and Vizag checks passed for Super Admin, Admin, Branch Head, Counselor, Telecaller and Accountant, including conflicting edits and audit rollback. Full suite 956/956, typecheck and build passed.
+- [ ] Verify the editor, branch history and role restrictions in a visible browser for both branches. Review Admin coverage before enabling enforcement. Review existing assignments separately because membership changes do not transfer work.
+- [x] Development b8617e5 · Leads → Cross-branch search. Branch-scoped Admins can check exact phone, email or student ID outside assigned branches. One masked result, branch and status only. Ambiguous matches require review. Ten valid lookups per minute per account. No case creation or edit. Global users keep ordinary access.
+- [x] Case-specific read access with a reason and Super Admin decision. Approval lasts 24 hours, revocable. Only masked identity, stage, status and study preferences are returned. No notes, contact details, documents or reassignment. Audit records lookups, decisions, reads and expiry (recorded on next access check). One inbox entry per affected manager per decision or request. Synthetic Hyderabad and Vizag database checks passed including retries, revocation and expiry.
+- [ ] Visible browser acceptance for both branches, including inbox delivery, masked results, approval, denial, expiry and revocation. Review the 24-hour and 10/minute defaults before rollout.
+- [x] Formal Admin transfer requests · development d5686fb. Use Transfer work or the employee panel, select one source branch, cases, destination and eligible receiver, and give a reason. Super Admin reviews in Controls → Approvals. Leads go to an active caller (including a counselor calling), students to one active counselor. Existing Super Admin direct authority remains. Decline and resubmit older requests missing explicit branch details.
+- [x] Synthetic Hyderabad ↔ Vizag HTTP and database tests cover both directions for leads and students. Checked Admin, multi-branch Admin, Super Admin, Branch Head, Telecaller, Counselor, Student checklist access, Accountant payments and Partner referrals. Checked conflicting approvals, pending duplicates, suspended receivers, audit rollback, linked records and distinct inbox recipients. Full suite 958/958. After final reversal and alert changes, 31/31 focused checks passed including reversal and repeated undo. Typecheck and build passed. No production changes.
+- [ ] Visible browser acceptance on both branches for the transfer page, staff panel, approval decisions, history, inbox counts, linked chat and document access, and stale pages after refresh. Verify formal reversal and legacy requests in the UI.
+- [x] Temporary branch coverage · development a79c60e. Branch coverage lets an Admin or Branch Head request a same-role substitute. Super Admin can grant, approve, deny or revoke. One non-overlapping period per participant, reason required, maximum 30 days. Admin coverage requires ADMIN_SCOPE_ENFORCED=true. Coverage applies to dashboard cases, individual lead edits, student checklist reads, documents and applications. Permanent membership, case ownership, HR, finance and formal transfer permissions stay unchanged.
+- [x] Controls & activity → Branch coverage records decisions, expiry, covered operation attempts and dashboard access grouped into five-minute windows. Access is checked per request. Expiry processing runs every minute. Synthetic Hyderabad ↔ Vizag tests covered both management roles, other portal denials, concurrent approvals, inactive accounts, expiry and revocation on existing sessions, payment isolation, audit rollback and one notification per recipient per event. Full suite 959/959, focused recheck 44/44, typecheck and build passed.
+- [ ] Visible browser acceptance in both branches. Check scheduled start, access banner, expiry while idle, manual revocation, activity filter, notification counts and links across portals. Review the 30-day maximum and same-role coverage rules before rollout.
+
+### Step 5 · S16–S17 · 17 December 2026 · Browser acceptance pending
+
+- [x] Compared main and fix/student-atomic-intake at 4036752. In server/routes/core.mjs a single assignment could enter both alert_queue and notifications. Three strengthened PostgreSQL cases reproduced two deliveries each before the fix.
+- [x] bdbe9ec uses the queued alert when available and keeps the inbox fallback. Super Admin conversion keeps the transactional counselor notice and separate manager notices. No historical records changed.
+- [x] tests/leadAssignmentAuthz.db.test.mjs counts both stores for telecaller transfers, counselor calling, regular assignment and same/different counselor preselection. The two-branch tests also check scope, personal history, conversion credit, competing writes and retry. Full PostgreSQL 16 suite passed 952/952 with zero skips. Typecheck and build passed with a bundle size warning.
+- [x] Rechecked development d274752 including bdbe9ec against main 4036752. The separate PostgreSQL run passed 952/952 with zero skips, including scope denial, personal caller history, both preselection paths, bulk retry and alert lifecycle. Typecheck, build and diff checks passed. The bundle warning remains.
+- [x] Local fixture preparation only. Hyderabad and Vizag each have Admin, Branch Head, Telecaller, two counselors, two students with seeded chat history and two partners. One student per branch has referral attribution. One shared Super Admin brings the total to 19 accounts and 30 leads. Startup checked referral presence and student access state. No actual sign-in or provider delivery was tested here.
+- [ ] Both branches still require visible checks for every role above, including badge counts, landing pages, transfers, conversation continuity and partner isolation. Chrome denied the local site before navigation without an approval prompt. The app and both PostgreSQL instances stopped.
+- [x] Step 5 automated follow-up at f72a5c1. Hyderabad and Vizag each passed same and different counselor handoffs in leadAssignmentAuthz.db.test.mjs. Both directions checked foreign Admin visibility and denied assignment, a single conversion audit after retry, retained caller credit, picker eligibility, stale writes and recipient delivery across both stores. PostgreSQL 16 suite passed 955/955 with zero skips. Typecheck, build and diff checks passed. The browser denied access before login. All seven portal roles remain unverified on screen in both branches.
+- [ ] T07 visible walkthrough. Browser permission denied the isolated site before navigation. No portal received browser sign-off. No live provider test or release approval in this run.
+
+Next, use the patched build with Hyderabad and Vizag test accounts. Repeat with a Telecaller and a Counselor calling, then assign the same or another eligible counselor. Refresh Student, Admin, Branch Head, Super Admin and both staff views. Verify one conversion, one active counselor, one correct alert per recipient across both surfaces, preserved chat and credit, former caller history only and no cross-branch access. Repeat the Super Admin exception and check partner visibility on a referred case.
+
+## 4. Student backlog after the first batch
+
+| Stages | Still to verify |
+|---|---|
+| 01–04 | Referral through Admin, real OTP and signed receipt, mobile resume and summary edits, historic records and concurrent profile saves. OTP can run in parallel when a test environment is available. |
+| 05–06 | Ranked preferences across portals after refresh. Eligibility, budget and intake matching. |
+| 07–08 | Counselor-as-caller is locally verified. Run T07 visibly in both branches with same and different counselors, delayed refresh, session renewal, source labels and the Super Admin exception. |
+| 09–10 | Application consent, retry and transitions. One published country checklist through activation, upload, review and correction. |
+| 11–12 | Web/WhatsApp history, submission history, cross-device alerts, privacy, mobile performance and full acceptance on one candidate revision. |
+
+## 5. Call FlyMasters Progress at the right time
+
+Use it **before a batch** to compare the branch, baseline, evidence and affected portals. Use it **after a batch** to rerun checks and reconcile ticks. Use it **when a regression appears** or for a progress review. The skill currently uses the student tracker as its starting point, so name the other portals you want checked. A standalone counselor tracker is outside the current skill scope.
+
+- **Before work:** “Use FlyMasters Progress to review S16–S17 and the checklist. Compare main and fix/student-atomic-intake. Map the impact on Student, Admin, Telecaller and Counselor. Return one next action with a pass condition. Review only.”
+- **To implement one batch:** “Use FlyMasters Progress to run the first open student acceptance gate on fix/student-atomic-intake. Keep new enhancements and legacy repair separate.”
+- **After work:** “Use FlyMasters Progress to recheck the affected portals and dependent stages. Report passes, failures, skips and live QA gaps. Reconcile both checklists, the affected diagram and delivery evidence with an expected-head guard. No merge or deploy.”

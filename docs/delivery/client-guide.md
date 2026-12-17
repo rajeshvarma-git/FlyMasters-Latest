@@ -1,0 +1,181 @@
+# FlyMasters · Client walkthrough and training guide
+
+**17 December 2026 · Development review · Acceptance pending**
+
+Follow one fictional student, Ananya, through the service. She completed a BTech, wants a master's in Computer Science and is considering the UK. Her example illustrates the intended experience. Use approved test accounts for a demonstration. The tables below distinguish what has been checked locally from what the client still needs to see.
+
+## 1. From enquiry to an unlocked student portal
+
+```mermaid
+flowchart TD
+ A["01 · Direct signup or partner referral"] --> B["02 · Advisor welcomes the student in chat"]
+ B --> C{"WhatsApp code verified?"}
+ C -->|No| D["Stay in chat · correct the number or retry"]
+ D --> C
+ C -->|Yes| E["03 · Ask one study question at a time"]
+ E --> F{"Summary confirmed?"}
+ F -->|Edit| E
+ F -->|Yes| G["04 · Save profile and linked CRM case"]
+ G --> H["Open dashboard and continue in the same advisor"]
+ E -. Leave and return .-> I["Resume at saved question"]
+ I --> E
+ H --> J["05 · Explore possible matches"]
+ J --> K["06 · Save and rank preferences"]
+ classDef built fill:#dcfce7,stroke:#15803d,color:#14532d
+ classDef verify fill:#fff1ce,stroke:#b45309,color:#78350f
+ class A,B,E,F,G,H,K built
+ class C,D,I,J verify
+ linkStyle default stroke:#2563eb,stroke-width:2px
+```
+
+Green marks a locally implemented step. Amber identifies a dependency or a demonstration still needed. Every path still requires acceptance on the same release candidate.
+
+**Ask the student to demonstrate** signing out after answering a question, returning, correcting one answer and confirming the summary. Try opening Universities before confirmation. Access must stay locked. Afterwards, compare the student profile with the staff record. Completed qualification, intended degree, destinations, subject, score and scale, intake, annual budget and currency must retain their meaning.
+
+**Explain the result.** The student can continue asking questions in the advisor. A saved university records interest. A suggested course still needs eligibility, fee and intake checks. Ask for a staff call and verify where the request lands before promising that handoff.
+
+## 2. Who is responsible for the student?
+
+```mermaid
+flowchart TD
+ A["Open lead · retain referral and chat"] --> B["08a · Authorized manager assigns a caller"]
+ B --> C{"Who calls?"}
+ C --> D["Telecaller · assigned queue"]
+ C --> E["Counselor · Leads to call"]
+ D --> F["Log the contact and outcome"]
+ E --> F
+ F -->|Unreachable or not interested| G["Select a reason · type Other if needed"]
+ F -->|Qualified| H["07 · Convert once"]
+ H --> I["08b · Student waiting for a counselor"]
+ I --> J["Manager assigns one counselor"]
+ J --> K["My Students · same or different counselor"]
+ A -. Explicit Super Admin exception .-> L["Direct conversion or counselor preselection"]
+ L -->|Eligible selection at conversion| K
+ L -->|No valid selection| I
+ K --> M["09 · Agree on a course with the student"]
+ classDef exception fill:#fff1ce,stroke:#b45309,color:#78350f
+ class L exception
+ linkStyle default stroke:#2563eb,stroke-width:2px
+```
+
+The numbers follow the original tracker. Stage 08 is split around conversion to show when each assignment happens. A counselor handling a call keeps their counselor role. Only the assigned caller handles ordinary conversion. If Ananya moves from caller A to counselor B, A retains personal work history and conversion credit. B becomes the single active counselor. A transfer must leave a reason and a record of who acted.
+
+**Demonstrate three paths per branch.** Use a telecaller followed by a counselor, then a counselor who continues with the same student, then a counselor who hands off to a colleague. Refresh each queue. Expect one case, one conversion and one notice for each assignment recipient. Check that an unrelated branch cannot find the student in its ordinary list.
+
+**Exceptions.** The owner authorized direct Super Admin conversion and exceptional assignment. Show the manager alert and audit trail separately. Confirm delivery to Admin and Branch Head before client sign-off. No fixed follow-up days were agreed for unsuccessful calls. Future-intake scheduling and split performance credit are deferred.
+
+## 3. From preference to application and documents
+
+```mermaid
+flowchart TD
+ A["06 · Student ranks universities"] --> B["Counselor proposes a shortlist"]
+ B --> C{"Student accepts this choice?"}
+ C -->|No| B
+ C -->|Yes| D["09 · Assigned counselor starts one application"]
+ D --> E["Track the actual course and intake"]
+ F["Admin publishes country and degree rules"] --> G["10 · Counselor activates the relevant checklist"]
+ E --> G
+ G --> H["Authorize the required document type"]
+ H --> I["Student uploads the permitted file"]
+ I --> J{"Review accepted?"}
+ J -->|Correction needed| K["Explain the correction and request a new version"]
+ K --> I
+ J -->|Yes| L["11 · Update progress and the next action"]
+ L --> M["Show submission only when it actually occurs"]
+ M --> N["12 · Verify the whole journey and obtain sign-off"]
+ linkStyle default stroke:#2563eb,stroke-width:2px
+```
+
+**Demonstrate the difference between stages.** Ananya can rank three universities without creating an application. Start one accepted choice twice and check for one application and one start event. A UK master's transcript rule should appear for her intended degree. Activating the country checklist alone leaves upload locked. Authorize Transcript and verify that another document, another student and a different country remain excluded. Return a file for correction and compare the revised status in Student, Counselor and Admin.
+
+This is the training target. Browser file storage, review and correction, submission evidence and cross-device synchronization still need a witnessed run.
+
+## 4. Choosing the right branch action
+
+```mermaid
+flowchart TD
+ Q{"What does the manager need?"}
+ Q -->|Check a possible duplicate| S["Search exact phone, email or student ID"]
+ S --> R["Masked result · branch and status"]
+ R -->|Need limited details| V["Request one read-only case summary"]
+ Q -->|Change responsible branch| T["Request formal transfer with a reason"]
+ Q -->|Cover leave or absence| C["Select a substitute and start and end times"]
+ Q -->|Permanent staff responsibility| P["Users · Manage branches"]
+ V --> A{"Super Admin decision"}
+ T --> A
+ C --> A
+ A -->|Decline| D["Keep existing access and ownership"]
+ A -->|Approve summary| X["Limited view · up to 24 hours"]
+ A -->|Approve transfer| Y["Move cases and linked work to eligible owner"]
+ A -->|Approve coverage| Z["Temporary casework · same role · up to 30 days"]
+ X --> W["Expiry or revocation ends access"]
+ Z --> W
+ P --> H["Check history and separately review assigned work"]
+ linkStyle default stroke:#2563eb,stroke-width:2px
+```
+
+| Role | Training exercise | Boundary to demonstrate |
+|---|---|---|
+| Student | Resume chat, rank choices, confirm a shortlist, correct an upload | Own record and permitted actions only |
+| Telecaller | Contact a lead and retry conversion | No live case access after reassignment |
+| Counselor | Switch between calling and My Students | A calling assignment alone gives no counseling ownership |
+| Branch Head | Distribute branch work and request leave coverage | Cannot approve their own coverage or change permanent memberships |
+| Admin | Manage eligible staff, assign cases, request a move | Check enforcement first. Global Admin visibility cannot demonstrate branch isolation |
+| Super Admin | Review a transfer, revoke coverage, inspect history | Confirm branches, responsible people and reasons before acting |
+| Agent or Freelancer | Open the referred student's permitted progress | A second partner must see none of that case |
+| Accountant | Compare branch payments after a transfer | Temporary casework coverage must leave finance permissions unchanged |
+
+## 5. Conversation, follow-up and escalation
+
+This is the expected support journey from the CRM role definitions. Confirm it with two devices and an approved test provider before training it as complete.
+
+```mermaid
+flowchart TD
+ A["Student opens the advisor thread"] --> B["Ask a question or request human help"]
+ B --> C["Assigned staff member reviews previous messages"]
+ C --> D{"Available during working hours?"}
+ D -->|Yes| E["Reply in the correct student conversation"]
+ D -->|No| F["Show absence and acknowledge the message"]
+ F --> E
+ E --> G["Compare web and WhatsApp history"]
+ G --> H{"Concern unresolved?"}
+ H -->|Yes| I["Student reports the message to Admin"]
+ I --> J["Scoped manager reviews and escalates when required"]
+ J --> K["Student checks the outcome"]
+ H -->|No| L["Continue the next application step"]
+ K --> L
+ linkStyle default stroke:#2563eb,stroke-width:2px
+```
+
+Send one simulated message twice with the same retry identifier. Check message count, sender, time and case identity. Compare the bell, sidebar and dashboard after dismissing or snoozing an alert. A resolved case must stay resolved. Confirm that a second student cannot open the first conversation.
+
+## 6. Referral and financial visibility
+
+```mermaid
+flowchart TD
+ A["Agent or Freelancer shares a referral"] --> B["Student signs up and resumes intake"]
+ B --> C["Manager checks source and attributed partner"]
+ C --> D{"Attribution confirmed?"}
+ D -->|No| E["Review missing or invalid attribution"]
+ D -->|Yes| F["Linked partner sees permitted progress"]
+ F --> G["Conversion and application milestones"]
+ G --> H["Check commission rule and invoice status"]
+ G --> I["Accountant checks branch payment history"]
+ H --> J["Reconcile with authorized finance reviewer"]
+ I --> J
+ linkStyle default stroke:#2563eb,stroke-width:2px
+```
+
+Compare a referred student, a direct signup and a manually entered lead. Keep the submitted code separate from confirmed attribution. A student payment and a partner commission have different owners and rules. No payout is implied by this demonstration. Commission calculation, invoice and payout acceptance remain separate.
+
+## 7. What the client can sign off
+
+| Demonstration | Evidence so far | Still needed |
+|---|---|---|
+| Joined signup and advisor | Local simulated verification, resume and access checks | Real code, signed receipt, mobile refresh and referral |
+| Staff handoff | Six isolated handoffs across Hyderabad and Vizag | Scoped browser walkthrough, exceptional path and retry behavior |
+| Preferences and applications | Ranking, consent, ownership and retry checks | Staff and student agreement through actual submission |
+| Documents and tracking | Rules and upload permissions checked locally | Publish through correction and cross-device notifications |
+| Branch management | Membership, search, transfer and coverage tested through APIs | Visible controls, inbox links, expiry and audit review |
+
+For each demonstration record the tested version, date, roles, outcome, exception, evidence link and named approver. Use [the acceptance register](requirements.md) for the actual decision. The development record contains no final client acceptance.

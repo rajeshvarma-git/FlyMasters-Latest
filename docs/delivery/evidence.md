@@ -1,0 +1,106 @@
+# Dated development and verification log
+
+**Cutoff 17 December 2026 · India time.** A dated observation belongs to its tested version and environment. Reproducing the same symptom on another version requires a separate entry. The developer handoff and client guide are generated from different evidence levels.
+
+## Source register
+
+| Source | Use and limitation |
+|---|---|
+| [CRM Portal role definitions](https://docs.google.com/document/d/13-2lXIlKsB-HHuocBf5bYhePHwr5UFSX/edit?usp=drivesdk&ouid=110006050793238486613&rtpof=true&sd=true) | Original business roles, permissions, workflows and expected student experience. Reviewed against the local role document. See the [scope register](requirements.md) for exceptions |
+| [Daily Development Control](https://docs.google.com/spreadsheets/d/15VmoQvxg_WZ4A-_kDSLRKFWexz0iFmALaav21uvUHkc/edit?usp=drivesdk) | Earlier separate repositories and review history from 31 August through 25 September. Recorded the counselor source as inaccessible. This is a management snapshot |
+| [Beginner architecture and feature flow](https://docs.google.com/spreadsheets/d/1iA1e-Y8dRC9vIfu3K0J7_h-s69onyoZJge7A3j-Fik4/edit?usp=drivesdk) | Early gap analysis. Ratings predate the integrated platform |
+| [Testing sheet](https://docs.google.com/spreadsheets/d/1BhaAEDH-t4nJx6b09JemafGDmapjfKC7WCgTcK1c1P4/edit?usp=drivesdk) | Client feedback and reported defects. Reproduce on a named revision before classifying a fix |
+| [Student Architecture Control](https://docs.google.com/spreadsheets/d/1-BvvoYzjuIEPLEvDa83ZH89h2ciw0mHA/edit?usp=drivesdk&ouid=110006050793238486613&rtpof=true&sd=true) | 11 December baseline, 28 scope items, 14 acceptance scenarios and change control |
+| [Repository handover](../handover/00_START_HERE.md) and [student baseline](../student-architecture-baseline.md) | Preserved historical contracts. Later decision entries qualify older open gaps |
+| [Student progress](../student-progress.md), [cross-portal checklist](cross-portal-checklist.md) and 17 December Login Journey QA | Local evidence and browser observations summarized below. Raw login records and credentials stay outside Git |
+
+Connected originals retain their own access permissions. The [history index](history.md) covers every commit reachable from the recorded integrated development revision. It excludes unreachable, deleted, unmerged and earlier independent repository history. PR numbers are taken from explicit titles. Review comments, CI results and uncommitted work require separate evidence.
+
+## Change timeline
+
+Each short revision is searchable in the [linked diff index](history.md). Earlier entries describe work found in history, without inferring current acceptance.
+
+| Date | Revision or source | Change and why it mattered |
+|---|---|---|
+| 31 Aug–25 Sep | Daily Development Control | Separate Admin, Student and Telecaller reviews. Counselor repository access was unresolved. Treat earlier blockers as historical |
+| 21–23 Sep | ae46864, fcd678c, a53f40c, 1f062b0, 2b6240b | Unified platform and staff entry, branch access, partner and finance workflows, accountant directory isolation |
+| 28 Sep | 5eb956c, 1f49f35, fc41080, 027b05a | Connected student conversation and document screens, WhatsApp and manager-controlled assignment |
+| 5–18 Oct | 9a0fd9e, 08afb28, 178084f, 95e0695 | Responded to testing feedback on invisible leads, chat isolation, application status, checklist targeting, counselor calling and document approvals |
+| 29–30 Oct | 649ff20, 3b4eb0e | Protected role elevation and checked staff identity before issuing a token |
+| 2–10 Nov | 568e367, a8716cd, cb03360, 4167918 | Telecaller account tools, audited deletion and recovery, session renewal |
+| 25–29 Nov | d17fde5, 4dd1a1d, abb2cec, cdaf0de, 96ae1a2 | State read timing, counselor refresh costs, initial transfer approvals, receiver selection and role consistency |
+| 11 Dec | Architecture Control and handover | Formal student baseline and acceptance register. Only source baseline closed in workbook |
+| 13 Dec | 0cd5e31, a9c4684, b372cb5 | Verification-first intake, atomic profile and lead updates, staff field separation and signed simulated delivery checks |
+| 13 Dec | 475a8bc, 413d722, fa490f8 | Degree and subject ranking, preference order and authorized staff readers |
+| 13 Dec | 609a303, 774d23e, 746487f, 6c7c9e6 | Transactional conversion, separate waiting queues, alert lifecycle and consent-based application start |
+| 14–16 Dec | 620a9f9, 51629c9, 793d5d7, 2cfe593, 4036752 | Reproduced handoff regression, guarded ownership, retained caller history and closed early student navigation through the advisor gate |
+| 17 Dec | bdbe9ec, f72a5c1, 7c510a1 | Consolidated assignment delivery and checked same and different counselor handoffs. Fresh identity testing exposed a separate failure |
+| 17 Dec | ef5954f, 6385291 | Fixed scoped dashboard reads that could synthesize another case. Confirmed checklist activation and individual document permission are separate |
+| 17 Dec | d39fd7f, b8617e5 | Permanent membership editing and controlled lookup with a limited read-only grant |
+| 17 Dec | d5686fb, a79c60e | Approved formal transfer, reversal, temporary leave coverage, expiry, revocation and activity monitoring |
+| 17 Dec | 6e1fb39 | Last recorded development evidence before consolidation. No release authorization |
+
+## What was tested
+
+| Date and revision | Environment and exercise | Outcome | Residual risk |
+|---|---|---|---|
+| 13 Dec · cfd1a3a and 774d23e | Isolated PostgreSQL 16 baseline and development | 886 and 913 passes respectively, no skips | Different revisions |
+| 13 Dec · compared with 6c7c9e6 | Simulated provider, 12 sequential local runs after warm-up | Median verification 27.7 → 11.1 ms. Request code 8.9 → 4.1 ms. Signup 36.9 → 38.2 ms and chat answer 10.7 → 11.3 ms | No browser, network, provider or concurrent load. See [timing record](../student-progress.md#local-timing-check--0203) |
+| 17 Dec · 7c510a1 | Prior live QA with Super Admin, manually entered cases in Ameerpet and Kompally | Final ownership observed for three paths. One case needed retries, a session warning appeared and source labels were wrong | No fresh live signup, scoped Admin or live OTP proven. No production work during this review |
+| 17 Dec · 7c510a1 → ef5954f | Repeated fresh signup and foreign-branch cache reads locally | Before fix, duplicate identity appeared in six of six. After fix, all six handoffs checked with caching off and four-second cache including expiry | Do not assume historic duplicates were repaired |
+| 17 Dec · b1e50d4 | UK Masters transcript and negative controls | Activation alone blocked uploads. Authorizing one type left a second student blocked. Revocation closed access | T09 browser and file review pending |
+| 17 Dec · d39fd7f → b8617e5 | Membership races, forced audit failure, masked lookup, access retries and revocation | Recorded 956 then 957 suite passes | Live access configuration unverified |
+| 17 Dec · d5686fb | Lead and student transfers in both directions, role sessions, rollback, reversal and alerts | 958 suite passes and 31 focused final checks | No visible transfer sign-off |
+| 17 Dec · a79c60e, recorded in 6e1fb39 | Coverage, permissions and expiry. Initial route metadata regression corrected | 959 suite passes, no skips, 44 focused passes, typecheck and build passed with bundle warning | Browser controls, expiry while idle, hosted CI, external provider and owner acceptance open |
+
+These are recorded runs, not additive totals. No application tests were rerun during this documentation review.
+
+### Two-branch test matrix
+
+| Caller → counselor | Hyderabad | Vizag | Browser proof on candidate |
+|---|---|---|---|
+| Telecaller → counselor A | Local pass | Local pass | Pending |
+| Counselor A calls → A counsels | Local pass | Local pass | Pending |
+| Counselor A calls → B counsels | Local pass | Local pass | Pending |
+
+In each run compare user ID, email, lead ID and branch before and after conversion, retry and cache expiry. Check scoped Admin, unrelated Admin, Super Admin, Branch Head, caller, counselor, Student and referred Partner. Check Accountant routing only when payments are involved. Do not combine the earlier Ameerpet and Kompally observations with the Hyderabad and Vizag test matrix.
+
+## Open defects and verification questions
+
+| Observation | Evidence or next discriminator | Related gate |
+|---|---|---|
+| Manual leads labeled Self sign-up | core.mjs writes telecaller_manual. [leadSourceLabel](../../src/portals/admin/lib/utils.ts) can return Self sign-up merely because user_id exists. Compare manual, direct and referred leads on list, alert and detail | T01–02, T07 |
+| Call saved while form still busy. Assignment queue cleared before owner appeared | Time write response and subsequent refresh separately. Compare committed owner, client cache and one audit event before retrying | T06–07, T12 |
+| Sign-in warning beside converted count | Reproduce with fresh staff session, slow response and renewal. Cause unknown | T07 |
+| Existing duplicates or old alerts | Inventory by stable identity and branch. Separate dry run and approved repair. No backfill performed | T10–13 |
+| Browser restrictions | Earlier local navigation was denied before login. Use an approved environment and session. Record blocked runs separately | T01–14 |
+
+## Decision register
+
+| Recorded by 17 Dec | Decision | Affected work | Acceptance state |
+|---|---|---|---|
+| Owner clarification | One advisor experience from signup through verification, questions, confirmation and ongoing help | S02–08, S21 | Provider and mobile proof open |
+| Owner clarification | All counselors may call. One primary counselor after manual assignment. A former caller keeps personal history | S16–17 | Local scenarios passed, T07 open |
+| Owner clarification | Super Admin may use exceptional conversion or selection, with distinct alerts and audit | S16–17, S22 | Business direction confirmed, exceptional walkthrough open |
+| Owner clarification | Use the listed reason or free text. No mandatory follow-up schedule supplied | S16–17 | Verify UI options. No invented deadlines |
+| Owner deferral | Future intake automation and split performance scoring | Outside current acceptance batch | Deferred |
+| Engineering defaults | Limited lookup and read access, 30-day same-role temporary cover | T07, T11 | Client confirmation outstanding |
+
+## Effort and acceptance
+
+November shows the most recorded activity with 146 commits on 18 distinct author dates. Server files changed in 168 non-merge commits after import, tests in 119, Admin in 82 and Student in 46. Categories overlap. Historical hours are unknown. Track actual investigation, implementation, QA and rework minutes with their source from this point forward. Separate waiting time. Never use commit counts for billing or developer rankings.
+
+**Current acceptance record** · No approved release candidate, client training completion or deployment decision is recorded here. Each future decision needs a scenario, exact build, environment, demonstration date, client representative, result, exception and evidence reference. Keep personal data and private transcripts out of Git.
+
+## New entry template
+
+Copy one entry per meaningful change or verification. Preserve prior entries.
+
+- Date, owner, objective and scope ID
+- Issue or client decision, prior behavior and intended outcome
+- Implementation SHA, PR, comparison base, affected screens, APIs, writes and downstream readers
+- Before and after diagram or link, dependency and rollback impact
+- Test environment, synthetic roles and branches, scenarios, pass/fail/skip counts and redacted evidence
+- Browser, provider, CI and owner decision separately, with dates and candidate SHA
+- Actual effort in minutes by investigation, development, QA and rework, source and waiting time if measured
+- Open defects, next single action and pass condition

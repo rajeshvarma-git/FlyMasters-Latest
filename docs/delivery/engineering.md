@@ -1,0 +1,68 @@
+# Architecture and developer handoff
+
+## Start a new chat or engineering session
+
+> Work in rajeshvarma-git/FlyMasters-Latest on fix/student-atomic-intake. Read docs/delivery/README.md, requirements.md, evidence.md and both linked checklists. Fetch main and development, record exact revisions and preserve concurrent work. Follow the first incomplete gate in the student journey. No extra enhancements, production access, live messages, destructive repairs, merge or deployment. Use isolated test data. Distinguish implementation, automated results, browser proof, provider receipt and owner decision. Update the changed workflow, test evidence, residual issues and next action in GitHub before handoff.
+
+## System boundaries
+
+```mermaid
+flowchart TB
+ S["Student · signup, chat, profile, preferences"] --> I["Student session and onboarding gate"]
+ M["Admin · Branch Head · Super Admin"] --> R["Staff session · SQL role and scope"]
+ C["Counselor and Telecaller"] --> R
+ F["Accountant"] --> R
+ P["Partner · Agent or Freelancer"] --> O["Referral ownership"]
+ I --> A["Student HTTP and case APIs"]
+ R --> B["CRM, counseling, controls and finance APIs"]
+ O --> G["Partner API"]
+ W["WhatsApp provider"] <-->|Signed callbacks and outbound requests| A
+ A --> D[("PostgreSQL · identity, cases and events")]
+ B --> D
+ G --> D
+ D --> H["Scoped readers, role queues, alerts and history"]
+ H --> V["Compare the sender and recipient after refresh"]
+ linkStyle default stroke:#2563eb,stroke-width:2px
+```
+
+Five frontend folders serve several roles. [Portal selection](../../src/App.tsx) and [server startup](../../server/index.mjs) connect the screens to a shared Express server. Check mount order before editing similarly named WhatsApp handlers. The route inventory in the [11 December handover](../handover/00_START_HERE.md) is historical. Do not apply its old patch over later commits.
+
+## Screen, write and receiving portal
+
+Paths in the table are relative to the repository root. Compare the current implementation at the branch head before editing.
+
+| Shared operation | Entry and implementation | Data contract and downstream check |
+|---|---|---|
+| Signup, verification and intake | Student Auth.tsx and StudentCaseChat.tsx → server/student/httpApi.ts, whatsapp.ts, dataPolicy.ts and server/routes/cases.mjs | Bind verification to the signed-in user. No OTP in academic answers. Check direct URLs and data requests. Preserve referral and current question |
+| Confirm and edit | POST /api/case/me/profile and /api/case/me/messages | Save allowed profile and lead fields consistently. highest_qualification and target_degree are distinct. Conversation progress and external delivery need separate retry evidence |
+| Catalogue and ranking | GET /api/case/me/recommendations and POST /api/case/me/preferences/rank → studentMatches.mjs and studentRanking.mjs | Compare GET /api/case/lead/:leadId/preferences for authorized staff. Saves must leave applications untouched |
+| Assign and call | Admin Leads → PATCH /api/leads/:id → server/routes/core.mjs. Telecaller and counselor lead contact routes use the same contact handler | Open lead uses assigned_telecaller_id, even for a counselor calling. Check caller queue, stale owner denial and personal history |
+| Convert and assign | Caller conversion or privileged override → studentConversion.mjs and leadOverride.mjs → manager waiting queue → My Students | Keep conversion identity and one active assigned_counselor_id. Preserve conversation, rank and referral. Retry must not duplicate the conversion or assignment |
+| Start application | Student shortlist decision → POST /api/counselor/shortlists/:id/start-application → applicationWrites.mjs and applicationWorkflow.mjs | Require consent and current owner. Compare application, shortlist, status summary and event on failure and retry |
+| Documents | server/routes/documentSetup.mjs, config.mjs and core.mjs → countryDocumentApproval.mjs and documentUploadAuthorization.mjs | Publication, activation and type-specific permission are separate. Verify file and review visibility on the intended case only |
+| Branch access | Users → PUT /api/users/:id/branches. Leads → POST /api/case-access. Branch coverage → POST /api/branch-coverage | Permanent user_branches, case_access and branch_coverage have different lifetimes. Inspect migrations 011–012. Temporary casework expands selected CRM routes only |
+| Formal transfer | Transfer work → POST /api/transfer-requests → Controls → /api/super/transfer-requests/:id/decide → formalTransfer.mjs | Check SQL and JSON ownership, conversations, applications, checklists, payment routing, old owner, affected inboxes and undo. Preserve referral identity |
+| Partner and finance | server/routes/partner.mjs and finance.mjs → partner referrals and finance payments | Compare referred_by_partner_id against partner login, student_payments against branch. A referral never grants branch-wide visibility |
+| Communications | server/routes/cases.mjs, comms.mjs, core.mjs and server/lib/alerts.mjs | Compare message history, alert_queue, notifications and personal read state. A successful send request alone cannot establish delivery |
+
+## Rules that prevent repeat defects
+
+1. Check auth_users, user_roles and user_branches separately from counselor profile IDs. Use server/lib/accountIdentity.mjs, accessScope.mjs and scopeGuards.mjs. Do not change a counselor’s role to place them on the calling queue.
+2. Compare student_leads with app_records for the student identity, user ID, lead ID and referral. An absent result in a scoped read cannot justify creating another case. Check both caches and cold reads. Never repair live records from this guide.
+3. The normal journey separates onboarding completion, conversion, counselor assignment, consent, application start and submission. A green result at one boundary cannot close a later one.
+4. Validate temporary coverage for each supported request. Per-case read access, an approved permanent transfer and temporary operational coverage are different actions. Dashboard views are grouped into five-minute audit intervals. Operation entries show attempts. Verify the underlying write before reporting success.
+5. Keep the owner’s exceptional path visible in both training and QA. Check the role and branches again when a decision executes, then retry and count recipient notices.
+
+## After each batch
+
+1. Run `git status -sb` and fetch exact refs with `git fetch origin refs/heads/main:refs/remotes/origin/main refs/heads/fix/student-atomic-intake:refs/remotes/origin/fix/student-atomic-intake`. Compare `git rev-list --left-right --count origin/main...HEAD`. Inspect upstream changes before writing. Never force-push.
+2. Identify stage, task, scenario, role, branch, old behavior, expected behavior and affected readers. Check the screen, authorization middleware, route, persistence, background jobs and read path.
+3. Use a fresh loopback-only PostgreSQL instance with synthetic accounts. Set DATABASE_URL and TEST_DATABASE_URL only to that instance, exclude production credentials and simulate external services. Run focused tests, then `node --import tsx --test --test-concurrency=2 tests/*.test.*`, `npm run typecheck`, `npm run build` and `git diff --check`. Record skipped tests and stop the disposable service.
+4. For each affected journey run success, denied access, retry, stale state and failure recovery. Check both portals after refresh. Capture redacted evidence. A browser restriction is a blocked result. Never use a different browser surface to bypass it.
+5. Commit the verified implementation. Append an entry to evidence.md, update the matching diagram, requirements row, student progress and cross-portal checklist. Preserve stable IDs and earlier dated entries. Keep the GitHub copy authoritative and reconcile any outside checklist copy before replacing it.
+6. With complete history, run `python scripts/delivery-history.py HEAD` before the documentation commit. The index ends at the specified implementation revision to avoid a self-referencing commit. Its live GitHub links include newer documentation. Review the generated diff, verify upstream still matches and push only the authorized development branch. Confirm the remote SHA afterwards.
+7. Record observed minutes and source if available. Leave unknown effort blank. Link any PR or CI result to its actual run. A local pass does not establish a hosted CI outcome.
+
+## Source precedence
+
+Use original requirements to define scope, later explicit owner decisions for exceptions, code and tests for implementation, and current candidate evidence for acceptance. If evidence disagrees, preserve the conflict and reopen the relevant check. Source material in connected storage may require access. The repository register contains the task IDs and rules needed to resume without a chat transcript.
