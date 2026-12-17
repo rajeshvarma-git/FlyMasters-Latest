@@ -53,6 +53,12 @@ Paths in the table are relative to the repository root. Compare the current impl
 4. Validate temporary coverage for each supported request. Per-case read access, an approved permanent transfer and temporary operational coverage are different actions. Dashboard views are grouped into five-minute audit intervals. Operation entries show attempts. Verify the underlying write before reporting success.
 5. Keep the owner’s exceptional path visible in both training and QA. Check the role and branches again when a decision executes, then retry and count recipient notices.
 
+## Phase 1 advisor contract (4c93048)
+
+GET /api/case/me and POST /api/case/me/messages return intake_field, intake_complete and summary_version. During intake the app sends a stable client_message_id and expected_field. At review it echoes summary_version with the edit or confirmation. Missing turn metadata fails with HTTP 400. A stale field or mismatched summary fails with 409 before a new message is written. Existing identical retries reuse the stored message. The version identifies summary content. Access still requires the server verification and intake checks.
+
+Ship the chat client and server together. Older open clients may need a reload. Polling resets unsent input when the question or summary changes. Retries retain the original context. No schema migration. Use the same revision pair for rollback and repeat T01-T05.
+
 ## After each batch
 
 1. Run `git status -sb` and fetch exact refs with `git fetch origin refs/heads/main:refs/remotes/origin/main refs/heads/fix/student-atomic-intake:refs/remotes/origin/fix/student-atomic-intake`. Compare `git rev-list --left-right --count origin/main...HEAD`. Inspect upstream changes before writing. Never force-push.

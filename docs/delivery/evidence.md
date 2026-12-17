@@ -69,7 +69,7 @@ In each run compare user ID, email, lead ID and branch before and after conversi
 
 | Observation | Evidence or next discriminator | Related gate |
 |---|---|---|
-| Manual leads labeled Self sign-up | core.mjs writes telecaller_manual. [leadSourceLabel](../../src/portals/admin/lib/utils.ts) can return Self sign-up merely because user_id exists. Compare manual, direct and referred leads on list, alert and detail | T01–02, T07 |
+| Manual leads labeled Self sign-up | core.mjs writes telecaller_manual. [leadSourceLabel](../../src/portals/admin/lib/utils.ts) previously inferred signup from user_id. Fixed in 4c93048 with source-label tests. Compare manual, direct and referred leads on list, alert and detail | T01–02, T07 |
 | Call saved while form still busy. Assignment queue cleared before owner appeared | Time write response and subsequent refresh separately. Compare committed owner, client cache and one audit event before retrying | T06–07, T12 |
 | Sign-in warning beside converted count | Reproduce with fresh staff session, slow response and renewal. Cause unknown | T07 |
 | Existing duplicates or old alerts | Inventory by stable identity and branch. Separate dry run and approved repair. No backfill performed | T10–13 |
@@ -91,6 +91,19 @@ In each run compare user ID, email, lead ID and branch before and after conversi
 November shows the most recorded activity with 146 commits on 18 distinct author dates. Server files changed in 168 non-merge commits after import, tests in 119, Admin in 82 and Student in 46. Categories overlap. Historical hours are unknown. Track actual investigation, implementation, QA and rework minutes with their source from this point forward. Separate waiting time. Never use commit counts for billing or developer rankings.
 
 **Current acceptance record** · No approved release candidate, client training completion or deployment decision is recorded here. Each future decision needs a scenario, exact build, environment, demonstration date, client representative, result, exception and evidence reference. Keep personal data and private transcripts out of Git.
+
+## 17 December 2026 IST | Phase 1 | T01-T05
+
+Started clean at 0eb4fdc on fix/student-atomic-intake against main 7c510a1. [Implementation 4c93048](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4c93048) changes the student chat API, advisor retry handling and Admin source labels. Previously the field could return to confirm after an edit and an old answer could match. Missing retry metadata could also skip turn checks. See the [training flow](client-guide.md) and [API contract](engineering.md).
+
+**17 December 2026 | Phase 1 | [4c93048](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4c93048)**
+
+- [x] Hyderabad and Vizag each passed two direct signups and one partner signup through conversion via local HTTP. Case-insensitive signup retries were rejected. Each journey retained one profile and lead, the same conversation and the expected referral visibility.
+- [x] Simulated WhatsApp delivery, failed send, wrong and expired codes, resend and verification retries. Protected student data stayed locked before verification and during intake. Both referred students signed back in at each question, edited UK to Canada and confirmed only the revised summary.
+- [x] Admin source label tests preserve manual origin after account linking. Partner checks found one captured referral per referred case and none for direct signup. The unrelated partner saw none of these cases.
+- [ ] T01-T05 acceptance remains open. Use an approved test browser and provider to check direct links, interrupted OTP, mobile refresh, two tabs, manual labels across screens and a signed receipt for one real test code. No production or live delivery in this run.
+
+The first new partner fixture reused one SQL parameter for UUID and text. Separate parameters fixed the fixture. Focused studentOtpFlow.db, referralAttribution.db and leadSourceLabel passed 10/10. Full regression passed 960/960 with zero skipped on disposable loopback PostgreSQL 16. Typecheck and build passed with a bundle size warning. The final input reset change was typechecked and rebuilt. No hosted CI, browser, provider or owner sign-off claimed. No measured effort recorded.
 
 ## New entry template
 

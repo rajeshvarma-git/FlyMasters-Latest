@@ -1,16 +1,23 @@
 # FlyMasters student journey
 
+**17 December 2026 | Phase 1 | [4c93048](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4c93048)**
+
+- [x] Hyderabad and Vizag each passed two direct signups and one partner signup through conversion via local HTTP. Case-insensitive signup retries were rejected. Each journey retained one profile and lead, the same conversation and the expected referral visibility.
+- [x] Simulated WhatsApp delivery, failed send, wrong and expired codes, resend and verification retries. Protected student data stayed locked before verification and during intake. Both referred students signed back in at each question, edited UK to Canada and confirmed only the revised summary.
+- [x] Admin source label tests preserve manual origin after account linking. Partner checks found one captured referral per referred case and none for direct signup. The unrelated partner saw none of these cases.
+- [ ] T01-T05 acceptance remains open. Use an approved test browser and provider to check direct links, interrupted OTP, mobile refresh, two tabs, manual labels across screens and a signed receipt for one real test code. No production or live delivery in this run.
+
 [Current work order](delivery/README.md) · [Shared portal diagrams](delivery/client-guide.md) · [Scope and acceptance scenarios](delivery/requirements.md) · [Dated verification](delivery/evidence.md)
 
 Blue shows the plan. Green ticks cover only the named implementation. Amber means partial work. Grey means review pending. No tick grants release approval.
 
 ```mermaid
 flowchart TD
-  A0["01 · Entry and signup"]:::plan --> B0["✓ Chat entry"]:::done
+  A0["01 · Entry and signup"]:::plan --> B0["✓ Direct and referred entry"]:::done
   B0 --> A1
   A1["02 · WhatsApp"]:::plan --> B1["Local pass · live OTP pending"]:::partial
   B1 --> A2
-  A2["03 · Guided chat"]:::plan --> B2["✓ Separate degrees"]:::done
+  A2["03 · Guided chat"]:::plan --> B2["✓ Separate degrees and latest summary"]:::done
   B2 --> A3
   A3["04 · Profile and CRM"]:::plan --> B3["✓ Atomic save"]:::done
   B3 --> A4

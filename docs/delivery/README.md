@@ -13,7 +13,7 @@ The student journey is the active scope. Complete the existing journey and its s
 
 ## Where development stands
 
-The snapshot before this documentation update was [6e1fb39](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/6e1fb39), 12 commits ahead of [main 7c510a1](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7c510a1), zero behind. The latest recorded implementation was a79c60e. The isolated PostgreSQL run passed 959 tests with zero skipped, then 44 focused checks passed. Typecheck and build passed with a bundle size warning. These are recorded development results. A browser walkthrough, real provider delivery, client approval and deployment each require separate evidence.
+[Phase 1 implementation](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4c93048) passed 960 local tests with zero skipped, including the six synthetic signup journeys. The focused run passed 10 checks. Typecheck and build passed with a bundle size warning. Browser, real WhatsApp delivery and client acceptance remain open. No production change.
 
 ## Work order
 
@@ -21,9 +21,9 @@ The status groups follow the original 12 stages. “Built” covers the named be
 
 | Stage | Implemented or checked locally | Remaining acceptance or development |
 |---|---|---|
-| 01 · Entry | Direct signup opens the advisor. Referral capture and recovery exist | Compare direct, referred and manual entry, including source labels and partner isolation. T01–02 |
+| 01 · Entry | Direct and referred HTTP journeys passed in both branches. Manual origin label fixed | Compare direct, referred and manual entry, including source labels and partner isolation. T01–02 |
 | 02 · WhatsApp | Server gate, retry limits, expiry, rollback and simulated signed callbacks | **First external gate.** One real code, signed receipt linked to the send, wrong-code and resend checks, locked pages and APIs until confirmation. T01–02, T04 |
-| 03 · Guided intake | Distinct completed and desired degrees, ordered questions and editable summary | Resume at each question, change number, edit and reconfirm on mobile. T03–05 |
+| 03 · Guided intake | Distinct completed and desired degrees, ordered questions and version-checked summary | Resume at each question, change number, edit and reconfirm on mobile. T03–05 |
 | 04 · Profile and CRM | Transactional profile and lead updates, scoped readers and branch choice | Concurrent edits, interrupted saves, one identity across stores, historical ambiguity and international inputs. T06, T13 |
 | 05 · Matches | Active courses ordered by degree and subject | Check country, real eligibility, budget, intake and custom choices. Never promise eligibility from a catalogue match |
 | 06 · Preferences | Save, reorder and display rankings to authorized staff | Rank three and compare readers after refresh. No application created. T08 |

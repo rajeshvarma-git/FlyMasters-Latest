@@ -11,11 +11,11 @@ Test names refer to files in [tests](../../tests). Revision links are indexed in
 | ID | Workbook scope | Engineering status | Evidence | Remaining check |
 |---|---|---|---|---|
 | S01 | Confirm source baseline | Baseline | cfd1a3a · original workbook | Re-pin candidate before release |
-| S02 | WhatsApp verification first | Partial | b372cb5 · studentOtpFlow.db | Real code, signed receipt, one verification |
-| S03 | New signup opens chat | Built | 2cfe593 · studentChatVerification | Confirm every signup door, deep link and return |
+| S02 | WhatsApp verification first | Partial | 4c93048 · studentOtpFlow.db | Real code, signed receipt, one verification |
+| S03 | New signup opens chat | Built | 2cfe593 and 4c93048 · studentChatVerification | Confirm every signup door, deep link and return |
 | S04 | Completed / intended study separation | Built | 0cd5e31 · studentIntake | Compare BTech and Masters after staff handoff |
 | S05 | Question order and intake | Built | studentIntake | Check order and intake on mobile |
-| S06 | Summary confirmation and edits | Built | studentIntake · summary signature | Edit, reconfirm and reject obsolete confirmation |
+| S06 | Summary confirmation and edits | Built | 4c93048, studentOtpFlow.db, stale confirmation rejected | Repeat on mobile and in two visible tabs |
 | S07 | Resume and profile synchronization | Partial | 2cfe593 · studentOtpFlow.db | Resume each question and compare web with WhatsApp |
 | S08 | Transactional answer / profile saves | Built | 0cd5e31 · studentAtomic | Competing edits and timeout recovery on staging |
 | S09 | Reconcile historical mixed fields | Partial | studentHandoff | Dry run historic ambiguous records without guessing a degree |

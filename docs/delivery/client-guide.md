@@ -13,8 +13,10 @@ flowchart TD
  C -->|No| D["Stay in chat · correct the number or retry"]
  D --> C
  C -->|Yes| E["03 · Ask one study question at a time"]
- E --> F{"Summary confirmed?"}
+ E --> F{"Latest summary confirmed?"}
  F -->|Edit| E
+ F -->|Outdated tab| R["Review the updated summary in chat"]
+ R --> F
  F -->|Yes| G["04 · Save profile and linked CRM case"]
  G --> H["Open dashboard and continue in the same advisor"]
  E -. Leave and return .-> I["Resume at saved question"]
@@ -27,6 +29,8 @@ flowchart TD
  class C,D,I,J verify
  linkStyle default stroke:#2563eb,stroke-width:2px
 ```
+
+For the training demo, start once without a referral and once with a partner code. Leave during verification and return. After verifying, leave during a study question and sign back in. Change the destination in a second tab. An older confirmation must leave the portal locked. Review the updated destination and confirm it in the same advisor chat. Open the dashboard and check that the partner sees only the referred case. This walkthrough still needs browser acceptance.
 
 Green marks a locally implemented step. Amber identifies a dependency or a demonstration still needed. Every path still requires acceptance on the same release candidate.
 
