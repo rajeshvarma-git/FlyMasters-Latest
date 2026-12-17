@@ -158,15 +158,17 @@ export async function discardAccount(pool, { id, counselorUserId = null, restore
 }
 
 /** Replaces memberships and the home branch (the first one) in one step. */
-export async function setAccountBranches(pool, { userId, branchIds, assignedBy = null }) {
+export async function setAccountBranches(pool, { userId, branchIds, assignedBy = null, beforeChange, afterChange }) {
   const ids = unique(branchIds);
   return inTransaction(pool, async (client) => {
     await requireAccount(client, userId);
     const { rows } = await client.query("SELECT role FROM user_roles WHERE user_id = $1 FOR UPDATE", [String(userId)]);
     if (!rows[0]) throw new AccountWriteError(409, "This account has no role yet. Set its role first.");
     if (needsBranch(rows[0].role) && !ids.length) throw new AccountWriteError(400, scopedMessage(rows[0].role));
+    await beforeChange?.(client);
     await replaceMemberships(client, userId, ids, assignedBy);
     await client.query("UPDATE user_roles SET branch_id = $2::uuid, updated_at = now() WHERE user_id = $1", [String(userId), ids[0] || null]);
+    await afterChange?.(client);
     return ids;
   });
 }

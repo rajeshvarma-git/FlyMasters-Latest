@@ -76,20 +76,6 @@ export async function branchExists(id) {
   return rows.length > 0;
 }
 
-/** Replaces a user's branch assignments. Home branch is always included. */
-export async function setUserBranches(userId, branchIds, assignedBy = null) {
-  const unique = [...new Set((branchIds || []).map(String).filter(Boolean))];
-  await pool.query("DELETE FROM user_branches WHERE user_id = $1", [String(userId)]);
-  if (!unique.length) return [];
-  await pool.query(
-    `INSERT INTO user_branches (user_id, branch_id, assigned_by)
-     SELECT $1, unnest($2::uuid[]), $3
-     ON CONFLICT DO NOTHING`,
-    [String(userId), unique, assignedBy],
-  );
-  return unique;
-}
-
 /**
  * One-time-safe repair, run at start-up: a lead assigned to a telecaller who is not in the
  * lead's branch is invisible to that telecaller. Move such leads into the telecaller's

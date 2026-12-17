@@ -54,6 +54,7 @@ import { beginLoginMfa, checkLoginCode, resendLoginCode } from "../lib/loginMfa.
 import { setSwitch, switchOn } from "../lib/switches.mjs";
 import { sendWhatsAppOtpTemplate } from "../student/whatsapp.ts";
 import { rotateRefreshToken, revokeFamily, revokeAllForUser, RefreshRejected } from "../lib/refreshTokens.mjs";
+import { adminScopeEnforced } from "../lib/accessScope.mjs";
 import { branchExists, listBranches, allocateBranchCode, suggestBranchCode } from "../lib/branches.mjs";
 import {
   allocateReferralCode,
@@ -4028,7 +4029,7 @@ router.post("/api/users", auth, safely(async (req, res) => {
     ? req.body.branchIds.map(String).filter(Boolean)
     : [req.body.branchId].map(String).filter((v) => v && v !== "undefined" && v !== "null");
 
-  if (BRANCH_SCOPED_ROLES.includes(role) && !requestedBranches.length) {
+  if ((BRANCH_SCOPED_ROLES.includes(role) || (role === "admin" && adminScopeEnforced())) && !requestedBranches.length) {
     return res.status(400).json({ error: `A ${role.replace("_", " ")} must be assigned to at least one branch.` });
   }
 
@@ -4039,8 +4040,9 @@ router.post("/api/users", auth, safely(async (req, res) => {
       return res.status(403).json({ error: "You can only assign branches you manage." });
     }
   }
+  if (new Set(requestedBranches).size !== requestedBranches.length) return res.status(400).json({ error: "Duplicate branch." });
   for (const branchId of requestedBranches) {
-    if (!(await branchExists(branchId))) {
+    if (!isUuid(branchId) || !(await pool.query("SELECT 1 FROM branches WHERE id=$1 AND is_active", [branchId])).rowCount) {
       return res.status(400).json({ error: `Unknown branch: ${branchId}` });
     }
   }
@@ -5493,7 +5495,7 @@ router.get("/api/team-status/:id", [session, requireRole(BRANCH_ADMIN_ROLES, "Ad
 
 router.get("/api/branches", [session, requireRole(STAFF_ROLES, "Staff"), branchScope], async (req, res) => {
   try {
-    res.json({ branches: await listBranches(req.scope) });
+    res.json({ branches: await listBranches(req.scope), adminScopeEnforced: adminScopeEnforced() });
   } catch (error) {
     res.status(500).json({ error: error.message || "Could not load branches" });
   }
@@ -5566,14 +5568,44 @@ router.patch("/api/branches/:id", [session, requireRole(ADMIN_ROLES, "Admin"), b
 /** Move a person between branches, or give a branch head a second branch. */
 router.put("/api/users/:id/branches", [session, requireRole(ADMIN_ROLES, "Admin"), branchScope], async (req, res) => {
   try {
-    const branchIds = (req.body.branchIds || []).map(String).filter(Boolean);
-    if (!(await authorizeAccountAction(req, res, "staff.branches.change", { branchIds }))) return;
-    for (const branchId of branchIds) {
-      if (!(await branchExists(branchId))) return res.status(400).json({ error: `Unknown branch: ${branchId}` });
-    }
-    // Memberships and the home branch change together or not at all.
-    await setAccountBranches(pool, { userId: req.params.id, branchIds, assignedBy: req.user.id });
-    await audit(req, "user.branches", "auth_users", req.params.id, { branchIds });
+    const { branchIds, expectedBranchIds, expectedRole } = req.body;
+    const reason = typeof req.body.reason === "string" ? req.body.reason.trim() : "";
+    if (!Array.isArray(branchIds)) return res.status(400).json({ error: "Select branches." });
+    const action = "staff.branches.change";
+    const target = await authorizeAccountAction(req, res, action, { branchIds });
+    if (!target) return;
+    if (![...BRANCH_SCOPED_ROLES, "admin"].includes(target.role))
+      return res.status(403).json({ error: "Only branch staff can have memberships." });
+    if (!branchIds.length || !branchIds.every(id => typeof id === "string" && isUuid(id)) ||
+        new Set(branchIds.map(id => id.toLowerCase())).size !== branchIds.length)
+      return res.status(400).json({ error: "Choose one or more distinct branches." });
+    if (!reason || reason.length > 500 || !Array.isArray(expectedBranchIds) || !expectedRole)
+      return res.status(400).json({ error: "Refresh the account and provide a reason (1–500 characters)." });
+
+    let detail;
+    await setAccountBranches(pool, {
+      userId: target.id, branchIds, assignedBy: req.user.id,
+      async beforeChange(client) {
+        // The account writer holds the role row lock until the audit commits.
+        const current = await loadAccountTarget(client, target.id);
+        const policy = decideAccountAction({ actor: { ...req.user, scope: req.scope }, action, target: current, requested: { branchIds } });
+        if (!policy.ok) throw new AccountWriteError(policy.status, policy.error);
+        const prior = current.branchIds;
+        const same = (a, b) => a[0] === b[0] && a.length === b.length && a.every(id => b.includes(id));
+        if (current.role !== expectedRole || !same(prior, expectedBranchIds))
+          throw new AccountWriteError(409, "Membership or role changed. Refresh and review the current branches.");
+        if (same(prior, branchIds)) throw new AccountWriteError(409, "No membership change.");
+        const { rows } = await client.query("SELECT id, name, is_active FROM branches WHERE id=ANY($1::uuid[]) FOR SHARE", [[...prior, ...branchIds]]);
+        const byId = new Map(rows.map(row => [row.id, row]));
+        if (branchIds.some(id => !byId.get(id)?.is_active))
+          throw new AccountWriteError(400, "Choose active branches only.");
+        const names = ids => ids.map(id => byId.get(id)?.name || id);
+        detail = { role: current.role, email: current.email, reason, previousBranchIds: prior, branchIds,
+          previousBranches: names(prior), branches: names(branchIds), primaryBranchId: branchIds[0],
+          adminScopeEnforced: adminScopeEnforced() };
+      },
+      afterChange: client => auditOn(client, req, "user.branches", "auth_users", target.id, detail),
+    });
     res.json({ ok: true, branchIds });
   } catch (error) {
     if (error instanceof AccountWriteError) return res.status(error.status).json({ error: error.message });

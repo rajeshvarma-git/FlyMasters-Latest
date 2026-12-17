@@ -83,6 +83,7 @@ router.get("/api/super/activity", superAdminAuth, async (req, res) => {
     const args = [];
     const add = (sql, v) => { args.push(v); where.push(sql.replace("?", `$${args.length}`)); };
     if (req.query.before) add("a.id < ?", Number(req.query.before));
+    if (req.query.account) add("a.entity = 'auth_users' AND a.entity_id = ?", String(req.query.account));
     if (req.query.actor) add("a.actor_id = ?", String(req.query.actor));
     if (req.query.action) add("a.action LIKE ?", `${String(req.query.action).replace(/[%_]/g, "")}%`);
     if (req.query.q) add("(a.action ILIKE ? OR a.entity ILIKE ? OR a.detail::text ILIKE ?)".replace(/\?/g, `$${args.length + 1}`), `%${String(req.query.q).slice(0, 80)}%`);

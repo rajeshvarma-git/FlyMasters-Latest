@@ -33,6 +33,8 @@ export interface AppUser {
 }
 
 export interface AdminUser {
+  branch_id?: string | null;
+  branch_ids?: string[];
   id: string;
   email: string;
   first_name: string;

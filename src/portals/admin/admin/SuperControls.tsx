@@ -21,6 +21,7 @@ type Req = { id: string; kind: string; from_name: string; to_name: string; count
 const WORDS: Record<string, string> = {
   "auth.signin": "Signed in", "auth.signin_failed": "Failed sign-in", "auth.signin_blocked": "Sign-in refused", "auth.code_sent": "WhatsApp code sent", "auth.code_failed": "Wrong WhatsApp code",
   "switch.change": "Switch changed", "lead.transfer": "Lead moved to another owner", "staff.transfer_work": "Work transferred", "lead.telecaller": "Telecaller changed",
+  "user.branches": "Branch membership changed",
   "lead.branch": "Lead moved to a branch", undo: "Undone", "transfer.request": "Transfer requested by an Admin", "transfer.decision": "Transfer request decided",
 };
 const label = (action: string) => WORDS[action] || action.replace(/[._]/g, " ");
@@ -31,13 +32,18 @@ function summary(it: Item) {
   const d = it.detail || {};
   if (it.action === "switch.change") return `${d.label}: ${d.from ? "on" : "off"} → ${d.to ? "on" : "off"}`;
   if (it.action.startsWith("auth.")) return [d.email, d.reason, d.to, d.withCode ? "with WhatsApp code" : ""].filter(Boolean).join(" · ");
+  if (it.action === "user.branches" && Array.isArray(d.branches)) {
+    const before = Array.isArray(d.previousBranches) ? d.previousBranches.join(", ") : "";
+    return [d.email, (before || "Unassigned") + " → " + d.branches.join(", "), "Primary: " + d.branches[0], d.reason].join(" · ");
+  }
   if (d.reason) return String(d.reason);
   return Object.entries(d).filter(([, v]) => v !== null && typeof v !== "object").slice(0, 3).map(([k, v]) => `${k}: ${v}`).join(" · ");
 }
 
 export default function SuperControls() {
+  const account = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("account");
   const [tab, setTab] = useState<"switches" | "activity" | "approvals">(
-    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "approvals" ? "approvals" : "switches",
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "approvals" ? "approvals" : account ? "activity" : "switches",
   );
   const [requests, setRequests] = useState<Req[]>([]);
   const [switches, setSwitches] = useState<Switch[]>([]);
@@ -45,7 +51,7 @@ export default function SuperControls() {
   const [items, setItems] = useState<Item[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [q, setQ] = useState("");
-  const [kind, setKind] = useState("");
+  const [kind, setKind] = useState(account ? "user.branches" : "");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState("");
 
@@ -56,9 +62,10 @@ export default function SuperControls() {
     const p = new URLSearchParams();
     if (more) p.set("before", more);
     if (q.trim()) p.set("q", q.trim());
+    if (account && kind === "user.branches") p.set("account", account);
     if (kind) p.set("action", kind);
     api<{ items: Item[]; next: string | null }>(`/super/activity?${p}`).then((d) => { setItems((cur) => (more ? [...cur, ...d.items] : d.items)); setNext(d.next); }).catch((e) => setMsg(e.message));
-  }, [q, kind]);
+  }, [q, kind, account]);
 
   const loadRequests = useCallback(() => {
     api<{ items: Req[] }>("/super/transfer-requests?status=pending").then((d) => setRequests(d.items)).catch((e) => setMsg(e.message));
@@ -166,7 +173,7 @@ export default function SuperControls() {
           <div className="flex flex-wrap gap-2">
             <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && loadActivity()} placeholder="Search a name, email or action" className="min-w-[14rem] flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
             <select value={kind} onChange={(e) => setKind(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-              <option value="">Everything</option><option value="auth.">Sign-ins</option><option value="switch.">Switches</option><option value="lead.">Leads</option><option value="staff.">Transfers</option><option value="user.">Users</option><option value="undo">Undone</option>
+              <option value="">Everything</option><option value="auth.">Sign-ins</option><option value="switch.">Switches</option><option value="lead.">Leads</option><option value="staff.">Transfers</option><option value="user.">Users</option><option value="user.branches">{account ? "Selected account · Branch changes" : "Branch changes"}</option><option value="undo">Undone</option>
             </select>
             <button onClick={() => loadActivity()} className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-medium text-white">Search</button>
           </div>

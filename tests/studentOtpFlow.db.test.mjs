@@ -264,7 +264,7 @@ test(
             const change = async (actor, branchIds, status) => {
               const response = await realFetch(origin + "/api/users/staff-2/branches", {
                 method: "PUT", headers: { authorization: "Bearer " + logins[actor], "content-type": "application/json" },
-                body: JSON.stringify({ branchIds }),
+                body: JSON.stringify({ branchIds, expectedBranchIds: branchIds.length === 1 ? ids : [ids[away]], expectedRole: "admin", reason: "Temporary coverage review" }),
               });
               assert.equal(response.status, status, await response.text());
             };

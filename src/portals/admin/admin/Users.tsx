@@ -5,7 +5,7 @@ import { refreshStore, useAdminStore } from "@admin/lib/store";
 import { displayName, isConvertedStudent } from "@admin/lib/utils";
 import { Link } from "react-router-dom";
 import { useAuth } from "@admin/context/AuthContext";
-import type { Branch, Role } from "@admin/lib/types";
+import type { AdminUser, Branch, Role } from "@admin/lib/types";
 import DeleteButton from "@admin/components/DeleteButton";
 import { Badge } from "@admin/components/ui/Badge";
 import { Button } from "@admin/components/ui/Button";
@@ -21,8 +21,8 @@ const ROLES: Role[] = ["student", "telecaller", "counselor", "branch_head", "acc
  */
 const CREATE_ROLES: Role[] = ["student", "telecaller", "counselor", "branch_head", "accountant"];
 
-/** Roles whose every screen is limited to the branches they are assigned. */
-const BRANCH_SCOPED: Role[] = ["branch_head", "counselor", "telecaller", "accountant"];
+/** Roles with editable memberships. Admin restrictions depend on the server setting. */
+const BRANCH_SCOPED: Role[] = ["admin", "branch_head", "counselor", "telecaller", "accountant"];
 
 const ROLE_LABEL: Record<string, string> = {
   student: "Student",
@@ -37,28 +37,59 @@ const ROLE_LABEL: Record<string, string> = {
 const label = (role: string) => ROLE_LABEL[role] || role.replace("_", " ");
 const COUNSELOR_COUNTRIES = ["UK", "Canada", "Australia", "USA", "Germany", "Ireland", "New Zealand", "UAE", "Study Abroad"];
 
+function memberships(user: AdminUser) {
+  return [...new Set([user.branch_id, ...(user.branch_ids || [])].filter((v): v is string => !!v))];
+}
+
+function BranchPicker({ branches, ids, change, role, enforced }: {
+  branches: Branch[]; ids: string[]; change: (ids: string[]) => void; role: Role; enforced: boolean | null;
+}) {
+  const active = branches.filter(b => b.is_active);
+  return <fieldset className="col-span-full space-y-3 rounded-xl border bg-slate-50 p-4">
+    <legend className="font-semibold">Branches for {label(role)}</legend>
+    {role === "admin" && enforced !== true && <p role="alert" className="text-sm text-amber-900">
+      {enforced === false ? "Admin access is global. These memberships will only restrict access when branch enforcement is enabled." : "Checking Admin access settings…"}
+    </p>}
+    {!active.length && <p>No active branches available.</p>}
+    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+      {active.map(b => <label key={b.id} className="flex items-center gap-2 rounded-lg border bg-white p-3 text-sm">
+        <input type="checkbox" checked={ids.includes(b.id)}
+          onChange={e => change(e.target.checked ? [...ids,b.id] : ids.filter(id => id !== b.id))}/>
+        {b.name} · {b.code}
+      </label>)}
+    </div>
+    <label className="block text-sm">Primary branch
+      <Select value={ids[0] || ""} disabled={!ids.length}
+        onChange={e => change([e.target.value,...ids.filter(id => id !== e.target.value)])}>
+        {!ids.length && <option value="">Select branches first</option>}
+        {active.filter(b => ids.includes(b.id)).map(b => <option key={b.id} value={b.id}>{b.name}</option>)}
+      </Select>
+    </label>
+  </fieldset>;
+}
+
 export default function UsersPage() {
   const store = useAdminStore();
   const { user: currentUser } = useAuth();
   const isSuperAdmin = currentUser?.role === "super_admin";
-  // Only a super admin may hand out the super_admin role. The server enforces
-  // this too; hiding it here just keeps the UI honest.
-  const editableRoles = isSuperAdmin ? ROLES : ROLES.filter((r) => r !== "super_admin");
+  const canManage = isSuperAdmin || currentUser?.role === "admin";
+  const ordinary = (r: Role) => ["student","telecaller","counselor","accountant"].includes(r);
+  const editableRoles = isSuperAdmin ? ROLES : ROLES.filter(ordinary);
+  const createRoles = isSuperAdmin ? [...CREATE_ROLES, "admin" as Role] : CREATE_ROLES.filter(ordinary);
+  const [enforced, setEnforced] = useState<boolean | null>(null);
+  const [edit, setEdit] = useState<{user: AdminUser; ids: string[]; reason: string} | null>(null);
+  const [feedback, setFeedback] = useState("");
 
   const [query, setQuery] = useState("");
   const [branches, setBranches] = useState<Branch[]>([]);
   const [selectedBranches, setSelectedBranches] = useState<string[]>([]);
 
   useEffect(() => {
-    void api<{ branches: Branch[] }>("/branches")
-      .then((data) => setBranches(data.branches.filter((b) => b.is_active)))
-      .catch(() => setBranches([]));
+    void api<{ branches: Branch[]; adminScopeEnforced: boolean }>("/branches")
+      .then(data => { setBranches(data.branches); setEnforced(data.adminScopeEnforced); })
+      .catch(() => setFeedback("Could not load branch permissions. Refresh before making changes."));
   }, []);
 
-  const toggleBranch = (id: string) =>
-    setSelectedBranches((current) =>
-      current.includes(id) ? current.filter((item) => item !== id) : [...current, id],
-    );
   const [roleFilter, setRoleFilter] = useState("all");
   const cases = useMemo(() => {
     const byUser = new Map<string, typeof store.leads>();
@@ -70,6 +101,9 @@ export default function UsersPage() {
     }
     return byUser;
   }, [store.leads]);
+  const uncoveredAdmins = isSuperAdmin && enforced !== null ? store.users.filter(user =>
+    user.role === "admin" && user.is_active !== false && !memberships(user).some(id => branches.some(b => b.id === id && b.is_active))
+  ) : [];
   const [busy, setBusy] = useState(false);
   const [createRole, setCreateRole] = useState<Role>("student");
   const [counselorCountries, setCounselorCountries] = useState<string[]>([]);
@@ -78,9 +112,9 @@ export default function UsersPage() {
   const users = useMemo(() => {
     const q = query.trim().toLowerCase();
     return store.users
-      .filter((user) => roleFilter === "all" || user.role === roleFilter)
-      .filter((user) => `${user.first_name} ${user.last_name} ${user.email}`.toLowerCase().includes(q));
-  }, [store.users, query, roleFilter]);
+      .filter((user) => user.id === edit?.user.id || roleFilter === "all" || user.role === roleFilter)
+      .filter((user) => user.id === edit?.user.id || `${user.first_name} ${user.last_name} ${user.email}`.toLowerCase().includes(q));
+  }, [store.users, query, roleFilter, edit?.user.id]);
 
   const toggleCounselorCountry = (country: string) => {
     setCounselorCountries((current) =>
@@ -140,6 +174,23 @@ export default function UsersPage() {
     }
   };
 
+  const saveBranches = async () => {
+    if (!edit || busy) return;
+    setBusy(true);
+    setFeedback("");
+    try {
+      await api(`/users/${encodeURIComponent(edit.user.id)}/branches`, { method: "PUT", body: {
+        branchIds: edit.ids, expectedBranchIds: memberships(edit.user), expectedRole: edit.user.role, reason: edit.reason.trim(),
+      }});
+      setEdit(null);
+      setFeedback("Branch access saved.");
+    } catch (err) {
+      setFeedback(err instanceof Error ? err.message : "Could not update branches.");
+    } finally {
+      await refreshStore().catch(() => setFeedback("Refresh the Users page to verify current access."));
+      setBusy(false);
+    }
+  };
   const setRole = async (id: string, role: string) => {
     if (role === "telecaller" && store.users.some(row => row.id === id && row.role === "counselor")
         && !window.confirm("Changing this login to Telecaller removes counselor access. To assign calls and keep counseling access, cancel and use Lead alerts. Change login role?")) return;
@@ -187,10 +238,10 @@ export default function UsersPage() {
         </div>
       </div>
 
-      <Card className="mb-4 p-5">
+      {canManage && <Card className="mb-4 p-5">
         <p className="font-semibold">Create account</p>
         <p className="mt-1 text-sm text-slate-500">
-          Enter name, email, password, and phone. Choose student, telecaller, or counselor — counselor accounts need profile details below.
+          Choose the login role and its branches. Counselor accounts also need a specialization.
         </p>
         <form className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" onSubmit={(e) => void createUser(e)}>
           <div><Label>First name</Label><Input name="firstName" required /></div>
@@ -203,54 +254,16 @@ export default function UsersPage() {
             <Select
               name="role"
               value={createRole}
-              onChange={(e) => setCreateRole(e.target.value as Role)}
+              onChange={(e) => { setCreateRole(e.target.value as Role); setSelectedBranches([]); }}
             >
-              {CREATE_ROLES.map((role) => (
+              {createRoles.map((role) => (
                 <option key={role} value={role}>{label(role)}</option>
               ))}
             </Select>
           </div>
 
-          {BRANCH_SCOPED.includes(createRole) && (
-            <div className="col-span-full rounded-xl border border-navy-200 bg-navy-50/60 p-4">
-              <div className="mb-1 text-sm font-semibold text-navy-900">
-                Branches for this {label(createRole)}
-              </div>
-              <p className="mb-3 text-xs text-slate-600">
-                {createRole === "branch_head"
-                  ? "A Branch Head can cover more than one branch. They will see only the branches ticked here."
-                  : "This person will only see leads, students and records belonging to the branches ticked here."}
-              </p>
-              {branches.length === 0 ? (
-                <p className="text-sm text-amber-700">
-                  No branches yet — create one under Branches first.
-                </p>
-              ) : (
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-                  {branches.map((branch) => {
-                    const checked = selectedBranches.includes(branch.id);
-                    return (
-                      <label
-                        key={branch.id}
-                        className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm ${
-                          checked ? "border-sky-500 bg-white" : "border-slate-200 bg-white/60"
-                        }`}
-                      >
-                        <input
-                          type="checkbox"
-                          checked={checked}
-                          onChange={() => toggleBranch(branch.id)}
-                          className="h-4 w-4"
-                        />
-                        <span className="font-medium text-navy-900">{branch.name}</span>
-                        <span className="ml-auto text-xs text-slate-500">{branch.code}</span>
-                      </label>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-          )}
+          {BRANCH_SCOPED.includes(createRole) && <BranchPicker branches={branches} ids={selectedBranches}
+            change={setSelectedBranches} role={createRole} enforced={enforced} />}
 
           {createRole === "counselor" && (
             <div className="col-span-full rounded-xl border border-sky-200 bg-sky-50/60 p-4">
@@ -301,12 +314,12 @@ export default function UsersPage() {
           )}
 
           <div className="col-span-full flex items-end">
-            <Button type="submit" disabled={busy}>
-              {busy ? "Creating..." : `Create ${createRole.replace("_", " ")}`}
+            <Button type="submit" disabled={busy || !!edit}>
+              {busy && !edit ? "Creating..." : `Create ${createRole.replace("_", " ")}`}
             </Button>
           </div>
         </form>
-      </Card>
+      </Card>}
 
       <div className="mb-4 flex flex-wrap gap-3">
         <Input className="max-w-sm" placeholder="Search users..." value={query} onChange={(e) => setQuery(e.target.value)} />
@@ -316,12 +329,31 @@ export default function UsersPage() {
         </Select>
       </div>
 
+      {enforced === false && <p className="mb-3 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Admin branch enforcement is off. Admins can access every branch regardless of the saved membership list.</p>}
+      {uncoveredAdmins.length > 0 && (
+        <div className="mb-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm">
+          <strong>Review Admin coverage</strong>
+          <p>These active Admin accounts have no active branch assigned. Review them before enabling branch restrictions.</p>
+          <ul className="mt-2 flex flex-wrap gap-3">{uncoveredAdmins.map(user =>
+            <li key={user.id}><button type="button" className="underline" onClick={() => {setQuery(user.email); setRoleFilter("admin");}}>{user.email}</button></li>
+          )}</ul>
+        </div>
+      )}
+      {feedback && !edit && <p className="mb-3 text-sm font-medium" role="status">{feedback}</p>}
       <div className="grid gap-3">
         {users.map((user) => (
           <Card key={user.id} className="flex flex-wrap items-center justify-between gap-3 p-4">
             <div>
               <p className="font-medium">{displayName(user.first_name, user.last_name, user.email)}</p>
               <p className="text-xs text-slate-500">{user.email} · {user.phone || "No phone"}</p>
+              {user.role === "super_admin" && <p className="text-sm">All branches</p>}
+              {BRANCH_SCOPED.includes(user.role) && <p className="text-sm text-slate-600">
+                {user.role === "admin" && enforced === false && <strong>Global access · </strong>}
+                {memberships(user).map(id => {
+                  const b = branches.find(item => item.id === id);
+                  return (b ? b.name + (b.is_active ? "" : " (inactive)") : "Outside available branches") + (id === user.branch_id ? " (primary)" : "");
+                }).join(", ") || "No assigned branches"}
+              </p>}
               {user.role === "student" && cases.get(user.id)?.map(row => {
                 const student = isConvertedStudent(row);
                 return <Link key={row.id} className="mt-1 block text-sm font-semibold text-sky-700 underline"
@@ -341,13 +373,20 @@ export default function UsersPage() {
                   Restore access
                 </Button>
               )}
-              {/* A Super Admin's role is read-only unless you are one too. */}
-              {user.role === "super_admin" && !isSuperAdmin ? null : (
-                <Select aria-label={`Login role for ${user.email}`} className="w-36" value={user.role} onChange={(e) => void setRole(user.id, e.target.value)}>
+              {isSuperAdmin && BRANCH_SCOPED.includes(user.role) &&
+                <Link className="text-sm font-medium text-sky-700 underline" to={`/controls?account=${encodeURIComponent(user.id)}`}>Branch history</Link>}
+              {canManage && user.id !== currentUser?.id && BRANCH_SCOPED.includes(user.role) && (isSuperAdmin || ordinary(user.role))
+                && branches.some(b => b.is_active) && (isSuperAdmin || memberships(user).every(id => branches.some(b => b.id === id))) &&
+                <Button variant="secondary" size="sm" disabled={busy || !!edit} onClick={() => {
+                  setFeedback("");
+                  setEdit({ user, ids: memberships(user).filter(id => branches.some(b => b.is_active && b.id === id)), reason: "" });
+                }}>Manage branches</Button>}
+              {!canManage || user.id === currentUser?.id || (!isSuperAdmin && !ordinary(user.role)) ? null : (
+                <Select disabled={!!edit} aria-label={`Login role for ${user.email}`} className="w-36" value={user.role} onChange={(e) => void setRole(user.id, e.target.value)}>
                   {editableRoles.map((role) => <option key={role} value={role}>{label(role)}</option>)}
                 </Select>
               )}
-              <Button size="sm" variant="secondary" onClick={() => void resetPassword(user.id)}>Reset password</Button>
+              {canManage && (isSuperAdmin || ordinary(user.role)) && <Button size="sm" variant="secondary" onClick={() => void resetPassword(user.id)}>Reset password</Button>}
               {String(user.role) !== "partner" && user.id !== currentUser?.id && (
                 <DeleteButton
                   kind={user.role === "student" ? "student" : "staff"}
@@ -358,6 +397,22 @@ export default function UsersPage() {
                 />
               )}
             </div>
+            {edit?.user.id === user.id && <form className="w-full space-y-3" onSubmit={e => { e.preventDefault(); void saveBranches(); }}>
+              {feedback && <p role="alert" className="mb-2 text-sm text-red-700">{feedback}</p>}
+              <fieldset disabled={busy} className="space-y-3">
+                <BranchPicker branches={branches} ids={edit.ids} role={edit.user.role} enforced={enforced}
+                  change={ids => setEdit({...edit, ids})}/>
+                {memberships(edit.user).some(id => !edit.ids.includes(id)) &&
+                  <p className="text-sm text-amber-900">This change removes branch memberships. Existing cases stay assigned. Review active work before saving.</p>}
+                <label className="block text-sm">Reason for change
+                  <Textarea required maxLength={500} value={edit.reason} onChange={e => setEdit({...edit, reason:e.target.value})}/>
+                </label>
+                <div className="flex gap-2">
+                  <Button type="submit" disabled={!edit.ids.length || !edit.reason.trim() || busy || (edit.ids[0] === edit.user.branch_id && edit.ids.length === memberships(edit.user).length && edit.ids.every(id => memberships(edit.user).includes(id)))}>Save branches</Button>
+                  <Button type="button" variant="secondary" onClick={() => {setEdit(null);setFeedback("");}}>Cancel</Button>
+                </div>
+              </fieldset>
+            </form>}
           </Card>
         ))}
       </div>
