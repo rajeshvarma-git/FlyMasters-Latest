@@ -25,18 +25,18 @@ Test names refer to files in [tests](../../tests). Revision links are indexed in
 | S13 | Referral persistence / dashboards | Partial | b574b7c · referralAttribution.db | Compare referred and manually entered sources through conversion |
 | S14 | Course-level recommendations | Partial | c8748c2, studentMatches and two-branch HTTP | Eligibility, budget and intake need evidence beyond country and subject |
 | S15 | Saved and ranked preferences | Built | c8748c2, staffPreferences.db and studentOtpFlow.db | Repeat rank, remove and stale-tab checks in a visible browser |
-| S16 | Counseling request and manual assignment | Partial | 51629c9 and ef5954f · leadAssignmentAuthz.db | Request a call in chat, verify queues, browser isolation and exceptional notices |
-| S17 | Lead conversion preserves history | Built | 609a303 · studentConversion and studentOtpFlow.db | Retry after slow response, one conversion, identity and thread intact |
+| S16 | Counseling request and manual assignment | Partial | Manual assignment and early refusal 409 [cb68cc7](browser-qa-cb68cc7.md) | Request a call in chat, verify queues, browser isolation and exceptional notices |
+| S17 | Lead conversion preserves history | Built | Original note visible to assigned counselor [cb68cc7](browser-qa-cb68cc7.md) | Retry after slow response, one conversion, identity and thread intact |
 | S18 | Application lifecycle | Partial | 6c7c9e6 · applicationWrites.db | Owner, consent, withdrawal, real submission evidence and history |
 | S19 | Document template publication | Partial | documentTargeting · countryDocumentApproval | Publish a UK Masters rule and exclude Canada and Bachelors |
-| S20 | Document activation / upload / review | Partial | documentUploadAuthorization · two-stage gate | Upload, preview, review, reject, replace and revoke |
+| S20 | Document activation / upload / review | Partial | Resume rejected, replaced, approved and isolated [cb68cc7](browser-qa-cb68cc7.md) | Upload, preview, review, reject, replace and revoke |
 | S21 | One conversation across channels | Partial | 1f49f35 · studentOtpFlow.db preserves seeded history | Bidirectional web and WhatsApp continuation with both staff roles |
 | S22 | Notifications and snooze state | Partial | bdbe9ec · alertLifecycle.db and leadAssignmentAuthz.db | Compare badge, dismiss, snooze, failed save and resolved states across devices |
 | S23 | Home next-action rules | Review | StudentDashboard.tsx | One valid next action after every state, no locked upload prompt |
 | S24 | Shared updates / performance | Partial | d17fde5 and 4dd1a1d · local timings in tracker | Separate server write, refresh, session renewal and mobile render |
 | S25 | Account privacy and deletion | Review | deletion.db and deleteAudit.db | Retention decision, files, dependencies and recovery in disposable environment |
 | S26 | Responsive student layout | Review | StudentCaseChat.tsx and StudentDashboard.tsx | Narrow widths, keyboard, navigation, accessibility and scroll |
-| S27 | Full regression / integration / browser tests | Partial | 6e1fb39 · 959 local checks recorded | Provider, visible browser, device, migration and failure evidence on one build |
+| S27 | Full regression / integration / browser tests | Partial | 962 automated checks and 38/38 isolated desktop checks [cb68cc7](browser-qa-cb68cc7.md) | Provider, visible browser, device, migration and failure evidence on one build |
 | S28 | Review and release | Hold | Release policy in baseline | Review exact candidate, approve, rehearse rollback, obtain deployment authority |
 
 ## Acceptance scenarios

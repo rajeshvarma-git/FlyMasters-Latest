@@ -1,5 +1,11 @@
 # FlyMasters student journey
 
+**17 December 2026 | [Isolated browser evidence](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/fix/student-atomic-intake/docs/delivery/browser-qa-cb68cc7.md) | 38/38 passed in one headless desktop run**
+
+- [x] Staff 6/6, handoff 6/6, documents 7/7, signup 6/6, conversion 6/6 and access removal 7/7. Simulated OTP. No failures, blocks or skips in the completed run.
+- [ ] Repeat visibly and on mobile. Complete the full Vizag lifecycle, direct Admin creation, transfer UI, partner referrals, multi-branch Admin and counselor calling combinations.
+- [ ] Review the post-logout access token window. Verify real OTP delivery separately. Production workflow QA and client acceptance remain open.
+
 **17 December 2026 | Phase 3 | Stages 05 and 06 | [c8748c2](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c8748c2)**
 
 - [x] Hyderabad and Vizag, three synthetic journeys each. The active UK and Canadian Masters programs matching the chosen subject appeared ahead of a country-only suggestion. Excluded an inactive school, an unrelated country and a partial country name. Inactive, wrong-level and wrong-country courses did not qualify as subject matches.
@@ -43,11 +49,11 @@ flowchart TD
   B6 --> A7
   B5 -. Super Admin exception .-> Exception["Direct conversion or preselection · acceptance pending"]:::partial
   Exception --> A7
-  A7["08b · Assign one counselor"]:::plan --> B7["Isolation tests passed · browser pending"]:::partial
+  A7["08b · Assign one counselor"]:::plan --> B7["Headless handoff passed · visible QA pending"]:::partial
   B7 --> A8
   A8["09 · Applications"]:::plan --> B8["✓ Consent and atomic start"]:::done
   B8 --> A9
-  A9["10 · Documents"]:::plan --> B9["Document rules passed locally · upload QA pending"]:::partial
+  A9["10 · Documents"]:::plan --> B9["Headless upload and review passed · revocation pending"]:::partial
   B9 --> A10
   A10["11 · Tracking"]:::plan --> B10["Review sync"]:::review
   B10 --> A11

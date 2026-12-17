@@ -132,6 +132,16 @@ Development b427891 changes only test scripts from main ee34431. Production vers
 
 The isolated browser origin was denied before login. No new browser score. Related isolated API checks passed 45/45. Both mock deliveries and the outbound denial passed separately. Syntax, 38 distinct step IDs and rejection of a nonlocal target passed. The corrected runner still needs a single permitted browser run with 38 passes, no blocks and no failures. Never use the mutating walkthrough on production.
 
+## 17 December 2026 IST | Supplied run 20261217140945
+
+**17 December 2026 | [Isolated browser evidence](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/fix/student-atomic-intake/docs/delivery/browser-qa-cb68cc7.md) | 38/38 passed in one headless desktop run**
+
+- [x] Staff 6/6, handoff 6/6, documents 7/7, signup 6/6, conversion 6/6 and access removal 7/7. Simulated OTP. No failures, blocks or skips in the completed run.
+- [ ] Repeat visibly and on mobile. Complete the full Vizag lifecycle, direct Admin creation, transfer UI, partner referrals, multi-branch Admin and counselor calling combinations.
+- [ ] Review the post-logout access token window. Verify real OTP delivery separately. Production workflow QA and client acceptance remain open.
+
+Reviewed the supplied JSON against all 38 step IDs and descriptions at cb68cc7 (runner b427891, application ee34431). This supersedes the combined 37/38 for isolated regression only. The separate visible launch failed before 1.1. No new run, deployment or application change during review. [Step register and limitations](browser-qa-cb68cc7.md).
+
 ## New entry template
 
 Copy one entry per meaningful change or verification. Preserve prior entries.

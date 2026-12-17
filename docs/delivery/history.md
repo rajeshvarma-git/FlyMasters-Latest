@@ -1,6 +1,6 @@
 # Change history
 
-Through [b427891](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b4278916a91d75c71ba4c811b4cc1448ef4faf34) · compared with [main 7c510a1](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7c510a1f200e5d0a81273ce1a338b42886bc9848) · 283 commits · 35 distinct PR numbers in commit titles.
+Through [cb68cc7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/cb68cc7bca86f9f1d5baaa03d867f311bd744bda) · compared with [main 7c510a1](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7c510a1f200e5d0a81273ce1a338b42886bc9848) · 284 commits · 35 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 46 | 6 |
+| 2026-12 | 47 | 6 |
 
 ## Areas changed
 
@@ -24,7 +24,7 @@ Count of non-merge commits touching each directory after initial import. A singl
 | server | 171 |
 | tests | 122 |
 | src/portals/admin | 83 |
-| docs | 68 |
+| docs | 69 |
 | Other and shared files | 58 |
 | src/portals/student | 49 |
 | src/portals/counselor | 36 |
@@ -36,6 +36,7 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
+| 2026-12-17 | [cb68cc7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/cb68cc7bca86f9f1d5baaa03d867f311bd744bda) |  | dev | Record isolated browser QA limits and walkthrough revision |
 | 2026-12-17 | [b427891](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b4278916a91d75c71ba4c811b4cc1448ef4faf34) |  | dev | Correct all six browser journeys for gated signup and restricted conversion history |
 | 2026-12-17 | [ee34431](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/ee3443158277c8582d1e8e498dc8e5c9761b7231) |  | dev | Record Phase 3 university matching, preference ranking and scoped visibility checks |
 | 2026-12-17 | [c8748c2](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c8748c2118653f03ca0a6ab60cf5945eff8bf816) |  | dev | Match active courses by destination and intent, serialize saves and verify ranked staff handoffs |

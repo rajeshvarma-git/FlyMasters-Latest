@@ -1,5 +1,7 @@
 # Architecture and developer handoff
 
+**Browser QA boundary.** The [38-step run](browser-qa-cb68cc7.md) uses disposable PostgreSQL, separate identities and a local OTP fixture. Keep the runner local. Production observation requires a separate report. Review ordinary logout separately from deactivation. An existing access token still worked immediately after logout. The runner cites a configured 15-minute lifetime and did not time expiry.
+
 ## Start a new chat or engineering session
 
 > Work in rajeshvarma-git/FlyMasters-Latest on fix/student-atomic-intake. Read docs/delivery/README.md, requirements.md, evidence.md and both linked checklists. Fetch main and development, record exact revisions and preserve concurrent work. Follow the first incomplete gate in the student journey. No extra enhancements, production access, live messages, destructive repairs, merge or deployment. Use isolated test data. Distinguish implementation, automated results, browser proof, provider receipt and owner decision. Update the changed workflow, test evidence, residual issues and next action in GitHub before handoff.

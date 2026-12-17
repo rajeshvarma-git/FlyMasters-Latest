@@ -13,7 +13,13 @@ The student journey is the active scope. Complete the existing journey and its s
 
 ## Where development stands
 
-[Phase 3 implementation](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c8748c2) covers stages 05 and 06. The final local suite passed 962 tests with zero skipped. Typecheck and build passed with the existing bundle warning. Browser, live delivery and client acceptance remain open. Production was untouched.
+[Phase 3 implementation](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c8748c2) covers stages 05 and 06. The final local suite passed 962 tests with zero skipped. Typecheck and build passed with the existing bundle warning. Railway production was subsequently verified at ee34431. The following evidence covers the same application code with a corrected test runner. Release sign-off remains open.
+
+**17 December 2026 | [Isolated browser evidence](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/fix/student-atomic-intake/docs/delivery/browser-qa-cb68cc7.md) | 38/38 passed in one headless desktop run**
+
+- [x] Staff 6/6, handoff 6/6, documents 7/7, signup 6/6, conversion 6/6 and access removal 7/7. Simulated OTP. No failures, blocks or skips in the completed run.
+- [ ] Repeat visibly and on mobile. Complete the full Vizag lifecycle, direct Admin creation, transfer UI, partner referrals, multi-branch Admin and counselor calling combinations.
+- [ ] Review the post-logout access token window. Verify real OTP delivery separately. Production workflow QA and client acceptance remain open.
 
 ## Work order
 

@@ -1,5 +1,7 @@
 # FlyMasters · Client walkthrough and training guide
 
+**Training status, 17 December 2026.** [All 38 isolated desktop checks passed](browser-qa-cb68cc7.md). Demonstrate the caller handoff by comparing the limited conversion summary with the assigned counselor's full note. The test transferred a case by API and used simulated WhatsApp delivery. Demonstrate those screens separately before sign-off. Use synthetic records only.
+
 **17 December 2026 · Development review · Acceptance pending**
 
 Follow one fictional student, Ananya, through the service. She completed a BTech, wants a master's in Computer Science and is considering the UK. Her example illustrates the intended experience. Use approved test accounts for a demonstration. The tables below distinguish what has been checked locally from what the client still needs to see.
