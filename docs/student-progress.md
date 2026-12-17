@@ -22,7 +22,7 @@ flowchart TD
   B7 --> A8
   A8["09 · Applications"]:::plan --> B8["✓ Consent and atomic start"]:::done
   B8 --> A9
-  A9["10 · Documents"]:::plan --> B9["Degree filter only"]:::partial
+  A9["10 · Documents"]:::plan --> B9["Document rules passed locally · upload QA pending"]:::partial
   B9 --> A10
   A10["11 · Tracking"]:::plan --> B10["Review sync"]:::review
   B10 --> A11
@@ -108,7 +108,9 @@ The standard path keeps counselor assignment manual. The same revision introduce
 
 ## Checklist follow-up · 10
 
-Trace UK checklist publication from Super Admin through counselor activation to student upload. Confirm that another country and branch remain isolated.
+On 17 December 2026 at b1e50d4, a disposable PostgreSQL 16 check used a UK Masters transcript rule and a BTech graduate targeting Masters. The rule matched the intended degree and excluded Canada and Bachelors controls. In server/lib/countryDocumentApproval.mjs and server/lib/documentUploadAuthorization.mjs, activating country documents alone left uploads blocked. Authorizing Transcript allowed that type only. A second student stayed blocked. Repeated saves kept one row per permission and revocation closed both gates.
+
+T09 remains open. Publish the UK checklist in the browser, enable country documents and then authorize the selected upload separately. Verify file storage, review, correction and status in all three portals. Confirm isolation across countries and branches.
 
 ## Staging checks · 08–09
 
@@ -127,13 +129,15 @@ Test a BTech graduate requesting a master's in Computer Science on staging. Conf
 |05|S14|studentMatches tests and isolated PGlite query passed for active MSc, inactive, wrong degree and near-match subject. Switching Masters to Bachelors returned MSc then BTech in an isolated database. Staging, eligibility, budget and intake remain unverified.|
 |06|S15|StudentUniversities Add saves a favorite. studentRanking tests and isolated PGlite confirmed rank persistence, isolation and stale rejection. Read-only rankings connected to Admin lead/student details, caller and counselor views and accepted shortlist. staffPreferences.db verifies ordering, scoped access, conversion handoff and no application creation. Component checks covered late responses and on-demand loading. Staging pending.|
 |07|S17|Both caller screens use shared conversion checks. studentConversion covers stale owner, branch, required fields and retries. Ordinary conversion leaves counselor ownership open. The new Super Admin exception has separate checks and awaits an architecture decision. Verify staff history and handoff in the browser.|
-|08|S16|Leadalerts separates the queues. scopeGuards verifies SQL-only caller assignment and branch denial. counselorOpenLead.db and leadAssignmentAuthz.db cover assigning a counselor as caller, conversion, same-person manual counselor assignment, conversion credit and denial outside a branch Admin’s scope. The duplicate regression passed on ef5954f in both directions. T07 and the exception decision remain open.|
+|08|S16|Leadalerts separates the queues. scopeGuards verifies SQL-only caller assignment and branch denial. counselorOpenLead.db and leadAssignmentAuthz.db cover assigning a counselor as caller, conversion, same-person manual counselor assignment, conversion credit and denial outside a branch Admin’s scope. At b1e50d4, studentOtpFlow.db passed all six signed-in handoffs in both cache configurations (off and four seconds), including expiry, membership removal and restoration, and identity checks across branches. T07 and the exception decision remain open.|
 |09|S18|applicationWrites.db verifies current counselor and branch, consent, retries, rollback, course and intake separation, mirrored summaries and stale writes. Admin Applications already renders the counselor name. Live transitions, legacy links and notification delivery still need acceptance.|
-|10|S19–20|documentTargeting tests cover degree. Check published country list through upload and review.|
+|10|S19–20|Degree targeting, country approval and upload authorization passed local checks. Browser publication, storage, review and correction remain open.|
 |11|S18 S21–26|Admin, Telecaller and Counselor badges count inbox rows separately from pop-ups. React component checks reproduced and verified retry for failed Open, Dismiss and Snooze. alertLifecycle.db covers ownership, expiry, conversion and later assignment. Earlier converted records were not backfilled. Cross-device QA, submission history, shared chat, privacy, performance and mobile remain open.|
-|12|S27–28|15 Dec 2026 reviewed fe73ae6, then the shared head of main and this branch. Local suite without PostgreSQL: 689 passed, 0 failed, 262 skipped. Full disposable PostgreSQL 16 suite with serial test files: 951 passed, 0 failed or skipped. The focused PostgreSQL run also passed all 41 checks across counselorOpenLead, leadAssignmentAuthz, staffPreferences, applicationWrites, studentOtpFlow and alertLifecycle. Typecheck and build passed with a large-chunk warning. No CI runs returned for the reviewed head. Live browser QA, real WhatsApp delivery and owner approval remain pending.|
+|12|S27–28|17 Dec 2026 reviewed b1e50d4 against main 7c510a1. Disposable PostgreSQL 16.16 suite passed 956/956 with zero failures or skips. Typecheck and build passed with a large bundle warning. GitHub returned no push or pull request runs for either head. Live QA on the patched revision, real WhatsApp delivery and owner approval remain pending.|
 
 ### Prior verification
+
+15 Dec 2026 reviewed fe73ae6, then the shared head of main and this branch. Local suite without PostgreSQL: 689 passed, 0 failed, 262 skipped. Full disposable PostgreSQL 16 suite with serial test files: 951 passed, 0 failed or skipped. The focused PostgreSQL run also passed all 41 checks across counselorOpenLead, leadAssignmentAuthz, staffPreferences, applicationWrites, studentOtpFlow and alertLifecycle. Typecheck and build passed with a large-chunk warning. No CI runs returned for the reviewed head. Live browser QA, real WhatsApp delivery and owner approval remain pending.
 
 14 Dec 2026 focused local review at b372cb5 against main c69a7be (11 ahead, 2 behind). All 14 changed test files plus documentTargeting ran with locally installed dependencies. 54 passed, 0 failed, 6 PostgreSQL checks skipped without TEST_DATABASE_URL. No CI runs returned for either head. Full suite, typecheck and build were not repeated. Live QA and owner approval remain pending.
 
