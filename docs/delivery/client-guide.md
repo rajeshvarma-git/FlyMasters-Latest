@@ -21,14 +21,24 @@ flowchart TD
  G --> H["Open dashboard and continue in the same advisor"]
  E -. Leave and return .-> I["Resume at saved question"]
  I --> E
+ H --> P["Edit profile or study destinations"]
+ P --> Q{"Newer shared details?"}
+ Q -->|Yes| S["Refresh and review the caller or student edit"]
+ S --> P
+ Q -->|No| T["Save profile and CRM case together"]
+ T -->|Interrupted| U["Check saved details and retry the same changes"]
+ U --> P
+ T -->|Saved| V["Student and scoped staff see the same preferences"]
  H --> J["05 · Explore possible matches"]
  J --> K["06 · Save and rank preferences"]
  classDef built fill:#dcfce7,stroke:#15803d,color:#14532d
  classDef verify fill:#fff1ce,stroke:#b45309,color:#78350f
- class A,B,E,F,G,H,K built
+ class A,B,E,F,G,H,K,P,Q,S,T,U,V built
  class C,D,I,J verify
  linkStyle default stroke:#2563eb,stroke-width:2px
 ```
+
+**Profile training exercise.** Open the student profile. Have the assigned caller update the subject. Saving the older form should show a conflict. Record any unsaved changes before refreshing. Review the latest subject, choose two destinations and save. Compare the student and home branch views. A retry should leave one case and the same chat history.
 
 For the training demo, start once without a referral and once with a partner code. Leave during verification and return. After verifying, leave during a study question and sign back in. Change the destination in a second tab. An older confirmation must leave the portal locked. Review the updated destination and confirm it in the same advisor chat. Open the dashboard and check that the partner sees only the referred case. This walkthrough still needs browser acceptance.
 

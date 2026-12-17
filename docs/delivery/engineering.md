@@ -59,6 +59,14 @@ GET /api/case/me and POST /api/case/me/messages return intake_field, intake_comp
 
 Ship the chat client and server together. Older open clients may need a reload. Polling resets unsent input when the question or summary changes. Retries retain the original context. No schema migration. Use the same revision pair for rollback and repeat T01-T05.
 
+## Stage 04 profile edits (c20a3a3)
+
+StudentProfileForm loads the profile version from updated_at. A failed load disables Save. The phone field prefers the editable contact number and leaves the verified WhatsApp identity separate. Birth dates use local calendar dates in yyyy-MM-dd format.
+
+POST /api/case/me/profile checks expected_updated_at under the student transaction lock. Null represents an unversioned profile. A matching pair of stored patches returns the existing version without writing. Otherwise a stale form gets HTTP 409. A successful save returns updated_at for the next edit. Both JSON records commit together. A failed second write rolls back the first. Deploy or roll back the form and API together. Old clients need to reload. No schema changes.
+
+The guard depends on writers advancing profile.updated_at. It does not resolve legacy SQL-only records or protect against every staff-side overwrite. Check T13 before any repair.
+
 ## After each batch
 
 1. Run `git status -sb` and fetch exact refs with `git fetch origin refs/heads/main:refs/remotes/origin/main refs/heads/fix/student-atomic-intake:refs/remotes/origin/fix/student-atomic-intake`. Compare `git rev-list --left-right --count origin/main...HEAD`. Inspect upstream changes before writing. Never force-push.

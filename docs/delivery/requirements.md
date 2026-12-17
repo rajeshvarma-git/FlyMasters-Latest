@@ -17,10 +17,10 @@ Test names refer to files in [tests](../../tests). Revision links are indexed in
 | S05 | Question order and intake | Built | studentIntake | Check order and intake on mobile |
 | S06 | Summary confirmation and edits | Built | 4c93048, studentOtpFlow.db, stale confirmation rejected | Repeat on mobile and in two visible tabs |
 | S07 | Resume and profile synchronization | Partial | 2cfe593 · studentOtpFlow.db | Resume each question and compare web with WhatsApp |
-| S08 | Transactional answer / profile saves | Built | 0cd5e31 · studentAtomic | Competing edits and timeout recovery on staging |
+| S08 | Transactional answer / profile saves | Built | c20a3a3, studentAtomic and studentOtpFlow.db | Verify real disconnect recovery and conflict UI on staging |
 | S09 | Reconcile historical mixed fields | Partial | studentHandoff | Dry run historic ambiguous records without guessing a degree |
-| S10 | Staff displays and edit permissions | Partial | a9c4684 · counselorCalling.db | Caller edits, former caller denial and staff refresh |
-| S11 | Multi-country and unknown answers | Partial | studentIntake · destination parsing | Unknown and custom choices through document targeting |
+| S10 | Staff displays and edit permissions | Partial | c20a3a3, caller and student edits in both branches | Caller edits, former caller denial and staff refresh |
+| S11 | Multi-country and unknown answers | Partial | studentIntake · destination parsing | UK and Canada synchronized locally. Verify custom choices through document targeting |
 | S12 | International phone verification | Partial | b372cb5 · simulated verification | Short international formats and provider delivery |
 | S13 | Referral persistence / dashboards | Partial | b574b7c · referralAttribution.db | Compare referred and manually entered sources through conversion |
 | S14 | Course-level recommendations | Partial | 475a8bc · studentMatches | Eligibility, budget and intake need evidence beyond country and subject |

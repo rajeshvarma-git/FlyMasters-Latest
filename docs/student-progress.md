@@ -1,5 +1,11 @@
 # FlyMasters student journey
 
+**17 December 2026 | Phase 2 | Stage 04 | [c20a3a3](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c20a3a3)**
+
+- [x] T06 in Hyderabad and Vizag. Each branch exercised a telecaller and counselors making calls, a stale student form, two competing saves, two identical retries, a failed second write and recovery. The student and home Admin saw the winning choice. The other branch's ordinary Admin could not see the case.
+- [x] Direct and partner journeys retained one profile and lead per student. Repeated destination entries collapsed to UK and Canada. Completed BTech and intended Masters remained separate. Profile retries added no chat messages.
+- [ ] Verify mobile and desktop conflict messages and recovery after an actual lost response. Repeat staff and student refresh on the same candidate. T13 remains open for historical counts, old links and restore rehearsal. No production data was used.
+
 **17 December 2026 | Phase 1 | [4c93048](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4c93048)**
 
 - [x] Hyderabad and Vizag each passed two direct signups and one partner signup through conversion via local HTTP. Case-insensitive signup retries were rejected. Each journey retained one profile and lead, the same conversation and the expected referral visibility.
@@ -19,7 +25,7 @@ flowchart TD
   B1 --> A2
   A2["03 · Guided chat"]:::plan --> B2["✓ Separate degrees and latest summary"]:::done
   B2 --> A3
-  A3["04 · Profile and CRM"]:::plan --> B3["✓ Atomic save"]:::done
+  A3["04 · Profile and CRM"]:::plan --> B3["✓ Atomic save and stale edit protection"]:::done
   B3 --> A4
   A4["05 · Course matches"]:::plan --> B4["✓ Degree + field"]:::done
   B4 --> A5

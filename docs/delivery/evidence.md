@@ -105,6 +105,16 @@ Started clean at 0eb4fdc on fix/student-atomic-intake against main 7c510a1. [Imp
 
 The first new partner fixture reused one SQL parameter for UUID and text. Separate parameters fixed the fixture. Focused studentOtpFlow.db, referralAttribution.db and leadSourceLabel passed 10/10. Full regression passed 960/960 with zero skipped on disposable loopback PostgreSQL 16. Typecheck and build passed with a bundle size warning. The final input reset change was typechecked and rebuilt. No hosted CI, browser, provider or owner sign-off claimed. No measured effort recorded.
 
+**17 December 2026 | Phase 2 | Stage 04 | [c20a3a3](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c20a3a3)**
+
+- [x] T06 in Hyderabad and Vizag. Each branch exercised a telecaller and counselors making calls, a stale student form, two competing saves, two identical retries, a failed second write and recovery. The student and home Admin saw the winning choice. The other branch's ordinary Admin could not see the case.
+- [x] Direct and partner journeys retained one profile and lead per student. Repeated destination entries collapsed to UK and Canada. Completed BTech and intended Masters remained separate. Profile retries added no chat messages.
+- [ ] Verify mobile and desktop conflict messages and recovery after an actual lost response. Repeat staff and student refresh on the same candidate. T13 remains open for historical counts, old links and restore rehearsal. No production data was used.
+
+Started clean at 3498a32 on fix/student-atomic-intake against main 7c510a1. Previously an older form could overwrite a caller edit, destination duplicates survived and UTC conversion could shift a local birth date. See [profile workflow](client-guide.md) and [API contract](engineering.md).
+
+Focused studentAtomic, studentHandoff, counselorCalling.db and studentOtpFlow.db passed 18/18. Full suite with student HTTP readback passed 960/960 on disposable PostgreSQL 16 with zero skips. The test injected a lead constraint failure and replayed requests after success to model a lost response. Calendar round trips including leap day passed in Kolkata, Los Angeles and Auckland. Typecheck and build passed. No hosted CI, live messages, browser acceptance or measured effort recorded.
+
 ## New entry template
 
 Copy one entry per meaningful change or verification. Preserve prior entries.

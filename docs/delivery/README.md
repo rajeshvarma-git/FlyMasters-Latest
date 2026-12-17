@@ -13,7 +13,7 @@ The student journey is the active scope. Complete the existing journey and its s
 
 ## Where development stands
 
-[Phase 1 implementation](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4c93048) passed 960 local tests with zero skipped, including the six synthetic signup journeys. The focused run passed 10 checks. Typecheck and build passed with a bundle size warning. Browser, real WhatsApp delivery and client acceptance remain open. No production change.
+[Phase 2 implementation](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c20a3a3) covers stage 04. The isolated suite passed 960 tests with zero skipped and the focused run passed 18. Typecheck and build passed. Browser, live delivery and client acceptance remain open. Production was untouched.
 
 ## Work order
 
@@ -24,7 +24,7 @@ The status groups follow the original 12 stages. “Built” covers the named be
 | 01 · Entry | Direct and referred HTTP journeys passed in both branches. Manual origin label fixed | Compare direct, referred and manual entry, including source labels and partner isolation. T01–02 |
 | 02 · WhatsApp | Server gate, retry limits, expiry, rollback and simulated signed callbacks | **First external gate.** One real code, signed receipt linked to the send, wrong-code and resend checks, locked pages and APIs until confirmation. T01–02, T04 |
 | 03 · Guided intake | Distinct completed and desired degrees, ordered questions and version-checked summary | Resume at each question, change number, edit and reconfirm on mobile. T03–05 |
-| 04 · Profile and CRM | Transactional profile and lead updates, scoped readers and branch choice | Concurrent edits, interrupted saves, one identity across stores, historical ambiguity and international inputs. T06, T13 |
+| 04 · Profile and CRM | Two-branch rollback, stale edit, retry and scoped readback checks passed locally | Visible recovery after network loss, historical reconciliation, restore rehearsal and international inputs. T06, T13 |
 | 05 · Matches | Active courses ordered by degree and subject | Check country, real eligibility, budget, intake and custom choices. Never promise eligibility from a catalogue match |
 | 06 · Preferences | Save, reorder and display rankings to authorized staff | Rank three and compare readers after refresh. No application created. T08 |
 | 07 · Conversion | Scoped checks, atomic conversion, retry safety and retained credit | Test caller assignment first, both caller roles and the Super Admin exception. T07 |
