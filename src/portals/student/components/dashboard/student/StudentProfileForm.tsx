@@ -1,3 +1,4 @@
+import { format, parseISO } from 'date-fns';
 import { apiUrl } from '@student/lib/apiBase';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@student/hooks/useAuth';
@@ -37,6 +38,7 @@ export function StudentProfileForm() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
+  const [version, setVersion] = useState<string | null>();
   const [saving, setSaving] = useState(false);
   const [dateOfBirth, setDateOfBirth] = useState<Date>();
   const [testScores, setTestScores] = useState<TestScore[]>([]);
@@ -75,12 +77,14 @@ export function StudentProfileForm() {
 
   const fetchProfile = async () => {
     setLoading(true);
+    setVersion(undefined);
     try {
-      const [{ data: profile }, { data: lead }] = await Promise.all([
+      const [{ data: profile, error: profileError }, { data: lead, error: leadError }] = await Promise.all([
         supabase.from('profiles').select('*').eq('user_id', user?.id).maybeSingle(),
         supabase.from('student_leads').select('*').eq('user_id', user?.id).maybeSingle(),
       ]);
 
+      if (profileError || leadError) throw profileError || leadError;
       const extras = ((lead?.preferences as Record<string, any> | null) || {});
       const profileExtras = profile as Record<string, any> | null;
       // Older AI-chat versions wrote the budget into the notes as
@@ -95,7 +99,7 @@ export function StudentProfileForm() {
       setFormData({
         first_name: profile?.first_name || lead?.first_name || '',
         last_name: profile?.last_name || lead?.last_name || '',
-        phone: profileExtras?.whatsapp_number || lead?.whatsapp_number || profile?.phone || lead?.phone || '',
+        phone: profile?.phone || lead?.phone || profileExtras?.whatsapp_number || lead?.whatsapp_number || '',
         country: profile?.country || '',
         passport_number: profile?.passport_number || '',
         tenth_grade_score: profileExtras?.tenth_grade_score || extras.tenth_grade_score || '',
@@ -116,7 +120,7 @@ export function StudentProfileForm() {
       });
 
       if (profile?.date_of_birth) {
-        setDateOfBirth(new Date(profile.date_of_birth));
+        setDateOfBirth(parseISO(profile.date_of_birth.slice(0, 10)));
       }
       if (extras.test_scores || lead?.test_scores) {
         setTestScores((extras.test_scores || lead?.test_scores || []) as TestScore[]);
@@ -125,8 +129,9 @@ export function StudentProfileForm() {
       const countries = [profileExtras?.interested_countries, lead?.preferred_countries, extras.interested_countries]
         .find((list) => Array.isArray(list) && list.length);
       if (countries) setSelectedCountries(countries);
+      setVersion(profileExtras?.updated_at ?? null);
     } catch (error: any) {
-      console.error('Error loading profile:', error);
+      toast({ title: 'Could not load profile. Refresh before saving.', variant: 'destructive' });
     } finally {
       setLoading(false);
     }
@@ -134,7 +139,7 @@ export function StudentProfileForm() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) return;
+    if (!user || version === undefined || saving) return;
 
     if (selectedCountries.length === 0) {
       toast({
@@ -158,12 +163,13 @@ export function StudentProfileForm() {
 
     try {
       const profilePayload = {
+        expected_updated_at: version,
         first_name: formData.first_name,
         last_name: formData.last_name,
         phone: formData.phone || null,
         country: formData.country || null,
         passport_number: formData.passport_number || null,
-        date_of_birth: dateOfBirth?.toISOString().split('T')[0] || null,
+        date_of_birth: dateOfBirth ? format(dateOfBirth, 'yyyy-MM-dd') : null,
         tenth_grade_score: formData.tenth_grade_score || null,
         twelfth_grade_score: formData.twelfth_grade_score || null,
         bachelors_degree: formData.bachelors_degree || null,
@@ -192,6 +198,7 @@ export function StudentProfileForm() {
       const result = await response.json();
       if (!response.ok || !result.ok) throw new Error(result.error || 'Profile could not be saved.');
 
+      setVersion(result.updated_at);
       toast({
         title: 'Profile saved',
         description: 'Your details were updated successfully.'
@@ -593,7 +600,7 @@ export function StudentProfileForm() {
       </Card>
 
       <div className="flex justify-end gap-4">
-        <Button type="submit" disabled={saving} size="lg">
+        <Button type="submit" disabled={saving || version === undefined} size="lg">
           <Save className="w-4 h-4 mr-2" />
           {saving ? 'Saving...' : 'Save Profile'}
         </Button>

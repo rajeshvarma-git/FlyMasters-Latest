@@ -287,6 +287,64 @@ test(
           const caller = staff[home][i < 2 ? 0 : 1];
           const owner = staff[home][i < 4 ? 1 : 2];
           await patch(home, { assigned_telecaller_id: caller.id, expectedState: "lead", expectedCallerId: null });
+          // A caller can change the shared record while a student has a form open.
+          const url = "/api/case/me/profile";
+          const details = await realFetch(origin + "/api/" + caller.role + "/leads/" + lead.id + "/details", {
+            method: "PATCH", headers: { authorization: "Bearer " + caller.token, "content-type": "application/json" },
+            body: JSON.stringify({ preferred_countries: ["UK"], field_of_interest: "Mathematics" }),
+          });
+          assert.equal(details.status, 200, await details.text());
+          token = studentToken;
+          const readPair = async () => {
+            const result = await pool.query("SELECT table_name,data,branch_id FROM app_records WHERE table_name IN ('profiles','student_leads') AND data->>'user_id'=$1 ORDER BY table_name", [session.user.id]);
+            assert.equal(result.rowCount, 2);
+            assert.equal(result.rows[1].branch_id, ids[home]);
+            return result.rows.map(r => r.data);
+          };
+          const before = await readPair();
+          assert.equal(before[0].course_preferences, "Mathematics");
+          const fields = "tenth_grade_score twelfth_grade_score bachelors_degree bachelors_institution masters_degree masters_score masters_institution backlogs_history preferred_intake study_budget student_notes first_name last_name phone country passport_number".split(" ");
+          const form = {
+            ...Object.fromEntries(fields.map(k => [k, before[0][k] ?? null])),
+            expected_updated_at: before[0].updated_at, highest_qualification: "BTech", target_degree: "Masters",
+            bachelors_score: "85%", test_scores: [], interested_countries: [" UK ", "UK", "Canada"],
+            course_preferences: "Physics", date_of_birth: "2001-01-15",
+          };
+          await call(url, { ...form, expected_updated_at: profile.updated_at }, 409);
+          if (i < 2) {
+            await pool.query("ALTER TABLE app_records ADD CONSTRAINT reject_profile_save CHECK (table_name <> 'student_leads' OR data->>'field_of_interest' <> 'Physics') NOT VALID");
+            try { await call(url, form, 500); }
+            finally { await pool.query("ALTER TABLE app_records DROP CONSTRAINT reject_profile_save"); }
+          }
+          assert.deepEqual(await readPair(), before);
+          const count = (await call("/api/case/me")).messages.length;
+          const competing = { ...form, course_preferences: "Chemistry" };
+          const outcomes = await Promise.all([call(url, form, null), call(url, competing, null)]);
+          assert.deepEqual([...outcomes].sort(), [200, 409]);
+          const winner = outcomes[0] === 200 ? form : competing;
+          const after = await readPair();
+          for (let retry = 0; retry < 2; retry++) assert.equal((await call(url, winner)).updated_at, after[0].updated_at);
+          assert.deepEqual(await readPair(), after);
+          const own = async table => (await call("/__local_db?table=" + table)).rows.filter(r => r.user_id === session.user.id);
+          const profiles = await own("profiles"), cases = await own("student_leads");
+          assert.equal(profiles.length, 1);
+          assert.equal(cases.length, 1);
+          assert.equal(profiles[0].updated_at, after[0].updated_at);
+          assert.equal(cases[0].id, lead.id);
+          assert.equal(cases[0].field_of_interest, winner.course_preferences);
+          assert.equal(profiles[0].date_of_birth, form.date_of_birth);
+          assert.equal(after[0].date_of_birth, form.date_of_birth);
+          assert.equal(after[0].course_preferences, winner.course_preferences);
+          assert.equal(after[1].field_of_interest, winner.course_preferences);
+          assert.deepEqual(after[0].interested_countries, ["UK", "Canada"]);
+          assert.deepEqual(after[1].preferred_countries, after[0].interested_countries);
+          assert.equal(after[1].preferences.target_degree, "Masters");
+          assert.equal(after[1].current_qualification, "BTech");
+          assert.equal((await call("/api/case/me")).messages.length, count);
+          await new Promise(resolve => setTimeout(resolve, Number(process.env.STATE_CACHE_MS) + 20));
+          token = logins[home];
+          assert.equal((await call("/api/state")).leads.find(r => r.id === lead.id).field_of_interest, winner.course_preferences);
+          await check(away, false);
           token = caller.token;
           for (let attempt = 0; attempt < 2; attempt++)
             await call(`/api/${caller.role}/leads/${lead.id}/convert`, {});

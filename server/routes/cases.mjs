@@ -36,6 +36,7 @@ import express from "express";
 import { whatsappWindowOpen } from "../lib/waDelivery.mjs";
 import { getReminderSettings, reminderHoursOpen, templateAllowance } from "../lib/reminders.mjs";
 import crypto from "crypto";
+import { isDeepStrictEqual } from "node:util";
 import { pool, jsonTable, jsonFind, jsonUpsert, withTransaction } from "../lib/db.mjs";
 import { anySession, branchScope, ROLES } from "../lib/auth.mjs";
 import { geminiJson, geminiConfigured } from "../lib/gemini.mjs";
@@ -1583,45 +1584,53 @@ const academicFields = [
 export async function saveStudentProfile(user, body) {
   const fields = [...academicFields, "first_name", "last_name", "phone", "country",
     "passport_number", "date_of_birth", "highest_qualification"];
-  const countries = body?.interested_countries;
-  if (!Array.isArray(countries) || !countries.length || countries.length > 50 ||
-      countries.some(c => typeof c !== "string" || !c.trim() || c.length > 100) ||
+  const submitted = body?.interested_countries;
+  if (!Array.isArray(submitted) || !submitted.length || submitted.length > 50 ||
+      submitted.some(c => typeof c !== "string" || !c.trim() || c.length > 100) ||
       fields.some(k => body[k] !== null && (typeof body[k] !== "string" || body[k].length > 5000)) ||
       !["Bachelors", "Masters", "PhD", "Diploma", "Certificate", "Other", "Not sure"].includes(body.target_degree) || !Array.isArray(body.test_scores) ||
       JSON.stringify(body.test_scores).length > 20000) {
     throw Object.assign(new Error("Check the profile fields and study preferences."), { status: 400 });
   }
+  const countries = [...new Map(submitted.map(c => [c.trim().toLowerCase(), c.trim()])).values()];
   const pick = keys => Object.fromEntries(keys.map(k => [k, body[k]]));
   return withStudentRecords(user.id, null, async (client, profile, lead) => {
-    const updated_at = new Date().toISOString();
+    const previous = profile?.updated_at ?? null;
+    const updated_at = new Date(Math.max(Date.now(), (Date.parse(previous) || 0) + 1)).toISOString();
     const common = { user_id: String(user.id), updated_at };
     const preferences = {
-      ...pick(academicFields), interested_countries: countries, study_country_answer: countries[0],
+      ...pick(academicFields), interested_countries: countries, study_country_answer: countries.join(", "),
       degree_level: body.target_degree, test_scores: body.test_scores,
     };
     const score = body[scoreField(body.highest_qualification)] ||
       (profile?.highest_qualification === body.highest_qualification ? profile?.academic_score : null) || null;
-    await jsonUpsert("profiles", {
-      ...common, id: profile?.id || crypto.randomUUID(), ...pick(fields), ...preferences, academic_score: score,
-    }, { client });
-    await jsonUpsert("student_leads", {
-      ...common, id: lead?.id || crypto.randomUUID(),
+    const profilePatch = { ...pick(fields), ...preferences, academic_score: score };
+    const leadPatch = {
       ...(!lead ? { email: user.email, lead_source: "student_profile" } : {}),
       ...pick(["first_name", "last_name", "phone", "test_scores"]),
       preferred_countries: countries, current_qualification: body.highest_qualification,
       qualification_level: mapQualification(body.highest_qualification || ""),
       field_of_interest: body.course_preferences, stream_or_program: body.course_preferences,
       academic_score: score, preferences: { ...lead?.preferences, ...preferences, profile_completed: true },
-    }, { client, preserveBranch: true });
+    };
+    // A lost response can be retried without rewriting either record.
+    const matches = (row, patch) => row && Object.entries(patch).every(([k, v]) => isDeepStrictEqual(row[k], v));
+    if (matches(profile, profilePatch) && matches(lead, leadPatch)) return previous;
+    if (body.expected_updated_at !== previous) {
+      throw Object.assign(new Error("Your profile changed. Refresh and review the latest details before saving."), { status: 409 });
+    }
+    await jsonUpsert("profiles", { ...common, id: profile?.id || crypto.randomUUID(), ...profilePatch }, { client });
+    await jsonUpsert("student_leads", { ...common, id: lead?.id || crypto.randomUUID(), ...leadPatch }, { client, preserveBranch: true });
+    return updated_at;
   });
 }
 
 router.post("/api/case/me/profile", anySession, requireStudent, async (req, res) => {
   try {
-    await saveStudentProfile(req.user, req.body);
-    res.json({ ok: true });
+    const updated_at = await saveStudentProfile(req.user, req.body);
+    res.json({ ok: true, updated_at });
   } catch (error) {
-    if (error.status === 400) return res.status(400).json({ error: error.message });
+    if ([400, 409].includes(error.status)) return res.status(error.status).json({ error: error.message });
     res.status(500).json({ error: "Profile could not be saved. Refresh and try again." });
   }
 });

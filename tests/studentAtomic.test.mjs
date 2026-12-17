@@ -55,7 +55,7 @@ test('home address and past degree cannot answer future study questions', () => 
 test('profile endpoint uses session identity and does not overwrite staff or referral data', async t => {
   const { writes } = simulate(t);
   const blank = Object.fromEntries(('tenth_grade_score twelfth_grade_score bachelors_degree bachelors_institution masters_degree masters_score masters_institution backlogs_history course_preferences preferred_intake study_budget student_notes first_name last_name phone country passport_number date_of_birth').split(' ').map(k => [k,null]));
-  await saveStudentProfile({id:'u'}, {...blank, id:'foreign', user_id:'foreign', lead_source:'fake',
+  await saveStudentProfile({id:'u'}, {...blank, expected_updated_at:null, id:'foreign', user_id:'foreign', lead_source:'fake',
     assigned_counselor_id:'fake', whatsapp_verified:true, highest_qualification:'BTech', target_degree:'Masters',
     interested_countries:['UK'], test_scores:[], bachelors_score:'85%'});
   assert.equal(writes.profiles.id,'p');
