@@ -1,3 +1,4 @@
+import { refreshStore } from "@admin/lib/store";
 import { useCallback, useEffect, useState } from "react";
 import { ShieldCheck, ScrollText, Undo2, AlertTriangle } from "lucide-react";
 import { api } from "@admin/lib/api";
@@ -16,7 +17,7 @@ type Item = {
   detail: Record<string, unknown>; canUndo: boolean; undone: boolean;
 };
 
-type Req = { id: string; kind: string; from_name: string; to_name: string; count: number; reason: string; requested_by_name: string | null; created_at: string; status: string };
+type Req = { source_name?:string; destination_name?:string; lead_ids?:string[]; id: string; kind: string; from_name: string; to_name: string; count: number; reason: string; requested_by_name: string | null; created_at: string; status: string };
 
 const WORDS: Record<string, string> = {
   "auth.signin": "Signed in", "auth.signin_failed": "Failed sign-in", "auth.signin_blocked": "Sign-in refused", "auth.code_sent": "WhatsApp code sent", "auth.code_failed": "Wrong WhatsApp code",
@@ -92,6 +93,7 @@ export default function SuperControls() {
     setBusy(r.id); setMsg("");
     try {
       const d = await api<{ moved: number }>(`/super/transfer-requests/${encodeURIComponent(r.id)}/decide`, { method: "POST", body: { accept, note } });
+      if (accept) void refreshStore().catch(()=>setMsg("Transfer approved. Refresh to see updated assignments."));
       setMsg(accept ? `Approved. ${d.moved} moved. You can undo it from the Activity log.` : "Declined. Nothing moved.");
       loadRequests();
     } catch (e: any) { setMsg(e.message || "Could not decide."); }
@@ -157,6 +159,8 @@ export default function SuperControls() {
           {requests.map((r) => (
             <Card key={r.id} className="p-5">
               <p className="font-semibold text-navy-900">Move {r.count} {r.kind === "counseling" ? "student(s)" : "lead(s)"} from {r.from_name} to {r.to_name}</p>
+              <p className="text-sm font-medium">{r.source_name ? r.source_name+" → "+r.destination_name : "Legacy request · decline and request again"}</p>
+              <details><summary className="cursor-pointer text-sm">Review case IDs</summary><p className="break-all text-xs">{r.lead_ids?.join(", ")}</p></details>
               <p className="mt-1 text-sm text-slate-600">Reason: {r.reason}</p>
               <p className="mt-1 text-xs text-slate-400">Asked by {r.requested_by_name || "an Admin"} · {when(r.created_at)} · another branch</p>
               <div className="mt-3 flex gap-2">

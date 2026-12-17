@@ -56,6 +56,7 @@ if (!skip) {
   h.setSwitch = pick("/api/super/switches/:key", "put");
   h.activity = pick("/api/super/activity", "get");
   B1 = (await pool.query("INSERT INTO branches (name, code) VALUES ('Ameerpet', 'AMP') RETURNING id")).rows[0].id;
+  await pool.query("INSERT INTO user_roles(user_id,role,branch_id) VALUES ('adm-1','admin',$1)",[B1]);
   B2 = (await pool.query("INSERT INTO branches (name, code) VALUES ('Kompally', 'KMP') RETURNING id")).rows[0].id;
 }
 

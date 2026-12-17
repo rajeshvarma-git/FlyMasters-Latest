@@ -18,7 +18,7 @@ type Kind = "telecalling" | "counseling";
 interface BranchRow { id: string; name: string; code?: string; is_active?: boolean }
 interface Person { id: string; name: string; role: "telecaller" | "counselor"; isActive: boolean; telecalling: number; counseling: number }
 interface Item { id: string; name: string; status: string; branchId: string | null; stage: string }
-interface Receiver { id: string; name: string; role: "telecaller" | "counselor"; load: number; branchIds: string[]; isActive?: boolean }
+interface Receiver { destination?:string; branchName?:string; id: string; name: string; role: "telecaller" | "counselor"; load: number; branchIds: string[]; isActive?: boolean }
 interface Result { moved: number; skipped: { id: string; reason: string; label: string }[] }
 
 const roleLabel = (p: Person) => (p.role === "counselor" ? "Counselor" : "Telecaller");
@@ -47,6 +47,7 @@ export default function TransferWork() {
   const [reviewing, setReviewing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [sent,setSent] = useState("");
   const [result, setResult] = useState<Result | null>(null);
 
   useEffect(() => {
@@ -83,14 +84,14 @@ export default function TransferWork() {
     const request = ++itemsRequest.current;
     return Promise.all([
       api<{ items: Item[]; allowCrossBranch?: boolean }>(`/transfer-work/${encodeURIComponent(id)}/items?kind=${k}`),
-      api<{ receivers: Receiver[] }>(`/transfer-work/${encodeURIComponent(id)}/receivers?kind=${k}`),
+      api<{ receivers: Receiver[]; approvalReceivers?:Receiver[] }>(`/transfer-work/${encodeURIComponent(id)}/receivers?kind=${k}`),
     ])
       .then(([data, rec]) => {
         if (request !== itemsRequest.current) return;
         const cross = Boolean(data.allowCrossBranch);
         setAllowCross(cross);
         setItems(data.items);
-        setReceivers(rec.receivers);
+        setReceivers([...rec.receivers.filter(r=>cross || r.branchIds.includes(branchId)), ...(rec.approvalReceivers || []).filter(r=>r.destination!==branchId)]);
         // The owner (Super Admin) moves everything; branch Admins start with their branch's records.
         setPicked(new Set(data.items.filter((i) => cross || i.branchId === branchId).map((i) => i.id)));
       })
@@ -106,7 +107,8 @@ export default function TransferWork() {
 
   // Receivers come from the server: active colleagues in the same branch, or, for the Super Admin, anyone.
   const branchLabel = (ids: string[]) => ids.map((id) => branches.find((b) => b.id === id)?.name).filter(Boolean).join(", ");
-  const to = receivers.find((p) => p.id === toId) || null;
+  const keyOf = (p:Receiver) => p.destination ? JSON.stringify([p.id,p.destination]) : p.id;
+  const to = receivers.find((p) => keyOf(p) === toId) || null;
 
   const toggle = (id: string) =>
     setPicked((prev) => {
@@ -114,14 +116,25 @@ export default function TransferWork() {
       if (next.has(id)) next.delete(id); else next.add(id);
       return next;
     });
-  const allPicked = items.length > 0 && items.every((i) => picked.has(i.id));
+  const selectable = items.filter(i=>allowCross || i.branchId===branchId);
+  const allPicked = selectable.length > 0 && selectable.every((i) => picked.has(i.id));
   const word = kind === "counseling" ? "student" : "lead";
-  const canReview = Boolean(from && to && picked.size > 0 && reason.trim());
+  const canReview = Boolean(from && to && picked.size > 0 && reason.trim() && (allowCross || items.every(i=>!picked.has(i.id) || i.branchId===branchId)));
 
   const submit = async () => {
-    if (!from || !to) return;
+    if (!from || !to || !canReview) return;
     setBusy(true); setError("");
     try {
+      setSent("");
+      setResult(null);
+      if (to.destination) {
+        const sent = await api<{count:number}>("/transfer-requests",{method:"POST",body:{
+          fromId:from.id,toUserId:to.id,destination:to.destination,kind,leadIds:[...picked],reason:reason.trim()
+        }});
+        setSent(`Super Admin approval requested for ${sent.count} case(s) to ${to.name} in ${to.branchName}. Ownership is unchanged.`);
+        setReviewing(false); setReason(""); setToId(""); setPicked(new Set());
+        return;
+      }
       const res = await api<Result>(`/transfer-work/${encodeURIComponent(from.id)}`, {
         method: "POST",
         body: { toUserId: to.id, kind, leadIds: [...picked], reason: reason.trim() },
@@ -148,13 +161,12 @@ export default function TransferWork() {
           <ArrowRightLeft className="h-6 w-6" /> Transfer work
         </h1>
         <p className="mt-1 max-w-2xl text-sm text-slate-600">
-          Move a telecaller's leads or a counselor's students to a colleague in the same branch, for example
-          when someone leaves, goes on long leave or has too much work. Their notes, chats and history go with
-          each record, and the reason is kept on file.
+          Transfer leads or students to a colleague. Admin requests to change branches require Super Admin approval.
         </p>
       </div>
 
       {error && <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">{error}</p>}
+      {sent && <p role="status" className="rounded-lg bg-sky-50 p-3">{sent}</p>}
       {result && (
         <div role="status" className="rounded-xl bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
           <p className="flex items-center gap-2 font-semibold">
@@ -220,7 +232,7 @@ export default function TransferWork() {
               {items.length} {word}{items.length === 1 ? "" : "s"} · {picked.size} selected
             </p>
             {items.length > 0 && (
-              <Button variant="ghost" size="sm" onClick={() => setPicked(allPicked ? new Set() : new Set(items.map((i) => i.id)))}>
+              <Button variant="ghost" size="sm" onClick={() => setPicked(allPicked ? new Set() : new Set(selectable.map((i) => i.id)))}>
                 {allPicked ? "Clear selection" : "Select all"}
               </Button>
             )}
@@ -232,14 +244,14 @@ export default function TransferWork() {
               {items.map((i) => (
                 <li key={i.id}>
                   <label className="flex cursor-pointer items-center gap-3 px-5 py-2.5 text-sm hover:bg-slate-50">
-                    <input type="checkbox" checked={picked.has(i.id)} onChange={() => toggle(i.id)} className="h-4 w-4" />
+                    <input type="checkbox" disabled={!allowCross && i.branchId!==branchId} checked={picked.has(i.id)} onChange={() => toggle(i.id)} className="h-4 w-4" />
                     <span className="min-w-0 flex-1 truncate font-medium text-navy-900">{i.name}</span>
                     {i.status && <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">{i.status}</span>}
                     {i.branchId !== branchId && (
                       <span className={`rounded-full px-2 py-0.5 text-xs ${allowCross ? "bg-sky-100 text-sky-800" : "bg-amber-100 text-amber-800"}`}>
                         {allowCross
                           ? (i.branchId ? "Other branch, moves with the work" : "No branch, takes the new owner's branch")
-                          : (i.branchId ? "Other branch, will be skipped" : "No branch, will be skipped")}
+                          : (i.branchId ? "Other branch, select it above" : "No branch, will be skipped")}
                       </span>
                     )}
                   </label>
@@ -257,8 +269,8 @@ export default function TransferWork() {
             <Select id="tw-to" value={toId} onChange={(e) => { setToId(e.target.value); setReviewing(false); }}>
               <option value="">{allowCross ? "Choose anyone, in any branch" : "Choose a colleague in this branch"}</option>
               {receivers.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.name} · {p.role === "counselor" ? "Counselor" : "Telecaller"}{allowCross && branchLabel(p.branchIds) ? ` · ${branchLabel(p.branchIds)}` : ""}{p.isActive === false ? " · access suspended" : ""} · {p.load} {word}s now
+                <option key={keyOf(p)} value={keyOf(p)}>
+                  {p.destination && `${p.branchName} · Approval required · `}{p.name} · {p.role === "counselor" ? "Counselor" : "Telecaller"}{allowCross && branchLabel(p.branchIds) ? ` · ${branchLabel(p.branchIds)}` : ""}{p.isActive === false ? " · access suspended" : ""}{!p.destination && ` · ${p.load} ${word}s now`}
                 </option>
               ))}
             </Select>
@@ -278,9 +290,9 @@ export default function TransferWork() {
             ) : (
               <div role="group" aria-label="Confirm transfer" className="flex flex-wrap items-center gap-3 rounded-xl bg-slate-50 px-4 py-3">
                 <span className="text-sm text-navy-900">
-                  Move <b>{picked.size} {word}{picked.size === 1 ? "" : "s"}</b> from <b>{from.name}</b> to <b>{to?.name}</b>?
+                  Move <b>{picked.size} {word}{picked.size === 1 ? "" : "s"}</b> from <b>{from.name}</b> to <b>{to?.name}</b>{to?.destination && ` in ${to.branchName} after Super Admin approval`}?
                 </span>
-                <Button disabled={busy} onClick={() => void submit()}>{busy ? "Moving…" : "Yes, transfer"}</Button>
+                <Button disabled={busy} onClick={() => void submit()}>{busy ? "Submitting…" : to?.destination ? "Request approval" : "Yes, transfer"}</Button>
                 <Button variant="secondary" disabled={busy} onClick={() => setReviewing(false)}>Cancel</Button>
               </div>
             )}

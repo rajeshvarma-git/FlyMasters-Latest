@@ -16,7 +16,7 @@ import { Select } from "@admin/components/ui/Field";
 
 type Kind = "telecalling" | "counseling";
 interface Item { id: string; name: string; status: string; branchId: string | null }
-interface Receiver { id: string; counselorRowId: string | null; name: string; role: "telecaller" | "counselor"; load: number; branchIds?: string[]; needsApproval?: boolean; isActive?: boolean }
+interface Receiver { id: string; counselorRowId: string | null; name: string; role: "telecaller" | "counselor"; load: number; branchIds?: string[]; destination?: string; branchName?: string; needsApproval?: boolean; isActive?: boolean }
 interface Result { moved: number; skipped: { id: string; reason: string; label: string }[] }
 
 export function TransferWorkPanel({
@@ -80,7 +80,8 @@ export function TransferWorkPanel({
     void load(kind);
   }, [personId, kind]);
 
-  const receiver = [...receivers, ...approvalReceivers].find((r) => r.id === toId) || null;
+  const optionKey = (r:Receiver) => r.destination ? JSON.stringify([r.id,r.destination]) : r.id;
+  const receiver = [...receivers, ...approvalReceivers].find((r) => optionKey(r) === toId) || null;
   useEffect(() => { onReceiverChange?.(receiver); }, [receiver?.id]);
 
   const word = kind === "counseling" ? "student" : "lead";
@@ -102,9 +103,9 @@ export function TransferWorkPanel({
       if (receiver.needsApproval) {
         const sent = await api<{ count: number }>("/transfer-requests", {
           method: "POST",
-          body: { fromId: personId, toUserId: receiver.id, kind, leadIds: [...picked], reason: reason.trim() },
+          body: { fromId: personId, destination: receiver.destination, toUserId: receiver.id, kind, leadIds: [...picked], reason: reason.trim() },
         });
-        setAsked(`Sent to the owner for approval: ${sent.count} ${word}${sent.count === 1 ? "" : "s"} to ${receiver.name}. Nothing moves until they accept.`);
+        setAsked(`Sent to the owner for approval: ${sent.count} ${word}${sent.count === 1 ? "" : "s"} to ${receiver.name} in ${receiver.branchName}. Nothing moves until they accept.`);
         setConfirming(false); setReason(""); setToId("");
         return;
       }
@@ -142,7 +143,7 @@ export function TransferWorkPanel({
 
       <div className="flex flex-wrap items-end gap-2">
         <div className="min-w-[260px]">
-          <p className="mb-1.5 text-sm font-medium text-slate-700">{allowCross ? `Transfer ${word}s to (any branch)` : `Transfer ${word}s to (same branch)`}</p>
+          <p className="mb-1.5 text-sm font-medium text-slate-700">{allowCross ? `Transfer ${word}s to (any branch)` : `Transfer ${word}s to`}</p>
           <Select value={toId} onChange={(e) => { setToId(e.target.value); setConfirming(false); }}>
             <option value="">{receivers.length ? "Choose a colleague" : (allowCross ? "No active colleague found" : "No active colleague in this branch")}</option>
             {receivers.map((r) => (
@@ -151,9 +152,9 @@ export function TransferWorkPanel({
               </option>
             ))}
             {approvalReceivers.length > 0 && (
-              <optgroup label="Another branch — the owner must approve">
+              <optgroup label="Another branch · Super Admin approval required">
                 {approvalReceivers.map((r) => (
-                  <option key={r.id} value={r.id}>{r.name} · {r.role === "counselor" ? "Counselor" : "Telecaller"} · other branch · {r.load} {word}{r.load === 1 ? "" : "s"} now</option>
+                  <option key={optionKey(r)} value={optionKey(r)}>{r.branchName} · {r.name} · {r.role === "counselor" ? "Counselor" : "Telecaller"}</option>
                 ))}
               </optgroup>
             )}
@@ -175,7 +176,7 @@ export function TransferWorkPanel({
         ) : (
           <div role="group" aria-label="Confirm transfer" className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 px-3 py-2">
             <span className="text-sm text-navy-900">
-              Move <b>{picked.size} {word}{picked.size === 1 ? "" : "s"}</b> from <b>{personName}</b> to <b>{receiver?.name}</b>?
+              Move <b>{picked.size} {word}{picked.size === 1 ? "" : "s"}</b> from <b>{personName}</b> to <b>{receiver?.name}</b>{receiver?.destination && ` in ${receiver.branchName} after Super Admin approval`}?
             </span>
             <Button size="sm" disabled={busy} onClick={() => void submit()}>{busy ? "Sending…" : receiver?.needsApproval ? "Yes, ask the owner" : "Yes, transfer"}</Button>
             <Button size="sm" variant="secondary" disabled={busy} onClick={() => setConfirming(false)}>Cancel</Button>
