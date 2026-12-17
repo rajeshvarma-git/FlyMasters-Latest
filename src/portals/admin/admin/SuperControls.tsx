@@ -31,6 +31,7 @@ const bad = (a: string) => a === "auth.signin_failed" || a === "auth.code_failed
 
 function summary(it: Item) {
   const d = it.detail || {};
+  if (it.action.startsWith("coverage.")) return [d.branch,d.route,d.target,d.role,d.cover,d.reason].filter(Boolean).join(" · ");
   if (it.action === "switch.change") return `${d.label}: ${d.from ? "on" : "off"} → ${d.to ? "on" : "off"}`;
   if (it.action.startsWith("auth.")) return [d.email, d.reason, d.to, d.withCode ? "with WhatsApp code" : ""].filter(Boolean).join(" · ");
   if (it.action === "user.branches" && Array.isArray(d.branches)) {
@@ -43,8 +44,9 @@ function summary(it: Item) {
 
 export default function SuperControls() {
   const account = typeof window === "undefined" ? null : new URLSearchParams(window.location.search).get("account");
+  const coverage = typeof window !== "undefined" && new URLSearchParams(window.location.search).has("coverage");
   const [tab, setTab] = useState<"switches" | "activity" | "approvals">(
-    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "approvals" ? "approvals" : account ? "activity" : "switches",
+    typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "approvals" ? "approvals" : account || coverage ? "activity" : "switches",
   );
   const [requests, setRequests] = useState<Req[]>([]);
   const [switches, setSwitches] = useState<Switch[]>([]);
@@ -52,7 +54,7 @@ export default function SuperControls() {
   const [items, setItems] = useState<Item[]>([]);
   const [next, setNext] = useState<string | null>(null);
   const [q, setQ] = useState("");
-  const [kind, setKind] = useState(account ? "user.branches" : "");
+  const [kind, setKind] = useState(account ? "user.branches" : coverage ? "coverage." : "");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState("");
 
@@ -177,7 +179,7 @@ export default function SuperControls() {
           <div className="flex flex-wrap gap-2">
             <input value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => e.key === "Enter" && loadActivity()} placeholder="Search a name, email or action" className="min-w-[14rem] flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm" />
             <select value={kind} onChange={(e) => setKind(e.target.value)} className="rounded-lg border border-slate-300 px-3 py-2 text-sm">
-              <option value="">Everything</option><option value="auth.">Sign-ins</option><option value="switch.">Switches</option><option value="lead.">Leads</option><option value="staff.">Transfers</option><option value="user.">Users</option><option value="user.branches">{account ? "Selected account · Branch changes" : "Branch changes"}</option><option value="undo">Undone</option>
+              <option value="">Everything</option><option value="auth.">Sign-ins</option><option value="switch.">Switches</option><option value="lead.">Leads</option><option value="coverage.">Branch coverage</option><option value="staff.">Transfers</option><option value="user.">Users</option><option value="user.branches">{account ? "Selected account · Branch changes" : "Branch changes"}</option><option value="undo">Undone</option>
             </select>
             <button onClick={() => loadActivity()} className="rounded-lg bg-navy-900 px-4 py-2 text-sm font-medium text-white">Search</button>
           </div>

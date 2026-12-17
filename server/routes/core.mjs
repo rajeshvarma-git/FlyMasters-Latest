@@ -1,3 +1,4 @@
+import { registerCoverage, coverScope } from "../lib/branchCoverage.mjs";
 import { checkedStaff, moveFormal, requireTransfer, transferNotice } from "../lib/formalTransfer.mjs";
 import { registerCaseAccess } from "../lib/caseAccess.mjs";
 import { callingHistory, recordCallingEvent, transferCategory } from "../lib/callingHistory.mjs";
@@ -3188,7 +3189,7 @@ function checklistApplies(item, student) {
   return documentAppliesToStudent(item, studentForTargeting(student));
 }
 
-router.get("/api/students/:id/checklist", auth, async (req, res) => {
+router.get("/api/students/:id/checklist", auth, coverScope, async (req, res) => {
   try {
     const leads = await jsonTable("student_leads");
     const student = leads.find(
@@ -3285,10 +3286,15 @@ router.post("/api/system/alerts/run", auth, async (req, res) => {
   res.json({ ok: true, ...alertStatus });
 });
 
-router.get("/api/state", auth, async (req, res) => {
+router.get("/api/state", auth, coverScope, async (req, res) => {
   try {
     const started = Date.now();
-    const state = await loadState(req.scope);
+    const state = {...await loadState(req.scope)};
+    if (req.coverage) {
+      const permanent = await loadState(req.permanentScope);
+      for (const key of ["leave","attendance","salary"]) state[key]=permanent[key];
+      state.temporaryCoverage=req.coverage;
+    }
     if (["admin", "super_admin", "branch_head"].includes(req.user.role)) {
       const events = await pool.query(`SELECT a.id, a.actor_id, a.actor_role, a.created_at, a.entity_id, a.action, a.detail
         FROM audit_log a JOIN app_records l ON l.id=a.entity_id AND l.table_name='student_leads'
@@ -3481,7 +3487,7 @@ async function savePreselection(req, res) {
   res.json({ ok: true, lead: result.updated });
 }
 
-router.patch("/api/leads/:id", auth, async (req, res) => {
+router.patch("/api/leads/:id", auth, coverScope, async (req, res) => {
   if (req.body.pendingCounselorId !== undefined) return safely(savePreselection)(req, res);
   const allowed = [
     "lead_status", "lead_stage", "notes", "next_follow_up_date", "last_contact_date",
@@ -3793,7 +3799,7 @@ async function studentInScope(req, studentUserId) {
   return rows.some((r) => allowed.has(String(r.branch_id || r.json_branch || "")));
 }
 
-router.patch("/api/documents/:id", auth, async (req, res) => {
+router.patch("/api/documents/:id", auth, coverScope, async (req, res) => {
   const status = String(req.body.status || "").trim();
   const comments = req.body.comments == null ? undefined : String(req.body.comments);
   if (!["uploaded", "approved", "rejected", "pending"].includes(status)) {
@@ -3802,6 +3808,10 @@ router.patch("/api/documents/:id", auth, async (req, res) => {
   const now = new Date().toISOString();
   const docs = await jsonTable("documents");
   const found = docs.find((row) => String(row.id) === String(req.params.id));
+  if (!found && isUuid(req.params.id) && !req.scope?.allBranches) {
+    const {rows:[doc]}=await pool.query("SELECT branch_id FROM documents WHERE id=$1",[req.params.id]);
+    if (!doc || !branchInScope(req.scope,doc.branch_id)) return res.status(403).json({error:"Document outside your branches."});
+  }
   if (found && !(await studentInScope(req, found.user_id))) {
     return res.status(403).json({ error: "This student is outside your branches." });
   }
@@ -3830,7 +3840,7 @@ router.patch("/api/documents/:id", auth, async (req, res) => {
   res.json({ ok: true });
 });
 
-router.get("/api/documents/:id/file", auth, async (req, res) => {
+router.get("/api/documents/:id/file", auth, coverScope, async (req, res) => {
   const docs = await jsonTable("documents");
   const found = docs.find((row) => String(row.id) === String(req.params.id));
   if (!found?.file_path) return res.status(404).json({ error: "File not found" });
@@ -3844,7 +3854,7 @@ router.get("/api/documents/:id/file", auth, async (req, res) => {
 const ADMIN_APPLICATION_ALIASES = { offer: "offer_received" };
 const ADMIN_APPLICATION_STATUSES = new Set(["pending_counselor", "submitted", ...Object.keys(STATUS_INFO)]);
 
-router.patch("/api/applications/:id", auth, async (req, res) => {
+router.patch("/api/applications/:id", auth, coverScope, async (req, res) => {
   const requested = String(req.body.status || "").trim();
   const status = ADMIN_APPLICATION_ALIASES[requested] || requested;
   const comments = req.body.comments == null ? "" : String(req.body.comments);
@@ -3856,7 +3866,7 @@ router.patch("/api/applications/:id", auth, async (req, res) => {
   if (!found) return res.status(404).json({ error: "Application not found" });
   if (!(await studentInScope(req, found.user_id))) return res.status(403).json({ error: "This student is outside your branches." });
   const now = new Date().toISOString();
-  const actor = { id: req.user.id, role: "admin", name: "" };
+  const actor = { id: req.user.id, role: req.user.role, name: "" };
   const changed = applyApplicationStatus(found, status, { comments: comments || found.counselor_comments || "", actor, at: now });
   if (changed.error) return res.status(409).json({ error: changed.error });
   const saved = await commitApplicationChange(found, changed.next, buildApplicationEvent({
@@ -4873,6 +4883,7 @@ router.delete("/api/universities/:id", superAdminAuth, async (req, res) => {
 // The list of documents students must upload is company-wide, so a Branch Head cannot change it
 // (permission-matrix.md, rule 7).
 const adminOnlyAuth = [session, requireRole(ADMIN_ROLES, "Admin"), branchScope];
+registerCoverage(router);
 registerCaseAccess(router, adminOnlyAuth, { withTransaction, auditOn, safely, isUuid });
 
 router.post("/api/checklists", adminOnlyAuth, async (req, res) => {

@@ -353,6 +353,7 @@ export interface ChatMessageRow {
 }
 
 export interface AdminState {
+  temporaryCoverage?: {id:string; branch_name:string; ends_at:string}[];
   assignmentActivity?: { id: string; actor_id: string; actor_role: string; created_at: string;
     entity_id: string; kind: string; from?: string; to?: string; reason?: string }[];
   users: AdminUser[];

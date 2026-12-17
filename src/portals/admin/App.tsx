@@ -1,3 +1,4 @@
+import BranchCoverage from "@admin/admin/BranchCoverage";
 import { Component, type ReactNode } from "react";
 import { RequireAuth } from "@admin/components/RequireAuth";
 import CaseInbox from "@shared/components/CaseInbox";
@@ -111,6 +112,7 @@ export default function App() {
               <Route path="whatsapp" element={<WhatsAppChat />} />
               <Route path="ai-chat" element={<AiChat />} />
               <Route path="users" element={<UsersPage />} />
+              <Route path="branch-coverage" element={<BranchCoverage />} />
               <Route path="branches" element={<Branches />} />
               <Route path="partners" element={<Partners />} />
               <Route path="finance" element={<Finance />} />

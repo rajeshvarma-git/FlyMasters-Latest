@@ -71,7 +71,7 @@ export function registerCaseAccess(router, auth, { withTransaction, auditOn, saf
         await db.query("SELECT pg_advisory_xact_lock(hashtext($1))",["case:"+uid]);
         const rate = await db.query("SELECT count(*) FROM case_access WHERE requester=$1 AND created_at>now()-interval '1 minute'",[uid]);
         if (+rate.rows[0].count>=10) return deny(429,"Search limit reached. Try again in one minute.");
-        const found = await db.query(cases+" AND ("+match[0]+") AND NOT (b.id=ANY($2::uuid[])) LIMIT 2",[match[1],req.scope.branchIds]);
+        const found = await db.query(cases+" AND ("+match[0]+") AND NOT (b.id=ANY($2::uuid[])) AND NOT EXISTS (SELECT 1 FROM eligible_branch_coverage v WHERE v.cover_id=$3 AND v.branch_id=b.id AND v.status='approved' AND v.starts_at<=now() AND v.ends_at>now()) LIMIT 2",[match[1],req.scope.branchIds,uid]);
         const hit = found.rowCount===1 ? found.rows[0] : null;
         const {rows:[ticket]} = await db.query(`INSERT INTO case_access(requester,home,source,lead,state)
           VALUES($1,$2,$3,$4,'lookup') RETURNING *`,[uid,req.scope.branchIds[0],hit?.source,hit?.id]);

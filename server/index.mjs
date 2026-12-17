@@ -164,6 +164,10 @@ async function start() {
   }
 
   try {
+    const {sweepCoverage}=await import("./lib/branchCoverage.mjs");
+    const sweep=()=>sweepCoverage().catch(error=>console.error("Coverage sweep failed",error.message));
+    setInterval(sweep,60000).unref();
+    await sweep();
     await preflight();
   } catch (error) {
     console.error("Preflight failed:", error.message || error);

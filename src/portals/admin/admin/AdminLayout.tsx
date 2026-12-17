@@ -72,6 +72,7 @@ const groups = [
       { to: "/telecallers", label: "Telecallers", icon: Phone, end: false },
       { to: "/students", label: "Students & Counselors", icon: GraduationCap, end: false },
       { to: "/team-status", label: "Team status", icon: Activity, end: false },
+      { to: "/branch-coverage", label: "Branch coverage", icon: Building2, end: false },
       { to: "/transfer-work", label: "Transfer work", icon: ArrowRightLeft, end: false, roles: ADMIN_ONLY },
     ],
   },
@@ -261,6 +262,9 @@ export default function AdminLayout() {
             {store.error}
           </div>
         )}
+        {store.temporaryCoverage?.map(row=><div key={row.id} className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
+          Temporary casework access · {row.branch_name} · Ends {new Date(row.ends_at).toLocaleString()}
+        </div>)}
         <Outlet />
         </div>
       </main>

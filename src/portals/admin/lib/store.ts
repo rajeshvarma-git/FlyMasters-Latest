@@ -67,6 +67,7 @@ export function getStoreError() {
 // the data is already fresh; and nothing polls while the tab is hidden.
 
 const POLL_MS = 5000;
+let coverageTimer: number | undefined;
 let fetchedAt = 0;
 let subscribers = 0;
 let poller: number | null = null;
@@ -79,10 +80,21 @@ async function loadAdminState(): Promise<void> {
       // right door rather than acting as the restriction itself.
       const role = readStoredUser<{ role?: string }>()?.role;
       cache = await api<AdminState>(role === "accountant" ? "/hr/state" : "/state");
+      window.clearTimeout(coverageTimer);
+      if (cache.temporaryCoverage?.length) {
+        const end = Math.min(...cache.temporaryCoverage.map(r=>Date.parse(r.ends_at)));
+        coverageTimer=window.setTimeout(()=>{
+          cache=empty;
+          fetchedAt=0;
+          emit();
+          void refreshStore();
+        },Math.max(0,Math.min(2147483647,end-Date.now())));
+      }
       fetchedAt = Date.now();
       lastError = "";
       emit();
     } catch (error) {
+      if (cache.temporaryCoverage?.length) cache=empty;
       lastError = error instanceof Error ? error.message : "Could not load admin data";
       emit();
     }
