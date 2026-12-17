@@ -1,3 +1,4 @@
+import { registerCaseAccess } from "../lib/caseAccess.mjs";
 import { callingHistory, recordCallingEvent, transferCategory } from "../lib/callingHistory.mjs";
 import { callOutcomes } from "../../src/shared/callOutcomes.mjs";
 import { commitApplicationChange } from "../lib/applicationWrites.mjs";
@@ -4839,6 +4840,7 @@ router.delete("/api/universities/:id", superAdminAuth, async (req, res) => {
 // The list of documents students must upload is company-wide, so a Branch Head cannot change it
 // (permission-matrix.md, rule 7).
 const adminOnlyAuth = [session, requireRole(ADMIN_ROLES, "Admin"), branchScope];
+registerCaseAccess(router, adminOnlyAuth, { withTransaction, auditOn, safely, isUuid });
 
 router.post("/api/checklists", adminOnlyAuth, async (req, res) => {
   const payload = {

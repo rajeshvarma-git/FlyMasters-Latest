@@ -1,3 +1,4 @@
+import CaseAccess from "./CaseAccess";
 // // import { FormEvent, useMemo, useState } from "react";
 // // import { format } from "date-fns";
 // // import { Flame, Mail, Phone, PhoneCall, UserCheck } from "lucide-react";
@@ -539,6 +540,7 @@ export default function Leads() {
         </div>
       </div>
 
+      <CaseAccess />
       {store.error && (
         <Card className="mb-4 border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
           {store.error}
