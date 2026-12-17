@@ -203,3 +203,9 @@ Compare a referred student, a direct signup and a manually entered lead. Keep th
 | Branch management | Membership, search, transfer and coverage tested through APIs | Visible controls, inbox links, expiry and audit review |
 
 For each demonstration record the tested version, date, roles, outcome, exception, evidence link and named approver. Use [the acceptance register](requirements.md) for the actual decision. The development record contains no final client acceptance.
+
+## Assignment walkthrough · 17 December 2026
+
+Ameerpet demonstrated two possible outcomes in the earlier walkthrough. A telecaller created both leads. The counselor who called and converted them retained one student and handed the other to a second counselor. In Kompally the telecaller converted the lead and a counselor took ownership.
+
+During training, show the current counselor the earlier notes. Show the former caller only their own work and the transfer record. Confirm one active owner before retrying a delayed assignment. The [live review](evidence.md#production-audit) confirmed the three destinations only. Fresh role demonstrations and notification counts are pending.

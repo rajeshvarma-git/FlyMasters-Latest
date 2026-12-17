@@ -142,6 +142,26 @@ The isolated browser origin was denied before login. No new browser score. Relat
 
 Reviewed the supplied JSON against all 38 step IDs and descriptions at cb68cc7 (runner b427891, application ee34431). This supersedes the combined 37/38 for isolated regression only. The separate visible launch failed before 1.1. No new run, deployment or application change during review. [Step register and limitations](browser-qa-cb68cc7.md).
 
+## Production audit
+
+17 December 2026 IST · FMQA-20261217-2252 · Railway ee34431 · visible Chrome
+
+The supplied production report recorded healthy service and 12/12 migrations. Recounting FlyMasters-Production-Test-Results (2).csv gives 186 entries. FlyMasters-Production-Defects.md and the screenshot archive document LIVE-22 (03-staff.jpg through 06-contrast.jpg).
+
+| Scope | Pass | Fail | Blocked |
+|---|---:|---:|---:|
+| Public and signed-out | 21 | 1 | 0 |
+| Original workflows | 0 | 0 | 38 |
+| Extended | 0 | 0 | 120 |
+| Personas | 0 | 0 | 6 |
+| Total | 21 | 1 | 164 |
+
+- All 12 signed-out protected routes redirected. Public checks included staff sign-in at desktop and mobile widths, keyboard use, refresh and back navigation. Authenticated mobile flows remain open.
+- UX-01 (medium) affected the 12 px student routing prompt under the staff card. [Development fix b317a0a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b317a0a) changes #64748B to #94A3B8 on #061428 (3.88:1 to 7.19:1). Link remains 8.61:1. Local Tailwind contrast and staff sign-in tests passed 7/7. Typecheck and build passed with a bundle warning. No deployment. Verify rendered contrast ≥4.5:1 and focus at 390 × 844 and 1280 × 800 after release.
+- ENV-01 left production write isolation unverified. AUTH-01 lacked authenticated role sessions during this run. A subsequent read-only Super Admin review confirmed the three [existing assignments](qa-account-register.md). It did not exercise other logins or replay conversions. The 164 remain blocked.
+- AmeNext showed a connection failure and left the waiting queue before ownership appeared. Reconcile the audit trail across retries for one conversion, one active owner and no duplicate notifications. Check KomLead sign-in warning and source labels. These observations do not prove duplicate writes.
+- [38/38 isolated](browser-qa-cb68cc7.md) used headless Chromium and simulated OTP at cb68cc7. Keep visible Vizag lifecycle, direct Admin creation, formal transfer UI, partner referrals, scoped and multi-branch access, live OTP delivery and client acceptance open. Measure the post-logout access window separately. The configured 15 minutes is not a measured result.
+
 ## New entry template
 
 Copy one entry per meaningful change or verification. Preserve prior entries.

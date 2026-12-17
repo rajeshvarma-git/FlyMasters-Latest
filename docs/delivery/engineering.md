@@ -90,3 +90,7 @@ Roll back the matching and preference handlers with the student UI as a unit. Re
 ## Source precedence
 
 Use original requirements to define scope, later explicit owner decisions for exceptions, code and tests for implementation, and current candidate evidence for acceptance. If evidence disagrees, preserve the conflict and reopen the relevant check. Source material in connected storage may require access. The repository register contains the task IDs and rules needed to resume without a chat transcript.
+
+## Production verification boundary · 17 December 2026
+
+Use the [account register](qa-account-register.md) and [audit totals](evidence.md#production-audit) together. Keep the local OTP fixture and disposable walkthrough off production. Confirm write isolation and role access independently. For an authorized retry, reconcile queue removal, assignment persistence, conversion events and recipient counts across a delayed response before marking the handoff passed. Test former caller restrictions separately from the current counselor view.

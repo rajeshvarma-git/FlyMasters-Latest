@@ -13,6 +13,14 @@ The student journey is the active scope. Complete the existing journey and its s
 
 ## Where development stands
 
+**17 December 2026 | [Production audit](evidence.md#production-audit) | ee34431 | Release on hold**
+
+- [x] Visible Chrome ran 22 read-only checks. 21 passed, including 12 signed-out redirects. LIVE-22 failed on staff sign-in contrast.
+- [x] UX-01 corrected in development at b317a0a. Prompt contrast improved from 3.88:1 to 7.19:1. Seven focused tests passed.
+- [ ] Retest the deployed prompt at 390 × 844 and 1280 × 800 with keyboard focus after an authorized release.
+- [ ] ENV-01 and AUTH-01 blocked 164 checks (38 original, 120 extended, six persona). Verify isolation and role sessions before any live workflow run.
+- [ ] The later read-only review confirmed three [QA174a59 assignments](qa-account-register.md). Verify fresh access, AmeNext retry history and duplicate counts, KomLead sign-in warning and source labels.
+
 [Phase 3 implementation](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c8748c2) covers stages 05 and 06. The final local suite passed 962 tests with zero skipped. Typecheck and build passed with the existing bundle warning. Railway production was subsequently verified at ee34431. The following evidence covers the same application code with a corrected test runner. Release sign-off remains open.
 
 **17 December 2026 | [Isolated browser evidence](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/fix/student-atomic-intake/docs/delivery/browser-qa-cb68cc7.md) | 38/38 passed in one headless desktop run**
