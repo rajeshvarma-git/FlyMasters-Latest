@@ -1,3 +1,4 @@
+import { syncChecklistFile } from "../lib/checklistFiles.mjs";
 import pg from "pg";
 import { hashPassword } from "./password";
 import { seedAppState } from "./seed";
@@ -567,6 +568,7 @@ export async function mutateAppState(mutation: {
   const now = new Date().toISOString();
   try {
     await client.query("BEGIN");
+    const studentDocument = mutation.table === "documents" && !!studentId;
     const favorite = mutation.table === "user_favorites" && !!studentId;
     if (favorite) {
       await client.query("SELECT pg_advisory_xact_lock(hashtext('favorites:' || $1))", [studentId]);
@@ -584,12 +586,18 @@ export async function mutateAppState(mutation: {
           [university]);
         if (!school.rowCount) throw Object.assign(new Error("University unavailable. Refresh the catalogue."), { code: "UNAVAILABLE_UNIVERSITY" });
         const item = { id: crypto.randomUUID(), user_id: studentId, university_id: university, created_at: new Date().toISOString() };
+        if (studentDocument) {
+          if (current.some(row => row.id === item.id)) throw Object.assign(new Error("Replace the existing file."), { code: "INVALID_DOCUMENT" });
+          await syncChecklistFile(client, item, { studentId });
+        }
         await writeRecord(client, item.id, mutation.table, JSON.stringify(item), item);
         await client.query("COMMIT");
         return { data: item, count: 1 };
       }
     }
-    const existing = favorite
+    const existing = studentDocument
+      ? await client.query("SELECT id,data FROM app_records WHERE table_name='documents' AND data->>'user_id'=$1 ORDER BY id FOR UPDATE", [studentId])
+      : favorite
       ? await client.query("SELECT id, data FROM app_records WHERE table_name = $1 AND data->>'user_id'=$2", [mutation.table, studentId])
       : await client.query("SELECT id, data FROM app_records WHERE table_name = $1", [mutation.table]);
     const current = existing.rows.map((row) => ({ ...(row.data || {}), id: row.id }));
@@ -602,6 +610,10 @@ export async function mutateAppState(mutation: {
         updated_at: now,
       }));
       for (const item of items) {
+        if (studentDocument) {
+          if (current.some(row => row.id === item.id)) throw Object.assign(new Error("Replace the existing file."), { code: "INVALID_DOCUMENT" });
+          await syncChecklistFile(client, item, { studentId });
+        }
         await writeRecord(client, item.id, mutation.table, JSON.stringify(item, jsonSafe), item);
       }
       await client.query("COMMIT");
@@ -619,6 +631,7 @@ export async function mutateAppState(mutation: {
       for (const item of items) {
         const found = current.find((row) => String(row[key] ?? "") === String(item[key] ?? ""));
         const next = found ? { ...found, ...item, id: found.id, updated_at: now } : item;
+        if (studentDocument) await syncChecklistFile(client, next, { studentId, previous: found });
         await writeRecord(client, next.id, mutation.table, JSON.stringify(next, jsonSafe), item);
       }
       await client.query("COMMIT");
@@ -631,6 +644,7 @@ export async function mutateAppState(mutation: {
       const updated = [];
       for (const row of matched) {
         const next = { ...row, ...(mutation.payload || {}), id: row.id, updated_at: now };
+        if (studentDocument) await syncChecklistFile(client, next, { studentId, previous: row });
         const [branch, hasBranch] = branchParams(mutation.payload || {});
         await client.query(
           "UPDATE app_records SET data = $2::jsonb, updated_at = now(), branch_id = CASE WHEN $4::boolean THEN $3::uuid ELSE branch_id END WHERE id = $1 AND table_name = $5",
@@ -644,6 +658,7 @@ export async function mutateAppState(mutation: {
 
     if (mutation.action === "delete") {
       for (const row of matched) {
+        if (studentDocument) await syncChecklistFile(client, row, { studentId, remove: true });
         await client.query("DELETE FROM app_records WHERE id = $1 AND table_name = $2", [row.id, mutation.table]);
       }
       await client.query("COMMIT");

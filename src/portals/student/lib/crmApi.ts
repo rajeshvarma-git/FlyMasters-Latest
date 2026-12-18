@@ -84,3 +84,9 @@ export type AssignedChecklistResponse = {
 export function fetchAssignedChecklists() {
   return crmGet<AssignedChecklistResponse>('/student/checklists');
 }
+
+export function requiredDocumentProgress(lists: AssignedChecklist[]) {
+  const items = lists.flatMap(list => list.items).filter(item => item.is_required);
+  const done = items.filter(item => ['accepted', 'not_required'].includes(item.status)).length;
+  return items.length ? Math.round(100 * done / items.length) : 0;
+}

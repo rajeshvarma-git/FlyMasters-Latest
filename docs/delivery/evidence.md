@@ -200,3 +200,15 @@ Copy one entry per meaningful change or verification. Preserve prior entries.
 - Browser, provider, CI and owner decision separately, with dates and candidate SHA
 - Actual effort in minutes by investigation, development, QA and rework, source and waiting time if measured
 - Open defects, next single action and pass condition
+
+## 18 December 2026 · R1 documents · S19, S20 and T09
+
+[Development change e83f162](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e83f162) keeps Super Admin publication separate from counselor activation and upload permission. Activation now checks country and degree. Student uploads validate file signatures and configured limits. Replacement preserves the prior record and bytes. A locked review updates the pinned checklist and one student notification in the same transaction. The existing counselor dialog previews files and reports review conflicts. Student, Counselor and Admin progress counts accepted or waived mandatory items.
+
+- Isolated PostgreSQL with synthetic Hyderabad and Vizag records. Three new checks in tests/documentWorkflow.db.test.mjs cover both branches and separate named, requested and staff-only documents. A converted fixture was reassigned with a file while two counselors contested its review. One decision committed and the other returned 409. The history retained one rejected version. One of three accepted yielded 33% across the portal data. Role guards and route handlers were exercised directly.
+- The first full run exposed three scoped Admin failures from applying student upload handling to Admin writes. Corrected the role check. A lead-assignment test process exited without a reported assertion and passed 32/32 separately. Final serial suite 969/969 with zero skips, typecheck and build passed. The loopback-only walkthrough was extended and syntax-checked.
+- **Ready for visible browser check.** T09 remains open for owner verification after merge, including actual PDF/image rendering, locked controls, inbox count and progress. No deployment or production testing.
+
+### Found during R1 — not fixed
+
+No new unrelated defect confirmed. The two pending client decisions on counselors without countries and Branch Head editing remain unchanged. Interrupted uploads and save retries remain with R4.

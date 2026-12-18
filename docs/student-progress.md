@@ -1,5 +1,6 @@
 # FlyMasters student journey
 
+- [ ] 18 December 2026 · R1 e83f162 · S19–S20 · UK Masters targeting, locked requirements, replacement history and approved progress verified in isolated Hyderabad and Vizag tests. Ready for visible browser check. Acceptance pending.
 **18 December 2026 · Visible development verification blocked at e3f7bae**
 
 - [x] Local build and fixture checks passed for Hyderabad and Vizag with 19 synthetic accounts and 30 leads. App and database stopped after the attempt.

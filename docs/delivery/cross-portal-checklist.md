@@ -1,5 +1,6 @@
 # FlyMasters cross-portal delivery checklist
 
+- [ ] 18 December 2026 · R1 e83f162 · T09 · Super Admin publish, counselor activation and upload grant, student replacement, branch isolation and competing reviews verified in isolated Hyderabad and Vizag tests. Ready for visible browser check. Acceptance pending.
 **18 December 2026 · Visible development verification blocked at e3f7bae**
 
 - [x] Local build and fixture checks passed for Hyderabad and Vizag with 19 synthetic accounts and 30 leads. App and database stopped after the attempt.

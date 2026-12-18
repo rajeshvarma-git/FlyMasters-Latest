@@ -33,6 +33,7 @@ export default function Documents() {
   const [studentId, setStudentId] = useState("all");
   const [statusFilter, setStatusFilter] = useState("uploaded");
   const [reviewId, setReviewId] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{id: string; url: string} | null>(null);
   const [comments, setComments] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -66,9 +67,13 @@ export default function Documents() {
 
   const reviewDoc = docs.find((doc) => doc.id === reviewId) || null;
 
-  const openFile = async (id: string) => {
+  const openFile = async (id: string, inline = false) => {
     try {
       const file = await fetchDocumentFile(id);
+      if (inline && /^data:(application\/pdf|image\/(png|jpeg));base64,/i.test(file.dataUrl)) {
+        setPreview({ id, url: file.dataUrl });
+        return;
+      }
       const link = document.createElement("a");
       link.href = file.dataUrl;
       link.download = file.fileName || "document";
@@ -83,9 +88,11 @@ export default function Documents() {
     if (!reviewDoc) return;
     setBusy(true);
     try {
-      await setDocumentStatus(reviewDoc.id, status, comments.trim());
+      await setDocumentStatus(reviewDoc.id, status, comments.trim(), reviewDoc.file_path);
       setReviewId(null);
       setComments("");
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : "Could not save the review.");
     } finally {
       setBusy(false);
     }
@@ -162,23 +169,12 @@ export default function Documents() {
                   <Button
                     size="sm"
                     onClick={() => {
+                      setPreview(null);
                       setReviewId(doc.id);
                       setComments(doc.admin_comments || "");
                     }}
                   >
                     Review
-                  </Button>
-                )}
-                {doc.status === "rejected" && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    onClick={() => {
-                      setReviewId(doc.id);
-                      setComments(doc.admin_comments || "");
-                    }}
-                  >
-                    Review again
                   </Button>
                 )}
               </div>
@@ -207,19 +203,24 @@ export default function Documents() {
 
       {reviewDoc && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <Card className="w-full max-w-lg p-6">
+          <Card className="max-h-[90vh] w-full max-w-lg overflow-auto p-6">
             <h2 className="text-lg font-bold">Review {reviewDoc.document_type}</h2>
             <p className="mt-1 text-sm text-slate-500">
               {names[reviewDoc.user_id] || "Student"} · {reviewDoc.file_name}
             </p>
             <div className="mt-4">
               <Label>Counselor note (shown to the student)</Label>
-              <Textarea value={comments} onChange={(e) => setComments(e.target.value)} placeholder="Optional comment, especially if you reject the file" />
+              {preview?.id === reviewDoc.id && (
+                preview.url.startsWith("data:application/pdf")
+                  ? <iframe title="Document preview" className="h-72 w-full" src={preview.url} />
+                  : <img alt="Document preview" className="max-h-72 w-full object-contain" src={preview.url} />
+              )}
+              <Textarea value={comments} onChange={(e) => setComments(e.target.value)} placeholder="Reason required for rejection" />
             </div>
             <div className="mt-4 flex flex-wrap justify-end gap-2">
               <Button variant="secondary" onClick={() => setReviewId(null)}>Cancel</Button>
-              <Button variant="secondary" onClick={() => void openFile(reviewDoc.id)}>View file</Button>
-              <Button variant="danger" disabled={busy} onClick={() => void decide("rejected")}>Reject</Button>
+              <Button variant="secondary" onClick={() => void openFile(reviewDoc.id, true)}>View file</Button>
+              <Button variant="danger" disabled={busy || !comments.trim()} onClick={() => void decide("rejected")}>Reject</Button>
               <Button disabled={busy} onClick={() => void decide("approved")}>Approve</Button>
             </div>
           </Card>

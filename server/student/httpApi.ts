@@ -447,8 +447,9 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
       }
       let result;
       try {
-        result = await mutateAppState(mutation, viewer?.admin ? undefined : viewer?.userId);
+        result = await mutateAppState(mutation, viewer?.role === "student" ? viewer.userId : undefined);
       } catch (error: any) {
+        if (error?.code === "INVALID_DOCUMENT") return sendJson(res, 400, { error: error.message });
         // The whole mutation was rolled back; nothing was saved.
         if (error?.code === "RECORD_TYPE_CONFLICT" || error?.code === "UNAVAILABLE_UNIVERSITY") {
           sendJson(res, 409, { error: error.message, code: error.code });

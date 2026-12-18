@@ -1,3 +1,4 @@
+import { fetchAssignedChecklists, requiredDocumentProgress } from '@student/lib/crmApi';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
@@ -28,7 +29,7 @@ import { studentDisplayName } from './studentIdentity';
  *   4. three counters: saved, documents, applications.
  */
 
-type Counts = { profileMissing: string[]; saved: number; documents: number; applications: number };
+type Counts = { profileMissing: string[]; saved: number; documents: number | string; applications: number };
 
 // Keep this in sync with what StudentProfileForm.tsx actually requires.
 // passport_number was listed here but the form itself marks it optional
@@ -152,17 +153,18 @@ export function StudentDashboard() {
 
   const loadCounts = useCallback(async () => {
     if (!user) return;
-    const [profileRes, favRes, docRes, appRes] = await Promise.all([
+    const [profileRes, favRes, docRes, appRes, assigned] = await Promise.all([
       supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle(),
       supabase.from('user_favorites').select('id', { count: 'exact' }).eq('user_id', user.id),
       supabase.from('documents').select('id', { count: 'exact' }).eq('user_id', user.id),
       supabase.from('applications').select('id', { count: 'exact' }).eq('user_id', user.id),
+      fetchAssignedChecklists().catch(() => null),
     ]);
     const p = (profileRes.data || {}) as Record<string, unknown>;
     setCounts({
       profileMissing: PROFILE_FIELDS.filter(([k]) => !String(p[k] || '').trim()).map(([, label]) => label),
       saved: favRes.count || 0,
-      documents: docRes.count || 0,
+      documents: assigned?.activated ? requiredDocumentProgress(assigned.checklists) + "%" : docRes.count || 0,
       applications: appRes.count || 0,
     });
   }, [user]);

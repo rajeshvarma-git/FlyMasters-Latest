@@ -1,3 +1,4 @@
+import { syncChecklistFile } from "../lib/checklistFiles.mjs";
 import { callingHistory } from "../lib/callingHistory.mjs";
 /**
  * Counselor API.
@@ -983,17 +984,23 @@ async function ownedDocument(counselorId, documentId, scope) {
 router.patch("/api/counselor/documents/:id", counselorAuth, async (req, res) => {
   const status = String(req.body.status || "").trim();
   const comments = req.body.comments == null ? undefined : String(req.body.comments);
-  if (!["uploaded", "approved", "rejected", "pending"].includes(status)) {
+  if (!["approved", "rejected"].includes(status)) {
     return res.status(400).json({ error: "Status must be approved or rejected." });
   }
   const owned = await ownedDocument(req.user.id, req.params.id, req.scope);
   if (!owned.found) return res.status(404).json({ error: "Document not found." });
   if (!owned.allowed) return res.status(403).json({ error: "This student is not one of yours in your branches." });
-  const now = new Date().toISOString();
-  await pool.query("UPDATE documents SET status = $2 WHERE id::text = $1", [req.params.id, status]).catch(() => {});
-  const docs = await jsonTable("documents");
-  const found = docs.find((row) => String(row.id) === String(req.params.id));
-  if (found) {
+  if (status === "rejected" && !comments?.trim()) return res.status(400).json({ error: "Enter a rejection reason." });
+  const quiet = await staffOnlyForStudentRef(owned.found.user_id, owned.found.document_type);
+  const result = await withTransaction(async client => {
+    const locked = await client.query("SELECT data,branch_id FROM app_records WHERE table_name='documents' AND id=$1 FOR UPDATE", [req.params.id]);
+    const found = locked.rows[0]?.data;
+    if (!found) {
+      const sql = await client.query("UPDATE documents SET status=$2 WHERE id::text=$1 AND status NOT IN ('approved','rejected') RETURNING id", [req.params.id, status]);
+      return sql.rowCount ? { ok: true } : null;
+    }
+    if (["approved", "rejected"].includes(found.status) || found.file_path !== (req.body.file_path ?? owned.found.file_path)) return null;
+    const now = new Date().toISOString();
     const next = {
       ...found,
       status,
@@ -1002,22 +1009,9 @@ router.patch("/api/counselor/documents/:id", counselorAuth, async (req, res) => 
       reviewed_at: now,
       updated_at: now,
     };
-    await jsonUpsert("documents", next);
-    // A staff-only document is reviewed quietly: the student is not told it exists.
-    if (await staffOnlyForStudentRef(found.user_id, found.document_type)) return res.json({ ok: true, notified: false });
-  await jsonUpsert("document_notifications", {
-      id: crypto.randomUUID(),
-      user_id: found.user_id,
-      notification_type: status,
-      title: status === "approved" ? "Document approved" : "Document rejected",
-      message: comments
-        || (status === "approved"
-          ? `${found.document_type} was approved by your counselor.`
-          : `${found.document_type} was rejected. Please upload a corrected file.`),
-      created_at: now,
-      is_read: false,
-      action_url: "/student/documents",
-    });
+    await jsonUpsert("documents", next, { client, preserveBranch: true });
+    await syncChecklistFile(client, next);
+    if (quiet) return { ok: true, notified: false };
     await jsonUpsert("notifications", {
       id: crypto.randomUUID(),
       user_id: found.user_id,
@@ -1030,9 +1024,11 @@ router.patch("/api/counselor/documents/:id", counselorAuth, async (req, res) => 
       action_url: "/student/documents",
       created_at: now,
       is_read: false,
-    });
-  }
-  res.json({ ok: true });
+    }, { client, branchId: locked.rows[0].branch_id });
+    return { ok: true };
+  });
+  if (!result) return res.status(409).json({ error: "Document already reviewed. Refresh to see the latest file." });
+  res.json(result);
 });
 
 router.get("/api/counselor/documents/:id/file", counselorAuth, async (req, res) => {
@@ -1431,7 +1427,7 @@ function checklistApplies(item, student) {
  * branch the counselor belongs to NOW. `scope` is required (as it is for the telecaller checks), so a
  * new route cannot omit it and quietly fall back to assignment alone.
  */
-async function counselorOwnsStudent(counselorId, studentRef, scope) {
+export async function counselorOwnsStudent(counselorId, studentRef, scope) {
   if (scope === undefined) throw new Error("A counselor student access check needs the caller's branch scope.");
   const ref = String(studentRef || "");
   if (!ref) return false;

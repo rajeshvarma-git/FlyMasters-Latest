@@ -21,6 +21,7 @@ type Item = {
   document_master_id: string;
   requirement: string;
   status_code: string;
+  document_record_id: string | null;
   next_step_note: string;
   rejection_reason: string;
   satisfied_by_item_id: string | null;
@@ -201,7 +202,7 @@ export default function StudentChecklistPanel({
 
                   {item.satisfied_by_item_id ? (
                     <StatusChip label="Already available" color="violet" />
-                  ) : readOnly ? (
+                  ) : readOnly || item.document_record_id ? (
                     <StatusChip
                       label={statuses.find((s) => s.code === item.status_code)?.label || item.status_code}
                       color={statuses.find((s) => s.code === item.status_code)?.color}
@@ -233,7 +234,7 @@ export default function StudentChecklistPanel({
                       placeholder="Next step for the student — e.g. re-upload both pages by Friday"
                       className="min-w-[240px] flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm"
                     />
-                    {["resubmit", "rejected"].includes(item.status_code) && (
+                    {!item.document_record_id && ["resubmit", "rejected"].includes(item.status_code) && (
                       <select
                         value=""
                         onChange={(e) => {

@@ -359,8 +359,8 @@ export async function startApplicationFromShortlist(id: string, intakeTerm = "")
   await refreshStore();
 }
 
-export async function setDocumentStatus(id: string, status: string, comments?: string) {
-  await api(`/documents/${id}`, { method: "PATCH", body: { status, comments } });
+export async function setDocumentStatus(id: string, status: string, comments?: string, filePath?: string) {
+  await api(`/documents/${id}`, { method: "PATCH", body: { status, comments, file_path: filePath } });
   await refreshStore();
 }
 
