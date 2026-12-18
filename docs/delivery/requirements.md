@@ -78,7 +78,7 @@ These decisions supersede earlier assumptions. Recording a decision does not cer
 | Q10 | Show Recommended for you first after onboarding, followed by the next-step card. | R3 dc93db5 · visible QA pending |
 | Q11 | **Open.** Should Admins be restricted to their branches at launch? | No setting change |
 | Q12 | Confirmed 24-hour cross-branch access, 10 searches per minute and same-role leave coverage up to 30 days. | Existing controls |
-| Q13 | Partners see only student name and overall stage. | R4 |
+| Q13 | Partners see only student name and permitted overall stage. | F1 implemented, R4 visible confirmation pending |
 | Q14 | Import the client university and course sheet first. Client edits follow in Admin. | R4 |
 | Q15 | Retain records when an account is deleted. | R4 |
 | Q16 | Use a fresh database at go-live. | R4 |

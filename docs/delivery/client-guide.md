@@ -1,5 +1,16 @@
 # FlyMasters · Client walkthrough and training guide
 
+**19 December 2026 · Document setup and referrals.** The partner referral page shows names and permitted overall stages. Detailed application decisions, visa information and counselor notes stay private.
+
+```mermaid
+flowchart LR
+  L[Library - not asked] -->|Ask students| A[Active setup item]
+  A -->|Eligible audience| U[Unified student list]
+  C[Activated country checklist] --> U
+  U --> M[Mandatory items count for progress and submission]
+  A -->|Stop asking| L
+```
+
 **Development preview · S1–S7.** The [portal tables](feature-status.md) explain the only remaining Beta issue and list retired staff links. Phase 2 entries are omitted from navigation except Salary in the caller and counselor portals.
 
 ```mermaid
