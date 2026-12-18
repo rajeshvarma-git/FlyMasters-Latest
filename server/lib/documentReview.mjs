@@ -1,0 +1,60 @@
+import { withTransaction, jsonUpsert } from "./db.mjs";
+import { syncChecklistFile } from "./checklistFiles.mjs";
+import { staffOnlyForStudentRef } from "./staffOnlyDocuments.mjs";
+
+export async function reviewDocument(req, res, document, via, status, comments) {
+  if (status === "rejected" && !comments?.trim()) return res.status(400).json({ error: "Enter a rejection reason." });
+  const quiet = await staffOnlyForStudentRef(document.user_id, document.document_type);
+  const result = await withTransaction(async client => {
+    const locked = await client.query("SELECT data,branch_id FROM app_records WHERE table_name='documents' AND id=$1 FOR UPDATE", [req.params.id]);
+    const found = locked.rows[0]?.data;
+    if (!found) {
+      if (via === "admin") return {missing:true};
+      const sql = await client.query("UPDATE documents SET status=$2 WHERE id::text=$1 AND status NOT IN ('approved','rejected') RETURNING id", [req.params.id, status]);
+      return sql.rowCount ? { ok: true } : null;
+    }
+    if (found.archived || found.user_id !== document.user_id || found.document_type !== document.document_type) return null;
+    if (["approved", "rejected"].includes(found.status) || found.file_path !== (req.body.file_path ?? document.file_path)) return null;
+    if (!found.file_path || !(await client.query("SELECT 1 FROM app_storage WHERE path=$1 AND length(data_url)>0 FOR SHARE", [found.file_path])).rowCount)
+      return { missing: true };
+    if (via === "admin" && status === "approved") {
+      const linked = await client.query(`SELECT 1 FROM student_checklist_items i
+        JOIN student_checklists c ON c.id=i.student_checklist_id AND c.is_active
+        JOIN app_records l ON l.id=c.student_id AND l.table_name='student_leads'
+        WHERE i.document_record_id=$1 OR ((l.data->>'user_id'=$2 OR l.id=$2)
+          AND lower(trim(i.pinned->>'name'))=lower(trim($3))) LIMIT 1`, [req.params.id,found.user_id,found.document_type]);
+      if (linked.rowCount) return { counselorOnly: true };
+    }
+    const now = new Date().toISOString();
+    const next = {
+      ...found,
+      status,
+      admin_comments: comments !== undefined ? comments : found.admin_comments,
+      reviewed_by: req.user.id,
+      reviewed_via: via,
+      reviewed_at: now,
+      updated_at: now,
+    };
+    await jsonUpsert("documents", next, { client, preserveBranch: true });
+    await syncChecklistFile(client, next);
+    if (quiet) return { ok: true, notified: false };
+    await jsonUpsert("notifications", {
+      id: crypto.randomUUID(),
+      user_id: found.user_id,
+      title: status === "approved" ? "Document approved" : "Document rejected",
+      message: comments
+        || (status === "approved"
+          ? `${found.document_type} was approved.`
+          : `${found.document_type} was rejected. Please upload a corrected file.`),
+      type: status === "approved" ? "success" : "error",
+      action_url: "/student/documents",
+      created_at: now,
+      is_read: false,
+    }, { client, branchId: locked.rows[0].branch_id });
+    return { ok: true };
+  });
+  if (result?.counselorOnly) return res.status(409).json({error:"The assigned counselor must approve checklist files in Documents."});
+  if (result?.missing) return res.status(409).json({ error: "Upload a file before review." });
+  if (!result) return res.status(409).json({ error: "Document already reviewed. Refresh to see the latest file." });
+  res.json(result);
+}

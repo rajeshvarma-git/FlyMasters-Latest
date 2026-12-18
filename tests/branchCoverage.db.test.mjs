@@ -81,7 +81,8 @@ test("Temporary coverage: both branches, manager eligibility, decisions, expiry,
     const before=await membership();
     for(const [absent,cover,branch,finish] of [[admin,viz,a,"revoke"],[head,hHead,b,"expire"],[viz,admin,b,"revoke"],[hHead,head,a,"expire"]]) {
       const lead=randomUUID(),student=randomUUID(),doc=randomUUID(),application=randomUUID();
-      await jsonUpsert("documents",{id:doc,user_id:student,document_type:"Passport",status:"uploaded",branch_id:branch});
+      await pool.query("INSERT INTO app_storage(path,data_url) VALUES ($1,'data:application/pdf;base64,JVBERi0=')",[doc]);
+      await jsonUpsert("documents",{id:doc,file_path:doc,user_id:student,document_type:"Passport",status:"uploaded",branch_id:branch});
       await jsonUpsert("applications",{id:application,user_id:student,status:"submitted",university_name:"Test",branch_id:branch});
       await pool.query("INSERT INTO student_payments(student_id,branch_id,amount) VALUES($1,$2,100)",[student,branch]);
       await jsonUpsert("student_leads",{id:lead,user_id:student,first_name:"Synthetic",email:lead+"@example.test",lead_status:"warm",branch_id:branch});
@@ -104,14 +105,16 @@ test("Temporary coverage: both branches, manager eligibility, decisions, expiry,
         await request(cover.token,"users/"+caller.id+"/branches",{expectedBranchIds:[a],branchIds:[b],expectedRole:"telecaller",reason},403);
       }
       await request(cover.token,"leads/"+lead,{notes:"Checked by cover"});
+      await request(cover.token,"documents/"+doc,{status:"rejected",comments:"  "},400);
       await request(cover.token,"documents/"+doc,{status:"approved"});
+      await request(cover.token,"documents/"+doc,{status:"rejected",comments:"late"},409);
       await request(cover.token,"applications/"+application,{status:"submitted",comments:"Cover review"});
       if(cover.role==="admin") assert.ok(!(await request(cover.token,"finance/payments")).payments.some(p=>p.student_id===student));
       for(const person of [finance,otherFinance])
         assert.equal((await request(person.token,"finance/payments")).payments.some(p=>p.student_id===student),person===finance?branch===b:branch===a);
       const events=(await request(root,"super/activity?action=coverage.")).items.filter(r=>r.entityId===id);
       assert.equal(events.filter(r=>r.action==="coverage.view").length,1);
-      assert.equal(events.filter(r=>r.action==="coverage.operation").length,3);
+      assert.equal(events.filter(r=>r.action==="coverage.operation").length,5);
       if(finish==="revoke") {
         const revoke={id,action:"revoke",reason:"Returned"};
         await run(root,revoke);

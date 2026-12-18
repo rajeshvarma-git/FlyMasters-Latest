@@ -65,7 +65,7 @@ export async function requirements(db, lead, lock = false) {
       const list = group(country);
       const file = records.rows.find(r=>r.table_name==="documents" && !r.data.archived &&
         key(r.data.document_type)===key(row.document_type));
-      const approved = file?.stored && file.data.status==="approved" && file.data.reviewed_by && file.data.reviewed_at && file.data.reviewed_via==="counselor";
+      const approved = file?.stored && file.data.status==="approved" && file.data.reviewed_by && file.data.reviewed_at && ["counselor","admin"].includes(file.data.reviewed_via);
       add(list,{id:"extra-"+row.id, extra:true, sources:[row.id], name:row.document_type,document_master_id:row.master,
         description:row.description || "",accepted_formats:row.allowed_file_types || ["pdf","jpg","png"],
         max_size_mb:row.max_file_size_mb || 20, named, request_id:request ? row.id : null,
