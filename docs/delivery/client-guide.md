@@ -1,5 +1,16 @@
 # FlyMasters · Client walkthrough and training guide
 
+**18 December 2026 · Development preview.** Use the [portal tables](feature-status.md) when preparing a demonstration. A Beta badge flags limitations. A Soon page has no operational controls.
+
+```mermaid
+flowchart LR
+  A[Authorized menu entry] --> B{Release status}
+  B -->|Live| C[Open workflow]
+  B -->|Beta and enabled| D[Open workflow with Beta badge]
+  B -->|HR switch off| E[Show disabled notice]
+  B -->|Phase 2| F[Show planned scope only]
+```
+
 For setup instructions, permissions and the exceptions to the normal upload and submission rules, see the [Admin features and document guide](admin-features-guide.md).
 
 **Training status, 17 December 2026.** [All 38 isolated desktop checks passed](browser-qa-cb68cc7.md). Demonstrate the caller handoff by comparing the limited conversion summary with the assigned counselor's full note. The test transferred a case by API and used simulated WhatsApp delivery. Demonstrate those screens separately before sign-off. Use synthetic records only.

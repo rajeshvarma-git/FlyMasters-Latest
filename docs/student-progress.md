@@ -1,5 +1,7 @@
 # FlyMasters student journey
 
+- [ ] 18 December 2026 · cdc7aca · Check saved academics, required document totals, one initial state request, single-click tabs and [role badges](delivery/feature-status.md) with HR on and off. No browser sign-off yet.
+
 - [ ] 18 December 2026 · R3 items 5–21 · dc93db5 · [Development evidence](delivery/evidence.md). Run visible T08–T10 in Hyderabad and Vizag. Compare scoped rosters, document review, dashboard actions, reminders and OTP-only delivery.
 
 - [ ] 18 December 2026 · R3 development 9b48421 · Verify T08/T09 visibly in both branches after counselor-only approval, audited waivers, unified progress and academic edits. Confirm Railway timings separately.

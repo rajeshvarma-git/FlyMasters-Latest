@@ -1716,7 +1716,7 @@ async function loadStateUncached(scope = null) {
       date: String(row.date || "").slice(0, 10),
       total_hours: row.total_hours == null ? null : Number(row.total_hours),
     })),
-    salary: (hrEnabled() ? sqlSalary.rows : []).map((row) => ({ ...row, net_salary: Number(row.net_salary || 0) })),
+    salary: [],
     notifications: mergeById(
       sqlNotes.rows.map((row) => ({ ...row, message: row.message || row.body || "" })),
       jsonNotes,
@@ -2706,7 +2706,7 @@ router.get("/api/telecaller/me/hr", telecallerAuth, hrGate, async (req, res) => 
         [req.user.id],
       ),
     ]);
-    res.json({ today: indiaNow().date, attendance: attendance.rows, leave: leave.rows, salary: salary.rows });
+    res.json({ today: indiaNow().date, attendance: attendance.rows, leave: leave.rows, salary: [] });
   } catch (error) {
     res.status(500).json({ error: error.message || "Could not load your HR records" });
   }
@@ -3063,7 +3063,7 @@ async function finishLeadConversion(req, res, direct) {
     await syncOwnershipOnAssignment(before, updated, { counselorNotified: true }); // notifyConversion wrote the notice.
     // Only after the conversion really happened (it used to run before the
     // ownership check, so a refused convert still raised a partner commission).
-    void commissionOnConvert(req, updated.id);
+    // Commission creation resumes in Phase 2.
 
     res.json({ ok: true, lead: updated });
   } catch (error) {
@@ -3740,27 +3740,8 @@ router.patch("/api/leave/:id", auth, async (req, res) => {
 router.post("/api/salary", auth, async (req, res) => {
   if (!hrEnabled()) return hrOff(res);
   const counselorId = String(req.body.counselorId || "");
-  const month = String(req.body.month || "");
-  const year = Number(req.body.year || new Date().getFullYear());
-  const net = Number(req.body.netSalary || 0);
-  const notes = String(req.body.notes || "");
-  if (!counselorId || !month) return res.status(400).json({ error: "Counselor, month, and amount are required." });
-  if (!(await allow(res, checkStaffInScope(pool, req.scope, counselorId)))) return;
-  // Update-then-insert rather than ON CONFLICT: the table has no unique index on every database.
-  let row = await pool.query(
-    `UPDATE counselor_salary_records SET net_salary = $4, notes = $5
-      WHERE counselor_id = $1 AND month = $2 AND year = $3 RETURNING *`,
-    [counselorId, month, year, net, notes],
-  );
-  if (!row.rows[0]) {
-    row = await pool.query(
-      `INSERT INTO counselor_salary_records (counselor_id, month, year, net_salary, notes, branch_id)
-       VALUES ($1,$2,$3,$4,$5,$6::uuid) RETURNING *`,
-      [counselorId, month, year, net, notes, await staffHomeBranch(counselorId)],
-    );
-  }
-  await notify(counselorId, "Salary posted", `${month} ${year}: ₹${net}`, "info", await hrLinkFor(counselorId, "salary"));
-  res.json(row.rows[0]);
+  if (counselorId && !(await allow(res, checkStaffInScope(pool, req.scope, counselorId)))) return;
+  return res.status(403).json({code:"COMING_SOON",error:"Salary is planned for Phase 2."});
 });
 
 
@@ -5597,7 +5578,7 @@ router.get("/api/hr/state", [session, requireRole([ROLES.ACCOUNTANT, ...ADMIN_RO
       messages: [],
       leave: leave.rows,
       attendance: attendance.rows,
-      salary: salary.rows,
+      salary: [],
       notifications: [],
       universities: [],
       checklists: [],

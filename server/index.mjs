@@ -17,6 +17,7 @@ import { requestTiming } from "./lib/requestTiming.mjs";
  *   routes/comms.mjs      /api/comms/*                   (CRM 2.7)
  */
 import "./lib/asyncRoutes.mjs";
+import { releaseGate } from "./lib/releaseGate.mjs";
 import express from "express";
 import cors from "cors";
 import path from "path";
@@ -100,6 +101,7 @@ app.get("/api/version", async (_req, res) => {
 });
 
 // The student handler claims only its own /__ paths, so it can run first.
+app.use(releaseGate);
 app.use(studentRoutes);
 app.use(partnerRoutes);
 app.use(financeRoutes);

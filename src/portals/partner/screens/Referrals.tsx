@@ -46,9 +46,7 @@ export default function Referrals() {
       {[
         ["Referred", String(summary.referred)],
         ["Converted", String(summary.converted)],
-        ["Commission pending", money(summary.pending)],
-        ["Approved", money(summary.approved)],
-        ["Paid", money(summary.paid)],
+        ["Commission", "Soon"],
       ].map(([label, value]) => (
         <div key={label} className="rounded-xl border border-slate-200 bg-white px-4 py-3">
           <p className="text-xs text-slate-500">{label}</p>
@@ -100,9 +98,7 @@ export default function Referrals() {
                     : <span className="rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-600">Enquiry</span>}
                 </td>
                 <td className="px-5 py-3 text-slate-700">
-                  {row.commission
-                    ? <>{money(row.commission.amount)} <span className="ml-1 rounded bg-amber-50 px-1.5 py-0.5 text-[11px] capitalize text-amber-800">{row.commission.status}</span></>
-                    : <span className="text-xs text-slate-400">{row.converted ? "—" : "after conversion"}</span>}
+                  Planned for Phase 2
                 </td>
                 {statusVisible ? (
                   <td className="px-5 py-3">

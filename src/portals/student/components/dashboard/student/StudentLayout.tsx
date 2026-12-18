@@ -1,3 +1,4 @@
+import { ReleaseBadge, ReleaseGate, PlannedLinks } from "@shared/ReleaseUI";
 import { useEffect, useState } from 'react';
 import { useAuth } from '@student/hooks/useAuth';
 import { Navigate, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
@@ -96,6 +97,7 @@ export function StudentLayout() {
       <StudentTopBar messageCount={chatUnread} />
       <main className="mobile-scroll-area flex-1 overflow-y-auto overflow-x-hidden md:pt-0 pt-[60px] pb-6 md:pb-0">
         <Routes>
+          {["visa","enrolled","whatsapp-updates"].map(path=><Route key={path} path={path} element={<ReleaseGate portal="student" route={"/"+path}>{null}</ReleaseGate>}/>)}
           <Route index element={<StudentContent />} />
           <Route path="profile" element={
             <div className="mobile-page-content">

@@ -309,6 +309,8 @@ router.patch("/api/config/statuses/:id", superOnly, async (req, res) => {
   try {
     const before = (await pool.query("SELECT * FROM status_vocabulary WHERE id = $1", [req.params.id])).rows[0];
     if (!before) throw Object.assign(new Error("Status not found."), { status: 404 });
+    if (["visa","commission_visibility"].includes(before.kind) || before.code==="enrolled")
+      return res.status(403).json({error:"Planned for Phase 2."});
     const { rows } = await pool.query(
       `UPDATE status_vocabulary
           SET label = COALESCE($2, label), color = COALESCE($3, color),

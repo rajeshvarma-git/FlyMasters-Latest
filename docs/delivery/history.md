@@ -1,6 +1,6 @@
 # Change history
 
-Through [dc93db5](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/dc93db5e2521890b453b08b807a7ecca83f83626) · compared with [main d9bd1aa](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/d9bd1aa7b646d866d69b6192b191080037c1ac64) · 330 commits · 41 distinct PR numbers in commit titles.
+Through [cdc7aca](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/cdc7aca95f0875ed2b6ad2dd79ebff900da9365e) · compared with [main 16a709b](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/16a709b5fe7f4a9b021b798e9268d22837bcfaa6) · 341 commits · 42 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 93 | 7 |
+| 2026-12 | 104 | 7 |
 
 ## Areas changed
 
@@ -21,38 +21,49 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 187 |
-| tests | 139 |
-| src/portals/admin | 95 |
-| docs | 82 |
-| Other and shared files | 71 |
-| src/portals/student | 53 |
-| src/portals/counselor | 45 |
+| server | 189 |
+| tests | 142 |
+| src/portals/admin | 101 |
+| docs | 83 |
+| Other and shared files | 75 |
+| src/portals/student | 55 |
+| src/portals/counselor | 47 |
 | scripts | 35 |
-| src/portals/telecaller | 23 |
-| src/portals/partner | 8 |
+| src/portals/telecaller | 24 |
+| src/portals/partner | 10 |
 
 ## 2026-12
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
-| 2026-12-18 | [dc93db5](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/dc93db5e2521890b453b08b807a7ecca83f83626) |  | dev | R3 item 21 - default student WhatsApp updates off, keep verification independent |
-| 2026-12-18 | [6004f3f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/6004f3fb4755be70c2186ac3224f96062722e231) |  | dev | R3 item 20 - reconcile scoped calling, review and consent reminders on staff feed |
-| 2026-12-18 | [acea039](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/acea03990bfb158054f18ce5435c0e6e11e1a2c7) |  | dev | R3 item 19 - show recommendations first and select actionable next steps using upload permissions |
-| 2026-12-18 | [fbeeb01](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fbeeb010775008ec3ba65202a684940f20cd3f83) |  | dev | R3 item 18 - prove mandatory named documents and requests block university submission |
-| 2026-12-18 | [946012f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/946012f0ad8227d826d197bfa1178f6fed8c18cf) |  | dev | R3 item 17 - show Documents setup for scoped Branch Heads |
-| 2026-12-18 | [d185fd4](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/d185fd47de291355227a697b697553fac63094d0) |  | dev | R3 item 16 - share transactional review and rejection sync, retain counselor checklist approval |
-| 2026-12-18 | [b00321d](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b00321d5b4b5d0798336b5f044a8d669a9e879f2) |  | dev | R3 item 15 - use URL as the single student tab state including checklist links |
-| 2026-12-18 | [c571d05](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c571d056ddfdd10d0558db04779d13dfe10284f8) |  | dev | R3 item 14 - separate checklist country and academic fields explicitly |
-| 2026-12-18 | [6d9bd31](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/6d9bd3154ddf4c05fb546bf045c7ff9ebb42be76) |  | dev | R3 item 13 - require explicit counselor and telecaller HR flags |
-| 2026-12-18 | [b099fa8](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b099fa8dfd2eb252f077507d025b380eff371e93) |  | dev | R3 item 12 - recognize stage-only conversions in the scoped Admin student list |
-| 2026-12-18 | [5afce26](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/5afce2629b0a77e1619717349c109a211a9d0c49) |  | dev | R3 item 11 - retire obsolete calling banners without hiding student assignments |
-| 2026-12-18 | [950439b](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/950439b1de43f4b6be076e4c314d8fc65d1ed4c4) |  | dev | R3 item 10 - reuse the student degree choices in checklist setup |
-| 2026-12-18 | [ef47107](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/ef471074b4b9566d65de106f565ab1c0b351235f) |  | dev | R3 item 9 - offer only matching published versions for activation |
-| 2026-12-18 | [7d84ea7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7d84ea790941b80c00916dda6bececf4fb0ddc7a) |  | dev | R3 item 8 - request each missing required document once |
-| 2026-12-18 | [2cdb163](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/2cdb163fa800ddbb7e2b2693fefa9e400d8a123e) |  | dev | R3 item 7 - serialize duplicate name checks by normalized country scope |
-| 2026-12-18 | [6b82177](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/6b821775a6cacd64e6ca968a4a15a18a8a74f412) |  | dev | R3 item 6 - hide visa and enrolled stages in release one |
-| 2026-12-18 | [6449045](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/64490450c1243101b4ad09f2b2e3372ab7115ecf) |  | dev | R3 item 5 - show actual application stage on counselor cards and profiles |
+| 2026-12-18 | [cdc7aca](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/cdc7aca95f0875ed2b6ad2dd79ebff900da9365e) |  | dev | B5 - audit role routes, legacy dashboard paths and remaining write boundaries |
+| 2026-12-18 | [fc24916](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fc2491608fcfc297e59b65eb87f638ca0176dbb1) |  | dev | B4 - display deferred features across portals and guard HR pages with runtime switches |
+| 2026-12-18 | [d62dea7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/d62dea78a65f3a99658101fa13bcdedccbd17ede) |  | dev | B3 - deny deferred APIs before dispatch and keep salary disabled independently of HR |
+| 2026-12-18 | [95a570d](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/95a570d3d8eaec388aeb5e1655c8fb740e00377b) |  | dev | B2 - share switch-aware badges, read-only placeholder and route guard |
+| 2026-12-18 | [364df70](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/364df70b85b4c9b2576f78a26d20d1b522e94f26) |  | dev | B1 - define shared portal release registry and runtime switch resolution |
+| 2026-12-18 | [6cb43b2](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/6cb43b24de5e300cc9a841c159889cf1921e5caf) |  | dev | A4 - keep student tab clicks independent of form submission |
+| 2026-12-18 | [fa0a9f7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fa0a9f797bbfdc9b79e3096e9dc382f3390cc472) |  | dev | A3 - join initial Admin state reads and space out background refreshes |
+| 2026-12-18 | [4da5bd2](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4da5bd2c94cc16032251a475ec0c7b33272f8d48) |  | dev | A2 - use unified required counts on student summary |
+| 2026-12-18 | [d3b9bbd](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/d3b9bbdebada492f24671f0a87e4575107eac6e5) |  | dev | A1 - render saved academic values once in the student record |
+| 2026-12-18 | [16a709b](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/16a709b5fe7f4a9b021b798e9268d22837bcfaa6) | [#43](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/43) | shared | Merge pull request #43 from rajeshvarma-git/fix/student-atomic-intake |
+| 2026-12-18 | [e3f3387](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e3f3387046d2e99534fbc82e03b26ebaa556287a) |  | shared | R3 items 5-21 - record development checks and pending visible acceptance |
+| 2026-12-18 | [dc93db5](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/dc93db5e2521890b453b08b807a7ecca83f83626) |  | shared | R3 item 21 - default student WhatsApp updates off, keep verification independent |
+| 2026-12-18 | [6004f3f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/6004f3fb4755be70c2186ac3224f96062722e231) |  | shared | R3 item 20 - reconcile scoped calling, review and consent reminders on staff feed |
+| 2026-12-18 | [acea039](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/acea03990bfb158054f18ce5435c0e6e11e1a2c7) |  | shared | R3 item 19 - show recommendations first and select actionable next steps using upload permissions |
+| 2026-12-18 | [fbeeb01](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fbeeb010775008ec3ba65202a684940f20cd3f83) |  | shared | R3 item 18 - prove mandatory named documents and requests block university submission |
+| 2026-12-18 | [946012f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/946012f0ad8227d826d197bfa1178f6fed8c18cf) |  | shared | R3 item 17 - show Documents setup for scoped Branch Heads |
+| 2026-12-18 | [d185fd4](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/d185fd47de291355227a697b697553fac63094d0) |  | shared | R3 item 16 - share transactional review and rejection sync, retain counselor checklist approval |
+| 2026-12-18 | [b00321d](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b00321d5b4b5d0798336b5f044a8d669a9e879f2) |  | shared | R3 item 15 - use URL as the single student tab state including checklist links |
+| 2026-12-18 | [c571d05](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c571d056ddfdd10d0558db04779d13dfe10284f8) |  | shared | R3 item 14 - separate checklist country and academic fields explicitly |
+| 2026-12-18 | [6d9bd31](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/6d9bd3154ddf4c05fb546bf045c7ff9ebb42be76) |  | shared | R3 item 13 - require explicit counselor and telecaller HR flags |
+| 2026-12-18 | [b099fa8](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b099fa8dfd2eb252f077507d025b380eff371e93) |  | shared | R3 item 12 - recognize stage-only conversions in the scoped Admin student list |
+| 2026-12-18 | [5afce26](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/5afce2629b0a77e1619717349c109a211a9d0c49) |  | shared | R3 item 11 - retire obsolete calling banners without hiding student assignments |
+| 2026-12-18 | [950439b](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/950439b1de43f4b6be076e4c314d8fc65d1ed4c4) |  | shared | R3 item 10 - reuse the student degree choices in checklist setup |
+| 2026-12-18 | [ef47107](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/ef471074b4b9566d65de106f565ab1c0b351235f) |  | shared | R3 item 9 - offer only matching published versions for activation |
+| 2026-12-18 | [7d84ea7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7d84ea790941b80c00916dda6bececf4fb0ddc7a) |  | shared | R3 item 8 - request each missing required document once |
+| 2026-12-18 | [2cdb163](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/2cdb163fa800ddbb7e2b2693fefa9e400d8a123e) |  | shared | R3 item 7 - serialize duplicate name checks by normalized country scope |
+| 2026-12-18 | [6b82177](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/6b821775a6cacd64e6ca968a4a15a18a8a74f412) |  | shared | R3 item 6 - hide visa and enrolled stages in release one |
+| 2026-12-18 | [6449045](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/64490450c1243101b4ad09f2b2e3372ab7115ecf) |  | shared | R3 item 5 - show actual application stage on counselor cards and profiles |
 | 2026-12-18 | [d9bd1aa](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/d9bd1aa7b646d866d69b6192b191080037c1ac64) | [#42](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/42) | shared | Merge pull request #42 from rajeshvarma-git/fix/student-atomic-intake |
 | 2026-12-18 | [ce3505b](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/ce3505b452f868c30b36959040940e5648153933) |  | shared | Record R3 verification, local latency and migration rehearsal |
 | 2026-12-18 | [9b48421](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/9b48421554b12ee25d0edd2e57c0b5b14f674559) |  | shared | Refresh academic summaries, preserve scoped checklist reads and guard waivers |

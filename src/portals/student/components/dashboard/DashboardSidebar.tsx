@@ -1,3 +1,4 @@
+import { ReleaseBadge } from "@shared/ReleaseUI";
 import { useState, useEffect } from 'react';
 import { useAuth } from '@student/hooks/useAuth';
 import { NavLink, useLocation } from 'react-router-dom';
@@ -172,7 +173,7 @@ export function DashboardSidebar() {
                       className={`flex items-center gap-3 px-3 py-2 rounded-lg transition-all ${getNavCls(item.url)}`}
                     >
                       <item.icon className="w-4 h-4 flex-shrink-0" />
-                      {!collapsed && <span>{item.title}</span>}
+                      {!collapsed && <span>{item.title}<ReleaseBadge portal="admin" route={item.url}/></span>}
                     </NavLink>
                   </SidebarMenuButton>
                 </SidebarMenuItem>

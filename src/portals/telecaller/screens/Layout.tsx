@@ -1,3 +1,4 @@
+import { ReleaseBadge, ReleaseGate, PlannedLinks } from "@shared/ReleaseUI";
 import { NavLink, Outlet } from "react-router-dom";
 import { useEffect, useState } from "react";
 import {
@@ -56,7 +57,7 @@ export default function Layout() {
     void ask();
     return () => { alive = false; };
   }, []);
-  const me = hr === "on" ? [profileItem, ...hrItems] : [profileItem];
+  const me = [profileItem, ...hrItems];
   const all = [...work, ...me];
   const open = store.leads.filter((lead) => !isConvertedStudent(lead)).length;
   // Same count as the per-student badges in Student Chat.
@@ -83,7 +84,7 @@ export default function Layout() {
         }
       >
         <item.icon className="h-4 w-4" />
-        <span className="flex-1">{item.label}</span>
+        <span className="flex-1">{item.label}<ReleaseBadge portal="telecaller" route={item.to}/></span>
         {b && <span className={`rounded-full ${b.tone} px-1.5 text-[10px] font-bold text-white`}>{b.n}</span>}
       </NavLink>
     );
@@ -126,7 +127,7 @@ export default function Layout() {
               {store.error}
             </div>
           )}
-          <Outlet />
+          <ReleaseGate portal="telecaller"><Outlet /></ReleaseGate>
         </div>
       </main>
 
@@ -145,7 +146,7 @@ export default function Layout() {
               }
             >
               <item.icon className="h-5 w-5" />
-              {item.label}
+              {item.label}<ReleaseBadge portal="telecaller" route={item.to}/>
               {b && <span className={`absolute right-3 top-1 rounded-full ${b.tone} px-1 text-[9px] font-bold text-white`}>{b.n}</span>}
             </NavLink>
           );

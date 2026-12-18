@@ -1,5 +1,7 @@
 # FlyMasters · Delivery record
 
+**18 December 2026 · Development cdc7aca** · [Portal feature status](feature-status.md) records Release 1, Beta restrictions and Phase 2 scope. Browser checks remain pending.
+
 **18 December 2026 · Development review · Release on hold**
 
 [Complete project status · 18 December 2026](project-status-2026-12-18.md) covers all portals, shared workflows, test results and the Phase 1 and Phase 2 plans. This snapshot preserves the original 17-section update at [c1cfb29](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c1cfb29c3f1724b8f79222fbd18b1e7655f6a4ba).

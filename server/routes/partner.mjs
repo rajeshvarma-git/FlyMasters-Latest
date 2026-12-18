@@ -46,8 +46,8 @@ router.get("/api/partner/me", partnerAuth, async (req, res) => {
       email: p.email,
       phone: p.phone,
       branch: branch?.[0] || null,
-      commissionBasis: p.commission_basis,
-      commissionRate: p.commission_rate,
+      commissionBasis: null,
+      commissionRate: null,
       verification: p.verification_status,
       canViewStudentStatus: p.can_view_student_status,
       // Doc 6.1: the shareable link that ties a signup back to this partner.
@@ -79,12 +79,7 @@ router.get("/api/partner/referrals", partnerAuth, async (req, res) => {
       documents: req.partner.show_document_status === true,
     };
 
-    // Conversion and commission are what the agent is paid on, so they are always shown for the agent's own
-    // students, independent of the optional progress switches above (application / visa / next step).
-    const commissionRows = (await pool.query(
-      "SELECT lead_id, amount, status FROM partner_commissions WHERE partner_id = $1",
-      [req.partner.id],
-    ).catch(() => ({ rows: [] }))).rows;
+    const commissionRows = [];
     const commissionFor = new Map(commissionRows.map((c) => [String(c.lead_id), c]));
 
     const vocabulary = (await pool.query(

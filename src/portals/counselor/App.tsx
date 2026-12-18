@@ -111,7 +111,8 @@ export default function App() {
             <Route path="leave" element={<HrRoute><LeavePage /></HrRoute>} />
             <Route path="attendance" element={<HrRoute><AttendancePage /></HrRoute>} />
             <Route path="salary" element={<HrRoute><SalaryPage /></HrRoute>} />
-          </Route>
+          {['visa', 'enrolled', 'whatsapp-updates', 'availability'].map(path=><Route key={path} path={path} element={null}/>)}
+            </Route>
 
           <Route path="*" element={<NotFound />} />
         </Routes>

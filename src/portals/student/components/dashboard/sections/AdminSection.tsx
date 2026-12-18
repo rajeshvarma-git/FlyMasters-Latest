@@ -1,3 +1,4 @@
+import { ReleaseBadge } from "@shared/ReleaseUI";
 import { Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@student/hooks/useAuth';
 import { useState, useEffect } from 'react';
@@ -236,7 +237,7 @@ export function AdminSection() {
                     }`}
                   >
                     <item.icon className="w-4 h-4 flex-shrink-0" />
-                    <span className="truncate">{item.title}</span>
+                    <span className="truncate">{item.title}<ReleaseBadge portal="admin" route={item.path}/></span>
                   </NavLink>
                 ))}
               </nav>
@@ -253,7 +254,7 @@ export function AdminSection() {
         <Route path="bulk-lead-assignment" element={<BulkLeadAssignment />} />
         <Route path="debug" element={<AdminDebug />} />
         <Route path="users" element={<UserManagement />} />
-        <Route path="hr" element={<HRManagement />} />
+        <Route path="hr" element={<a href="/admin/hr">Open HR administration</a>} />
         <Route path="document-review" element={<StudentDocumentReview />} />
         <Route path="lead-lifecycle" element={<LeadLifecycleAdmin />} />
         <Route path="leads" element={<StudentLeadsAdmin />} />

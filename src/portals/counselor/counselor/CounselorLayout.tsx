@@ -1,3 +1,4 @@
+import { ReleaseBadge, ReleaseGate, PlannedLinks } from "@shared/ReleaseUI";
 import { telecallingLeads } from "@counselor/lib/workload";
 import { NavLink, Outlet } from "react-router-dom";
 import {
@@ -61,7 +62,7 @@ export default function CounselorLayout() {
     void askServerAboutHr().then((answer) => { if (alive) setHr(answer); });
     return () => { alive = false; };
   }, []);
-  const account = hr === "on" ? [profileItem, ...hrItems] : [profileItem];
+  const account = [profileItem, ...hrItems];
   const store = useLocalStore();
   const unread = store.notifications.filter((item) => item.user_id === user?.id && !item.is_read).length;
   const unreadChats = useCaseUnread();
@@ -99,7 +100,7 @@ export default function CounselorLayout() {
             }
           >
             <item.icon className="h-4 w-4" />
-            {item.label}
+            {item.label}<ReleaseBadge portal="counselor" route={item.to}/>
             {item.label === "Leads to call" && openLeadCount > 0 && (
               <span className="ml-auto rounded-full bg-sky-500 px-1.5 text-[10px] font-bold text-white">{openLeadCount}</span>
             )}
@@ -128,9 +129,10 @@ export default function CounselorLayout() {
             }
           >
             <item.icon className="h-4 w-4" />
-            {item.label}
+            {item.label}<ReleaseBadge portal="counselor" route={item.to}/>
           </NavLink>
         ))}
+      <PlannedLinks portal="counselor" paths={['/visa', '/enrolled', '/whatsapp-updates', '/availability']}/>
       </nav>
       <div className="border-t border-white/10 p-4">
         <div className="mb-3 flex items-center gap-3">
@@ -182,7 +184,7 @@ export default function CounselorLayout() {
           <NotificationBell />
           <AlertCenter fetchJson={api} />
         </div>
-        <Outlet />
+        <ReleaseGate portal="counselor"><Outlet /></ReleaseGate>
       </main>
     </div>
   );

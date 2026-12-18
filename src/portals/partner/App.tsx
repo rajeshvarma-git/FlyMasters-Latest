@@ -1,3 +1,4 @@
+import { ReleaseBadge, ReleaseGate, PlannedLinks } from "@shared/ReleaseUI";
 import { useEffect, useState } from "react";
 import { Route, Routes, NavLink, Navigate } from "react-router-dom";
 import { Handshake, Users, Receipt, LogOut } from "lucide-react";
@@ -102,7 +103,7 @@ export default function App() {
               }
             >
               <item.icon className="h-4 w-4" />
-              {item.label}
+              {item.label}<ReleaseBadge portal="partner" route={item.to}/>
             </NavLink>
           ))}
         </nav>
@@ -112,7 +113,7 @@ export default function App() {
         <Routes>
           <Route path="/" element={<Navigate to="/referrals" replace />} />
           <Route path="/referrals" element={<Referrals />} />
-          <Route path="/commissions" element={<Commissions />} />
+          <Route path="/commissions" element={<ReleaseGate portal="partner"><Commissions /></ReleaseGate>} />
           <Route path="*" element={<Navigate to="/referrals" replace />} />
         </Routes>
       </main>

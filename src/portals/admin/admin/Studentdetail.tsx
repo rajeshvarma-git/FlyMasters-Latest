@@ -1,3 +1,4 @@
+import { ReleaseBadge, ReleaseGate, PlannedLinks } from "@shared/ReleaseUI";
 import { useAuth as useAcademicRole } from "@admin/context/AuthContext";
 import { AcademicDetails } from "@shared/AcademicDetails";
 import { RankedChoices } from "@shared/RankedChoices";
@@ -2128,7 +2129,7 @@ export default function StudentDetail() {
   const convertedAt = student.conversion_date;
   const convertedIsExact = Boolean(student.conversion_date);
   const silence = daysSince(lastMessage?.created_at || convertedAt || student.created_at);
-  const progress = docProgress(docs);
+  const progress = checklist?.required_total ? Math.round(100 * checklist.required_approved / checklist.required_total) : 0;
   const pendingDocs = docs.filter((doc) => isPendingDoc(doc.status));
   const hasOffer = apps.some((app) => ["offer", "offer_received", "offer_accepted", "enrolled"].includes(app.status));
   const submittedApps = apps.filter((app) => universitySubmitted(app));
@@ -2179,7 +2180,7 @@ export default function StudentDetail() {
   };
 
   const stats: Array<{ label: string; value: string | number; alert?: boolean }> = [
-    { label: "Documents approved", value: `${docs.filter((d) => d.status === "approved").length}/${docs.length}` },
+    { label: "Documents approved", value: checklist ? `${checklist.required_approved}/${checklist.required_total}` : "—" },
     { label: "Awaiting review", value: pendingDocs.length, alert: pendingDocs.length > 0 },
     { label: "Applications", value: apps.length },
     {
@@ -2277,7 +2278,7 @@ export default function StudentDetail() {
               )}
             </div>
             <p className="mt-3 text-xs text-slate-400">
-              {student.field_of_interest || "No field"} · {student.academic_score || "No score"} · source{" "}
+              {student.field_of_interest || "No field"} · source{" "}
               {(student.lead_source || "manual").replace(/_/g, " ")}
             </p>
           </div>
@@ -2330,13 +2331,14 @@ export default function StudentDetail() {
         {tabs.map(({ key, label, count, icon: Icon }) => (
           <button
             key={key}
+            type="button" aria-pressed={tab === key}
             onClick={() => selectTab(key)}
             className={`-mb-px flex shrink-0 items-center gap-2 border-b-2 px-3.5 py-2.5 text-sm font-semibold transition ${
               tab === key ? "border-sky-500 text-navy-900" : "border-transparent text-slate-500 hover:text-navy-900"
             }`}
           >
             <Icon className="h-4 w-4" />
-            {label}
+            {label}<ReleaseBadge portal="admin" route={"/students/:id?tab="+key}/>
             {count !== null && (
               <span
                 className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
@@ -2377,8 +2379,9 @@ export default function StudentDetail() {
                 <dd className="font-medium">{student.email}</dd>
                 <dt className="text-slate-500">Phone</dt>
                 <dd className="font-medium">{student.phone || "—"}</dd>
-            <div className="col-span-2"><StudySummary lead={student} />
-            {["admin","super_admin"].includes(academicRole || "") && <AcademicDetails onSaved={refreshStore} key={student.id} leadId={student.id} request={api} />}
+            <div className="col-span-2">{["admin","super_admin"].includes(academicRole || "")
+              ? <AcademicDetails onSaved={refreshStore} key={student.id} leadId={student.id} request={api} />
+              : <StudySummary lead={student} />}
             <RankedChoices leadId={student.id} request={api} /></div>
                 <dt className="text-slate-500">Referred by</dt>
                 <dd className="font-medium">
@@ -2392,8 +2395,7 @@ export default function StudentDetail() {
                 <dd className="font-medium">{(student.preferred_countries || []).join(", ") || "—"}</dd>
                 <dt className="text-slate-500">Field</dt>
                 <dd className="font-medium">{student.field_of_interest || "—"}</dd>
-                <dt className="text-slate-500">Score</dt>
-                <dd className="font-medium">{student.academic_score || "—"}</dd>
+
                 <dt className="text-slate-500">Telecaller</dt>
                 <dd className="font-medium">{telecallerLabel(store.telecallers, student.assigned_telecaller_id)}</dd>
                 <dt className="text-slate-500">Counselor</dt>

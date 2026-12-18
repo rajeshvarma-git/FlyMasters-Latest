@@ -1,7 +1,7 @@
 import { AcademicDetails } from "@shared/AcademicDetails";
 import { RankedChoices } from "@shared/RankedChoices";
 import { api } from "@counselor/lib/api";
-import { StudySummary } from "@shared/StudySummary";
+
 import { counselingStudents } from "@counselor/lib/workload";
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
@@ -325,7 +325,7 @@ export default function MyStudents() {
               </div>
             </div>
 
-            <StudySummary lead={selected} />
+
             <AcademicDetails onSaved={refreshStore} key={selected.id} leadId={selected.id} request={api} />
             <RankedChoices leadId={selected.id} request={api} />
             {/* What the telecaller learned before the handover. The counselor taking the student on is
