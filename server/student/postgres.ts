@@ -95,8 +95,30 @@ async function ensureSchemaOnce() {
       CREATE INDEX IF NOT EXISTS idx_auth_sessions_expires ON auth_sessions(expires_at);
     `);
 
+    // Demo accounts (admin@local.test / counselor@local.test, known passwords) are for local
+    // development only. In production they are never created, and any left from an earlier
+    // empty-database start are removed. The "local-counselor-1" id stays in use as a plain
+    // placeholder value elsewhere; only the accounts go.
+    const production = process.env.NODE_ENV === "production" || Boolean(process.env.RAILWAY_ENVIRONMENT);
+    if (production) {
+      const demo = ["local-counselor-1", "local-admin-1"];
+      const seededRows = ["role-c1", "role-a1", "profile-c1", "profile-a1", "counselor-row-1"];
+      for (const sql of [
+        "DELETE FROM user_branches WHERE user_id = ANY($1::text[])",
+        "DELETE FROM user_roles WHERE user_id = ANY($1::text[])",
+        "DELETE FROM auth_sessions WHERE user_id = ANY($1::text[])",
+      ]) await client.query("SAVEPOINT demo_cleanup").then(() => client.query(sql, [demo]))
+        .then(() => client.query("RELEASE SAVEPOINT demo_cleanup"))
+        .catch(() => client.query("ROLLBACK TO SAVEPOINT demo_cleanup"));
+      await client.query("DELETE FROM app_records WHERE id = ANY($1::text[]) OR data->>'user_id' = ANY($2::text[])", [seededRows, demo]);
+      await client.query("SAVEPOINT demo_accounts");
+      await client.query("DELETE FROM auth_users WHERE id = ANY($1::text[])", [demo])
+        .then(() => client.query("RELEASE SAVEPOINT demo_accounts"))
+        .catch(() => client.query("ROLLBACK TO SAVEPOINT demo_accounts"));
+    }
+
     const users = await client.query("SELECT COUNT(*)::int AS count FROM auth_users");
-    if (users.rows[0].count === 0) {
+    if (!production && users.rows[0].count === 0) {
       const seed = seedAppState();
       for (const user of seed.authUsers) {
         await client.query(
