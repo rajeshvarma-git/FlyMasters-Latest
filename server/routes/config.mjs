@@ -667,7 +667,10 @@ router.get("/api/students/:id/checklists", staffAuth, async (req, res) => {
     if (!inScope(req, student.branch_id)) throw Object.assign(new Error("Not your branch."), { status: 403 });
 
     const { lists } = await requirements(pool,student);
-    res.json({ checklists: lists, canWaive: ADMIN_ROLES.includes(req.user.role) });
+    const { rows } = await pool.query("SELECT family_id,name,country,course_level,version FROM checklist_templates WHERE status='active' ORDER BY country,name");
+    const target = studentForTargeting(student);
+    const eligible = rows.filter(t => documentAppliesToStudent({country:t.country, degree_type:t.course_level}, target));
+    res.json({ checklists: lists, eligible, canWaive: ADMIN_ROLES.includes(req.user.role) });
   } catch (error) { fail(res, error); }
 });
 

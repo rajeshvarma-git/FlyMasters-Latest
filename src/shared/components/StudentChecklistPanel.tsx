@@ -45,7 +45,7 @@ type List = {
 };
 
 type Status = { code: string; label: string; color: string; kind: string };
-type Family = { family_id: string; name: string; country: string; status: string; version: number };
+type Family = { family_id: string; name: string; country: string; course_level: string; version: number };
 type Reason = { id: string; kind: string; code: string; label: string; body: string };
 
 export default function StudentChecklistPanel({
@@ -72,10 +72,12 @@ export default function StudentChecklistPanel({
   const load = useCallback(async () => {
     try {
       const [listData, progressData] = await Promise.all([
-        fetchJson<{ checklists: List[]; canWaive: boolean }>(`/students/${studentId}/checklists`),
+        fetchJson<{ checklists: List[]; eligible: Family[]; canWaive: boolean }>(`/students/${studentId}/checklists`),
         fetchJson<Progress>(`/students/${studentId}/progress`),
       ]);
       setLists(listData.checklists);
+      setFamilies(listData.eligible);
+      setChosen("");
       setCanWaive(listData.canWaive);
       setProgress(progressData);
     } catch (err) {
@@ -85,9 +87,6 @@ export default function StudentChecklistPanel({
 
   useEffect(() => {
     void load();
-    void fetchJson<{ checklists: Family[] }>("/config/checklists")
-      .then((data) => setFamilies(data.checklists.filter((row) => row.status === "active")))
-      .catch(() => undefined);
     void fetchJson<{ statuses: Status[] }>("/config/statuses?kind=document")
       .then((data) => setStatuses(data.statuses)).catch(() => undefined);
     void fetchJson<{ statuses: Status[] }>("/config/statuses?kind=next_step")
@@ -147,7 +146,7 @@ export default function StudentChecklistPanel({
                 .filter((family) => !lists.some((list) => list.family_id === family.family_id))
                 .map((family) => (
                   <option key={family.family_id} value={family.family_id}>
-                    {family.name} (v{family.version})
+                    {family.country} · {family.course_level} · v{family.version} · {family.name}
                   </option>
                 ))}
             </select>
