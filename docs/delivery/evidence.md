@@ -1,5 +1,13 @@
 # Dated development and verification log
 
+## 19 December 2026 · F1–F3 and D1
+
+Started clean at 6a6eac0. F1 (77202d7) limits referral rows to a name and the permitted overall stage. Detailed student progress is unavailable to partners even with the old detail flags enabled. F2 (8f60c84) excludes unasked library items until activated. Both branches tested the mandatory Resume alongside a country checklist, refusal of submission and stopping the request. F3 (b02361f) groups scoped lead IDs by account and keeps same-name people separate.
+
+D1 removed 99 legacy files containing 37,360 lines. No exclusively legacy server route was identified. The student App chunk measured 2,040.42 kB before and 1,594.59 kB after (519.93 to 382.28 kB gzip). These are Vite production-build chunk sizes, not total page downloads. The chunk still exceeds the 1,200 kB warning threshold.
+
+Full isolated PostgreSQL regression passed 980/980 in 217.44 seconds, zero skips. Typecheck and build passed. No schema changes or deployment. Visible QA remains pending.
+
 ## 19 December 2026 · S1–S7 · [Simplified feature status](feature-status.md)
 
 Clean start at 8adad2e. Implementation through 369aa58. Staff menus retain only the Salary preview for counselors and telecallers. The legacy staff dashboard redirects to mapped Admin screens or Admin home. The student dashboard alias remains available to students. No new screens, schema changes or changes to release blocks. Partner referral visibility remains the known Q13 issue.

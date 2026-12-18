@@ -1,5 +1,7 @@
 # FlyMasters cross-portal delivery checklist
 
+- [ ] 19 December 2026 · F1–F3 and D1 · Verify partner name and permitted stage only, library activation, picker identity and the student journey after cleanup in both branches. Visible acceptance pending.
+
 - [ ] S1–S7 · Verify the simplified menus, legacy staff redirects, cold-lead alert removal, conversion names and currency display in both branches. [Status report](feature-status.md).
 
 - [ ] 18 December 2026 · cdc7aca · Check saved academics, required document totals, one initial state request, single-click tabs and [role badges](feature-status.md) with HR on and off. No browser sign-off yet.

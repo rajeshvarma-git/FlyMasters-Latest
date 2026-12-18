@@ -81,9 +81,7 @@ export async function requirements(db, lead, lock = false) {
   // Built-in catalogue examples have no audience. They are choices in the
   // builder, not twelve unsolicited requirements on every activated list.
   for (const row of types) {
-    const catalogue = !row.created_by && !row.audience && !row.student_ids?.length &&
-      /^dc-(resume|sop|lor[123]|od|pc|sem|cmm|photo|passport-proof|aadhaar-proof)$/.test(row.id);
-    if (!catalogue && !row.conflict && documentAppliesToStudent(row,target)) extra(row,false);
+    if (!row.conflict && documentAppliesToStudent(row,target)) extra(row,false);
   }
   for (const row of records.rows) if (row.table_name==="document_requests" && !row.data.staff_only &&
     !["cancelled","canceled","closed"].includes(key(row.data.status))) extra({...row.data,id:row.id},true);

@@ -11,7 +11,7 @@ Ananya is applying for a UK master's degree. Start with the standard list. Use a
 | Source | Who and when | Example and student experience |
 |---|---|---|
 | Country checklist | Super Admin publishes the standard version. The assigned counselor activates it for a matching student. | UK Masters includes Passport, Transcripts and IELTS. Ananya sees these once activated. Publishing alone changes nothing for her. |
-| Documents setup | Super Admin or Admin sets extra requirements for a group or named students. Counselors work within their student and country scope. Branch Head access has a menu limitation described below. | Add a portfolio for named design students. Named recipients are notified. A general country item may need country approval and may be replaced on screen by an activated checklist. |
+| Documents setup | Super Admin or Admin sets extra requirements for a group or named students. Counselors work within their student and country scope. Branch Heads manage authorized branch items. | Add a portfolio for named design students. Named recipients are notified. Eligible extras appear alongside activated checklist items. |
 | Individual request | The assigned counselor asks one student for a particular document. | Ask Ananya for an updated bank letter. This creates a personal request and can allow upload for that item alone. |
 | Staff-only | A person with setup access marks an item private. This is a visibility setting, not another student list. | Keep an internal verification memo off Ananya's list. She cannot open the private file or receive a review alert for it. |
 
@@ -83,7 +83,7 @@ The role shown for a menu item describes the Admin portal. Other portals may off
 
 ### Documents setup
 
-**In use · [CRM §2.6](#crm-26)** · Admin and Super Admin have the menu. Counselors have their own setup screen. Branch Head permissions exist on the server but the Admin menu hides this entry for them.
+**In use · [CRM §2.6](#crm-26)** · Admin, Super Admin and Branch Heads have the menu. Counselors have their own setup screen. Library - not asked means the item has no audience yet. An authorized Admin can choose Ask students. Mandatory items then count toward progress and submission. A student linked to multiple lead IDs appears once.
 
 1. Choose the document, permitted formats, size and whether it is required.
 2. Choose all eligible students or named recipients. Use staff-only for internal records. Check recipients before saving.
@@ -287,9 +287,11 @@ Communication, templates, chat oversight and automation. See [conversation and e
 5. **Permissions and wording.** The Branch Head setup entry is hidden despite own-branch permissions. Admin can see builder controls but cannot publish. Catalogue imports and core edits require Super Admin. Status words do not replace the separate application workflow. The server also permits scoped staff to change own-branch alert settings beyond the Branch Head menu.
 6. **Communication.** Automation rules start disabled but can be enabled. No live rule state was inspected. Existing student updates can still reach WhatsApp. Q8's OTP-only change and the complete reminder sequence are R3 work. Delivery log access can include records without a branch. Supervision respects scope.
 7. **Other menus.** Controls, branch management and the configuration log are separate. Change history has a Super Admin fallback. Help has existing content. Notifications and Help are not universal Admin menu entries.
-8. **Release scope.** Q18 records website and Android. The later proposal adds iOS to R4. Confirm the addition before promising delivery. The current partner view can expose configured progress beyond Q13's intended name and overall stage. R4 covers that reduction.
+8. **Release scope.** Q18 records website and Android. The later proposal adds iOS to R4. Confirm the addition before promising delivery. F1 supersedes the earlier partner status controls. The referral view shows names and, where permitted, overall stage only.
 
 ## Status tracker
+
+**19 December 2026 · F1–F3 and D1** · See [verification evidence](evidence.md) for the cleanup and remaining browser checks.
 
 **19 December 2026 · S1–S7 · 369aa58** supersedes the earlier badge rules. [Current classifications](feature-status.md) use Beta only for a specific known issue. Menu and routing checks are automated. Visible QA and client approval remain pending.
 
@@ -306,7 +308,8 @@ Communication, templates, chat oversight and automation. See [conversation and e
 | Feature | Built | Tested | Browser-verified | Client-approved |
 |---|---|---|---|---|
 | Universities | Catalogue and information pages | Import permissions and information checks | Pending with client data | Pending |
-| Documents setup | Branch Head menu enabled within scope | Branch edits, named requests and privacy | Earlier request flow only | Pending |
+| Documents setup | F2 and F3 · Library activation and one picker entry per linked account | Both branches, progress and submission | Pending | Pending |
+| Partner referrals | F1 · Name and permitted stage only | Referral isolation and restricted payload | Pending | Pending |
 | Country checklists | Country and level | R3 pinned values and synthetic mapping | T09 pending | Pending |
 | Review and progress | Counselor approval, Admin waiver and unified summary | R3 evidence and count projection | T09 pending | Pending |
 | Feature visibility | Simplified menus and retired dashboard redirects | Registry coverage, routing and server refusal | Pending | Pending |

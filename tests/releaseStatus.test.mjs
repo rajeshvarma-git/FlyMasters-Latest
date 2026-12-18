@@ -23,9 +23,7 @@ test("each portal screen is classified including nested student and legacy scree
   for(const p of ["admin","counselor","telecaller","partner","student"]) check(p,p+"/App.tsx");
   const base="student/components/dashboard/";
   check("student",base+"student/StudentLayout.tsx","/student");
-  check("admin",base+"sections/AdminSection.tsx","/dashboard/admin");
-  for(const [slug,file] of [["chat","ChatMonitoringAdmin"],["marketing","MarketingAutomationAdmin"],["outreach","UniversityOutreachAdmin"]])
-    check("admin",base+"admin/"+file+".tsx","/dashboard/admin/"+slug);
+  assert.doesNotMatch(read("student/App.tsx"),/CounselorLayout|AdminSection/);
 });
 test("salary never opens with HR, role switches only enable their own live screens",()=>{
   const flags={hr:true,telecallerHr:true,counselorHr:true};

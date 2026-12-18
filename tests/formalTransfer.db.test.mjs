@@ -72,7 +72,7 @@ test("Approved Hyderabad and Vizag transfers: routing, competing decisions, hist
       const id=randomUUID(), uid=randomUUID(), thread=randomUUID();
       const field=student?"assigned_counselor_id":"assigned_telecaller_id";
       const data={id,user_id:uid,branch_id:source,entity_type:student?"student":"lead",
-        lead_status:student?"converted":"warm",first_name:"Fixture",email:id+"@example.test",
+        lead_status:student?"converted":"warm",first_name:"Fixture"+id,application_status:"private",visa_status:"private",next_step_note:"private",email:id+"@example.test",
         [field]:from.id,converted_by_telecaller_id:student?caller.id:null,partner_id:"partner-fixture"};
       await pool.query(`INSERT INTO student_leads(id,user_id,branch_id,email,entity_type,lead_status,${field})
         VALUES($1,$2,$3,$4,$5,$6,$7)`,[id,uid,source,data.email,data.entity_type,data.lead_status,staffSqlKey(from.id)]);
@@ -123,7 +123,13 @@ test("Approved Hyderabad and Vizag transfers: routing, competing decisions, hist
       assert.equal(await has(head),!reverse);
       assert.ok(!await has(from,from!==caller?"counselor/state":"telecaller/state"));
       assert.ok(await has(to,to===caller?"telecaller/state":"counselor/state"));
-      assert.equal((await request(partnerToken,"partner/referrals")).referrals.some(r=>r.id===id),student);
+      await pool.query("UPDATE partners SET can_view_student_status=$2, show_application_status=true, show_visa_status=true, show_next_step=true, show_document_status=true WHERE id=$1",[partner,reverse]);
+      if (student) await request(partnerToken,"students/"+id+"/progress",undefined,403);
+      const {referrals,statusVisible} = await request(partnerToken,"partner/referrals");
+      assert.equal(statusVisible,reverse);
+      const mine = referrals.find(r=>r.name==="Fixture"+id);
+      assert.equal(Boolean(mine),student);
+      if (student) assert.deepEqual(mine,{name:"Fixture"+id,...(statusVisible?{stage:"Converted"}:{})});
       assert.notEqual((await request(studentToken,"student/checklists")).reason,"no_crm_record");
       for(const person of [finance,otherFinance])
         assert.equal((await request(person.token,"finance/payments")).payments.some(r=>r.student_id===uid),person===finance?!reverse:reverse);

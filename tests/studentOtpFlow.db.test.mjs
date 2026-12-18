@@ -403,7 +403,9 @@ test(
           for (const partner of partners) {
             token = partner.token;
             const { referrals } = await call("/api/partner/referrals");
-            assert.equal(referrals.filter(r => r.id === lead.id).length, Number(referred && partner === partners[0]));
+            const expected = await pool.query("SELECT data FROM app_records WHERE table_name='student_leads' AND referred_by_partner_id=$1 ORDER BY created_at DESC",[partner.id]);
+            assert.deepEqual(referrals.map(r=>r.name),expected.rows.map(({data})=>[data.first_name,data.last_name].filter(Boolean).join(" ").trim() || data.full_name || "Unnamed"));
+            for (const r of referrals) assert.ok(Object.keys(r).every(key=>["name","stage"].includes(key)));
           }
           token = studentToken;
           assert.equal((await call("/api/case/me")).conversation_id, thread.conversation_id);

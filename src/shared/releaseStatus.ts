@@ -99,7 +99,7 @@ group(["counselor"],`
 group(["partner"],`
 /|Partner home|Open the referral list.
 `)
-group(["partner"],"/referrals|Referrals|Track referred students.","beta","Visibility settings can show application, visa or next-step details beyond the name and overall stage allowed by Q13.")
+group(["partner"],"/referrals|Referrals|Track referred students.","live","")
 group(["student"],`
 /|Home|Explore study options.
 /r/:code|Referral entry|Carry referral attribution into signup.

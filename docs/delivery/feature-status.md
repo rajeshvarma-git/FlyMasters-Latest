@@ -13,7 +13,7 @@
 | Accountant | 4 | 0 | 2 | 0 |
 | Counselor | 19 | 0 | 5 | 0 |
 | Telecaller | 13 | 0 | 1 | 0 |
-| Partner | 2 | 1 | 1 | 0 |
+| Partner | 3 | 0 | 1 | 0 |
 | Student | 19 | 0 | 3 | 0 |
 
 Counts include tabs and shortcuts. Shared entries count once per applicable role. HR needs its portal switch. Retired paths refer to the old staff dashboard only.
@@ -97,8 +97,7 @@ Counts include tabs and shortcuts. Shared entries count once per applicable role
 
 | Status | Features |
 |---|---|
-| live | Partner home, Staff sign-in |
-| beta | Referrals — Visibility settings can show application, visa or next-step details beyond the name and overall stage allowed by Q13. |
+| live | Partner home, Referrals, Staff sign-in |
 | coming_soon | Commissions |
 
 ## Student

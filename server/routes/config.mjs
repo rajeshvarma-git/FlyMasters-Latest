@@ -933,10 +933,7 @@ router.patch("/api/students/:id/status", counsellorOrAdmin, async (req, res) => 
 /**
  * The status bar payload (2.6.2, "Status-bar design").
  *
- * One endpoint, four audiences. Which stages and which fields come back depend
- * on who is asking: staff see everything, a student sees what the Super Admin
- * marked student-visible, and an agent additionally passes through the
- * per-agent visibility flags on their own partner record.
+ * Only students and authorized staff use this endpoint. Partners have a separate referral projection.
  */
 router.get("/api/students/:id/progress", anySession, async (req, res) => {
   try {
@@ -952,19 +949,6 @@ router.get("/api/students/:id/progress", anySession, async (req, res) => {
         throw Object.assign(new Error("Not your record."), { status: 403 });
       }
       audience = "student";
-    } else if (role === ROLES.PARTNER) {
-      const partner = (await pool.query("SELECT * FROM partners WHERE user_id = $1", [String(req.user.id)])).rows[0];
-      if (!partner) throw Object.assign(new Error("No partner record."), { status: 403 });
-      if (String(student.referred_by_partner_id || "") !== String(partner.id)) {
-        throw Object.assign(new Error("Not one of your referrals."), { status: 403 });
-      }
-      audience = "partner";
-      visibility = {
-        application: partner.show_application_status,
-        visa: partner.show_visa_status,
-        next_step: partner.show_next_step,
-        documents: partner.show_document_status,
-      };
     } else if (STAFF_ROLES.includes(role)) {
       req.scope ||= scopeFor(req.user);
       await checkChecklistAccess(req, student.id);
@@ -1096,39 +1080,6 @@ router.get("/api/student/checklists", anySession, async (req, res) => {
       checklists: lists,
       next_step_note: lead.next_step_note || "",
     });
-  } catch (error) { fail(res, error); }
-});
-
-// ===========================================================================
-// Per-agent status visibility (2.6.2, last bullet of the visibility rules)
-// ===========================================================================
-
-router.put("/api/partners/:id/visibility", superOnly, async (req, res) => {
-  try {
-    const before = (await pool.query("SELECT * FROM partners WHERE id = $1", [req.params.id])).rows[0];
-    if (!before) throw Object.assign(new Error("Partner not found."), { status: 404 });
-    const { rows } = await pool.query(
-      `UPDATE partners
-          SET show_application_status = COALESCE($2, show_application_status),
-              show_visa_status        = COALESCE($3, show_visa_status),
-              show_next_step          = COALESCE($4, show_next_step),
-              show_document_status    = COALESCE($5, show_document_status)
-        WHERE id = $1 RETURNING *`,
-      [
-        req.params.id,
-        typeof req.body?.show_application_status === "boolean" ? req.body.show_application_status : null,
-        typeof req.body?.show_visa_status === "boolean" ? req.body.show_visa_status : null,
-        typeof req.body?.show_next_step === "boolean" ? req.body.show_next_step : null,
-        typeof req.body?.show_document_status === "boolean" ? req.body.show_document_status : null,
-      ],
-    );
-    await logChange(req, {
-      entityType: "partner_visibility", entityId: req.params.id,
-      entityLabel: before.full_name || before.agency_name || before.referral_code || "",
-      action: "update", before, after: rows[0],
-    });
-    await audit(req, "partner.visibility", "partners", req.params.id, diffOf(before, rows[0]));
-    res.json(rows[0]);
   } catch (error) { fail(res, error); }
 });
 

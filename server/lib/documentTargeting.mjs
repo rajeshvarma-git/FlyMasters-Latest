@@ -67,13 +67,18 @@ export function documentCountries(item) {
   return [...new Set(countries.map(normalizeCountry))];
 }
 
+export function unaskedLibraryItem(item) {
+  return !item?.created_by && (!item?.audience || item.is_active === false) && !item?.student_ids?.length &&
+    /^dc-(resume|sop|lor[123]|od|pc|sem|cmm|photo|passport-proof|aadhaar-proof)$/.test(item?.id);
+}
+
 /**
  * @param item     a document_checklists row
  * @param student  { ids: Iterable<string> (user id + lead ids), countries: string[], degree?: string, counselorIds?: Iterable<string> }
  * @param options  { includeStaffOnly }  staff-facing lists pass true
  */
 export function documentAppliesToStudent(item, student, { includeStaffOnly = false } = {}) {
-  if (!item || item.is_active === false) return false;
+  if (!item || item.is_active === false || unaskedLibraryItem(item)) return false;
   if (item.staff_only && !includeStaffOnly) return false;
 
   const ids = new Set([...(student?.ids || [])].map(String).filter(Boolean));
