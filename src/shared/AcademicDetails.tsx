@@ -1,3 +1,4 @@
+import { annualBudget } from "./annualBudget";
 import { useEffect, useState } from "react";
 
 export const degrees = ["Bachelors","Masters","Diploma","PhD","Certificate","Other"];
@@ -33,7 +34,7 @@ export function AcademicDetails({leadId,request,onSaved}:Props) {
     {saved && <div className="my-3 grid gap-3 sm:grid-cols-2">
       {(Object.keys(fields) as (keyof Values)[]).map(k=><label key={k} className="grid gap-1">
         <span className="text-slate-600">{fields[k]}</span>
-        {!draft ? <strong>{saved[k] || "Not provided"}</strong> : k==="target_degree" ?
+        {!draft ? <strong>{k==="study_budget" ? annualBudget(saved[k]) : saved[k] || "Not provided"}</strong> : k==="target_degree" ?
           <select className="rounded border p-2" value={draft[k]} onChange={e=>setDraft({...draft,[k]:e.target.value})}>
             <option value="">Choose degree</option>{degrees.map(d=><option key={d}>{d}</option>)}
           </select> : <input className="rounded border p-2" maxLength={150} value={draft[k]} onChange={e=>setDraft({...draft,[k]:e.target.value})}/>}

@@ -1,3 +1,4 @@
+import { annualBudget } from "./annualBudget";
 type StudyRecord = { id: string; academic_score?: unknown; current_qualification?: unknown; preferences?: unknown };
 
 export function StudySummary({ lead }: { lead: StudyRecord }) {
@@ -7,7 +8,7 @@ export function StudySummary({ lead }: { lead: StudyRecord }) {
     ['Completed', lead.current_qualification],
     ['Next degree', preferences.target_degree],
     ['Intake', preferences.preferred_intake],
-    ['Annual budget', preferences.study_budget],
+    ['Annual budget', annualBudget(preferences.study_budget)],
   ] as const;
   return (
     <dl className="my-3 grid grid-cols-2 gap-3 text-sm lg:grid-cols-4">
