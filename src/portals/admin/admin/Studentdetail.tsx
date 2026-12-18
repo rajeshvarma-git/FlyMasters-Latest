@@ -1,3 +1,4 @@
+import { ReleaseBadge, ReleaseGate, PlannedLinks } from "@shared/ReleaseUI";
 import { useAuth as useAcademicRole } from "@admin/context/AuthContext";
 import { AcademicDetails } from "@shared/AcademicDetails";
 import { RankedChoices } from "@shared/RankedChoices";
@@ -2337,7 +2338,7 @@ export default function StudentDetail() {
             }`}
           >
             <Icon className="h-4 w-4" />
-            {label}
+            {label}<ReleaseBadge portal="admin" route={key==="checklist"?"/documents-master":"/"+key}/>
             {count !== null && (
               <span
                 className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${

@@ -1,3 +1,4 @@
+import { ReleaseBadge, ReleaseGate, PlannedLinks } from "@shared/ReleaseUI";
 import { NavLink, Outlet } from "react-router-dom";
 import {
   ArrowRightLeft,
@@ -90,7 +91,8 @@ const groups = [
     roles: ALL,
     items: [
       { to: "/finance", label: "Commissions", icon: Receipt, end: false },
-      ...(HR_ENABLED ? [{ to: "/hr", label: "HR & Payroll", icon: Wallet, end: false }] : []),
+      { to: "/hr", label: "HR", icon: Wallet, end: false },
+      { to: "/salary", label: "Salary", icon: Wallet, end: false },
     ],
   },
   {
@@ -192,7 +194,7 @@ export default function AdminLayout() {
                 }
               >
                 <item.icon className="h-4 w-4" />
-                {item.label}
+                {item.label}<ReleaseBadge portal={user?.role as import("@shared/releaseStatus").Portal} route={item.to}/>
                 {item.label === "Documents" && pendingDocs > 0 && (
                   <span className="ml-auto rounded-full bg-sky-500 px-1.5 text-[10px] font-bold text-white">{pendingDocs}</span>
                 )}
@@ -212,6 +214,7 @@ export default function AdminLayout() {
             ))}
           </div>
         ))}
+      <PlannedLinks portal={user?.role as import("@shared/releaseStatus").Portal} paths={['/visa', '/enrolled', '/whatsapp-updates', '/outreach/config', '/outreach/templates']}/>
       </nav>
       <div className="border-t border-white/10 p-4">
         <div className="mb-3 flex items-center gap-3">
@@ -265,7 +268,7 @@ export default function AdminLayout() {
         {store.temporaryCoverage?.map(row=><div key={row.id} className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
           Temporary casework access · {row.branch_name} · Ends {new Date(row.ends_at).toLocaleString()}
         </div>)}
-        <Outlet />
+        <ReleaseGate portal={user?.role as import("@shared/releaseStatus").Portal}><Outlet /></ReleaseGate>
         </div>
       </main>
     </div>

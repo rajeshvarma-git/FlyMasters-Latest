@@ -118,7 +118,7 @@ export default function App() {
               <Route path="finance" element={<Finance />} />
               <Route path="counselors" element={<CounselorsRedirect />} />
               <Route path="counselors/:id" element={<CounselorDetail />} />
-              <Route path="hr" element={HR_ENABLED ? <HR /> : <Navigate to="/" replace />} />
+              <Route path="hr" element={<HR />} />
               <Route path="universities" element={<Universities />} />
               <Route path="checklists" element={<Navigate to="/documents-master" replace />} />
               {/* CRM 2.6 — document master, versioned checklists, status words */}
@@ -143,6 +143,7 @@ export default function App() {
               <Route path="telecallers/:id" element={<TelecallerDetail />} />
               <Route path="help" element={<Help />} />
               <Route path="health" element={<Navigate to="/help" replace />} />
+            {['visa', 'enrolled', 'whatsapp-updates', 'salary', 'outreach/config', 'outreach/templates'].map(path=><Route key={path} path={path} element={null}/>)}
             </Route>
             <Route path="*" element={<NotFound />} />
           </Routes>

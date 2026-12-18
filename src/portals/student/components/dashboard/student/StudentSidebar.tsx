@@ -1,3 +1,4 @@
+import { ReleaseBadge, ReleaseGate, PlannedLinks } from "@shared/ReleaseUI";
 import { NavLink } from 'react-router-dom';
 import { GraduationCap, BookOpen, Heart, FileText, List, MessageCircle, Phone } from 'lucide-react';
 import { whatsappLink } from '@student/lib/contact';
@@ -47,10 +48,11 @@ export function StudentSidebar() {
               }
             >
               <item.icon className="w-4 h-4 flex-shrink-0" />
-              <span className="flex-1">{item.title}</span>
+              <span className="flex-1">{item.title}<ReleaseBadge portal="student" route={item.url}/></span>
             </NavLink>
           ))}
         </div>
+      <PlannedLinks portal="student" paths={['/visa', '/enrolled', '/whatsapp-updates']}/>
       </nav>
 
       {/* Profile and Sign out live only in the top-right profile menu. */}

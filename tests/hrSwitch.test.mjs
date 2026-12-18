@@ -147,10 +147,10 @@ test("/api/version reports both HR switches, so a deployed host can be checked w
   assert.doesNotMatch(route.slice(0, 600), /process\.env\.(JWT_SECRET|DATABASE_URL)/);
 });
 
-test("the telecaller sidebar hides HR until the server says on, and does not call a failed request an answer", () => {
+test("the telecaller sidebar keeps HR behind the runtime guard, and does not call a failed request an answer", () => {
   const src = readFileSync(new URL("../src/portals/telecaller/screens/Layout.tsx", import.meta.url), "utf8").replace(/\r\n/g, "\n");
   assert.match(src, /api<\{ hr: boolean \}>\("\/telecaller\/me\/features"\)/, "the sidebar no longer asks the server");
-  assert.match(src, /hr === "on" \? \[profileItem, \.\.\.hrItems\] : \[profileItem\]/, "the HR items are not gated on the server's answer");
+  assert.match(src, /<ReleaseGate /, "direct routes use the shared runtime guard");
   assert.match(src, /"unknown" \| "on" \| "off"/, "a failed request is being treated as a definite 'off' again");
   assert.match(src, /attempt < 2/, "the one retry for a cold start is gone");
   assert.match(src, /console\.error\(/, "a failed features request is silent again");
@@ -215,7 +215,7 @@ test("the counselor sidebar and its HR routes are gated on the server's answer, 
   const layout = readFileSync(new URL("../src/portals/counselor/counselor/CounselorLayout.tsx", import.meta.url), "utf8").replace(/\r\n/g, "\n");
   assert.doesNotMatch(layout, /HR_ENABLED/, "the sidebar is compiled with the answer baked in again");
   assert.match(layout, /askServerAboutHr\(\)/, "the sidebar no longer asks the server");
-  assert.match(layout, /hr === "on" \? \[profileItem, \.\.\.hrItems\] : \[profileItem\]/, "the HR tabs are not gated on that answer");
+  assert.match(layout, /<ReleaseGate /, "direct routes use the shared runtime guard");
 
   const app = readFileSync(new URL("../src/portals/counselor/App.tsx", import.meta.url), "utf8").replace(/\r\n/g, "\n");
   assert.doesNotMatch(app, /HR_ENABLED/, "the HR routes are gated by a build flag again");

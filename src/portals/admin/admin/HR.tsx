@@ -1,3 +1,4 @@
+import { ReleaseBadge, ReleaseGate, PlannedLinks } from "@shared/ReleaseUI";
 import { FormEvent, useState } from "react";
 import { Wallet } from "lucide-react";
 import { api } from "@admin/lib/api";
@@ -54,31 +55,6 @@ export default function HR() {
     }
   };
 
-  const postSalary = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const formEl = e.currentTarget;
-    const data = new FormData(e.currentTarget);
-    setBusy(true);
-    try {
-      await api("/salary", {
-        method: "POST",
-        body: {
-          counselorId: String(data.get("counselorId")),
-          month: String(data.get("month")),
-          year: Number(data.get("year")),
-          netSalary: Number(data.get("netSalary")),
-          notes: String(data.get("notes") || ""),
-        },
-      });
-      formEl.reset();
-      await refreshStore();
-    } catch (error) {
-      window.alert(error instanceof Error ? error.message : "Could not post salary");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   return (
     <div>
       <div className="mb-6 flex items-center gap-3">
@@ -90,7 +66,7 @@ export default function HR() {
       <div className="mb-4 flex gap-2">
         {(["leave", "attendance", "salary"] as const).map((item) => (
           <Button key={item} size="sm" variant={tab === item ? "primary" : "secondary"} onClick={() => setTab(item)}>
-            {item}
+            {item}<ReleaseBadge portal="admin" route={item==="salary"?"/salary":"/hr"}/>
           </Button>
         ))}
       </div>
@@ -139,42 +115,7 @@ export default function HR() {
         </div>
       )}
 
-      {tab === "salary" && (
-        <div>
-          <Card className="mb-4 p-5">
-            <p className="font-semibold">Post salary</p>
-            <form className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" onSubmit={(e) => void postSalary(e)}>
-              <div>
-                <Label>Employee</Label>
-                <Select name="counselorId" required defaultValue="">
-                  <option value="" disabled>Choose</option>
-                  {people.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {displayName(item.first_name, item.last_name, item.email)}{item.role ? ` · ${ROLE_LABEL[item.role] || item.role}` : ""}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-              <div><Label>Month</Label><Input name="month" placeholder="August" required /></div>
-              <div><Label>Year</Label><Input name="year" type="number" defaultValue={new Date().getFullYear()} required /></div>
-              <div><Label>Net salary</Label><Input name="netSalary" type="number" required /></div>
-              <div className="sm:col-span-2"><Label>Notes</Label><Input name="notes" /></div>
-              <div className="flex items-end"><Button type="submit" disabled={busy}>Post</Button></div>
-            </form>
-          </Card>
-          <div className="grid gap-3">
-            {store.salary.map((row) => (
-              <Card key={row.id} className="flex items-center justify-between p-4">
-                <div>
-                  <p className="font-medium">{staffName(people, row.counselor_id)}</p>
-                  <p className="text-sm text-slate-500">{row.month} {row.year}{row.notes ? ` · ${row.notes}` : ""}</p>
-                </div>
-                <p className="font-semibold">₹{Number(row.net_salary).toLocaleString()}</p>
-              </Card>
-            ))}
-          </div>
-        </div>
-      )}
+      {tab === "salary" && <ReleaseGate portal="admin" route="/salary">{null}</ReleaseGate>}
     </div>
   );
 }
