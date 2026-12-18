@@ -141,6 +141,16 @@ export async function raiseAlertFor(recipients, payload) {
 }
 
 export async function pendingAlerts(userId, { limit = 50 } = {}) {
+  // Reconcile old calling banners too, including snoozed assignments.
+  // Student handoff alerts share the event type but have a different title.
+  await pool.query(`UPDATE alert_queue a SET read_at=now()
+    WHERE a.user_id=$1 AND a.read_at IS NULL AND entity_type='student_leads'
+      AND (title LIKE 'New lead assigned:%' OR alert_type IN ('lead_transferred','hot_lead_update'))
+      AND EXISTS (SELECT 1 FROM app_records l WHERE l.table_name='student_leads' AND l.id=a.entity_id
+        AND CASE WHEN l.data->>'entity_type'='student' OR l.data->>'lead_status'='converted' OR l.data->>'lead_stage'='converted'
+          THEN a.title LIKE 'New lead assigned:%' OR a.alert_type='hot_lead_update'
+            OR l.data->>'assigned_counselor_id' IS DISTINCT FROM a.user_id
+          ELSE coalesce(l.data->>'assigned_telecaller_id',l.data->>'assigned_counselor_id') IS DISTINCT FROM a.user_id END)`, [String(userId)]);
   const { rows } = await pool.query(
     `SELECT * FROM alert_queue
       WHERE user_id = $1

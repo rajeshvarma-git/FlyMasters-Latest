@@ -45,6 +45,9 @@ test("staff alert ownership, read, snooze, conversion and later counselor assign
     assert.equal((await convert()).updated.entity_type,"student");
     await pool.query("UPDATE alert_queue SET snoozed_to=NULL");
     assert.deepEqual(await feed("caller"),[unrelated]);
+    const obsolete = await add("caller","lead_assigned");
+    await pool.query("UPDATE alert_queue SET title='New lead assigned: QA' WHERE id=$1",[obsolete]);
+    assert.deepEqual(await feed("caller"),[unrelated]);
     const later = await add("counselor","lead_assigned");
     assert.equal((await convert()).already,true);
     assert.deepEqual(await feed("counselor"),[later]);
