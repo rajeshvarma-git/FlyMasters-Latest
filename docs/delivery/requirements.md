@@ -84,7 +84,7 @@ These decisions supersede earlier assumptions. Recording a decision does not cer
 | Q16 | Use a fresh database at go-live. | R4 |
 | Q17 | **Open.** Confirm the go-live date and sign-off owner. | Client decision |
 | Q18 | Release 1 includes the website and Android app. | R4 |
-| Q19 | HR, Finance and Associates belong to Phase 2. | Deferred |
+| Q19 | Original scope deferred HR, Finance and Associates. The 18 December owner revision enables attendance, leave and HR administration as Release 1 Beta under existing switches. Salary, Finance and Associates including commissions remain deferred. | [Feature status](feature-status.md) |
 
 ### Later batches · backlog only
 

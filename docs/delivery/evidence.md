@@ -1,5 +1,11 @@
 # Dated development and verification log
 
+## 18 December 2026 · Student record and [feature audit](feature-status.md)
+
+Development started clean at 16a709b. A1–B5 through cdc7aca cover the academic summary, required counts, shared initial loading, tab selection, role screens and deferred routes. No schema migration or branch enforcement change. The first full run exposed two access matrix failures after salary was blocked. Restoring the handler's branch check alongside the Phase 2 block resolved both. The final isolated PostgreSQL run passed 978/978 in 67.43 seconds with no skips or cancellations. Typecheck passed. Build passed in 12.79 seconds with a chunk-size warning. Regeneration produced the same report twice.
+
+The route audit checked source and automated tests. It does not establish visible acceptance of every workflow. Compare the saved summary, checklist count, first-load network requests and one-click tabs in a browser. Confirm runtime switches and role menus before release. No deployment or client sign-off.
+
 ## 18 December 2026 · R3 items 5–21 · Development dc93db5
 
 Base d9bd1aa. Local PostgreSQL with synthetic data only. Final clean run passed 973/973 in 67.75 s with zero skipped or cancelled. Typecheck passed. Build passed in 12.93 s with a chunk-size warning. The first full run caught two obsolete HR inheritance assertions. The updated launch checks require explicit opt-in. Ready for visible browser check.
