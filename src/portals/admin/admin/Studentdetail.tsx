@@ -2128,7 +2128,7 @@ export default function StudentDetail() {
   const convertedAt = student.conversion_date;
   const convertedIsExact = Boolean(student.conversion_date);
   const silence = daysSince(lastMessage?.created_at || convertedAt || student.created_at);
-  const progress = docProgress(docs);
+  const progress = checklist?.required_total ? Math.round(100 * checklist.required_approved / checklist.required_total) : 0;
   const pendingDocs = docs.filter((doc) => isPendingDoc(doc.status));
   const hasOffer = apps.some((app) => ["offer", "offer_received", "offer_accepted", "enrolled"].includes(app.status));
   const submittedApps = apps.filter((app) => universitySubmitted(app));
@@ -2179,7 +2179,7 @@ export default function StudentDetail() {
   };
 
   const stats: Array<{ label: string; value: string | number; alert?: boolean }> = [
-    { label: "Documents approved", value: `${docs.filter((d) => d.status === "approved").length}/${docs.length}` },
+    { label: "Documents approved", value: checklist ? `${checklist.required_approved}/${checklist.required_total}` : "—" },
     { label: "Awaiting review", value: pendingDocs.length, alert: pendingDocs.length > 0 },
     { label: "Applications", value: apps.length },
     {
