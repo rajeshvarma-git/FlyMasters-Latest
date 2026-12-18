@@ -94,7 +94,8 @@ export default function Shortlists() {
     setStartError("");
     setStartingId(item.id);
     try {
-      await startApplicationFromShortlist(item.id);
+      const intake = window.prompt("Intake for this application (leave blank for the student's preferred intake)", "");
+      if (intake !== null) await startApplicationFromShortlist(item.id, intake.trim());
     } catch (err: any) {
       setStartError(err?.message || "Could not start the application.");
     } finally {
@@ -166,8 +167,7 @@ export default function Shortlists() {
       [selectedProgram.program_name, selectedProgram.course, selectedProgram.specialization].filter(Boolean).join(" · ") ||
       String(data.get("course") || "");
     const location =
-      selectedProgram.location ||
-      [selectedProgram.city, selectedProgram.country || country].filter(Boolean).join(", ");
+      [selectedProgram.city, selectedProgram.country || country].filter(Boolean).join(", ") || selectedProgram.location || "";
     try {
       await addShortlist({
         student_id: String(selected?.user_id || selected?.id || studentId),

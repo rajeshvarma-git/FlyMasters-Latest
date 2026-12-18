@@ -1,3 +1,5 @@
+import { useAuth } from "@admin/context/AuthContext";
+import { buildTimeline, statusInfo } from "@shared/applicationJourney";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { format } from "date-fns";
@@ -16,6 +18,9 @@ function needsReview(status: string) {
 
 export default function Applications() {
   const store = useAdminStore();
+  const { user } = useAuth();
+  const canUpdate = user?.role === "admin" || user?.role === "super_admin";
+  const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [searchParams] = useSearchParams();
   // A link (the dashboard's "Applications to review" tile) can open a given view.
@@ -42,14 +47,17 @@ export default function Applications() {
 
   const reviewApp = store.applications.find((app) => app.id === reviewId) || null;
 
-  const decide = async (status: "counselor_approved" | "returned") => {
+  const decide = async (status: string) => {
     if (!reviewApp) return;
     setBusy(true);
+    setError("");
     try {
       await api(`/applications/${reviewApp.id}`, { method: "PATCH", body: { status, comments: comments.trim() } });
       setReviewId(null);
       setComments("");
       await refreshStore();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not update the application.");
     } finally {
       setBusy(false);
     }
@@ -61,7 +69,7 @@ export default function Applications() {
         <BookOpen className="h-6 w-6 text-sky-500" />
         <div>
           <h1 className="text-2xl font-bold">Applications</h1>
-          <p className="text-slate-600">University applications submitted from the student portal.</p>
+          <p className="text-slate-600">Track applications started by the assigned counselor.</p>
         </div>
       </div>
       <div className="mb-4 flex flex-wrap gap-3">
@@ -84,17 +92,27 @@ export default function Applications() {
               </div>
               <div className="flex items-center gap-2">
                 <Badge value={needsReview(app.status) ? "needs review" : app.status} />
-                {needsReview(app.status) && <Button size="sm" onClick={() => { setReviewId(app.id); setComments(app.counselor_comments || ""); }}>Review</Button>}
+                {(canUpdate || (user?.role === "branch_head" && needsReview(app.status))) && !["withdrawn","enrolled"].includes(app.status) && <Button size="sm" onClick={() => { setReviewId(app.id); setComments(""); setError(""); }}>Review</Button>}
               </div>
             </div>
+            <details className="mt-3 text-sm">
+              <summary>Application history</summary>
+              {buildTimeline(app, store.applicationEvents || []).map(event => (
+                <p key={event.id}>{event.at && format(new Date(event.at), "PP p")} · {event.actorName} · {event.title} {event.detail}</p>
+              ))}
+            </details>
             {reviewApp?.id === app.id && (
               <div className="mt-4 border-t pt-4">
                 {app.notes && <p className="mb-3 text-sm text-slate-600">Student notes: {app.notes}</p>}
-                <Label>Comments</Label>
+                <Label>Internal note or university reference for submission</Label>
                 <Textarea value={comments} onChange={(e) => setComments(e.target.value)} />
-                <div className="mt-3 flex gap-2">
-                  <Button disabled={busy} onClick={() => void decide("counselor_approved")}>Approve</Button>
-                  <Button variant="danger" disabled={busy} onClick={() => void decide("returned")}>Return</Button>
+                {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {canUpdate && ["submitted_to_university","waitlisted","offer_received","offer_accepted","rejected","withdrawn"].filter(status => status !== app.status).map(status =>
+                    <Button key={status} disabled={busy} onClick={() => void decide(status)}>{statusInfo(status).label}</Button>
+                  )}
+                  {needsReview(app.status) && <Button disabled={busy} onClick={() => void decide("counselor_approved")}>Approve</Button>}
+                  {needsReview(app.status) && <Button variant="danger" disabled={busy} onClick={() => void decide("returned")}>Return</Button>}
                   <Button variant="ghost" onClick={() => setReviewId(null)}>Cancel</Button>
                 </div>
               </div>

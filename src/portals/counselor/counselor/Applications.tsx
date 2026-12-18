@@ -23,18 +23,18 @@ const STEPS = [
   { id: "submitted_to_university", label: "Submitted to university" },
   { id: "offer_received", label: "Offer received" },
   { id: "offer_accepted", label: "Offer accepted" },
-  { id: "enrolled", label: "Enrolled" },
+  { id: "waitlisted", label: "Waitlisted" },
   { id: "rejected", label: "Unsuccessful" },
   { id: "withdrawn", label: "Withdrawn" },
 ];
-const CLOSED = new Set(["enrolled", "rejected", "withdrawn"]);
+const CLOSED = new Set(["offer_accepted", "enrolled", "rejected", "withdrawn"]);
 
 function needsReview(status: string) {
   return status === "pending_counselor" || status === "submitted";
 }
 
 // A university can only have answered an application recorded as submitted.
-const NEEDS_SUBMISSION = new Set(["offer_received", "offer_accepted", "enrolled", "rejected"]);
+const NEEDS_SUBMISSION = new Set(["waitlisted", "offer_received", "offer_accepted", "enrolled", "rejected"]);
 
 function displayStatus(status: string) {
   if (needsReview(status)) return "needs review";
@@ -56,7 +56,9 @@ export default function Applications() {
     setStepError("");
     setStepBusy(appId);
     try {
-      await setApplicationStatus(appId, status);
+      const reference = status === "submitted_to_university" ? window.prompt("University reference or submission note") : "";
+      if (reference === null) return;
+      await setApplicationStatus(appId, status, reference.trim());
     } catch (err: any) {
       setStepError(err?.message || "Could not update the application.");
     } finally {
@@ -184,7 +186,7 @@ export default function Applications() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge value={displayStatus(app.status)} />
-                {!needsReview(app.status) && app.status !== "returned" ? (
+                {!needsReview(app.status) && !CLOSED.has(app.status) && app.status !== "returned" ? (
                   <Select
                     aria-label="Application step"
                     className="h-8 w-auto py-0 text-xs"

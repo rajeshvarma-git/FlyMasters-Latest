@@ -461,7 +461,11 @@ export async function visibleRows(viewer: Viewer | null, table: string, rows: an
     return visibleCountryDocumentRows(viewer, mine);
   }
   // Timeline entries a counselor marked staff-only never reach the student.
-  if (table === "application_status_updates") return mine.filter((row) => row?.is_visible_to_student !== false);
+  if (table === "applications") return mine.map(({ counselor_comments, notes, university_reference, ...app }) =>
+    app.status === "enrolled" ? { ...app, status: "offer_accepted" } : app);
+  if (table === "application_status_updates") return mine
+    .filter(row => row.is_visible_to_student !== false && row.status !== "enrolled" && row.event_type !== "note")
+    .map(({ notes, ...event }) => event);
   if (table === "profiles") {
     const others = await staffNameRows(rows.filter((row) => !ownsRow(viewer, row)));
     return [...mine, ...others];

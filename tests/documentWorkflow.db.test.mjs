@@ -162,8 +162,11 @@ for (const branch of ["Hyderabad", "Vizag"]) {
       await lock.query("LOCK TABLE student_checklist_items IN ACCESS EXCLUSIVE MODE");
       first = run(h.review, { actor: counselor, params: doc, body: reject });
       const waitForWaiter = async pid => {
-        for (let i = 0; i < 200; i++) {
-          const blocked = await lock.query("SELECT pid FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid))", [pid]);
+        // pg_stat_activity can cache the session list inside this transaction.
+        // Look at live lock waiters, including reviewers that just connected.
+        const deadline = Date.now() + 10000;
+        while (Date.now() < deadline) {
+          const blocked = await lock.query("SELECT DISTINCT pid FROM pg_locks WHERE NOT granted AND $1=ANY(pg_blocking_pids(pid))", [pid]);
           if (blocked.rowCount) return blocked.rows[0].pid;
           await new Promise(resolve => setTimeout(resolve, 10));
         }

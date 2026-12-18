@@ -114,6 +114,7 @@ export function buildApplicationEvent({
  * submitted_at/submitted_by; internal approval never does.
  */
 export function applyApplicationStatus(application, status, { comments = "", actor, at }) {
+  if (application.status === "withdrawn" && status !== "withdrawn") return { error: "The application was withdrawn." };
   const check = checkTransition(application, status);
   if (!check.ok) return { error: check.error };
   const next = {

@@ -1051,6 +1051,7 @@ const APPLICATION_STEPS = {
   submitted_to_university: { title: "Application submitted", line: (uni) => `Your application to ${uni} has been submitted to the university.` },
   offer_received: { title: "Offer received", line: (uni) => `Good news — ${uni} has sent you an offer. Your counsellor will walk you through it.` },
   offer_accepted: { title: "Offer accepted", line: (uni) => `Your offer from ${uni} has been accepted.` },
+  waitlisted: { title: "Waitlisted", line: uni => uni + " has placed your application on the waiting list." },
   enrolled: { title: "Enrolled", line: (uni) => `You are enrolled at ${uni}. Congratulations!` },
   rejected: { title: "Application unsuccessful", line: (uni) => `${uni} did not offer a place this time. Your counsellor will discuss next steps.` },
   withdrawn: { title: "Application withdrawn", line: (uni) => `Your application to ${uni} was withdrawn.` },
@@ -1083,7 +1084,7 @@ async function tellStudent(studentUserId, title, message, actionUrl = "/student/
 async function writeApplication(req, res, status = null) {
   try {
     const step = status === null ? null : APPLICATION_STEPS[status];
-    if (status !== null && !Object.hasOwn(APPLICATION_STEPS, status)) {
+    if (status === "enrolled" || (status !== null && !Object.hasOwn(APPLICATION_STEPS, status))) {
       return res.status(400).json({ error: "Choose a valid application status." });
     }
     const result = await saveCounselorApplication({
@@ -1093,11 +1094,9 @@ async function writeApplication(req, res, status = null) {
       intake: String(req.body?.intake_term || "").trim().slice(0, 40),
     });
     const { application, already } = result;
-    if (!already) {
+    if (!already && step) {
       const uni = [application.university_name, application.course_name].filter(Boolean).join(" — ") || "your university";
-      const message = step ? String(req.body?.comments || "") || step.line(uni)
-        : `Your counsellor has started your application to ${uni}.`;
-      await tellStudent(application.user_id, step?.title || "Application started", message).catch(() => null);
+      await tellStudent(application.user_id, step.title, step.line(uni)).catch(() => null);
     }
     res.json({ ok: true, application: asApplication(application), already: Boolean(already) });
   } catch (error) {

@@ -1,3 +1,4 @@
+import { statusInfo } from '@shared/applicationJourney';
 import { fetchAssignedChecklists, requiredDocumentProgress } from '@student/lib/crmApi';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -148,6 +149,7 @@ export function StudentDashboard() {
   const { toast } = useToast();
   const [rec, setRec] = useState<MyRecommendations | null>(null);
   const [recError, setRecError] = useState('');
+  const [applicationLabels, setApplicationLabels] = useState<string[]>([]);
   const [counts, setCounts] = useState<Counts | null>(null);
   const name = studentDisplayName(user, userProfile).split(/\s+/)[0];
 
@@ -157,10 +159,11 @@ export function StudentDashboard() {
       supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle(),
       supabase.from('user_favorites').select('id', { count: 'exact' }).eq('user_id', user.id),
       supabase.from('documents').select('id', { count: 'exact' }).eq('user_id', user.id),
-      supabase.from('applications').select('id', { count: 'exact' }).eq('user_id', user.id),
+      supabase.from('applications').select('id, university_name, status', { count: 'exact' }).eq('user_id', user.id),
       fetchAssignedChecklists().catch(() => null),
     ]);
     const p = (profileRes.data || {}) as Record<string, unknown>;
+    setApplicationLabels((appRes.data || []).map(app => [app.university_name, statusInfo(app.status).label].filter(Boolean).join(' — ')));
     setCounts({
       profileMissing: PROFILE_FIELDS.filter(([k]) => !String(p[k] || '').trim()).map(([, label]) => label),
       saved: favRes.count || 0,
@@ -328,6 +331,7 @@ export function StudentDashboard() {
             <s.icon className="h-4 w-4 text-primary" />
             <p className="mt-2 text-2xl font-bold leading-none">{s.value ?? '—'}</p>
             <p className="mt-1 text-xs text-muted-foreground">{s.label}</p>
+            {s.label === 'Applications' && applicationLabels.map((label, i) => <p key={i} className="mt-1 break-words text-xs">{label}</p>)}
           </Link>
         ))}
       </div>
