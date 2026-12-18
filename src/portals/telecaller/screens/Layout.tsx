@@ -1,4 +1,4 @@
-import { ReleaseBadge, ReleaseGate, PlannedLinks } from "@shared/ReleaseUI";
+import { ReleaseBadge, ReleaseGate } from "@shared/ReleaseUI";
 import { NavLink, Outlet } from "react-router-dom";
 import { useEffect, useState } from "react";
 import {
@@ -57,7 +57,7 @@ export default function Layout() {
     void ask();
     return () => { alive = false; };
   }, []);
-  const me = [profileItem, ...hrItems];
+  const me = [profileItem, ...hrItems.filter(item => hr === "on" || item.to === "/salary")];
   const all = [...work, ...me];
   const open = store.leads.filter((lead) => !isConvertedStudent(lead)).length;
   // Same count as the per-student badges in Student Chat.

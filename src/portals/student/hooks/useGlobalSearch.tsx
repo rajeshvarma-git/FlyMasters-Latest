@@ -53,17 +53,17 @@ export function useGlobalSearch({ userRole, userId }: UseGlobalSearchProps) {
       if (userRole === 'admin' || userRole === 'super_admin') {
         // Admin search options
         const adminOptions: SearchResult[] = [
-          { id: 'admin-users', title: 'User Management', description: 'Manage users, roles and permissions', category: 'Admin', path: '/dashboard/admin/users', icon: 'Users' },
-          { id: 'admin-students', title: 'Student Leads', description: 'View and manage student applications', category: 'Admin', path: '/dashboard/admin/students', icon: 'GraduationCap' },
-          { id: 'admin-counselors', title: 'Counselor Management', description: 'Manage counselor assignments and performance', category: 'Admin', path: '/dashboard/admin/counselors', icon: 'UserCheck' },
-          { id: 'admin-hr', title: 'HR Management', description: 'Employee attendance, leave, and salary', category: 'Admin', path: '/dashboard/admin/hr', icon: 'Briefcase' },
-          { id: 'admin-universities', title: 'Universities', description: 'Manage university listings and courses', category: 'Admin', path: '/dashboard/admin/universities', icon: 'Building' },
-          { id: 'admin-documents', title: 'Document Management', description: 'Review and manage student documents', category: 'Admin', path: '/dashboard/admin/documents', icon: 'FileText' },
-          { id: 'admin-analytics', title: 'Analytics', description: 'View system analytics and reports', category: 'Admin', path: '/dashboard/analytics', icon: 'BarChart' },
-          { id: 'admin-chat', title: 'Chat Monitoring', description: 'Monitor live chat conversations', category: 'Admin', path: '/dashboard/admin/chat', icon: 'MessageSquare' },
-          { id: 'admin-whatsapp', title: 'WhatsApp Inbox', description: 'Reply to student WhatsApp messages', category: 'Admin', path: '/dashboard/admin/whatsapp', icon: 'MessageSquare' },
-          { id: 'admin-marketing', title: 'Marketing Automation', description: 'Manage campaigns and outreach', category: 'Admin', path: '/dashboard/admin/marketing', icon: 'Megaphone' },
-          { id: 'admin-settings', title: 'System Settings', description: 'Configure system settings', category: 'Admin', path: '/dashboard/admin/settings', icon: 'Settings' },
+          { id: 'admin-users', title: 'User Management', description: 'Manage users, roles and permissions', category: 'Admin', path: '/admin/users', icon: 'Users' },
+          { id: 'admin-students', title: 'Student Leads', description: 'View and manage student applications', category: 'Admin', path: '/admin/students', icon: 'GraduationCap' },
+          { id: 'admin-counselors', title: 'Counselor Management', description: 'Manage counselor assignments and performance', category: 'Admin', path: '/admin/counselors', icon: 'UserCheck' },
+          { id: 'admin-hr', title: 'HR Management', description: 'Employee attendance, leave, and salary', category: 'Admin', path: '/admin/hr', icon: 'Briefcase' },
+          { id: 'admin-universities', title: 'Universities', description: 'Manage university listings and courses', category: 'Admin', path: '/admin/universities', icon: 'Building' },
+          { id: 'admin-documents', title: 'Document Management', description: 'Review and manage student documents', category: 'Admin', path: '/admin/documents', icon: 'FileText' },
+          { id: 'admin-analytics', title: 'Analytics', description: 'View system analytics and reports', category: 'Admin', path: '/admin', icon: 'BarChart' },
+          { id: 'admin-chat', title: 'Chat Monitoring', description: 'Monitor live chat conversations', category: 'Admin', path: '/admin/chat', icon: 'MessageSquare' },
+          { id: 'admin-whatsapp', title: 'WhatsApp Inbox', description: 'Reply to student WhatsApp messages', category: 'Admin', path: '/admin/whatsapp', icon: 'MessageSquare' },
+          { id: 'admin-marketing', title: 'Marketing Automation', description: 'Manage campaigns and outreach', category: 'Admin', path: '/admin/automation', icon: 'Megaphone' },
+          { id: 'admin-settings', title: 'System Settings', description: 'Configure system settings', category: 'Admin', path: '/admin', icon: 'Settings' },
         ];
 
         // Search students
@@ -81,7 +81,7 @@ export function useGlobalSearch({ userRole, userId }: UseGlobalSearchProps) {
                 title: student.full_name || 'Unknown',
                 description: student.id,
                 category: 'Students',
-                path: `/dashboard/admin/students?search=${student.id}`,
+                path: `/admin/students?search=${student.id}`,
                 icon: 'User'
               });
             });

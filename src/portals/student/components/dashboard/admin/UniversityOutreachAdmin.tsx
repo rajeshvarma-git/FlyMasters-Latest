@@ -1,4 +1,3 @@
-import { ReleaseBadge } from "@shared/ReleaseUI";
 import { useState } from 'react';
 import { Routes, Route, NavLink, useLocation } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@student/components/ui/card';
@@ -49,7 +48,7 @@ export function UniversityOutreachAdmin() {
                 }`}
               >
                 <item.icon className="w-4 h-4" />
-                {item.title}<ReleaseBadge portal="admin" route={item.path}/>
+                {item.title}
               </NavLink>
             ))}
           </nav>

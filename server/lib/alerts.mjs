@@ -146,8 +146,14 @@ export async function pendingAlerts(userId, { limit = 50 } = {}) {
   await pool.query(`UPDATE alert_queue a SET read_at=now()
     WHERE a.user_id=$1 AND a.read_at IS NULL AND entity_type='student_leads'
       AND (title LIKE 'New lead assigned:%' OR alert_type IN ('lead_transferred','hot_lead_update'))
-      AND EXISTS (SELECT 1 FROM app_records l WHERE l.table_name='student_leads' AND l.id=a.entity_id
-        AND CASE WHEN l.data->>'entity_type'='student' OR l.data->>'lead_status'='converted' OR l.data->>'lead_stage'='converted'
+      AND EXISTS (SELECT 1 FROM (
+          SELECT data FROM app_records WHERE table_name='student_leads' AND id=a.entity_id
+          UNION ALL
+          SELECT to_jsonb(s) FROM student_leads s WHERE s.id::text=a.entity_id
+            AND NOT EXISTS (SELECT 1 FROM app_records WHERE table_name='student_leads' AND id=a.entity_id)
+        ) l WHERE ((a.alert_type='hot_lead_update' OR a.body LIKE 'Marked hot%')
+          AND lower(coalesce(l.data->>'lead_status',l.data->>'lead_stage','')) <> 'hot')
+        OR CASE WHEN l.data->>'entity_type'='student' OR l.data->>'lead_status'='converted' OR l.data->>'lead_stage'='converted'
           THEN a.title LIKE 'New lead assigned:%' OR a.alert_type='hot_lead_update'
             OR l.data->>'assigned_counselor_id' IS DISTINCT FROM a.user_id
           ELSE coalesce(l.data->>'assigned_telecaller_id',l.data->>'assigned_counselor_id') IS DISTINCT FROM a.user_id END)`, [String(userId)]);

@@ -1088,7 +1088,7 @@ async function onLeadOwnerChanged(lead, role, ownerId, hadOwnerBefore, skipAlert
   await announceCaseOwner(lead.id).catch((error) => console.error("case assignment notice failed:", error.message || error));
   try {
     const transferred = hadOwnerBefore;
-    const name = lead.full_name || lead.name || lead.phone || "a lead";
+    const name = [lead.first_name, lead.last_name].filter(Boolean).join(" ").trim() || lead.full_name || lead.name || "Unnamed lead";
     if (!skipAlert) queued = await raiseAlert({
       userId: String(ownerId),
       role,
@@ -1457,7 +1457,7 @@ async function notifyIfBecameHot(shared, merged) {
         role: ownerRole,
         branchId: merged.branch_id || null,
         alertType: "hot_lead_update",
-        title: `Hot lead: ${merged.first_name || merged.full_name || merged.phone || "lead"}`,
+        title: `Hot lead: ${[merged.first_name, merged.last_name].filter(Boolean).join(" ").trim() || merged.full_name || merged.name || "Unnamed lead"}`,
         body: "Marked hot — this one needs a call today.",
         link: ownerRole === "telecaller" ? await callerDestination(owner, storeId) : alertLinkForRole(ownerRole, storeId),
         entityType: "student_leads",
@@ -2526,8 +2526,11 @@ router.get("/api/telecaller/state", telecallerAuth, async (req, res) => {
     // so they give no access to the student's chats.
     const convertedByMe = state.leads.filter(lead => isConvertedForAssignment(lead)
       && myIds.has(String(lead.converted_by_telecaller_id || lead.assigned_telecaller_id || "")))
-      .map(({ id, conversion_date }) => ({ id, conversion_date, entity_type: "student", lead_status: "converted",
-        first_name: "Converted lead", last_name: "", email: "", phone: "", preferred_countries: [] }));
+      .map(({ id, conversion_date, first_name, last_name, full_name, name }) => ({
+        id, conversion_date, entity_type: "student", lead_status: "converted",
+        first_name: first_name || (last_name ? "" : full_name || name || "Name not provided"),
+        last_name: last_name || "", email: "", phone: "", preferred_countries: [],
+      }));
     res.json({
       callingHistory: await callingHistory(req),
       leads: [...mineOpen, ...convertedByMe],

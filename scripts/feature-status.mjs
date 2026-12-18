@@ -1,21 +1,34 @@
 import {writeFileSync} from "node:fs";
-import {registry, portals} from "../src/shared/releaseStatus.ts";
+import {registry, portals, legacyAdminTarget} from "../src/shared/releaseStatus.ts";
 
 const names = {admin:"Admin",super_admin:"Super Admin",branch_head:"Branch Head",accountant:"Accountant",
   counselor:"Counselor",telecaller:"Telecaller",student:"Student",partner:"Partner"};
 const lines = ["# FlyMasters feature status", "",
-  "Generated from [releaseStatus.ts](../../src/shared/releaseStatus.ts) with `node --import tsx scripts/feature-status.mjs`.",
-  "", "Counts include shared features in each relevant portal, plus shortcuts and individual tabs. Routes are relative to each portal except shared entry points and legacy dashboard paths.",
-  "", "Live means implemented in the route audit. Beta identifies restricted or unverified workflows. Neither classification means client acceptance. Phase 2 pages are read-only placeholders. HR is listed as Beta in the release plan and displays Soon when its runtime switch is off. No production switches were queried.",
-  "", "| Portal | Live | Beta | Soon |", "|---|---:|---:|---:|"];
+  "- **live** — Works within current permissions and switches. QA may still be pending.",
+  "- **beta** — Works with the listed known issue.",
+  "- **coming_soon** — Deferred and blocked. Only staff Salary keeps a Soon menu entry.",
+  "- **retired** — Old staff URL redirected to the current portal.", "",
+  "| Portal | Live | Beta | Soon | Retired |", "|---|---:|---:|---:|---:|"];
 const rows = p=>registry.filter(f=>f.portals.includes(p));
 for (const p of portals) {
-  const counts=["live","beta","coming_soon"].map(status=>rows(p).filter(f=>f.status===status).length);
+  const counts=["live","beta","coming_soon","retired"].map(status=>rows(p).filter(f=>f.status===status).length);
   lines.push("| "+[names[p],...counts].join(" | ")+" |");
 }
+lines.push("", "Counts include tabs and shortcuts. Shared entries count once per applicable role. HR needs its portal switch. Retired paths refer to the old staff dashboard only.");
 for (const p of portals) {
-  lines.push("", "## "+names[p],"","| Feature | Route | Status | Phase | What it does | Known issues or restrictions |","|---|---|---|---|---|---|");
-  for (const f of rows(p).sort((a,b)=>a.route.localeCompare(b.route,"en")))
-    lines.push("| "+[f.label,"`"+f.route+"`",f.status,f.phase,f.description,f.reason || "—"].join(" | ")+" |");
+  lines.push("", "## "+names[p],"","| Status | Features |","|---|---|");
+  for(const status of ["live","beta","coming_soon"]) {
+    const items=rows(p).filter(f=>f.status===status).sort((a,b)=>a.label.localeCompare(b.label,"en"));
+    if(status==="beta") {
+      for(const f of items) lines.push("| beta | "+f.label+" — "+f.reason+" |");
+    } else {
+      for(let i=0;i<items.length;i+=6)
+        lines.push("| "+status+" | "+items.slice(i,i+6).map(f=>items.some(other=>other!==f && other.label===f.label) ? f.label+" (`"+f.route+"`)" : f.label).join(", ")+" |");
+    }
+  }
 }
+lines.push("", "## Retired routes", "", "| Old staff URL | Destination |", "|---|---|");
+for(const f of registry.filter(f=>f.status==="retired").sort((a,b)=>a.route.localeCompare(b.route,"en")))
+  lines.push("| `"+f.route+"` | `"+legacyAdminTarget(f.route)+"` |");
+lines.push("", "Regenerate with `node --import tsx scripts/feature-status.mjs` from [the registry](../../src/shared/releaseStatus.ts).");
 writeFileSync(new URL("../docs/delivery/feature-status.md",import.meta.url),lines.join("\n")+"\n");

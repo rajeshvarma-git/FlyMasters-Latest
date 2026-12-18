@@ -291,6 +291,8 @@ Communication, templates, chat oversight and automation. See [conversation and e
 
 ## Status tracker
 
+**19 December 2026 · S1–S7 · 369aa58** supersedes the earlier badge rules. [Current classifications](feature-status.md) use Beta only for a specific known issue. Menu and routing checks are automated. Visible QA and client approval remain pending.
+
 **18 December 2026 · cdc7aca** · [Role and screen register](feature-status.md). Attendance, leave and HR administration use runtime switches. Payroll remains blocked even with HR enabled. Check the selected branch and role before comparing screens.
 
 **18 December 2026 · Development dc93db5** supersedes the earlier menu and notification notes. Branch Heads open Documents setup within their scope. Admin must give a rejection reason. Only the assigned counselor approves activated checklist files. Confirm all three portals in visible QA.
@@ -307,7 +309,7 @@ Communication, templates, chat oversight and automation. See [conversation and e
 | Documents setup | Branch Head menu enabled within scope | Branch edits, named requests and privacy | Earlier request flow only | Pending |
 | Country checklists | Country and level | R3 pinned values and synthetic mapping | T09 pending | Pending |
 | Review and progress | Counselor approval, Admin waiver and unified summary | R3 evidence and count projection | T09 pending | Pending |
-| Feature visibility | Role badges and shared planned pages | Registry coverage, HR switches and server refusal | Pending | Pending |
+| Feature visibility | Simplified menus and retired dashboard redirects | Registry coverage, routing and server refusal | Pending | Pending |
 | Student record | One academic editor and URL tabs | Tab key checks and shared loader tests | Save, request count and one-click checks pending | Pending |
 | Applications | Release 1 through offer acceptance | R3 no-file and extra requirement checks | T08 pending | Pending |
 | Academic edits and conversion | Five fields, degree required | R3 scope, conflicts and audit | Pending | Pending |

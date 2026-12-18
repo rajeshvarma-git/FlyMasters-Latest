@@ -1,5 +1,11 @@
 # Dated development and verification log
 
+## 19 December 2026 · S1–S7 · [Simplified feature status](feature-status.md)
+
+Clean start at 8adad2e. Implementation through 369aa58. Staff menus retain only the Salary preview for counselors and telecallers. The legacy staff dashboard redirects to mapped Admin screens or Admin home. The student dashboard alias remains available to students. No new screens, schema changes or changes to release blocks. Partner referral visibility remains the known Q13 issue.
+
+Isolated PostgreSQL suite passed 980/980 in 94.63 seconds, zero skips. Typecheck passed. Build passed in 9.90 seconds with a chunk-size warning. Tests cover hot-to-cold alert retirement, scoped converted names without contact details, budget units and redirect mappings. The generated table was reproducible. Visible browser checks and client acceptance remain pending.
+
 ## 18 December 2026 · Student record and [feature audit](feature-status.md)
 
 Development started clean at 16a709b. A1–B5 through cdc7aca cover the academic summary, required counts, shared initial loading, tab selection, role screens and deferred routes. No schema migration or branch enforcement change. The first full run exposed two access matrix failures after salary was blocked. Restoring the handler's branch check alongside the Phase 2 block resolved both. The final isolated PostgreSQL run passed 978/978 in 67.43 seconds with no skips or cancellations. Typecheck passed. Build passed in 12.79 seconds with a chunk-size warning. Regeneration produced the same report twice.

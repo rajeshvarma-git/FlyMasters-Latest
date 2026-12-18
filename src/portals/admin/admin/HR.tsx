@@ -1,4 +1,3 @@
-import { ReleaseBadge, ReleaseGate, PlannedLinks } from "@shared/ReleaseUI";
 import { FormEvent, useState } from "react";
 import { Wallet } from "lucide-react";
 import { api } from "@admin/lib/api";
@@ -40,7 +39,7 @@ function staffName(people: Person[], id: string) {
 export default function HR() {
   const store = useAdminStore();
   const people = employeesOf(store.counselors as Person[], store.users as unknown as Person[]);
-  const [tab, setTab] = useState<"leave" | "attendance" | "salary">("leave");
+  const [tab, setTab] = useState<"leave" | "attendance">("leave");
   const [busy, setBusy] = useState(false);
   const [comments, setComments] = useState("");
 
@@ -64,9 +63,9 @@ export default function HR() {
         </div>
       </div>
       <div className="mb-4 flex gap-2">
-        {(["leave", "attendance", "salary"] as const).map((item) => (
+        {(["leave", "attendance"] as const).map((item) => (
           <Button key={item} size="sm" variant={tab === item ? "primary" : "secondary"} onClick={() => setTab(item)}>
-            {item}<ReleaseBadge portal="admin" route={item==="salary"?"/salary":"/hr"}/>
+            {item}
           </Button>
         ))}
       </div>
@@ -115,7 +114,6 @@ export default function HR() {
         </div>
       )}
 
-      {tab === "salary" && <ReleaseGate portal="admin" route="/salary">{null}</ReleaseGate>}
     </div>
   );
 }

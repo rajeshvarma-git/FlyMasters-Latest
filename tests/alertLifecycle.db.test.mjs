@@ -46,6 +46,12 @@ test("staff alert ownership, read, snooze, conversion and later counselor assign
     await pool.query("UPDATE app_records SET created_at=now()-interval '3 hours' WHERE id='lead-a'");
     await Promise.all([refresh(),refresh()]);
     assert.equal((await feed("caller")).length,2);
+    const hot = await add("caller","lead_assigned");
+    await pool.query("UPDATE alert_queue SET title='New lead assigned: QA', body='Marked hot — call today.' WHERE id=$1",[hot]);
+    await pool.query("UPDATE app_records SET data=data||'{\"lead_status\":\"hot\"}'::jsonb WHERE id='lead-a'");
+    assert.ok((await feed("caller")).includes(hot));
+    await pool.query("UPDATE app_records SET data=data||'{\"lead_status\":\"cold\"}'::jsonb WHERE id='lead-a'");
+    assert.ok(!(await feed("caller")).includes(hot));
     const convert = () => withTransaction(client=>convertOwnedLead(client,lead));
     assert.equal((await convert()).updated.entity_type,"student");
     await refresh();
