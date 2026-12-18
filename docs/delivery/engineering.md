@@ -20,7 +20,9 @@ flowchart TB
  O --> G["Partner API"]
  W["WhatsApp provider"] <-->|Signed callbacks and outbound requests| A
  A --> D[("PostgreSQL · identity, cases and events")]
- B --> D
+ B -->|Explicit profile, assignment or message action| D
+ B -->|Passive dashboard refresh| Q["Read existing scoped records and recipient alerts"]
+ Q --> V
  G --> D
  D --> H["Scoped readers, role queues, alerts and history"]
  H --> V["Compare the sender and recipient after refresh"]
@@ -76,6 +78,19 @@ GET /api/case/me/recommendations reads the current profile, linked lead and favo
 Student favorite insert, delete and POST /api/case/me/preferences/rank share a per-account transaction lock. Repeated saves reuse the stored ID. Students cannot edit ranks through generic row updates. A reorder must be a permutation of the current ordered IDs. Conflict returns HTTP 409. The student and staff share rankedIds. GET /api/case/lead/:leadId/preferences rechecks scope and current ownership. Pre-existing duplicate saves are collapsed on read. No historical cleanup or schema migration was performed.
 
 Roll back the matching and preference handlers with the student UI as a unit. Repeat studentOtpFlow.db, staffPreferences.db, studentRanking, studentMatches and studentIntake against disposable PostgreSQL before release.
+
+## Counselor identity and passive refresh · 18 December 2026
+
+[Verification and limits](evidence.md#dashboard-read-safety) · [1dd5204](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/1dd5204)
+
+| Surface | Read contract | Intentional change |
+|---|---|---|
+| Counselor profile and dashboard | Resolve the signed-in SQL account and active role. Read the linked portal profile without publishing a name or phone to the legacy shared chat identity. Filter students by assignment and branch. | A profile save locks the linked account and updates the form, login metadata and personal profile and counselor records in one transaction. A partial save retains an omitted phone. Conflicting links abort the transaction. |
+| Admin and caller refresh | A profile alone cannot provision a user or promote a login. The full inventory can display an unlinked student without inserting a lead. Caller queue and WhatsApp refresh leave routing alone. | Explicit account administration, intake, assignment and authorized sync actions remain responsible for writes. Review historical orphans separately. |
+| Shortlists and private chat | Existing SQL shortlists and authorized legacy messages remain readable. Polling never copies them into new records or alerts. | A counselor message or shortlist addition writes a single student alert. Preserve existing document review notices. |
+| Case chat and bell | Combine same-ID mirrors once. Ignore unaddressed placeholder notices. | The sender groups unread staff chat by recipient and conversation under a transaction lock. Acknowledgement patches only that recipient’s read flags in both stores. |
+
+The test intercepts SQL and fetch during the sampled route handlers. Session issuance, temporary coverage monitoring, opening a conversation for read receipts and onboarding are separate actions. No migration or repair job ran. Rolling back the code would restore the unsafe read paths. Use a trusted baseline before considering any historical repair.
 
 ## After each batch
 

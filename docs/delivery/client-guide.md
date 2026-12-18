@@ -2,7 +2,7 @@
 
 **Training status, 17 December 2026.** [All 38 isolated desktop checks passed](browser-qa-cb68cc7.md). Demonstrate the caller handoff by comparing the limited conversion summary with the assigned counselor's full note. The test transferred a case by API and used simulated WhatsApp delivery. Demonstrate those screens separately before sign-off. Use synthetic records only.
 
-**17 December 2026 · Development review · Acceptance pending**
+**18 December 2026 · Development review · Acceptance pending**
 
 Follow one fictional student, Ananya, through the service. She completed a BTech, wants a master's in Computer Science and is considering the UK. Her example illustrates the intended experience. Use approved test accounts for a demonstration. The tables below distinguish what has been checked locally from what the client still needs to see.
 
@@ -156,7 +156,10 @@ This is the expected support journey from the CRM role definitions. Confirm it w
 ```mermaid
 flowchart TD
  A["Student opens the advisor thread"] --> B["Ask a question or request human help"]
- B --> C["Assigned staff member reviews previous messages"]
+ B --> M["Group unread messages by recipient and conversation"]
+ M --> C["Assigned staff member reviews previous messages"]
+ N["Refresh either counselor dashboard"] --> O["Show existing records without changing names or creating alerts"]
+ O --> C
  C --> D{"Available during working hours?"}
  D -->|Yes| E["Reply in the correct student conversation"]
  D -->|No| F["Show absence and acknowledge the message"]
@@ -170,6 +173,8 @@ flowchart TD
  K --> L
  linkStyle default stroke:#2563eb,stroke-width:2px
 ```
+
+**Two-branch demonstration · [18 December development checks](evidence.md#dashboard-read-safety).** Open separate synthetic counselor sessions and compare each student’s assigned advisor before and after repeated refreshes. Save a phone change in one profile. Only that counselor should change. Send two distinct messages in the same case. The assigned counselor should see one unread alert counting both messages. Dismiss it and refresh both sessions. The second counselor’s alerts should be unchanged. The visible demonstration is pending.
 
 Send one simulated message twice with the same retry identifier. Check message count, sender, time and case identity. Compare the bell, sidebar and dashboard after dismissing or snoozing an alert. A resolved case must stay resolved. Confirm that a second student cannot open the first conversation.
 

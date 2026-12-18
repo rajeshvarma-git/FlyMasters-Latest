@@ -1,6 +1,6 @@
 # Dated development and verification log
 
-**Cutoff 17 December 2026 · India time.** A dated observation belongs to its tested version and environment. Reproducing the same symptom on another version requires a separate entry. The developer handoff and client guide are generated from different evidence levels.
+**Cutoff 18 December 2026 · India time.** A dated observation belongs to its tested version and environment. Reproducing the same symptom on another version requires a separate entry. The developer handoff and client guide are generated from different evidence levels.
 
 ## Source register
 
@@ -161,6 +161,32 @@ The supplied production report recorded healthy service and 12/12 migrations. Re
 - ENV-01 left production write isolation unverified. AUTH-01 lacked authenticated role sessions during this run. A subsequent read-only Super Admin review confirmed the three [existing assignments](qa-account-register.md). It did not exercise other logins or replay conversions. The 164 remain blocked.
 - AmeNext showed a connection failure and left the waiting queue before ownership appeared. Reconcile the audit trail across retries for one conversion, one active owner and no duplicate notifications. Check KomLead sign-in warning and source labels. These observations do not prove duplicate writes.
 - [38/38 isolated](browser-qa-cb68cc7.md) used headless Chromium and simulated OTP at cb68cc7. Keep visible Vizag lifecycle, direct Admin creation, formal transfer UI, partner referrals, scoped and multi-branch access, live OTP delivery and client acceptance open. Measure the post-logout access window separately. The configured 15 minutes is not a measured result.
+
+## Earlier QA access observations
+
+18 December 2026 IST · Production ee34431 · Prior visible Chrome audit, recorded separately from the isolated fix.
+
+- All five [QA174a59 aliases](qa-account-register.md) reached their intended portal. Three assigned students matched the Super Admin list. All nine counselor searches matched expectations, with three positive results and six exclusions. Empty caller queues limited active lead checks. Empty documents and applications limited record checks.
+- The earlier directory showed one global Super Admin, zero ordinary Admins, one Head Office Branch Head and no temporary coverage requests. Admin enforcement was off. No live ordinary Admin, multi-branch Admin or Branch Head session established enforcement behavior.
+- The counselor dashboard refreshed about every four seconds and could overwrite a shared chat name and phone, publish a shortlist or synthesize a notification. Whether previous reads changed production rows remains unknown. The audit had no before-and-after database comparison. The five tabs closed, but revocation of those sessions was unconfirmed.
+- Keep the caller’s Admin route denial open after an inconclusive loading screen. Recheck delayed catalogue and checklist options, the KomLead conversion date across midnight IST and AmeNext retry counts. No inference of a successful denial from an empty screen.
+
+## Dashboard read safety
+
+18 December 2026 IST · Development `fix/student-atomic-intake` · S10, S21, S22, S24 · T10, T11, T13 · [Client flow](client-guide.md#5-conversation-follow-up-and-escalation) · [Engineering contract](engineering.md#counselor-identity-and-passive-refresh--18-december-2026)
+
+Implementation [1dd5204](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/1dd5204) started from clean 6d12e7a, compared with main ee34431. The changes remove dashboard-triggered profile publishing, account and lead creation, shortlist repair, chat alert replay and caller thread synchronization. Explicit edits use the authenticated counselor. The former shared chat identity cannot supply a personal alert. Chat grouping serializes concurrent messages for the same recipient and conversation.
+
+| Isolated evidence | Observed outcome |
+|---|---|
+| Ameerpet and Kompally synthetic records, two concurrent passes through route handlers | Counselor identity, assigned chat and SQL shortlist present. Foreign case keys absent. Caller queues separated. Scoped Admin and Branch Head lead lists separated. Global Super Admin saw both. Partner identity, student unread, accountant/HR, caller WhatsApp and counselor inbox reads returned successfully. No attempted SQL mutations or fetch calls in the monitored passes. |
+| Concurrent delivery and explicit acknowledgement | Two messages per counselor produced one unread chat alert counting two. Same-ID SQL and JSON alerts appeared once. Read-one and read-all left another recipient and the placeholder unread. |
+| Hyderabad and Vizag fixtures | Concurrent edits kept personal phone and name separate. Partial edits retained the phone. Ambiguous links rolled back. A promoted counselor kept the login ID. A counselor message and a shortlist addition each produced one student alert. |
+| Automated tests | An early run failed the old account-writer count. The replacement guard rejects provisioning on counselor reads and edits. Final focused tests passed 51/51. Final full suite passed 966/966 with zero failures, cancellations or skips. Typecheck and build passed with the existing large-bundle warning. |
+
+Reproduce with the [isolated test procedure](engineering.md#after-each-batch) and `tests/counselorConversationScope.db.test.mjs`, `tests/accountWrites.test.mjs` and `tests/promotedCounselor.db.test.mjs`. The loopback PostgreSQL service was stopped. Supplied handler scopes exercise filtering. Middleware, complete navigation and live reporting need their own verification. The older 38/38 headless result belongs to cb68cc7. No new browser run, external delivery, hosted CI result, deployment, production action, enforcement change or client acceptance in this batch.
+
+**Next gate.** Compare simultaneous refresh and explicit saves in two isolated visible sessions, including dismissal, reconnection and mobile. Keep live counselor checks on hold until the safe version is authorized and verified and historical shared profile values are compared with a trusted snapshot. Review orphaned accounts, unlinked leads and SQL-only shortlists before any repair. No retrospective cleanup or automatic rollback was performed.
 
 ## New entry template
 

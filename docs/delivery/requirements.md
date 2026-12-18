@@ -1,6 +1,6 @@
 # Scope and acceptance register
 
-**Review date 17 December 2026 · Development 6e1fb39 · Main 7c510a1 · Release on hold**
+**Review date 18 December 2026 · Development 1dd5204 · Main ee34431 · Release on hold**
 
 The [11 December workbook](https://docs.google.com/spreadsheets/d/1-BvvoYzjuIEPLEvDa83ZH89h2ciw0mHA/edit?usp=drivesdk&ouid=110006050793238486613&rtpof=true&sd=true) names 28 tasks and 14 acceptance scenarios. Its only closed task is S01. This register retains its identifiers and titles and adds the later engineering evidence. The source workbook has not been edited. A built item has implementation evidence for the stated behavior. Partial means additional work or verification remains. Review means coverage has not been established. Only a dated acceptance decision closes a journey.
 
@@ -19,7 +19,7 @@ Test names refer to files in [tests](../../tests). Revision links are indexed in
 | S07 | Resume and profile synchronization | Partial | 2cfe593 · studentOtpFlow.db | Resume each question and compare web with WhatsApp |
 | S08 | Transactional answer / profile saves | Built | c20a3a3, studentAtomic and studentOtpFlow.db | Verify real disconnect recovery and conflict UI on staging |
 | S09 | Reconcile historical mixed fields | Partial | studentHandoff | Dry run historic ambiguous records without guessing a degree |
-| S10 | Staff displays and edit permissions | Partial | c20a3a3, caller and student edits in both branches | Caller edits, former caller denial and staff refresh |
+| S10 | Staff displays and edit permissions | Partial | c20a3a3, caller and student edits in both branches [counselor profile isolation and rollback](evidence.md#dashboard-read-safety) | Caller edits, former caller denial and staff refresh |
 | S11 | Multi-country and unknown answers | Partial | studentIntake · destination parsing | UK and Canada synchronized locally. Verify custom choices through document targeting |
 | S12 | International phone verification | Partial | b372cb5 · simulated verification | Short international formats and provider delivery |
 | S13 | Referral persistence / dashboards | Partial | b574b7c · referralAttribution.db | Compare referred and manually entered sources through conversion |
@@ -30,10 +30,10 @@ Test names refer to files in [tests](../../tests). Revision links are indexed in
 | S18 | Application lifecycle | Partial | 6c7c9e6 · applicationWrites.db | Owner, consent, withdrawal, real submission evidence and history |
 | S19 | Document template publication | Partial | documentTargeting · countryDocumentApproval | Publish a UK Masters rule and exclude Canada and Bachelors |
 | S20 | Document activation / upload / review | Partial | Resume rejected, replaced, approved and isolated [cb68cc7](browser-qa-cb68cc7.md) | Upload, preview, review, reject, replace and revoke |
-| S21 | One conversation across channels | Partial | 1f49f35 · studentOtpFlow.db preserves seeded history | Bidirectional web and WhatsApp continuation with both staff roles |
-| S22 | Notifications and snooze state | Partial | bdbe9ec · alertLifecycle.db and leadAssignmentAuthz.db | Compare badge, dismiss, snooze, failed save and resolved states across devices |
+| S21 | One conversation across channels | Partial | 1f49f35 · studentOtpFlow.db preserves seeded history [passive reads preserve chat identity](evidence.md#dashboard-read-safety) | Bidirectional web and WhatsApp continuation with both staff roles |
+| S22 | Notifications and snooze state | Partial | bdbe9ec · alertLifecycle.db and leadAssignmentAuthz.db [concurrent unread counts and recipient checks](evidence.md#dashboard-read-safety) | Compare badge, dismiss, snooze, failed save and resolved states across devices |
 | S23 | Home next-action rules | Review | StudentDashboard.tsx | One valid next action after every state, no locked upload prompt |
-| S24 | Shared updates / performance | Partial | d17fde5 and 4dd1a1d · local timings in tracker | Separate server write, refresh, session renewal and mobile render |
+| S24 | Shared updates / performance | Partial | d17fde5 and 4dd1a1d · local timings in tracker [no writes in sampled refreshes](evidence.md#dashboard-read-safety) | Separate server write, refresh, session renewal and mobile render |
 | S25 | Account privacy and deletion | Review | deletion.db and deleteAudit.db | Retention decision, files, dependencies and recovery in disposable environment |
 | S26 | Responsive student layout | Review | StudentCaseChat.tsx and StudentDashboard.tsx. [Public mobile check only, authenticated student layout pending](evidence.md#production-audit) | Narrow widths, keyboard, navigation, accessibility and scroll |
 | S27 | Full regression / integration / browser tests | Partial | 962 automated checks and 38/38 isolated desktop checks [cb68cc7](browser-qa-cb68cc7.md). [Live 21 passed, 1 failed, 164 blocked](evidence.md#production-audit) | Provider, visible browser, device, migration and failure evidence on one build |
@@ -54,8 +54,8 @@ All 14 remain open for candidate-level acceptance. The row order preserves the w
 | T07 | Manual staff handover | 07–08 | Run all six branch and caller combinations in the browser. Inspect both scoped Admins before and after cache expiry. Check exceptional conversion separately. |
 | T08 | Preferences to application | 05–06, 09 | Rank three, decline one, accept another. Double start yields one application and timeline event. Check actual submission and withdrawal. |
 | T09 | Country documents | 10 | Publish, activate, separately authorize, upload, return, replace and approve. Confirm blocked controls and all three portal views. |
-| T10 | Notifications across devices | 11 | Compare two devices and refresh after read, dismiss, failed snooze, successful snooze and resolution. Count per recipient. |
-| T11 | Data isolation and deletion | 08, 11 | Deny another student, partner, branch and former owner. Verify deletion, retention, file access and recovery on disposable data. |
+| T10 | Notifications across devices | 11 | Compare two devices and refresh after read, dismiss, failed snooze, successful snooze and resolution. Count per recipient. [isolated recipient tests](evidence.md#dashboard-read-safety) |
+| T11 | Data isolation and deletion | 08, 11 | Deny another student, partner, branch and former owner. Verify deletion, retention, file access and recovery on disposable data. [two-branch handler checks](evidence.md#dashboard-read-safety) |
 | T12 | Mobile and performance | 03, 11 | Test mobile keyboard, edits, scroll and navigation. Agree response targets and time API, refresh and rendering separately. |
 | T13 | Existing records and migration | 04, 11 | Dry-run ambiguous degrees, old links, resolved alerts and suspected duplicates. Compare counts and rehearse restore before any approved repair. |
 | T14 | Release candidate | 12 | Freeze the candidate, attach all results, review privacy and rollback and record owner acceptance. Deployment requires separate authority. |
