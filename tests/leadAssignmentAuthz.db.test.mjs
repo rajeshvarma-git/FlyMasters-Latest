@@ -618,6 +618,13 @@ for (const role of ["telecaller", "counselor"]) {
     assert.equal((await patch({ assigned_counselor_id: b, expectedState: "student", expectedCounselorId: null })).code, 200);
     await pool.query("UPDATE app_records SET data=data || $2::jsonb WHERE id=$1", [id, JSON.stringify({ notes: "counseling secret" })]);
     const final = await read();
+    if (role === "telecaller") {
+      const student = final.leads.find(row => row.id === id);
+      assert.equal(student.first_name + " " + student.last_name, "QA Authz");
+      assert.equal(student.email, "");
+      assert.equal(student.phone, "");
+      assert.ok(!(await read(adminOf(B).scope)).leads.some(row=>row.id===id));
+    }
     assert.ok(!JSON.stringify(final).includes("counseling secret"));
     assert.equal(final.callingHistory.filter(e => e.kind === "Converted").length, 1);
     assert.equal(final.callingHistory.filter(e => e.reason === "Counseling handoff").length, 1);

@@ -2526,8 +2526,11 @@ router.get("/api/telecaller/state", telecallerAuth, async (req, res) => {
     // so they give no access to the student's chats.
     const convertedByMe = state.leads.filter(lead => isConvertedForAssignment(lead)
       && myIds.has(String(lead.converted_by_telecaller_id || lead.assigned_telecaller_id || "")))
-      .map(({ id, conversion_date }) => ({ id, conversion_date, entity_type: "student", lead_status: "converted",
-        first_name: "Converted lead", last_name: "", email: "", phone: "", preferred_countries: [] }));
+      .map(({ id, conversion_date, first_name, last_name, full_name, name }) => ({
+        id, conversion_date, entity_type: "student", lead_status: "converted",
+        first_name: first_name || (last_name ? "" : full_name || name || "Name not provided"),
+        last_name: last_name || "", email: "", phone: "", preferred_countries: [],
+      }));
     res.json({
       callingHistory: await callingHistory(req),
       leads: [...mineOpen, ...convertedByMe],
