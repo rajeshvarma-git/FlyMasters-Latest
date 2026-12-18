@@ -124,6 +124,16 @@ test("R2 Hyderabad and Vizag application lifecycle, consent, serialized starts, 
       await add("dc-resume","document_checklists",{document_type:"Resume",countries:["All"],is_active:true,is_required:true});
       const {requirements} = await import("../server/lib/studentRequirements.mjs");
       const current = async () => (await requirements(pool,{id:"lead",user_id:"student",preferred_countries:["UK"]})).lists.find(l=>l.version);
+      const {pickerStudents} = await import("../server/routes/documentSetup.mjs");
+      const people = pickerStudents([
+        {id:"early",user_id:"student",first_name:"Sam"},
+        {id:"lead",user_id:"student",entity_type:"student",first_name:"Sam"},
+        {id:"other",user_id:"other",first_name:"Sam"},
+      ]);
+      assert.equal(people.length,2);
+      const person = people.find(row=>row.id==="student");
+      assert.equal(person.lead_id,"lead");
+      assert.deepEqual(person.lead_ids.sort(),["early","lead"]);
       const beforeAsk = await current();
       assert.ok(!beforeAsk.items.some(i=>i.name==="Resume"));
       const toggle = is_active => route("documentSetup","/api/document-setup/:id","patch",{role:"admin",id:"office"},"dc-resume",{is_active});

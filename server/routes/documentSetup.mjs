@@ -88,29 +88,30 @@ function personName(row) {
 
 /** The students this person may aim a document at. */
 async function studentsFor(req) {
-  if (isCounselor(req)) {
-    const { leads } = await myAssignedLeads(req.user.id, req.scope);
-    return leads.map((lead) => ({
-      id: String(lead.user_id || lead.id),
-      lead_id: String(lead.id),
-      name: personName(lead),
-      email: lead.email || "",
-      countries: asList(lead.preferred_countries).map(normalizeCountry),
-    }));
-  }
-  const leads = await jsonTable("student_leads", { scope: req.scope }).catch(() => []);
-  return leads
-    .filter((lead) => !lead.merged_into)
-    .filter((lead) => lead.user_id || lead.entity_type === "student" || lead.lead_status === "converted" || lead.lead_stage === "converted")
-    .map((lead) => ({
-      id: String(lead.user_id || lead.id),
-      lead_id: String(lead.id),
-      name: personName(lead),
-      email: lead.email || "",
-      countries: asList(lead.preferred_countries).map(normalizeCountry),
-    }))
-    .sort((a, b) => a.name.localeCompare(b.name));
+  const calling = isCounselor(req);
+  const leads = calling ? (await myAssignedLeads(req.user.id, req.scope)).leads
+    : await jsonTable("student_leads", { scope: req.scope });
+  return pickerStudents(leads.filter(lead => !lead.merged_into && (calling || lead.user_id ||
+    lead.entity_type === "student" || lead.lead_status === "converted" || lead.lead_stage === "converted")));
 }
+
+// Merge only scoped rows with a shared identity. Names and family emails can repeat.
+export function pickerStudents(leads) {
+  const people = new Map();
+  const converted = row => row.entity_type === "student" || row.lead_status === "converted" || row.lead_stage === "converted";
+  for (const lead of [...leads].sort((a,b)=>Number(converted(b))-Number(converted(a)))) {
+    const id = String(lead.user_id || lead.id);
+    const person = people.get(id) || {
+      id, lead_id:String(lead.id), lead_ids:[], name:personName(lead), email:lead.email || "", countries:[],
+    };
+    person.lead_ids.push(String(lead.id));
+    person.countries = [...new Set([...person.countries, ...asList(lead.preferred_countries).map(normalizeCountry)])];
+    people.set(id,person);
+  }
+  return [...people.values()].sort((a,b)=>a.name.localeCompare(b.name));
+}
+
+const indexStudents = students => new Map(students.flatMap(s=>[s.id,...s.lead_ids].map(id=>[id,s])));
 
 /**
  * Bring any document defined only in the CRM 2.6 document master into the
@@ -191,7 +192,7 @@ function studentGroup(list) {
 }
 
 /** The ids stored on a row for these students: portal user id and lead id. */
-const studentIdPairs = (list) => [...new Set(list.flatMap((s) => [s.id, s.lead_id]).filter(Boolean))];
+const studentIdPairs = (list) => [...new Set(list.flatMap((s) => [s.id, ...s.lead_ids]).filter(Boolean))];
 
 /** The students a row is aimed at, one entry per student (a student is stored under a user id and a lead id). */
 function targetStudents(row, studentsById) {
@@ -334,8 +335,8 @@ router.get(["/api/document-setup", "/api/counselor/document-setup"], docAuth, as
     rows = [...rows, ...(await absorbMasterOnlyDocuments(rows))];
     const aliases = isCounselor(req) ? await resolveCounselorAliases(req.user.id) : new Set([String(req.user.id)]);
     const students = await studentsFor(req);
-    const studentIds = new Set(students.flatMap((s) => [s.id, s.lead_id]));
-    const studentsById = new Map(students.flatMap((s) => [[s.id, s], [s.lead_id, s]]));
+    const studentIds = new Set(studentIdPairs(students));
+    const studentsById = indexStudents(students);
     const countryInfo = isAdmin(req)
       ? { countries: await knownCountries(), fromProfile: false }
       : await counselorCountries(req.user.id);
@@ -381,7 +382,7 @@ router.post(["/api/document-setup", "/api/counselor/document-setup"], docAuth, a
     // and never the form's default. Either name the students, or say
     // explicitly that it is for all students.
     const students = await studentsFor(req);
-    const byId = new Map(students.flatMap((s) => [[s.id, s], [s.lead_id, s]]));
+    const byId = indexStudents(students);
     const requested = [...new Set(asList(body.student_ids))];
     const allStudents = body.all_students === true;
     if (allStudents && requested.length) throw new Error("Choose either particular students or all students, not both.");
@@ -458,7 +459,7 @@ router.patch(["/api/document-setup/:id", "/api/counselor/document-setup/:id"], d
     const body = req.body || {};
     const hasStudentEdit = "student_ids" in body;
     const students = await studentsFor(req);
-    const byId = new Map(students.flatMap((s) => [[s.id, s], [s.lead_id, s]]));
+    const byId = indexStudents(students);
     if (hasStudentEdit) {
       if (!(asList(found.student_ids).length || isStudentAudience(found))) {
         throw new Error("This document is for all students. Add a new document to aim it at particular students.");
@@ -473,7 +474,7 @@ router.patch(["/api/document-setup/:id", "/api/counselor/document-setup/:id"], d
       patch.student_ids = [...new Set([...kept, ...studentIdPairs(chosen)])];
       patch.audience = "students";
       const before = new Set(previous);
-      added = chosen.filter((s) => !before.has(s.id));
+      added = chosen.filter((s) => !studentIdPairs([s]).some(id => before.has(id)));
     }
     if (unaskedLibraryItem(found) && patch.is_active === true) {
       patch.audience = "all";
