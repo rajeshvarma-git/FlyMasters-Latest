@@ -9,7 +9,7 @@
  * One origin + one JWT secret means one key. The old keys are read once during
  * cutover so signed-in users are not kicked out on the deploy, then cleared.
  */
-import { HR_ENABLED } from "./features";
+
 import { readToken, writeToken } from "./tokenStore";
 import { clearTokens, saveTokens, setRefreshToken, signOut } from "./authClient";
 
@@ -110,7 +110,7 @@ export const HOME_FOR_ROLE: Partial<Record<PortalRole, string>> = {
   branch_head: "/admin",
   counselor: "/counselor",
   telecaller: "/telecaller/queue",
-  accountant: HR_ENABLED ? "/admin/hr" : "/admin/finance",
+  accountant: "/admin/hr",
   partner: "/partner",
   student: "/",
 };

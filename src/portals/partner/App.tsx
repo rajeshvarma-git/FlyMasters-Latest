@@ -1,4 +1,4 @@
-import { ReleaseBadge, ReleaseGate, PlannedLinks } from "@shared/ReleaseUI";
+import { ReleaseBadge, ReleaseGate } from "@shared/ReleaseUI";
 import { useEffect, useState } from "react";
 import { Route, Routes, NavLink, Navigate } from "react-router-dom";
 import { Handshake, Users, Receipt, LogOut } from "lucide-react";
@@ -91,7 +91,6 @@ export default function App() {
         <nav className="mx-auto flex max-w-5xl gap-1 px-4">
           {[
             { to: "/referrals", label: "My students", icon: Users },
-            { to: "/commissions", label: "Commissions", icon: Receipt },
           ].map((item) => (
             <NavLink
               key={item.to}

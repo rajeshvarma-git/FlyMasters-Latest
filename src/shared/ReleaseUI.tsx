@@ -1,10 +1,10 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { apiBase } from "./lib/apiBase";
-import { Link, useLocation } from "react-router-dom";
-import { registry, resolveFeature, type Feature, type Portal, type Switches } from "./releaseStatus";
+import { useLocation } from "react-router-dom";
+import { resolveFeature, type Feature, type Portal, type Switches } from "./releaseStatus";
 
 let pending: Promise<Partial<Switches>> | undefined;
-function useFeature(portal:Portal, route:string) {
+export function useFeature(portal:Portal, route:string) {
   const [flags,setFlags] = useState<Partial<Switches>>();
   const item = resolveFeature(portal,route,flags);
   useEffect(()=>{
@@ -40,13 +40,4 @@ export function ReleaseGate({portal,children,route}:{portal:Portal; children:Rea
   const item=useFeature(portal,path);
   if (!item && resolveFeature(portal,path)?.flag) return <p>Checking availability…</p>;
   return item?.status==="coming_soon" ? <ComingSoon item={item}/> : <>{children}</>;
-}
-
-export function PlannedLinks({portal,paths}:{portal:Portal;paths:string[]}) {
-  return <nav aria-label="Planned features" className="grid gap-2 p-3 text-sm">
-    {registry.filter(f=>f.portals.includes(portal) && paths.includes(f.route)).map(f=>
-      <Link key={f.key} to={portal==="student"?"/student"+f.route:f.route}>
-        {f.label}<ReleaseBadge portal={portal} route={f.route}/>
-      </Link>)}
-  </nav>;
 }

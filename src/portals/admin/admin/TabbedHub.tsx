@@ -1,5 +1,5 @@
 import { useLocation } from "react-router-dom";
-import { ReleaseBadge, ReleaseGate, PlannedLinks } from "@shared/ReleaseUI";
+import { ReleaseBadge, ReleaseGate } from "@shared/ReleaseUI";
 import type { ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 

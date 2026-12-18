@@ -1,4 +1,4 @@
-import { ReleaseBadge, ReleaseGate, PlannedLinks } from "@shared/ReleaseUI";
+import { ReleaseBadge, ReleaseGate } from "@shared/ReleaseUI";
 import { NavLink, Outlet } from "react-router-dom";
 import {
   ArrowRightLeft,
@@ -42,7 +42,7 @@ import { useAdminStore } from "@admin/lib/store";
 import NotificationBell from "@admin/components/NotificationBell";
 import AlertCenter from "@shared/components/AlertCenter";
 import { useCaseUnread } from "@shared/lib/useCaseUnread";
-import { HR_ENABLED } from "@shared/lib/features";
+import { useFeature } from "@shared/ReleaseUI";
 
 /**
  * Menu visibility by role.
@@ -87,12 +87,10 @@ const groups = [
     ],
   },
   {
-    title: "Finance & HR",
+    title: "HR",
     roles: ALL,
     items: [
-      { to: "/finance", label: "Commissions", icon: Receipt, end: false },
       { to: "/hr", label: "HR", icon: Wallet, end: false },
-      { to: "/salary", label: "Salary", icon: Wallet, end: false },
     ],
   },
   {
@@ -135,6 +133,7 @@ const groups = [
 
 export default function AdminLayout() {
   const { user, signOut } = useAuth();
+  const hr = useFeature("admin", "/hr");
   const [open, setOpen] = useState(false);
   // The configuration history is the developer's, not the whole office's.
   // The server decides; this only hides the menu entry so nobody meets a 403.
@@ -173,6 +172,7 @@ export default function AdminLayout() {
             ...group,
             items: group.items.filter(
               (item: any) =>
+                (item.to !== "/hr" || (hr && hr.status !== "coming_soon")) &&
                 (!item.roles || item.roles.includes(String(user?.role))) &&
                 (!item.developerOnly || isDeveloper),
             ),
@@ -214,7 +214,6 @@ export default function AdminLayout() {
             ))}
           </div>
         ))}
-      <PlannedLinks portal={user?.role as import("@shared/releaseStatus").Portal} paths={['/visa', '/enrolled', '/whatsapp-updates', '/outreach/config', '/outreach/templates']}/>
       </nav>
       <div className="border-t border-white/10 p-4">
         <div className="mb-3 flex items-center gap-3">
