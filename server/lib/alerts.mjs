@@ -164,3 +164,41 @@ export async function pendingAlerts(userId, { limit = 50 } = {}) {
   );
   return rows;
 }
+
+// Reconcile the staff member's own work on feed refresh. The revision identifies
+// a new assignment or replacement file, so reading a reminder stays effective.
+export async function refreshReminders(user, scope, aliases) {
+  await pool.query(`WITH mine AS (
+    SELECT id,branch_id,data,created_at FROM app_records WHERE table_name='student_leads'
+      AND ($3 OR branch_id=ANY($4::uuid[]))
+      AND (data->>'assigned_counselor_id'=ANY($2) OR data->>'assigned_telecaller_id'=ANY($2))
+  ), due AS (
+    SELECT id||':'||coalesce(data->>'assigned_telecaller_at',created_at::text) AS ref,branch_id,
+      'call_due' kind,'Lead waiting for first call' title,
+      CASE WHEN $5='telecaller' THEN '/leads/'||id ELSE '/leads' END link
+    FROM mine WHERE data->>'assigned_telecaller_id'=ANY($2)
+      AND coalesce(data->>'entity_type','lead')<>'student'
+      AND coalesce(data->>'lead_status','')<>'converted' AND coalesce(data->>'lead_stage','')<>'converted'
+      AND coalesce(nullif(data->>'assigned_telecaller_at','')::timestamptz,created_at)<=now()-interval '2 hours'
+      AND coalesce(nullif(data->>'last_contact_date','')::timestamptz,'-infinity')<coalesce(nullif(data->>'assigned_telecaller_at','')::timestamptz,created_at)
+    UNION ALL
+    SELECT r.id||':'||extract(epoch from r.updated_at)::text,m.branch_id,
+      CASE WHEN r.table_name='documents' THEN 'review_due' ELSE 'consent_due' END,
+      CASE WHEN r.table_name='documents' THEN 'Document awaiting review' ELSE 'Student consent pending' END,
+      CASE WHEN r.table_name='documents' THEN '/documents' ELSE '/shortlists' END
+    FROM mine m JOIN app_records r ON r.table_name IN ('documents','university_shortlists')
+      AND (CASE WHEN r.table_name='documents' THEN r.data->>'user_id' ELSE r.data->>'student_id' END)
+        IN (m.id,m.data->>'user_id')
+    WHERE $5='counselor' AND m.data->>'assigned_counselor_id'=ANY($2)
+      AND (r.branch_id IS NULL OR r.branch_id=m.branch_id)
+      AND r.updated_at<now()-interval '1 day' AND r.data->>'archived' IS DISTINCT FROM 'true'
+      AND CASE WHEN r.table_name='documents' THEN r.data->>'status' IN ('uploaded','pending') AND length(r.data->>'file_path')>0
+        ELSE r.data->>'student_consent' IS DISTINCT FROM 'true' AND r.data->>'student_decision' IS DISTINCT FROM 'declined'
+          AND coalesce(r.data->>'status','') NOT IN ('declined','consented','applied') AND r.data->>'application_id' IS NULL END
+  ), closed AS (
+    UPDATE alert_queue a SET read_at=now() WHERE user_id=$1 AND entity_type='staff_reminder'
+      AND read_at IS NULL AND NOT EXISTS(SELECT FROM due WHERE ref=a.entity_id AND kind=a.alert_type)
+  ) INSERT INTO alert_queue(user_id,branch_id,alert_type,title,link,entity_type,entity_id)
+    SELECT $1,branch_id,kind,title,link,'staff_reminder',ref FROM due ON CONFLICT DO NOTHING`,
+    [user.id,[...aliases],scope.allBranches,scope.branchIds,user.role]);
+}

@@ -1,7 +1,7 @@
 import { checkDocumentName } from "../lib/documentName.mjs";
 import { requirements } from "../lib/studentRequirements.mjs";
 import { scopeFor } from "../lib/accessScope.mjs";
-import { counselorOwnsStudent } from "./counselor.mjs";
+import { counselorOwnsStudent, resolveCounselorAliases } from "./counselor.mjs";
 import { documentAppliesToStudent, studentForTargeting } from "../lib/documentTargeting.mjs";
 /**
  * CRM section 2.6 — Country, Document, University and Course Configuration,
@@ -38,7 +38,7 @@ import {
   audit, auditOn,
 } from "../lib/auth.mjs";
 import { logChange, readChanges, developerOnly, isDeveloper, diffOf } from "../lib/changelog.mjs";
-import { raiseAlert, pendingAlerts, ALERT_TYPES } from "../lib/alerts.mjs";
+import { raiseAlert, pendingAlerts, refreshReminders, ALERT_TYPES } from "../lib/alerts.mjs";
 
 const router = Router();
 
@@ -1221,6 +1221,10 @@ router.put("/api/alerts/settings", staffAuth, async (req, res) => {
 /** What the bell, the toasts and the sound player poll. */
 router.get("/api/alerts/feed", session, async (req, res) => {
   try {
+    if (["counselor","telecaller"].includes(req.user.role)) {
+      const aliases = req.user.role === "counselor" ? await resolveCounselorAliases(req.user.id) : [req.user.id];
+      await refreshReminders(req.user, scopeFor(req.user), aliases);
+    }
     const alerts = await pendingAlerts(req.user.id, { limit: Number(req.query.limit) || 50 });
     const unread = alerts.length;
     if (alerts.length) {
