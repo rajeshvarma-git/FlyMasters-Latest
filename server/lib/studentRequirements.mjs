@@ -60,6 +60,7 @@ export async function requirements(db, lead, lock = false) {
     const named = Boolean(row.student_ids?.length);
     if (!request && !named && countries.length && !enabled) return;
     const scopes = countries.length ? countries.map(normalizeCountry).filter(c=>named || destinations.some(d=>key(c)===key(d))) : destinations;
+    if (countries.length && !scopes.length) return;
     for (const country of scopes.length ? scopes : ["All"]) {
       const list = group(country);
       const file = records.rows.find(r=>r.table_name==="documents" && !r.data.archived &&

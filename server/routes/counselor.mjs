@@ -1532,22 +1532,8 @@ router.get("/api/counselor/university-programs", counselorAuth, async (req, res)
 
 router.get("/api/counselor/students/:id/checklist", counselorAuth, async (req, res) => {
   try {
-    const owns = await counselorOwnsStudent(req.user.id, req.params.id, req.scope);
-    if (!owns) return res.status(403).json({ error: "This student is not assigned to you." });
-
-    const [sqlLeads, jsonLeads] = await Promise.all([
-      pool.query("SELECT * FROM student_leads").catch(() => ({ rows: [] })),
-      jsonTable("student_leads").catch(() => []),
-    ]);
-    const leads = mergeStudents(
-      sqlLeads.rows.map((row) => asLead(row, req.user.id)),
-      jsonLeads,
-    );
-    const student = leads.find(
-      (row) => String(row.id) === String(req.params.id) || String(row.user_id) === String(req.params.id),
-    );
-    if (!student) return res.status(404).json({ error: "Student not found." });
-
+    const student = await resolveAssignedStudent(req.user.id, req.params.id, req.scope);
+    if (!student) return res.status(403).json({ error: "This student is not assigned to you." });
     return res.json(await staffRequirements(pool,student));
   } catch (error) {
     res.status(500).json({ error: error.message || "Could not build the checklist." });

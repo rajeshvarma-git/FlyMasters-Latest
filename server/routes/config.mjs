@@ -773,6 +773,8 @@ router.patch("/api/student-checklist-items/:id", counsellorOrAdmin, async (req, 
     if (body.document_record_id != null || (body.status_code && !["pending","resubmit","not_required"].includes(body.status_code)))
       throw new Error("Use Documents review for uploaded files and approvals.");
     if (waiver && !ADMIN_ROLES.includes(req.user.role)) throw Object.assign(new Error("Admin approval required."), { status: 403 });
+    if (current.waived_by && body.status_code && !ADMIN_ROLES.includes(req.user.role))
+      throw Object.assign(new Error("Only an Admin can change a waiver."),{status:403});
     if (waiver && !reason) throw new Error("Enter a written waiver reason.");
     if (body.status_code && current.satisfied_by_item_id) throw new Error("Already available from another checklist.");
     let statusCode = current.status_code;

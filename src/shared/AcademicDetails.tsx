@@ -4,9 +4,9 @@ const degrees = ["Bachelors","Masters","Diploma","PhD","Certificate","Other"];
 const fields = {highest_qualification:"Completed qualification",target_degree:"Next degree",
   preferred_intake:"Intake",academic_score:"Score",study_budget:"Study budget (include currency)"};
 type Values = Record<keyof typeof fields,string>;
-type Props = {leadId:string; request:<T>(path:string,options?:{method?:string;body?:unknown})=>Promise<T>};
+type Props = {leadId:string; onSaved:()=>Promise<void>; request:<T>(path:string,options?:{method?:string;body?:unknown})=>Promise<T>};
 
-export function AcademicDetails({leadId,request}:Props) {
+export function AcademicDetails({leadId,request,onSaved}:Props) {
   const path = "/case/lead/"+encodeURIComponent(leadId)+"/academics";
   const [saved,setSaved]=useState<Values>();
   const [draft,setDraft]=useState<Values>();
@@ -24,6 +24,7 @@ export function AcademicDetails({leadId,request}:Props) {
       setSaved(await request<Values>(path,{method:"PUT",body:{...draft,expected:saved}}));
       setDraft(undefined);
       setMessage("Academic details saved.");
+      await onSaved();
     } catch(e) { setMessage(e instanceof Error ? e.message : "Could not save."); }
     finally {setBusy(false);}
   }

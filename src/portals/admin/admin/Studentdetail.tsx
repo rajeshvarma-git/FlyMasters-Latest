@@ -2381,7 +2381,7 @@ export default function StudentDetail() {
                 <dt className="text-slate-500">Phone</dt>
                 <dd className="font-medium">{student.phone || "—"}</dd>
             <div className="col-span-2"><StudySummary lead={student} />
-            {["admin","super_admin"].includes(academicRole || "") && <AcademicDetails key={student.id} leadId={student.id} request={api} />}
+            {["admin","super_admin"].includes(academicRole || "") && <AcademicDetails onSaved={refreshStore} key={student.id} leadId={student.id} request={api} />}
             <RankedChoices leadId={student.id} request={api} /></div>
                 <dt className="text-slate-500">Referred by</dt>
                 <dd className="font-medium">

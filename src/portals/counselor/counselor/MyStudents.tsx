@@ -20,7 +20,7 @@ import {
   Users,
 } from "lucide-react";
 import { useAuth } from "@counselor/context/AuthContext";
-import { ensureConversation, fetchCountryDocumentsApproval, fetchDocumentUploadAuthorization, fetchStudentChecklist, requestStudentDocuments, setCountryDocumentsApproval, setDocumentUploadAuthorization, useLocalStore, type DocumentUploadAuthorization } from "@counselor/lib/store";
+import { refreshStore, ensureConversation, fetchCountryDocumentsApproval, fetchDocumentUploadAuthorization, fetchStudentChecklist, requestStudentDocuments, setCountryDocumentsApproval, setDocumentUploadAuthorization, useLocalStore, type DocumentUploadAuthorization } from "@counselor/lib/store";
 import { displayName, initials } from "@counselor/lib/utils";
 import { Badge } from "@counselor/components/ui/Badge";
 import { Button } from "@counselor/components/ui/Button";
@@ -318,7 +318,7 @@ export default function MyStudents() {
             </div>
 
             <StudySummary lead={selected} />
-            <AcademicDetails key={selected.id} leadId={selected.id} request={api} />
+            <AcademicDetails onSaved={refreshStore} key={selected.id} leadId={selected.id} request={api} />
             <RankedChoices leadId={selected.id} request={api} />
             {/* What the telecaller learned before the handover. The counselor taking the student on is
                 the person who most needs it, and until now it was visible only to an admin. Only this
