@@ -27,14 +27,14 @@ export type StatusInfo = {
 export const STATUS_INFO: Record<string, StatusInfo> = {
   draft: { label: 'Not started', phase: 'preparation', owner: 'counselor', summary: 'Your counselor has not started this application yet.', next: 'Your counselor will start preparing it.' },
   in_progress: { label: 'Counselor preparing', phase: 'preparation', owner: 'counselor', summary: 'Your counselor is preparing the application. Nothing has been sent to the university.', next: 'Your counselor collects what is needed and prepares the file. You will be told if anything is missing.' },
-  returned: { label: 'Changes or documents needed', phase: 'preparation', owner: 'student', summary: 'Your counselor needs something more before this can move on. See their note.', next: 'Send your counselor what they asked for, then they will carry on.' },
+  returned: { label: 'Changes or documents needed', phase: 'preparation', owner: 'student', summary: 'Your counselor needs something more before this can move on. Contact your counselor for details.', next: 'Send your counselor what they asked for, then they will carry on.' },
   pending_counselor: { label: 'With your counselor', phase: 'internal', owner: 'counselor', summary: 'Waiting for your counselor to review it. Nothing has been sent to the university.', next: 'Your counselor reviews it and either approves it or asks for changes.' },
   submitted: { label: 'With your counselor', phase: 'internal', owner: 'counselor', summary: 'Waiting for your counselor to review it. Nothing has been sent to the university.', next: 'Your counselor reviews it and either approves it or asks for changes.' },
   counselor_approved: { label: 'Approved by counselor', phase: 'internal', owner: 'counselor', summary: 'Approved internally and ready to send. It has not been submitted to the university yet.', next: 'Your counselor submits it to the university and records the date here.' },
   submitted_to_university: { label: 'Submitted to university', phase: 'university', owner: 'university', summary: 'The application has been submitted. The university is reviewing it.', next: 'Wait for the university\'s decision. Your counselor will update this page when it arrives.' },
   waitlisted: { label: 'Waitlisted', phase: 'decision', owner: 'university', summary: 'The university has put the application on its waitlist.', next: 'Wait for the university to move you off the waitlist. Your counselor will update this page.' },
   offer_received: { label: 'Offer received', phase: 'decision', owner: 'student', summary: 'The university has made an offer. Talk it through with your counselor.', next: 'Review the offer with your counselor and tell them your decision.' },
-  offer_accepted: { label: 'Offer accepted', phase: 'decision', owner: 'counselor', summary: 'The offer has been accepted. Your counselor will guide the next steps.', next: 'Your counselor will guide you through the remaining enrolment steps.' },
+  offer_accepted: { label: 'Offer accepted', phase: 'closed', owner: 'none', summary: 'You accepted the offer. Application tracking is complete.', next: '' },
   enrolled: { label: 'Enrolled', phase: 'closed', owner: 'none', summary: 'You are enrolled.', next: '' },
   rejected: { label: 'Not successful', phase: 'closed', owner: 'none', summary: 'The university did not offer a place this time.', next: '' },
   withdrawn: { label: 'Withdrawn', phase: 'closed', owner: 'none', summary: 'This application was withdrawn.', next: '' },
@@ -48,10 +48,10 @@ export const POST_SUBMISSION_STATUSES = new Set([
 /** A university has answered (so a submission must already have happened). */
 export const DECISION_STATUSES = new Set(['waitlisted', 'offer_received', 'offer_accepted', 'enrolled', 'rejected']);
 
-export const CLOSED_STATUSES = new Set(['enrolled', 'rejected', 'withdrawn']);
+export const CLOSED_STATUSES = new Set(['offer_accepted', 'enrolled', 'rejected', 'withdrawn']);
 
-/** Statuses a student may still withdraw from: nothing has gone to the university. */
-export const STUDENT_WITHDRAWABLE = new Set(['draft', 'in_progress', 'pending_counselor', 'returned']);
+/** R2 Q5. Only staff may record a withdrawal. */
+export const STUDENT_WITHDRAWABLE = new Set<string>();
 
 export function statusInfo(status: string | null | undefined): StatusInfo {
   const key = String(status || 'draft');
@@ -163,12 +163,12 @@ export function buildTimeline(
   const viewer = opts.forStudent ? 'student' : 'staff';
   const mine = (events || [])
     .filter((e) => String(e.application_id || '') === String(app.id))
-    .filter((e) => !opts.forStudent || e.is_visible_to_student !== false);
+    .filter((e) => !opts.forStudent || (e.is_visible_to_student !== false && e.status !== 'enrolled' && e.event_type !== 'note'));
   const items: TimelineItem[] = mine.map((e) => ({
     id: e.id,
     at: e.updated_at || e.created_at || null,
     title: viewer === 'staff' && e.event_type === 'started' ? 'Application started' : eventTitle(e),
-    detail: [e.notes, e.next_action_required ? `Next: ${e.next_action_required}` : '', e.documents_required?.length ? `Needed: ${e.documents_required.join(', ')}` : '']
+    detail: [opts.forStudent ? "" : e.notes, e.next_action_required ? `Next: ${e.next_action_required}` : '', e.documents_required?.length ? `Needed: ${e.documents_required.join(', ')}` : '']
       .filter(Boolean).join(' - '),
     phase: statusInfo(e.status).phase,
     actorRole: (['student', 'counselor', 'admin', 'system'].includes(String(e.updated_by_role)) ? e.updated_by_role : 'system') as JourneyActorRole,

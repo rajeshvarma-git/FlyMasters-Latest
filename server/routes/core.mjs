@@ -3742,13 +3742,21 @@ router.patch("/api/applications/:id", auth, coverScope, async (req, res) => {
   const requested = String(req.body.status || "").trim();
   const status = ADMIN_APPLICATION_ALIASES[requested] || requested;
   const comments = req.body.comments == null ? "" : String(req.body.comments);
-  if (!ADMIN_APPLICATION_STATUSES.has(status) || status === "draft") {
+  if (!ADMIN_APPLICATION_STATUSES.has(status) || status === "draft" || status === "enrolled") {
     return res.status(400).json({ error: "Invalid application status." });
   }
   const apps = await jsonTable("applications");
   const found = apps.find((row) => String(row.id) === String(req.params.id));
   if (!found) return res.status(404).json({ error: "Application not found" });
   if (!(await studentInScope(req, found.user_id))) return res.status(403).json({ error: "This student is outside your branches." });
+  // Keep the existing internal review (legacy "submitted" means with
+  // counselor). It grants no authority to record a university decision.
+  const internalReview = req.user.role === "branch_head" &&
+    ["submitted", "pending_counselor"].includes(found.status) &&
+    [found.status, "counselor_approved", "returned"].includes(status);
+  if (!internalReview && !["admin", "super_admin"].includes(req.user.role)) {
+    return res.status(403).json({ error: "Only Admin or Super Admin can record this change here." });
+  }
   const now = new Date().toISOString();
   const actor = { id: req.user.id, role: req.user.role, name: "" };
   const changed = applyApplicationStatus(found, status, { comments: comments || found.counselor_comments || "", actor, at: now });
@@ -3756,12 +3764,17 @@ router.patch("/api/applications/:id", auth, coverScope, async (req, res) => {
   const saved = await commitApplicationChange(found, changed.next, buildApplicationEvent({
     application: changed.next, fromStatus: found.status, status,
     type: status === found.status ? "note" : "status", note: comments, actor, at: now,
-  }));
+  })).catch(error => {
+    if (!error.httpStatus) throw error;
+    res.status(error.httpStatus).json({ error: error.message });
+    return null;
+  });
+  if (saved === null) return;
   if (!saved) return res.status(409).json({ error: "Application changed. Refresh and retry." });
-  await notify(
+  if (status !== found.status) await notify(
     found.user_id,
     status === "returned" ? "Application returned" : "Application updated",
-    comments || `Your ${found.university_name} application is now ${(STATUS_INFO[status]?.label || status.replaceAll("_", " ")).toLowerCase()}.`,
+    `Your ${found.university_name} application is now ${(STATUS_INFO[status]?.label || status.replaceAll("_", " ")).toLowerCase()}.`,
     status === "returned" ? "warning" : "info",
     "/student/applications",
   );

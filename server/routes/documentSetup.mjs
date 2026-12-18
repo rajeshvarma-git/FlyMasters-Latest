@@ -25,8 +25,8 @@
  */
 import express from "express";
 import crypto from "crypto";
-import { pool, jsonTable, jsonUpsert } from "../lib/db.mjs";
-import { ROLES, ADMIN_ROLES, session, requireRole, branchScope, audit } from "../lib/auth.mjs";
+import { pool, jsonTable, jsonUpsert, withTransaction } from "../lib/db.mjs";
+import { ROLES, ADMIN_ROLES, session, requireRole, branchScope, audit, auditOn } from "../lib/auth.mjs";
 import { documentCountries, normalizeCountry, isStudentAudience } from "../lib/documentTargeting.mjs";
 import { countryDocumentApproval, setCountryDocumentsEnabled } from "../lib/countryDocumentApproval.mjs";
 import { documentUploadAuthorization, setDocumentUploadAuthorization } from "../lib/documentUploadAuthorization.mjs";
@@ -177,10 +177,22 @@ async function mirrorToMaster(row, req) {
   }
 }
 
+// Older documents may predate branch stamping. Only infer a single
+// unambiguous home branch for their creator, never a global default.
+async function branchCreatorMap(req) {
+  if (req.user.role !== ROLES.BRANCH_HEAD) return new Map();
+  const { rows } = await pool.query(`SELECT user_id, branch_id FROM user_roles
+    WHERE branch_id IS NOT NULL AND role IN ('admin','super_admin','branch_head','counselor','telecaller')`);
+  return new Map(rows.map(row => [String(row.user_id), String(row.branch_id)]));
+}
+
 /** Whether this person may change this row. Admin: anything. Counsellor: their own rows. */
-function canEdit(req, row, aliases) {
+function canEdit(req, row, aliases, creators) {
   if (isAdmin(req)) return true;
-  if (req.user?.role === ROLES.BRANCH_HEAD) return row.created_by_role !== "admin";
+  if (req.user?.role === ROLES.BRANCH_HEAD) {
+    const branch = row.branch_id || creators.get(String(row.created_by));
+    return Boolean(row.created_by && branch && req.scope?.branchIds?.includes(String(branch)));
+  }
   return Boolean(row.created_by && aliases.has(String(row.created_by)));
 }
 
@@ -349,11 +361,12 @@ router.get(["/api/document-setup", "/api/counselor/document-setup"], docAuth, as
     const countryInfo = isAdmin(req)
       ? { countries: await knownCountries(), fromProfile: false }
       : await counselorCountries(req.user.id);
+    const creators = await branchCreatorMap(req);
     const documents = rows
       .filter((row) => visibleTo(req, row, aliases, studentIds))
       .sort((a, b) => Number(a.display_order || 99) - Number(b.display_order || 99)
         || String(a.document_type || "").localeCompare(String(b.document_type || "")))
-      .map((row) => ({ ...describe(row, studentsById), can_edit: canEdit(req, row, aliases) }));
+      .map((row) => ({ ...describe(row, studentsById), can_edit: canEdit(req, row, aliases, creators) }));
     res.json({
       documents,
       countries: countryInfo.countries,
@@ -421,6 +434,7 @@ router.post(["/api/document-setup", "/api/counselor/document-setup"], docAuth, a
       counselor_scope_ids: isCounselor(req) && allStudents ? [...aliases] : [],
       display_order: Number(body.display_order || 99),
       created_by: String(req.user.id),
+      branch_id: req.user.branch_id || req.scope?.branchId || null,
       created_by_role: isAdmin(req) ? "admin" : req.user.role,
       created_at: now,
       updated_at: now,
@@ -443,8 +457,8 @@ router.patch(["/api/document-setup/:id", "/api/counselor/document-setup/:id"], d
     const found = rows.find((row) => String(row.id) === String(req.params.id));
     if (!found) throw Object.assign(new Error("Document not found."), { status: 404 });
     const aliases = isCounselor(req) ? await resolveCounselorAliases(req.user.id) : new Set([String(req.user.id)]);
-    if (!canEdit(req, found, aliases)) {
-      throw Object.assign(new Error("Only admin (or whoever added it) can change this document."), { status: 403 });
+    if (!canEdit(req, found, aliases, await branchCreatorMap(req))) {
+      throw Object.assign(new Error("You cannot change this document outside your branch or permissions."), { status: 403 });
     }
     const patch = {};
     for (const field of ["is_active", "staff_only", "is_required"]) {
@@ -479,7 +493,14 @@ router.patch(["/api/document-setup/:id", "/api/counselor/document-setup/:id"], d
       added = chosen.filter((s) => !before.has(s.id));
     }
     const next = { ...found, ...patch, id: found.id, updated_at: new Date().toISOString() };
-    await jsonUpsert("document_checklists", next);
+    await withTransaction(async client => {
+      await jsonUpsert("document_checklists", next, { client, preserveBranch: true });
+      if (req.user.role === ROLES.BRANCH_HEAD) {
+        await auditOn(client, req, "document_setup.edit", "document_checklists", next.id, {
+          creator: found.created_by, fields: Object.keys(patch), active_before: found.is_active, active_after: next.is_active,
+        });
+      }
+    });
     if ("staff_only" in patch) await mirrorToMaster(next, req);
     if (hasStudentEdit) {
       await audit(req, "document_setup.students", "document_checklists", next.id, { name: next.document_type, added: added.length }).catch(() => null);

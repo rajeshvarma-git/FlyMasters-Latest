@@ -9,7 +9,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useToast } from '@student/hooks/use-toast';
 import { Badge } from '@student/components/ui/badge';
 import { User, MapPin, Phone, DollarSign, GraduationCap, Save } from 'lucide-react';
-import { DocumentManagementOverview } from './DocumentManagementOverview';
 
 interface UserPreferences {
   preferred_countries: string[];
@@ -163,8 +162,6 @@ export function ProfileSection() {
         </div>
       </div>
 
-      {/* Document Management Overview */}
-      <DocumentManagementOverview />
 
       <div className="grid gap-6 md:grid-cols-2">
         {/* Personal Information */}

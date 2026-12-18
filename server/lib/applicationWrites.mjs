@@ -1,6 +1,7 @@
+import { sameCountry, staffOnlyDocumentTypes, studentForTargeting } from "./documentTargeting.mjs";
 import { jsonUpsert, withTransaction } from "./db.mjs";
 import {
-  applyApplicationStatus, applicationIdFor, buildApplicationEvent,
+  applyApplicationStatus, applicationIdFor, applicationNotificationId, buildApplicationEvent,
   findExistingOpenApplication, shortlistApplicationPatch,
 } from "./applicationWorkflow.mjs";
 
@@ -88,7 +89,7 @@ export function saveCounselorApplication({ id, actor, aliases, scope, status, co
         id: applicationIdFor({userId:student.userId,shortlistId:row.id}),
         user_id:student.userId, student_email:row.student_email || null, shortlist_id:row.id,
         university_id:row.university_id || null, university_name:row.university_name || "",
-        course_name:row.course_name || "", country:parts.at(-1) || "", city:parts.length > 1 ? parts[0] : "",
+        course_name:row.course_name || "", country:row.country || parts.at(-1) || "", city:parts.length > 1 ? parts[0] : "",
         intake_term:term, priority_level:row.priority_level || "medium", status:"in_progress",
         notes:"", counselor_comments:comments, counselor_id:actor.id, started_by:"counselor",
         status_changed_at:now, created_at:now, updated_at:now,
@@ -96,11 +97,19 @@ export function saveCounselorApplication({ id, actor, aliases, scope, status, co
       event = buildApplicationEvent({application,status:"in_progress",type:"started",key:"started",note:comments,actor,at:now});
     }
     await persist(client, application, event, opts, [student.id, student.userId]);
+    if (!status) {
+      const university = [application.university_name, application.course_name].filter(Boolean).join(" — ") || "your university";
+      await jsonUpsert("notifications", {
+        id: applicationNotificationId(application.id, student.userId), user_id: student.userId,
+        title: "Application started", message: "Your counselor has started your application to " + university + ".",
+        type: "info", action_url: "/student/applications", is_read: false, created_at: now,
+      }, opts);
+    }
     return {application};
   });
 }
 
-// Admin changes and student withdrawals are validated by their own routes.
+// Admin changes are validated by the scoped route.
 // Reject an obsolete snapshot instead of overwriting a concurrent submission.
 export function commitApplicationChange(before, next, event) {
   return withTransaction(async client => {
@@ -113,6 +122,18 @@ export function commitApplicationChange(before, next, event) {
 }
 
 async function persist(client, application, event, opts, studentKeys) {
+  if (application.status === "enrolled") refuse(409, "Release 1 ends at offer accepted.");
+  if (application.status === "submitted_to_university" && event.from_status !== application.status) {
+    await requireApprovedDocuments(client, application);
+    application.university_reference = String(event.notes || "").trim();
+    if (!application.university_reference) refuse(409, "Enter the university reference or submission note.");
+  }
+  if (!event.updated_by_name && event.updated_by) {
+    const { rows } = await client.query("SELECT user_metadata FROM auth_users WHERE id=$1", [event.updated_by]);
+    const profile = rows[0]?.user_metadata || {};
+    event.updated_by_name = profile.full_name || [profile.first_name, profile.last_name].filter(Boolean).join(" ") || profile.name || event.updated_by;
+  }
+  if (event.event_type === "note") event.is_visible_to_student = false;
   await jsonUpsert("applications", application, opts);
   await jsonUpsert("application_status_updates", event, opts);
   // Only explicit links may change. Preserve consent and other student fields.
@@ -123,4 +144,25 @@ async function persist(client, application, event, opts, studentKeys) {
       AND ((id=$3 AND coalesce(data->>'application_id','')='') OR data->>'application_id'=$4)`,
     [JSON.stringify(shortlistApplicationPatch({}, application, application.updated_at)), studentKeys,
       application.shortlist_id || null, application.id]);
+}
+
+// Run inside the same transaction for both staff write paths. A missing
+// checklist cannot prove eligibility. Never infer a country from another case.
+async function requireApprovedDocuments(client, app) {
+  const leads = await client.query(
+    "SELECT id,data FROM app_records WHERE table_name='student_leads' AND (id=$1 OR data->>'user_id'=$1)", [app.user_id]);
+  if (leads.rowCount !== 1 || !app.country) refuse(409, "Confirm the student and application country before submission.");
+  const lead = leads.rows[0];
+  const { rows } = await client.query(
+    `SELECT c.country, i.requirement, i.status_code, d.name, d.restricted_visible
+       FROM student_checklists c JOIN student_checklist_items i ON i.student_checklist_id=c.id
+       JOIN document_master d ON d.id=i.document_master_id
+      WHERE c.student_id=$1 AND c.is_active ORDER BY i.id FOR SHARE OF c,i,d`, [lead.id]);
+  const applicable = rows.filter(item => sameCountry(item.country, app.country) || item.country.toLowerCase() === "all");
+  if (!applicable.length) refuse(409, "Activate the " + app.country + " document checklist before submission.");
+  const setup = await client.query("SELECT data FROM app_records WHERE table_name='document_checklists'");
+  const hidden = staffOnlyDocumentTypes(setup.rows.map(r => r.data), studentForTargeting({ ...lead.data, id: lead.id }));
+  const missing = applicable.filter(item => item.requirement === "mandatory" && !item.restricted_visible &&
+    !hidden.has(item.name.trim().toLowerCase()) && !["accepted", "not_required"].includes(item.status_code));
+  if (missing.length) refuse(409, "Documents awaiting approval: " + [...new Set(missing.map(item => item.name))].sort().join(", "));
 }

@@ -50,8 +50,8 @@ test("progress steps follow the stored status", () => {
   );
 });
 
-test("a student can only withdraw before anything is sent to the university", () => {
-  assert.equal(STUDENT_WITHDRAWABLE.has("in_progress"), true);
+test("students cannot withdraw at any stage", () => {
+  assert.equal(STUDENT_WITHDRAWABLE.has("in_progress"), false);
   assert.equal(STUDENT_WITHDRAWABLE.has("counselor_approved"), false);
   assert.equal(STUDENT_WITHDRAWABLE.has("submitted_to_university"), false);
 });

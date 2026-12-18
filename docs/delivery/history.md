@@ -1,6 +1,6 @@
 # Change history
 
-Through [c1cfb29](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c1cfb29c3f1724b8f79222fbd18b1e7655f6a4ba) · compared with [main ee34431](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/ee3443158277c8582d1e8e498dc8e5c9761b7231) · 290 commits · 35 distinct PR numbers in commit titles.
+Through [c7ee7a2](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c7ee7a205c5c79d50645c2d9cb142867b09f38b3) · compared with [main c7ee7a2](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c7ee7a205c5c79d50645c2d9cb142867b09f38b3) · 297 commits · 38 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 53 | 7 |
+| 2026-12 | 60 | 7 |
 
 ## Areas changed
 
@@ -21,14 +21,14 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 172 |
-| tests | 124 |
-| src/portals/admin | 83 |
-| docs | 73 |
-| Other and shared files | 59 |
-| src/portals/student | 49 |
-| src/portals/counselor | 36 |
-| scripts | 34 |
+| server | 173 |
+| tests | 126 |
+| src/portals/admin | 84 |
+| docs | 75 |
+| Other and shared files | 60 |
+| src/portals/student | 50 |
+| src/portals/counselor | 37 |
+| scripts | 35 |
 | src/portals/telecaller | 22 |
 | src/portals/partner | 8 |
 
@@ -36,14 +36,20 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
-| 2026-12-18 | [c1cfb29](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c1cfb29c3f1724b8f79222fbd18b1e7655f6a4ba) |  | dev | Record visible browser permission block before login in both checklists |
-| 2026-12-18 | [e3f7bae](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e3f7bae164cd706fd722624564bf1af444b8623f) |  | dev | Record two-branch profile and notification checks, prior audit and remaining release gates |
-| 2026-12-18 | [1dd5204](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/1dd5204ec1a93bc0724d2b20733321194becaf8f) |  | dev | Keep portal refreshes read-only and isolate counselor profiles and chat alerts |
-| 2026-12-17 | [6d12e7a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/6d12e7a99817fa6fe5520b37a69bf051de81f10d) |  | dev | Record live QA limits and assignment evidence, track UX-01 and register QA174a59 |
-| 2026-12-17 | [b317a0a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b317a0ab580c5ede4cc17c2b0646faf0bab57095) |  | dev | Improve staff sign-in student prompt contrast and guard both foreground colors |
-| 2026-12-17 | [7b0599d](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7b0599d5d73838153d20a2917202cc2c27f26da9) |  | dev | Record 38 of 38 isolated browser checks and outstanding production acceptance |
-| 2026-12-17 | [cb68cc7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/cb68cc7bca86f9f1d5baaa03d867f311bd744bda) |  | dev | Record isolated browser QA limits and walkthrough revision |
-| 2026-12-17 | [b427891](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b4278916a91d75c71ba4c811b4cc1448ef4faf34) |  | dev | Correct all six browser journeys for gated signup and restricted conversion history |
+| 2026-12-18 | [c7ee7a2](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c7ee7a205c5c79d50645c2d9cb142867b09f38b3) | [#39](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/39) | shared | Merge pull request #39 from rajeshvarma-git/fix/student-atomic-intake |
+| 2026-12-18 | [0b0168d](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/0b0168d21ddf4488326db4380c4901203eed0755) |  | shared | Record R1 verification and leave T09 open for visible acceptance |
+| 2026-12-18 | [e83f162](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e83f162f581a2557108229f8543541d0744fd6e9) |  | shared | R1: connect pinned country checklists to student files and serialize counselor review |
+| 2026-12-18 | [140c22b](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/140c22b416ec81abaa16f3b0d58448a30628283b) | [#38](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/38) | shared | Merge pull request #38 from rajeshvarma-git/fix/student-atomic-intake |
+| 2026-12-18 | [40c1bfe](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/40c1bfe71c24e7d7f721938ecafc697595b369ce) | [#37](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/37) | shared | Merge pull request #37 from rajeshvarma-git/nithish/fixes |
+| 2026-12-18 | [51b0a46](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/51b0a461037ca0e988f60846fda7de626dbed7d4) |  | shared | Archive the full 18 December 2026 FlyMasters status update and link it from the delivery record |
+| 2026-12-18 | [c1cfb29](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c1cfb29c3f1724b8f79222fbd18b1e7655f6a4ba) |  | shared | Record visible browser permission block before login in both checklists |
+| 2026-12-18 | [e3f7bae](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e3f7bae164cd706fd722624564bf1af444b8623f) |  | shared | Record two-branch profile and notification checks, prior audit and remaining release gates |
+| 2026-12-18 | [1dd5204](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/1dd5204ec1a93bc0724d2b20733321194becaf8f) |  | shared | Keep portal refreshes read-only and isolate counselor profiles and chat alerts |
+| 2026-12-17 | [6d12e7a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/6d12e7a99817fa6fe5520b37a69bf051de81f10d) |  | shared | Record live QA limits and assignment evidence, track UX-01 and register QA174a59 |
+| 2026-12-17 | [b317a0a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b317a0ab580c5ede4cc17c2b0646faf0bab57095) |  | shared | Improve staff sign-in student prompt contrast and guard both foreground colors |
+| 2026-12-17 | [7b0599d](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7b0599d5d73838153d20a2917202cc2c27f26da9) |  | shared | Record 38 of 38 isolated browser checks and outstanding production acceptance |
+| 2026-12-17 | [cb68cc7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/cb68cc7bca86f9f1d5baaa03d867f311bd744bda) |  | shared | Record isolated browser QA limits and walkthrough revision |
+| 2026-12-17 | [b427891](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b4278916a91d75c71ba4c811b4cc1448ef4faf34) |  | shared | Correct all six browser journeys for gated signup and restricted conversion history |
 | 2026-12-17 | [ee34431](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/ee3443158277c8582d1e8e498dc8e5c9761b7231) |  | shared | Record Phase 3 university matching, preference ranking and scoped visibility checks |
 | 2026-12-17 | [c8748c2](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c8748c2118653f03ca0a6ab60cf5945eff8bf816) |  | shared | Match active courses by destination and intent, serialize saves and verify ranked staff handoffs |
 | 2026-12-17 | [d0c4c77](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/d0c4c77f1953f363ceb5eb51d3287246f1708e4e) |  | shared | Document Phase 2 student and CRM synchronization, training and QA |
@@ -75,6 +81,7 @@ Count of non-merge commits touching each directory after initial import. A singl
 | 2026-12-15 | [0de1271](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/0de1271bd0345a6a175e39224494e1c8854d2e53) |  | shared | Record verified student handoff and pending exception decision |
 | 2026-12-15 | [fe73ae6](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fe73ae63d5013174080912de25546337586c349e) |  | shared | Merge main employee dashboard and counselor routing with verified lead handoffs |
 | 2026-12-15 | [51629c9](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/51629c98b2a88671c80e362ea967f00acd7efd54) |  | shared | Guard branch-scoped lead handoffs, caller history and assignment notifications |
+| 2026-12-14 | [581aafd](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/581aafdb47a4d1a47d711ad608cf6e8107ecd3a1) |  | shared | Employees card: telecallers show leads only, no student count |
 | 2026-12-14 | [620a9f9](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/620a9f9b4bed1ab57869194ade96a870b1626703) |  | shared | Record student assignment regression and focused verification |
 | 2026-12-13 | [c69a7be](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c69a7be77ac2d8e95361ffae12648dcdef189ab3) | [#36](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/36) | shared | Merge pull request #36 from rajeshvarma-git/nithish/fixes |
 | 2026-12-13 | [b372cb5](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b372cb5b6364626cb77a5f43add5f0d6eb283005) |  | shared | Track WhatsApp OTP receipts, serialize verification and test student intake on PostgreSQL |

@@ -1,4 +1,3 @@
-import { commitApplicationChange } from "../lib/applicationWrites.mjs";
 import { rankFavorites, readRankedChoices } from "../lib/studentRanking.mjs";
 import { courseMatches, topSchools } from "../lib/studentMatches.mjs";
 /**
@@ -41,7 +40,7 @@ import { pool, jsonTable, jsonFind, jsonUpsert, withTransaction } from "../lib/d
 import { anySession, branchScope, ROLES } from "../lib/auth.mjs";
 import { geminiJson, geminiConfigured } from "../lib/gemini.mjs";
 import { sendWhatsAppText, sendWhatsAppOutreach, outreachTemplateName, outreachButtonText, whatsappSendConfigured, normalizeWaPhone } from "../lib/waSend.mjs";
-import { applicationNotificationId, buildApplicationEvent, STUDENT_WITHDRAWABLE } from "../lib/applicationWorkflow.mjs";
+import { applicationNotificationId } from "../lib/applicationWorkflow.mjs";
 
 import { studentPortalAccess, confirmedIntake, hasVerifiedChatPhone, CHAT_VERIFICATION_REQUIRED } from "../lib/studentChatVerification.mjs";
 
@@ -2030,40 +2029,8 @@ router.post("/api/case/me/applications", anySession, requireStudent, (_req, res)
   res.status(403).json({ error: "Your counselor starts applications. Tick the university on My Shortlists and they will take it forward." });
 });
 
-// A student can only withdraw their own still-open application.  Counselor
-// and final-submission status transitions remain counselor-controlled.
-router.patch("/api/case/me/applications/:id", anySession, requireStudent, async (req, res) => {
-  try {
-    if (String(req.body?.status || "") !== "withdrawn") {
-      return res.status(403).json({ error: "Students can only withdraw an application." });
-    }
-    const applications = await jsonTable("applications");
-    const application = applications.find((row) => String(row.id) === String(req.params.id));
-    if (!application || String(application.user_id || "") !== String(req.user.id)) {
-      return res.status(404).json({ error: "Application not found." });
-    }
-    if (!STUDENT_WITHDRAWABLE.has(String(application.status || ""))) {
-      return res.status(409).json({ error: "This application can no longer be withdrawn." });
-    }
-    const now = new Date().toISOString();
-    const updated = { ...application, status: "withdrawn", status_changed_at: now, updated_at: now };
-    const saved = await commitApplicationChange(application, updated, buildApplicationEvent({
-      application: updated, fromStatus: application.status, status: "withdrawn",
-      note: "Withdrawn by the student.", actor: { id: req.user.id, role: "student", name: "" }, at: now,
-    }));
-    if (!saved) return res.status(409).json({ error: "Application changed. Refresh and retry." });
-    const lead = await leadForStudent(req.user.id).catch(() => null);
-    await notifyStaffAboutStudent(req.user.id, lead, {
-      title: "Student withdrew an application",
-      message: `${[lead?.first_name, lead?.last_name].filter(Boolean).join(" ") || "A student"} withdrew the application to ${application.university_name || "a university"}.`,
-      counselorUrl: "/counselor/applications",
-      notificationKey: `${application.id}:withdrawn`,
-    }).catch(() => null);
-    res.json({ ok: true, application: updated });
-  } catch (error) {
-    console.error("[application] withdraw failed:", error);
-    res.status(500).json({ error: "Could not withdraw the application." });
-  }
+router.patch("/api/case/me/applications/:id", anySession, requireStudent, (_req, res) => {
+  res.status(403).json({ error: "Ask your counselor to withdraw this application" });
 });
 
 router.post("/api/case/me/shortlists/:id/decision", anySession, requireStudent, async (req, res) => {

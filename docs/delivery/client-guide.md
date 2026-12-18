@@ -97,22 +97,54 @@ flowchart TD
  C -->|No| B
  C -->|Yes| D["09 · Assigned counselor starts one application"]
  D --> E["Track the actual course and intake"]
- F["Admin publishes country and degree rules"] --> G["10 · Counselor activates the relevant checklist"]
- E --> G
- G --> H["Authorize the required document type"]
- H --> I["Student uploads the permitted file"]
- I --> J{"Review accepted?"}
- J -->|Correction needed| K["Explain the correction and request a new version"]
- K --> I
- J -->|Yes| L["11 · Update progress and the next action"]
+ E --> L["11 · Update progress and the next action"]
  L --> M["Show submission only when it actually occurs"]
  M --> N["12 · Verify the whole journey and obtain sign-off"]
  linkStyle default stroke:#2563eb,stroke-width:2px
 ```
 
-**Demonstrate the difference between stages.** Ananya can rank three universities without creating an application. Start one accepted choice twice and check for one application and one start event. A UK master's transcript rule should appear for her intended degree. Activating the country checklist alone leaves upload locked. Authorize Transcript and verify that another document, another student and a different country remain excluded. Return a file for correction and compare the revised status in Student, Counselor and Admin.
+**Application demonstration.** Ananya can rank three universities without creating an application. Start one accepted choice twice and check for one application and one start event. This remains a training target for application testing.
 
-This is the training target. Browser file storage, review and correction, submission evidence and cross-device synchronization still need a witnessed run.
+### 3A. Stage 10 · Who unlocks documents?
+
+```mermaid
+flowchart TD
+ A["Super Admin publishes UK Masters"] --> B{"Does the student match?"}
+ B -->|Canada or UK Bachelors| C["This checklist stays unavailable"]
+ B -->|UK Masters| D["Assigned counselor activates this version for Ananya"]
+ D --> E["Student sees Passport, Transcripts and IELTS"]
+ E --> F["Uploads, replacement and deletion stay locked"]
+ F --> G["Counselor authorizes the required types"]
+ G --> H["Student can upload permitted files"]
+ H -->|Permission revoked| I["Lock those uploads again and keep existing files"]
+```
+
+**Demonstrate the three steps separately.** Publish, activate, then authorize. Start with a student who has no other requests. Enable Transcripts alone and check that Passport and IELTS remain locked. Individual requests and documents addressed to a named student work separately. Staff-only documents stay private. Publishing a revision or retiring the template preserves the student's existing version and history.
+
+### 3B. Stage 10 · Return, replace and approve
+
+```mermaid
+flowchart TD
+ A["Student uploads Transcripts"] --> B{"Allowed format and size?"}
+ B -->|No| C["Show the student what to correct"]
+ C --> A
+ B -->|Yes| D["Assigned counselor previews the file"]
+ D --> E{"Review decision"}
+ E -->|Reject| F["Enter a reason and send one student alert"]
+ F --> G["Student replaces the file and the previous version is kept"]
+ G --> B
+ E -->|Approve| H["Send one approval alert and update progress"]
+ H --> I["Student, Counselor and Admin compare the same status"]
+```
+
+**T09 demonstration in Hyderabad and Vizag**
+
+1. Use a telecaller-converted student. Try PDF, JPG and PNG where allowed, then an invalid type and a file above the displayed limit.
+2. Reject a transcript for a missing page. Check the reason, one alert and one prior version after replacement. Approval of the first of three mandatory items gives **33%**. Uploaded files awaiting review do not count. Waived requirements count as complete.
+3. Reassign a student with an existing file. The new counselor can preview it. The former counselor, another counselor, another student, a telecaller and a partner cannot open it. Check Admin visibility within the configured branch scope.
+4. If two reviews overlap during handoff, only one decision is saved. The second reviewer sees an already-reviewed message and should refresh. Check that no extra alert or file version appears.
+
+**Ready for visible browser check.** [R1 development evidence](evidence.md) covers both branches. T09 remains open until the owner witnesses the controls, preview, correction, notification count and progress across all three portals. Application submission and cross-device synchronization require separate verification.
 
 ## 4. Choosing the right branch action
 
@@ -204,7 +236,7 @@ Compare a referred student, a direct signup and a manually entered lead. Keep th
 | Joined signup and advisor | Local simulated verification, resume and access checks | Real code, signed receipt, mobile refresh and referral |
 | Staff handoff | Six isolated handoffs across Hyderabad and Vizag | Scoped browser walkthrough, exceptional path and retry behavior |
 | Preferences and applications | Ranking, consent, ownership and retry checks | Staff and student agreement through actual submission |
-| Documents and tracking | Rules and upload permissions checked locally | Publish through correction and cross-device notifications |
+| Documents and tracking | R1 verified in isolated Hyderabad and Vizag tests | T09 visible walkthrough of sections 3A and 3B, including inbox and progress |
 | Branch management | Membership, search, transfer and coverage tested through APIs | Visible controls, inbox links, expiry and audit review |
 
 For each demonstration record the tested version, date, roles, outcome, exception, evidence link and named approver. Use [the acceptance register](requirements.md) for the actual decision. The development record contains no final client acceptance.
