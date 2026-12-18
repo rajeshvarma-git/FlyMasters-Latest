@@ -92,6 +92,40 @@ Roll back the matching and preference handlers with the student UI as a unit. Re
 
 The test intercepts SQL and fetch during the sampled route handlers. Session issuance, temporary coverage monitoring, opening a conversation for read receipts and onboarding are separate actions. No migration or repair job ran. Rolling back the code would restore the unsafe read paths. Use a trusted baseline before considering any historical repair.
 
+## R1 document architecture · S19, S20 and T09 · 18 December 2026
+
+[Implementation e83f162](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e83f162) · [QA record 0b0168d](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/0b0168d) · [Evidence](evidence.md) · [Client walkthrough](client-guide.md)
+
+```mermaid
+flowchart TD
+ A["Super Admin publishes a checklist version"] --> B{"Counselor assignment, branch, country and degree match?"}
+ B -->|No| C["Refuse activation"]
+ B -->|Yes| D["Activate and pin the version for the student"]
+ D --> E["Show eligible requirements"]
+ E --> F{"Upload permission for this type?"}
+ F -->|No| G["Block upload, replacement and deletion"]
+ G -->|Counselor grants access| F
+ F -->|Yes| H["Check owner, stored bytes, format and size"]
+ H -->|Invalid| I["Reject document save with a reason"]
+ H -->|Valid| J["Save document and sync pinned items"]
+ J --> K["Lock current file row for review"]
+ K -->|Stale or decided| L["409 and refresh message"]
+ K -->|Current| M["Commit decision, item status and one student alert"]
+ M -->|Correction| N["Student submits replacement"]
+ N --> F
+ M -->|Accepted| O["Recalculate eligible progress in three portals"]
+```
+
+| Boundary | Implementation and invariant |
+|---|---|
+| Publication and activation | `server/routes/config.mjs` keeps version writes Super Admin only. Publication grants no student access. The counselor calls `POST /api/students/:id/checklists` with the lead ID and family ID. `documentTargeting.mjs` matches country and course level. Revision and retirement preserve the pinned version in `student_checklists`. |
+| Permissions | `documentSetup.mjs` handles country approval and upload authorization separately. Authorization allows all or selected types. Individual requests and named-student documents retain their own permission paths. Degree targeting stays in the builder. Staff-only files stay hidden and their reviews are silent. |
+| Storage and history | `server/student/dataPolicy.ts` checks ownership and write permission. `postgres.ts` and `server/lib/checklistFiles.mjs` match the linked lead and document type, check configured formats, signatures and size, and update active pinned items. Replacement saves the previous record in `document_versions` and retains its storage path. Attached files cannot be overwritten in place. Revocation preserves records and bytes. |
+| Review and access | `server/routes/counselor.mjs` checks assignment and branch before preview or review. The review transaction locks the document, checks its path and rejects a second decision. Rejection requires a reason. Admin file reads use `core.mjs` and existing scope. Other students, unrelated or former counselors, telecallers and partners have no file access. Branch enforcement settings are unchanged. |
+| Status and progress | Uploaded maps to `uploaded`, rejected to `resubmit`, approved to `accepted` and removal to `pending`. The student dashboard and Documents page use `requiredDocumentProgress`. Counselor and Admin use `StudentChecklistPanel`. Divide accepted or waived mandatory items by eligible mandatory items, round to the nearest percent and show zero for an empty denominator. |
+
+**Verification.** The isolated suite passed 969/969, including three checks in `tests/documentWorkflow.db.test.mjs`. Hyderabad and Vizag fixtures covered converted students, reassignment with a file, simultaneous decisions and retention. Typecheck and build passed. The extended local walkthrough was syntax-checked. T09 requires visible browser verification. Decisions on counselors with no countries and Branch Head editing remain open. Interrupted uploads and retry testing remain in R4.
+
 ## After each batch
 
 1. Run `git status -sb` and fetch exact refs with `git fetch origin refs/heads/main:refs/remotes/origin/main refs/heads/fix/student-atomic-intake:refs/remotes/origin/fix/student-atomic-intake`. Compare `git rev-list --left-right --count origin/main...HEAD`. Inspect upstream changes before writing. Never force-push.
