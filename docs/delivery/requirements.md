@@ -73,9 +73,9 @@ These decisions supersede earlier assumptions. Recording a decision does not cer
 | Q5 | Students ask their counselor to withdraw. Staff retain withdrawal history. | R2 |
 | Q6 | Release 1 tracking ends at offer accepted. Enrollment and visa work belong to Phase 2. | R2 |
 | Q7 | No limit on open applications. Distinct courses or intakes may run in parallel. | R2 |
-| Q8 | Release 1 student WhatsApp is OTP only. Keep update delivery code behind a flag for Phase 2. | R3 |
-| Q9 | Prioritize staff reminders for uncalled leads after 2 hours (existing rule), documents waiting for review over 1 day, then consent pending over 1 day. | R3 |
-| Q10 | Show Recommended for you first after onboarding, followed by the next-step card. | R3 |
+| Q8 | Release 1 student WhatsApp is OTP only. Keep update delivery code behind a flag for Phase 2. | R3 dc93db5 · visible QA pending |
+| Q9 | Prioritize staff reminders for uncalled leads after 2 hours (existing rule), documents waiting for review over 1 day, then consent pending over 1 day. | R3 dc93db5 · visible QA pending |
+| Q10 | Show Recommended for you first after onboarding, followed by the next-step card. | R3 dc93db5 · visible QA pending |
 | Q11 | **Open.** Should Admins be restricted to their branches at launch? | No setting change |
 | Q12 | Confirmed 24-hour cross-branch access, 10 searches per minute and same-role leave coverage up to 30 days. | Existing controls |
 | Q13 | Partners see only student name and overall stage. | R4 |

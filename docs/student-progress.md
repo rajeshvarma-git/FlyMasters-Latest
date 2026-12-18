@@ -1,5 +1,7 @@
 # FlyMasters student journey
 
+- [ ] 18 December 2026 · R3 items 5–21 · dc93db5 · [Development evidence](delivery/evidence.md). Run visible T08–T10 in Hyderabad and Vizag. Compare scoped rosters, document review, dashboard actions, reminders and OTP-only delivery.
+
 - [ ] 18 December 2026 · R3 development 9b48421 · Verify T08/T09 visibly in both branches after counselor-only approval, audited waivers, unified progress and academic edits. Confirm Railway timings separately.
 - [ ] 18 December 2026 · R2 fb20f80 · S18 · Three ranked choices, consent, one application start, document checks, staff withdrawal and tracking through offer acceptance verified locally in Hyderabad and Vizag fixtures. Ready for visible browser check. Acceptance pending.
 - [ ] 18 December 2026 · R1 e83f162 · S19–S20 · UK Masters targeting, locked requirements, replacement history and approved progress verified in isolated Hyderabad and Vizag tests. Ready for visible browser check. Acceptance pending.

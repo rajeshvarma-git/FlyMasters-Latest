@@ -1,5 +1,32 @@
 # Dated development and verification log
 
+## 18 December 2026 · R3 items 5–21 · Development dc93db5
+
+Base d9bd1aa. Local PostgreSQL with synthetic data only. Final clean run passed 973/973 in 67.75 s with zero skipped or cancelled. Typecheck passed. Build passed in 12.93 s with a chunk-size warning. The first full run caught two obsolete HR inheritance assertions. The updated launch checks require explicit opt-in. Ready for visible browser check.
+Migration 016 adds a partial unique index for reminder delivery. No existing rows are removed. Staff feed refresh reconciles due items. Explicit role HR flags override the default off. Leave STUDENT_WHATSAPP_UPDATES unset for Release 1. OTP remains independent.
+
+Check Admin and Counselor against the same branch and filters in a visible browser. The stage-only conversion predicate differed. The specific reported Railway student and production timings remain unverified. Check T08, T09 and T10 including rejections, replacement, stale alerts, consent, deep links and locked uploads. Client confirmation of the mandatory extras default remains open. No production or client acceptance claimed.
+
+| Item | Commit | Change | Files |
+|---|---|---|---|
+| 5 | [6449045](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/64490450c1243101b4ad09f2b2e3372ab7115ecf) | show actual application stage on counselor cards and profiles | `src/portals/counselor/counselor/MyStudents.tsx` |
+| 6 | [6b82177](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/6b821775a6cacd64e6ca968a4a15a18a8a74f412) | hide visa and enrolled stages in release one | `src/portals/admin/admin/StatusVocabulary.tsx`, `src/shared/components/StatusBar.tsx` |
+| 7 | [2cdb163](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/2cdb163fa800ddbb7e2b2693fefa9e400d8a123e) | serialize duplicate name checks by normalized country scope | `server/lib/documentName.mjs`, `server/routes/config.mjs`, `server/routes/core.mjs`, `server/routes/counselor.mjs`, `server/routes/documentSetup.mjs`, `tests/documentWorkflow.db.test.mjs` |
+| 8 | [7d84ea7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7d84ea790941b80c00916dda6bececf4fb0ddc7a) | request each missing required document once | `src/portals/counselor/counselor/MyStudents.tsx` |
+| 9 | [ef47107](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/ef471074b4b9566d65de106f565ab1c0b351235f) | offer only matching published versions for activation | `server/routes/config.mjs`, `src/shared/components/StudentChecklistPanel.tsx` |
+| 10 | [950439b](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/950439b1de43f4b6be076e4c314d8fc65d1ed4c4) | reuse the student degree choices in checklist setup | `src/portals/admin/admin/ChecklistBuilder.tsx`, `src/shared/AcademicDetails.tsx` |
+| 11 | [5afce26](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/5afce2629b0a77e1619717349c109a211a9d0c49) | retire obsolete calling banners without hiding student assignments | `server/lib/alerts.mjs`, `tests/alertLifecycle.db.test.mjs` |
+| 12 | [b099fa8](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b099fa8dfd2eb252f077507d025b380eff371e93) | recognize stage-only conversions in the scoped Admin student list | `src/portals/admin/lib/utils.ts` |
+| 13 | [6d9bd31](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/6d9bd3154ddf4c05fb546bf045c7ff9ebb42be76) | require explicit counselor and telecaller HR flags | `server/lib/hrSwitch.mjs`, `tests/hrSwitch.test.mjs`, `tests/launchContract.test.mjs` |
+| 14 | [c571d05](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c571d056ddfdd10d0558db04779d13dfe10284f8) | separate checklist country and academic fields explicitly | `src/portals/admin/admin/ChecklistBuilder.tsx`, `src/portals/counselor/counselor/MyStudents.tsx`, `src/shared/components/StudentChecklistPanel.tsx` |
+| 15 | [b00321d](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b00321d5b4b5d0798336b5f044a8d669a9e879f2) | use URL as the single student tab state including checklist links | `src/portals/admin/admin/Studentdetail.tsx` |
+| 16 | [d185fd4](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/d185fd47de291355227a697b697553fac63094d0) | share transactional review and rejection sync, retain counselor checklist approval | `server/lib/documentReview.mjs`, `server/lib/studentRequirements.mjs`, `server/routes/core.mjs`, `server/routes/counselor.mjs`, `src/portals/admin/admin/Studentdetail.tsx`, `tests/branchCoverage.db.test.mjs` |
+| 17 | [946012f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/946012f0ad8227d826d197bfa1178f6fed8c18cf) | show Documents setup for scoped Branch Heads | `src/portals/admin/admin/AdminLayout.tsx` |
+| 18 | [fbeeb01](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fbeeb010775008ec3ba65202a684940f20cd3f83) | prove mandatory named documents and requests block university submission | `tests/applicationWrites.db.test.mjs` |
+| 19 | [acea039](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/acea03990bfb158054f18ce5435c0e6e11e1a2c7) | show recommendations first and select actionable next steps using upload permissions | `server/lib/studentRequirements.mjs`, `server/routes/config.mjs`, `src/portals/student/components/dashboard/student/StudentDashboard.tsx`, `src/portals/student/lib/crmApi.ts` |
+| 20 | [6004f3f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/6004f3fb4755be70c2186ac3224f96062722e231) | reconcile scoped calling, review and consent reminders on staff feed | `server/lib/alerts.mjs`, `server/migrations/016_staff_reminders.sql`, `server/routes/config.mjs`, `tests/alertLifecycle.db.test.mjs` |
+| 21 | [dc93db5](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/dc93db5e2521890b453b08b807a7ecca83f83626) | default student WhatsApp updates off, keep verification independent | `server/lib/automation.mjs`, `server/lib/studentUpdates.mjs`, `server/lib/waSend.mjs`, `server/lib/whatsappService.mjs`, `server/lib/whatsappStore.mjs`, `server/routes/cases.mjs`, `server/student/whatsapp.ts`, `tests/studentUpdates.test.mjs` |
+
 **Cutoff 18 December 2026 · India time.** A dated observation belongs to its tested version and environment. Reproducing the same symptom on another version requires a separate entry. The developer handoff and client guide are generated from different evidence levels.
 
 ## 18 December 2026 · D1 Admin guide and document workflows
