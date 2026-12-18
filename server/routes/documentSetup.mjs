@@ -28,7 +28,7 @@ import express from "express";
 import crypto from "crypto";
 import { pool, jsonTable, jsonUpsert, withTransaction } from "../lib/db.mjs";
 import { ROLES, ADMIN_ROLES, session, requireRole, branchScope, audit, auditOn } from "../lib/auth.mjs";
-import { documentCountries, normalizeCountry, isStudentAudience } from "../lib/documentTargeting.mjs";
+import { unaskedLibraryItem, documentCountries, normalizeCountry, isStudentAudience } from "../lib/documentTargeting.mjs";
 import { countryDocumentApproval, setCountryDocumentsEnabled } from "../lib/countryDocumentApproval.mjs";
 import { documentUploadAuthorization, setDocumentUploadAuthorization } from "../lib/documentUploadAuthorization.mjs";
 import { myAssignedLeads, resolveCounselorAliases } from "./counselor.mjs";
@@ -219,6 +219,8 @@ function describe(row, studentsById) {
       : asList(row.counselor_scope_ids).length ? "All students of the counsellor who added it" : "All students";
   return {
     ...row,
+    library: unaskedLibraryItem(row),
+    is_active: unaskedLibraryItem(row) ? false : row.is_active,
     countries_label: countries.length ? countries.join(", ") : "All countries",
     students_label: studentsLabel,
     // "students" = aimed at the named students only; "all" = every student the
@@ -472,6 +474,9 @@ router.patch(["/api/document-setup/:id", "/api/counselor/document-setup/:id"], d
       patch.audience = "students";
       const before = new Set(previous);
       added = chosen.filter((s) => !before.has(s.id));
+    }
+    if (unaskedLibraryItem(found) && patch.is_active === true) {
+      patch.audience = "all";
     }
     const next = { ...found, ...patch, id: found.id, updated_at: new Date().toISOString() };
     await withTransaction(async client => {

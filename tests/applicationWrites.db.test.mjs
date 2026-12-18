@@ -121,6 +121,19 @@ test("R2 Hyderabad and Vizag application lifecycle, consent, serialized starts, 
       await assert.rejects(submit(), /Named transcript/);
       assert.match((await adminChange("admin","submitted_to_university")).body.error,/Named transcript/);
       await patch("named",{is_required:false});
+      await add("dc-resume","document_checklists",{document_type:"Resume",countries:["All"],is_active:true,is_required:true});
+      const {requirements} = await import("../server/lib/studentRequirements.mjs");
+      const current = async () => (await requirements(pool,{id:"lead",user_id:"student",preferred_countries:["UK"]})).lists.find(l=>l.version);
+      const beforeAsk = await current();
+      assert.ok(!beforeAsk.items.some(i=>i.name==="Resume"));
+      const toggle = is_active => route("documentSetup","/api/document-setup/:id","patch",{role:"admin",id:"office"},"dc-resume",{is_active});
+      assert.equal((await toggle(true)).code,200);
+      const asked = await current();
+      assert.equal(asked.required,beforeAsk.required+1);
+      assert.equal(asked.items.filter(i=>i.name==="Resume").length,1);
+      await assert.rejects(submit(),/Resume/);
+      assert.equal((await toggle(false)).code,200);
+      assert.equal((await current()).required,beforeAsk.required);
       const submitted = branch === branches[0].id ? (await submit()).application : await (async () => {
         assert.equal((await adminChange("super_admin","submitted_to_university")).code,200);
         return (await list("applications"))[0];

@@ -23,6 +23,7 @@ import { isBranchLimited } from "../lib/accessScope.mjs";
 import { loadAccountTarget } from "../lib/accountTargets.mjs";
 import { checkStaffInScope } from "../lib/scopeGuards.mjs";
 import { getSessionByToken, readBearerToken } from "./studentAuth";
+import { unaskedLibraryItem } from "../lib/documentTargeting.mjs";
 import { commonCountryDocumentsFor, countryDocumentsEnabled, canStudentUseCountryDocument } from "../lib/countryDocumentApproval.mjs";
 import { canStudentUploadAnything, canStudentUploadDocument } from "../lib/documentUploadAuthorization.mjs";
 import { staffOnlyTypesForStudent, typeKey } from "../lib/staffOnlyDocuments.mjs";
@@ -327,7 +328,7 @@ async function documentChecklistRows(viewer: Viewer | null, rows: any[]) {
   const lead = viewer ? await studentLead(viewer) : null;
   const enabled = lead ? await countryDocumentsEnabled(lead) : false;
   for (const row of rows) {
-    if (row?.staff_only) continue;
+    if (row?.staff_only || unaskedLibraryItem(row)) continue;
     if (lead && !enabled && commonCountryDocumentsFor(lead, [row]).length) continue;
     const targets = list(row?.student_ids);
     if (targets.length) {

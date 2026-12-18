@@ -21,6 +21,7 @@ type DocRow = {
   document_type: string;
   description?: string;
   is_required?: boolean;
+  library?: boolean;
   is_active?: boolean;
   staff_only?: boolean;
   allowed_file_types?: string[];
@@ -467,12 +468,14 @@ export default function DocumentSetup({ title = "Documents setup", backSlot }: {
             <div className="min-w-0">
               <p className="font-semibold text-slate-900">{row.document_type}</p>
               {row.description ? <p className="text-sm text-slate-500">{row.description}</p> : null}
+              {row.library ? <p className="mt-1 text-sm text-slate-600">Library - not asked</p> : (
               <p className="mt-1 text-xs text-slate-500">
                 <span className="font-medium">Countries:</span> {row.countries_label}
                 {" · "}
                 <Users className="mb-0.5 inline h-3 w-3" /> {studentsText(row)}
                 {row.legacy_degrees?.length ? ` · (older rule: ${row.legacy_degrees.join(", ")} only)` : ""}
               </p>
+              )}
               <p className="mt-0.5 text-xs text-slate-400">
                 {(row.allowed_file_types || []).join(", ") || "pdf"} · max {row.max_file_size_mb || 20} MB
               </p>
@@ -500,12 +503,12 @@ export default function DocumentSetup({ title = "Documents setup", backSlot }: {
               ) : null}
             </div>
             <div className="flex flex-wrap items-center gap-2">
-              {row.is_required !== false ? <span className={`${chip} bg-orange-100 text-orange-800`}>Mandatory</span> : null}
+              {!row.library && row.is_active !== false && row.is_required !== false ? <span className={`${chip} bg-orange-100 text-orange-800`}>Mandatory</span> : null}
               {row.staff_only ? <span className={`${chip} bg-slate-800 text-white`}><EyeOff className="h-3 w-3" /> Staff only</span> : null}
-              <span className={`${chip} ${row.is_active === false || row.staff_only ? "bg-slate-100 text-slate-600" : "bg-emerald-100 text-emerald-800"}`}>
+              {!row.library && <span className={`${chip} ${row.is_active === false || row.staff_only ? "bg-slate-100 text-slate-600" : "bg-emerald-100 text-emerald-800"}`}>
                 {row.staff_only ? "Hidden from students" : row.is_active === false ? (row.source === "document_master" ? "Country checklists only" : "Hidden from students") : "Visible to students"}
-              </span>
-              {!row.can_edit ? <span className={`${chip} bg-sky-50 text-sky-700`}>Added by {row.created_by_role === "admin" || !row.created_by_role ? "admin" : "another counsellor"}</span> : null}
+              </span>}
+              {!row.library && !row.can_edit ? <span className={`${chip} bg-sky-50 text-sky-700`}>Added by {row.created_by_role === "admin" || !row.created_by_role ? "admin" : "another counsellor"}</span> : null}
               {row.can_edit ? (
                 <>
                   {row.audience === "students" ? (
@@ -527,13 +530,13 @@ export default function DocumentSetup({ title = "Documents setup", backSlot }: {
                   >
                     {row.is_active === false ? "Ask students" : "Stop asking"}
                   </button>
-                  <button
+                  {!row.library && <button
                     type="button"
                     className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
                     onClick={() => void patch(row, { staff_only: !row.staff_only }, row.staff_only ? `"${row.document_type}" is visible to students again.` : `"${row.document_type}" is now staff only.`)}
                   >
                     {row.staff_only ? "Show to students" : "Make staff only"}
-                  </button>
+                  </button>}
                 </>
               ) : null}
             </div>
