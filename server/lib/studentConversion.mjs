@@ -4,7 +4,7 @@ import { staffSqlKey } from "./staffSqlKey.mjs";
 
 // Lock the authorized lead again inside the transaction. Recheck both
 // ownership and branch before using the latest persisted qualification.
-export async function convertOwnedLead(client, snapshot, { directActor = null } = {}) {
+export async function convertOwnedLead(client, snapshot, { directActor = null, targetDegree = "" } = {}) {
   const id = String(snapshot.id);
   const { rows: [row] } = await client.query(
     "SELECT data, branch_id FROM app_records WHERE table_name='student_leads' AND id=$1 FOR UPDATE", [id]);
@@ -15,12 +15,18 @@ export async function convertOwnedLead(client, snapshot, { directActor = null } 
   }
   const before = { ...lead, id, branch_id: row.branch_id };
   if (lead.entity_type === "student" || lead.lead_status === "converted") return { updated: before, already: true };
+  const degree = String(lead.preferences?.target_degree || "").trim();
+  const target = ["Bachelors","Masters","Diploma","PhD","Certificate","Other"]
+    .find(d=>d.toLowerCase()===degree.toLowerCase()) || targetDegree;
+  if (!["Bachelors","Masters","Diploma","PhD","Certificate","Other"].includes(target))
+    return {status:400,error:"Next degree is required before conversion."};
   const { phone, missing } = conversionDetails(lead);
   if (missing.length && !directActor) return { status: 400, error: `Capture ${missing.join(", ")} before converting.` };
   const stamp = new Date().toISOString();
   const chosen = await eligiblePreselection(client, before);
   const releaseCaller = Boolean(chosen || directActor);
   const patch = {
+    preferences: {...lead.preferences,target_degree:target,degree_level:target},
     lead_status: "converted", lead_stage: "converted", entity_type: "student",
     conversion_date: stamp, updated_at: stamp,
     last_contact_date: directActor ? lead.last_contact_date || null : stamp,

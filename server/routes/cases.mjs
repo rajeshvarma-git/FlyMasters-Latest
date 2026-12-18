@@ -37,7 +37,7 @@ import { getReminderSettings, reminderHoursOpen, templateAllowance } from "../li
 import crypto from "crypto";
 import { isDeepStrictEqual } from "node:util";
 import { pool, jsonTable, jsonFind, jsonUpsert, withTransaction } from "../lib/db.mjs";
-import { anySession, branchScope, ROLES } from "../lib/auth.mjs";
+import { anySession, branchScope, ROLES, auditOn } from "../lib/auth.mjs";
 import { geminiJson, geminiConfigured } from "../lib/gemini.mjs";
 import { sendWhatsAppText, sendWhatsAppOutreach, outreachTemplateName, outreachButtonText, whatsappSendConfigured, normalizeWaPhone } from "../lib/waSend.mjs";
 import { applicationNotificationId } from "../lib/applicationWorkflow.mjs";
@@ -566,7 +566,7 @@ async function withStudentRecords(userId, leadId, write) {
     const uid = userId ? String(userId) : null;
     await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", [uid || String(leadId)]);
     const { rows } = await client.query(
-      `SELECT table_name, id, data FROM app_records
+      `SELECT table_name, id, data, branch_id FROM app_records
        WHERE (table_name='profiles' AND data->>'user_id'=$1)
           OR (table_name='student_leads' AND CASE WHEN $2::text IS NULL
               THEN data->>'user_id'=$1 ELSE id=$2 END)
@@ -581,7 +581,7 @@ async function withStudentRecords(userId, leadId, write) {
     if (leadId && (!lead || (uid && lead.user_id && String(lead.user_id) !== uid))) {
       throw new Error("Student lead changed");
     }
-    return write(client, current("profiles"), lead);
+    return write(client, current("profiles"), lead, rows.find(r=>r.table_name==="student_leads" && r.id===lead?.id)?.branch_id);
   });
 }
 
@@ -2395,6 +2395,50 @@ async function staffLead(req, res) {
 }
 
 // Read-only. No thread creation, read receipt or application consent.
+// Reuse the student profile transaction and recheck current ownership under lock.
+const academicKeys = ["highest_qualification","target_degree","preferred_intake","academic_score","study_budget"];
+function academicView(profile,lead) {
+  return Object.fromEntries(academicKeys.map(k=>[k, String(profile?.[k] ||
+    lead.preferences?.[k] || lead[k==="highest_qualification" ? "current_qualification" : k] || "")]));
+}
+
+async function staffAcademics(req,res,save) {
+  try {
+    const lead = await leadById(req.params.leadId);
+    if (!["admin","super_admin","counselor"].includes(req.user.role) || !lead || !(await canStaffAccess(req,lead)))
+      return res.status(403).json({error:"Academic details unavailable."});
+    const result = await withStudentRecords(lead.user_id,lead.id,async (client,profile,current,branch_id)=>{
+      if (current.user_id !== lead.user_id || !(await canStaffAccess(req,{...current,branch_id})))
+        throw Object.assign(new Error("Student assignment changed."),{status:403});
+      const before = academicView(profile,current);
+      if (!save) return before;
+      if (!isDeepStrictEqual(req.body?.expected,before))
+        throw Object.assign(new Error("Details changed. Reopen the record before editing."),{status:409});
+      const values = Object.fromEntries(academicKeys.map(k=>[k,typeof req.body[k]==="string" ? req.body[k].trim() : ""]));
+      if (!["Bachelors","Masters","Diploma","PhD","Certificate","Other"].includes(values.target_degree) ||
+          academicKeys.some(k=>typeof req.body[k]!=="string" || values[k].length>150))
+        throw Object.assign(new Error("Select the next degree and keep each field under 151 characters."),{status:400});
+      const fields = academicKeys.filter(k=>before[k]!==values[k]);
+      if (!fields.length) return before;
+      const updated_at = new Date(Math.max(Date.now(),(Date.parse(profile?.updated_at)||0)+1)).toISOString();
+      const changes = {...values,degree_level:values.target_degree};
+      if (values.highest_qualification) changes[scoreField(values.highest_qualification)] = values.academic_score;
+      if (current.user_id) await jsonUpsert("profiles",{id:profile?.id || crypto.randomUUID(),user_id:current.user_id,
+        ...changes,updated_at},{client,preserveBranch:true});
+      await jsonUpsert("student_leads",{id:current.id,current_qualification:values.highest_qualification,
+        qualification_level:mapQualification(values.highest_qualification),academic_score:values.academic_score,
+        preferences:{...current.preferences,...changes},updated_at},{client,preserveBranch:true});
+      await auditOn(client,req,"student.academics","student_leads",current.id,{fields,branch_id});
+      return values;
+    });
+    res.json(result);
+  } catch(error) {
+    res.status(error.status || 500).json({error:error.status ? error.message : "Could not access academic details."});
+  }
+}
+router.get("/api/case/lead/:leadId/academics", anySession, requireStaff, branchScope, (req,res)=>staffAcademics(req,res,false));
+router.put("/api/case/lead/:leadId/academics", anySession, requireStaff, branchScope, (req,res)=>staffAcademics(req,res,true));
+
 router.get("/api/case/lead/:leadId/preferences", anySession, requireStaff, branchScope, async (req, res) => {
   try {
     const lead = await leadById(req.params.leadId);

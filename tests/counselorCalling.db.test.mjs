@@ -56,7 +56,7 @@ for (const role of ["counselor", "telecaller"]) {
     const actor = { id: made.body.id, role, scope: { allBranches: false, branchIds: [B1] } };
     const { id, userId } = await portalLead(role === "telecaller" ? actor.id : null);
     const act = (operation, key, who = actor) => run(handler(core, `/api/${role}/leads/:id/${operation}`, "post"),
-      { actor: who, params: { id: key }, body: { outcome: "connected", note: "Canada" } });
+      { actor: who, params: { id: key }, body: operation === "convert" ? {target_degree:"Masters"} : { outcome: "connected", note: "Canada" } });
     const records = async () => (await pool.query(
       "SELECT id,data,branch_id FROM app_records WHERE table_name='student_leads' AND id IN ($1,$2)", [id, userId])).rows;
     if (role === "counselor") {

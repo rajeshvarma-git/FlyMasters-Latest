@@ -1,3 +1,4 @@
+import { convertWithDegree } from "@shared/AcademicDetails";
 import { useEffect, useState } from "react";
 import type { JourneyEvent } from "@shared/applicationJourney";
 import { api } from "@counselor/lib/api";
@@ -238,7 +239,7 @@ export async function logLeadCall(
 
 /** Convert a lead this counsellor holds as its telecaller (admin gave them telecalling work). */
 export async function convertLeadAsTelecaller(id: string) {
-  await api(`/leads/${id}/convert`, { method: "POST" });
+  await convertWithDegree(target_degree => api(`/leads/${id}/convert`, { method: "POST", body: { target_degree } }));
   await refreshStore();
 }
 

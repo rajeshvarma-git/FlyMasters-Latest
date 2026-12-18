@@ -1,3 +1,4 @@
+import { AcademicDetails } from "@shared/AcademicDetails";
 import { RankedChoices } from "@shared/RankedChoices";
 import { api } from "@counselor/lib/api";
 import { StudySummary } from "@shared/StudySummary";
@@ -317,6 +318,7 @@ export default function MyStudents() {
             </div>
 
             <StudySummary lead={selected} />
+            <AcademicDetails key={selected.id} leadId={selected.id} request={api} />
             <RankedChoices leadId={selected.id} request={api} />
             {/* What the telecaller learned before the handover. The counselor taking the student on is
                 the person who most needs it, and until now it was visible only to an admin. Only this

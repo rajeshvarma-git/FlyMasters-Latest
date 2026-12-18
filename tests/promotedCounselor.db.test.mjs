@@ -52,7 +52,7 @@ test("a telecaller made a counselor can open the portal and sees the student the
   assert.equal(promoted.code, 200, JSON.stringify(promoted.body));
 
   const leadId = "lead-promo";
-  const data = { id: leadId, user_id: "stu-promo", first_name: "Test", last_name: "Student", email: "stu@x.test", phone: "9000000001", preferred_countries: ["UK"], field_of_interest: "AI", entity_type: "lead", lead_status: "new", assigned_telecaller_id: C, branch_id: B1 };
+  const data = { id: leadId, user_id: "stu-promo", first_name: "Test", last_name: "Student", email: "stu@x.test", phone: "9000000001", preferences:{target_degree:"Masters"}, preferred_countries: ["UK"], field_of_interest: "AI", entity_type: "lead", lead_status: "new", assigned_telecaller_id: C, branch_id: B1 };
   await pool.query("INSERT INTO app_records (id, table_name, data, branch_id) VALUES ($1, 'student_leads', $2::jsonb, $3)", [leadId, JSON.stringify(data), B1]);
 
   const me = { id: C, role: "counselor", email: "promo@x.test", scope: { allBranches: false, branchIds: [B1] } };

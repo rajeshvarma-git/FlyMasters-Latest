@@ -3034,11 +3034,18 @@ async function finishLeadConversion(req, res, direct) {
            || req.body.expectedSelection !== (lead.pending_counselor?.selectedAt || null))) {
         return { status: 409, error: "Assignment changed. Refresh before converting." };
       }
-      const converted = await convertOwnedLead(client, lead, { directActor: direct ? req.user.id : null });
+      const converted = await convertOwnedLead(client, lead, { directActor: direct ? req.user.id : null, targetDegree:req.body?.target_degree });
       if (converted.error || converted.already) return converted;
       const student = converted.updated;
+      if (student.user_id && student.preferences?.target_degree !== lead.preferences?.target_degree) {
+        const degree = student.preferences.target_degree;
+        const updated = await client.query(`UPDATE app_records SET data=data || $2::jsonb,updated_at=now()
+          WHERE table_name='profiles' AND data->>'user_id'=$1`,[student.user_id,
+          {target_degree:degree,degree_level:degree,updated_at:new Date().toISOString()}]);
+        if (updated.rowCount>1) throw new Error("Ambiguous profile");
+      }
       await auditOn(client, req, direct ? "lead.direct_conversion" : "lead.convert", "student_leads", lead.id, {
-        branchId: lead.branch_id, caller: lead.assigned_telecaller_id, override: student.counselor_override,
+        branchId: lead.branch_id, target_degree: student.preferences.target_degree, caller: lead.assigned_telecaller_id, override: student.counselor_override,
         counselor: student.assigned_counselor_id,
       });
       if (!direct) await recordCallingEvent(client, lead, req.user.id, "Converted");
@@ -3085,7 +3092,7 @@ router.get("/api/students/:id/checklist", auth, coverScope, async (req, res) => 
       return res.status(403).json({ error: "That student is outside the branches you manage.", code: "OUT_OF_SCOPE" });
     }
 
-    return res.json(await staffRequirements(pool,student));
+    return res.json({ ...await staffRequirements(pool,student), student_id: student.id });
   } catch (error) {
     res.status(500).json({ error: error.message || "Could not build the checklist" });
   }
