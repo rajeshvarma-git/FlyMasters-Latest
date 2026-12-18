@@ -66,7 +66,7 @@ export function getStoreError() {
 // timer however many components are mounted, counted by subscribers; a mount skips the fetch when
 // the data is already fresh; and nothing polls while the tab is hidden.
 
-const POLL_MS = 5000;
+const POLL_MS = 30000;
 let coverageTimer: number | undefined;
 let fetchedAt = 0;
 let subscribers = 0;

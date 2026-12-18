@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { AppUser } from "@admin/lib/types";
 import { api, endSession, readStoredUser, setAuth } from "@admin/lib/api";
-import { refreshStore } from "@admin/lib/store";
+import { refreshStore, sharedRefresh } from "@admin/lib/store";
 import type { WhatsAppChallenge } from "@shared/components/WhatsAppCodeStep";
 
 interface AuthValue {
@@ -42,7 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const data = await api<{ user: AppUser }>("/me");
         const allowed = ADMIN_PORTAL_ROLES.includes(String(data.user?.role));
         setUser(allowed ? data.user : null);
-        if (allowed) await refreshStore();
+        if (allowed) await sharedRefresh();
       } catch (error) {
         const offline = error instanceof Error && /Cannot reach/i.test(error.message);
         if (!offline || !storedOk) setUser(null);
