@@ -35,7 +35,10 @@ export interface EmployeeRow {
   /** "Telecaller", "Counselor · General", or "Counselor · also telecalls · UK, Canada" (holds open leads). */
   details: string;
   leads: number;
+  /** Converted students they counsel. Only a counselor holds students; a telecaller only handles leads. */
   students: number;
+  /** A counselor (shows a student count); false for a telecaller (leads only). */
+  isCounselor: boolean;
   /** Access suspended. Shown only while they still hold work. */
   suspended: boolean;
 }
@@ -68,7 +71,8 @@ export function buildEmployeeRows(input: {
       name: displayName(person.first_name, person.last_name, person.email || "User"),
       details: isCounselor ? `${role} · ${specs}` : role,
       leads: leadCount,
-      students: studentsCounseledBy(leads, ids).length,
+      students: isCounselor ? studentsCounseledBy(leads, ids).length : 0,
+      isCounselor,
       suspended: Boolean(counselor?.suspended) || telecaller?.is_active === false,
     };
   };

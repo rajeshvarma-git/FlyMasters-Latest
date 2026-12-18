@@ -373,7 +373,10 @@ export default function Dashboard() {
                 </div>
                 <div className="shrink-0 text-right text-sm font-semibold leading-tight text-navy-900">
                   <p>{row.leads} <span className="text-xs font-normal text-slate-500">{unit(row.leads, "lead")}</span></p>
-                  <p>{row.students} <span className="text-xs font-normal text-slate-500">{unit(row.students, "student")}</span></p>
+                  {/* A telecaller only handles leads, so their row shows no student count. */}
+                  {row.isCounselor && (
+                    <p>{row.students} <span className="text-xs font-normal text-slate-500">{unit(row.students, "student")}</span></p>
+                  )}
                 </div>
               </div>
             ))}
