@@ -125,7 +125,7 @@ for (const role of ["telecaller","counselor"] as const)
 /leave|Leave|Submit and track leave requests.`,"beta","Requires the role HR switch.",role==="telecaller"?"telecallerHr":"counselorHr");
 group([...office,"counselor","telecaller"],"/salary|Salary|Review payroll records.","coming_soon",later);
 group(office,"/finance|Finance|Track payments, invoices and commissions.","coming_soon",later);
-group(ops,"/partners|Associates|Manage partner agreements and commission terms.","coming_soon",later);
+group(ops,"/partners|Agents & freelancers|Create partner accounts and referral links.","live","Commission terms stay Phase 2.");
 group(["partner"],"/commissions|Commissions|Review earnings and invoices.","coming_soon",later);
 group([...ops,"counselor","student"],`
 /visa|Visa tracking|Follow visa milestones.

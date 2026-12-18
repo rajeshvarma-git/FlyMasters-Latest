@@ -3,7 +3,7 @@
 export function releaseGate(req,res,next) {
   const path = req.path.toLowerCase().replace(/\/+$/, "");
   const body = req.body || {};
-  const deferred = /^\/api\/(finance|partners|partner\/commissions|alerts\/availability|outreach|visa|salary)(\/|$)/.test(path);
+  const deferred = /^\/api\/(finance|partner\/commissions|alerts\/availability|outreach|visa|salary)(\/|$)/.test(path);
   const status = /^\/api\/students\/[^/]+\/status$/.test(path) &&
     ("visa_status" in body || String(body.application_status).trim().toLowerCase()==="enrolled");
   const vocabulary = path.startsWith("/api/config/statuses") && req.method!=="GET" &&
