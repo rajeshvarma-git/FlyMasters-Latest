@@ -2,6 +2,8 @@
 
 **18 December 2026 · Development review · Release on hold**
 
+[Complete project status · 18 December 2026](project-status-2026-12-18.md) covers all portals, shared workflows, test results and the Phase 1 and Phase 2 plans. This snapshot preserves the original 17-section update at [c1cfb29](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c1cfb29c3f1724b8f79222fbd18b1e7655f6a4ba).
+
 The student journey is the active scope. Complete the existing journey and its shared handoffs in the order below. Keep new ideas in the decision log until the current scope has been accepted.
 
 | Reader | Start here |

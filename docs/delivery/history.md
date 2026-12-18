@@ -1,6 +1,6 @@
 # Change history
 
-Through [1dd5204](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/1dd5204ec1a93bc0724d2b20733321194becaf8f) · compared with [main ee34431](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/ee3443158277c8582d1e8e498dc8e5c9761b7231) · 288 commits · 35 distinct PR numbers in commit titles.
+Through [c1cfb29](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c1cfb29c3f1724b8f79222fbd18b1e7655f6a4ba) · compared with [main ee34431](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/ee3443158277c8582d1e8e498dc8e5c9761b7231) · 290 commits · 35 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 51 | 7 |
+| 2026-12 | 53 | 7 |
 
 ## Areas changed
 
@@ -24,7 +24,7 @@ Count of non-merge commits touching each directory after initial import. A singl
 | server | 172 |
 | tests | 124 |
 | src/portals/admin | 83 |
-| docs | 71 |
+| docs | 73 |
 | Other and shared files | 59 |
 | src/portals/student | 49 |
 | src/portals/counselor | 36 |
@@ -36,6 +36,8 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
+| 2026-12-18 | [c1cfb29](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c1cfb29c3f1724b8f79222fbd18b1e7655f6a4ba) |  | dev | Record visible browser permission block before login in both checklists |
+| 2026-12-18 | [e3f7bae](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e3f7bae164cd706fd722624564bf1af444b8623f) |  | dev | Record two-branch profile and notification checks, prior audit and remaining release gates |
 | 2026-12-18 | [1dd5204](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/1dd5204ec1a93bc0724d2b20733321194becaf8f) |  | dev | Keep portal refreshes read-only and isolate counselor profiles and chat alerts |
 | 2026-12-17 | [6d12e7a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/6d12e7a99817fa6fe5520b37a69bf051de81f10d) |  | dev | Record live QA limits and assignment evidence, track UX-01 and register QA174a59 |
 | 2026-12-17 | [b317a0a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b317a0ab580c5ede4cc17c2b0646faf0bab57095) |  | dev | Improve staff sign-in student prompt contrast and guard both foreground colors |
