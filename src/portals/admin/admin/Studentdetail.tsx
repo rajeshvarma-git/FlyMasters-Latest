@@ -2277,7 +2277,7 @@ export default function StudentDetail() {
               )}
             </div>
             <p className="mt-3 text-xs text-slate-400">
-              {student.field_of_interest || "No field"} · {student.academic_score || "No score"} · source{" "}
+              {student.field_of_interest || "No field"} · source{" "}
               {(student.lead_source || "manual").replace(/_/g, " ")}
             </p>
           </div>
@@ -2377,8 +2377,9 @@ export default function StudentDetail() {
                 <dd className="font-medium">{student.email}</dd>
                 <dt className="text-slate-500">Phone</dt>
                 <dd className="font-medium">{student.phone || "—"}</dd>
-            <div className="col-span-2"><StudySummary lead={student} />
-            {["admin","super_admin"].includes(academicRole || "") && <AcademicDetails onSaved={refreshStore} key={student.id} leadId={student.id} request={api} />}
+            <div className="col-span-2">{["admin","super_admin"].includes(academicRole || "")
+              ? <AcademicDetails onSaved={refreshStore} key={student.id} leadId={student.id} request={api} />
+              : <StudySummary lead={student} />}
             <RankedChoices leadId={student.id} request={api} /></div>
                 <dt className="text-slate-500">Referred by</dt>
                 <dd className="font-medium">
@@ -2392,8 +2393,7 @@ export default function StudentDetail() {
                 <dd className="font-medium">{(student.preferred_countries || []).join(", ") || "—"}</dd>
                 <dt className="text-slate-500">Field</dt>
                 <dd className="font-medium">{student.field_of_interest || "—"}</dd>
-                <dt className="text-slate-500">Score</dt>
-                <dd className="font-medium">{student.academic_score || "—"}</dd>
+
                 <dt className="text-slate-500">Telecaller</dt>
                 <dd className="font-medium">{telecallerLabel(store.telecallers, student.assigned_telecaller_id)}</dd>
                 <dt className="text-slate-500">Counselor</dt>
