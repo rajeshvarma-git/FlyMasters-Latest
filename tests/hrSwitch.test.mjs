@@ -97,12 +97,12 @@ test("the state payloads send no leave, attendance or salary rows while HR is of
   const counselorSrc = readFileSync(new URL("../server/routes/counselor.mjs", import.meta.url), "utf8");
   assert.match(coreSrc, /leave: hrEnabled\(\) \? sqlLeave\.rows : \[\]/);
   assert.match(coreSrc, /attendance: \(hrEnabled\(\) \? sqlAtt\.rows : \[\]\)\.map/);
-  assert.match(coreSrc, /salary: \(hrEnabled\(\) \? sqlSalary\.rows : \[\]\)\.map/);
+  assert.match(coreSrc, /salary: \[\]/);
   // The counselor routes read their own switch, which follows HR_ENABLED unless COUNSELOR_HR_ENABLED
   // overrides it - one function for the data, the writes and the tab.
   assert.match(counselorSrc, /leave: counselorHrEnabled\(\) \? leave\.rows : \[\]/);
   assert.match(counselorSrc, /attendance: \(counselorHrEnabled\(\) \? attendance\.rows : \[\]\)\.map/);
-  assert.match(counselorSrc, /salary: \(counselorHrEnabled\(\) \? salary\.rows : \[\]\)\.map/);
+  assert.match(counselorSrc, /salary: \[\]/);
 });
 
 // ---- the telecaller override, and being able to see it from outside ----------------------------

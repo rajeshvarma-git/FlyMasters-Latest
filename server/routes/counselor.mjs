@@ -808,10 +808,7 @@ async function counselorState(req, res) {
       date: String(row.date || "").slice(0, 10),
       total_hours: row.total_hours == null ? null : Number(row.total_hours),
     })),
-    salary: (counselorHrEnabled() ? salary.rows : []).map((row) => ({
-      ...row,
-      net_salary: Number(row.net_salary || 0),
-    })),
+    salary: [],
     counselorExtras: extra
       ? [{ user_id: id, bio: extra.bio || "", specializations: extra.specializations || [], phone: extra.phone || "" }]
       : [],

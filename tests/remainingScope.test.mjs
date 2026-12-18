@@ -119,16 +119,14 @@ test("leave decision: only for a counselor inside the caller's branches; the sav
   });
 });
 
-test("salary: posting for another branch's counselor writes nothing; for an own-branch counselor saves the amount", async () => {
+test("salary: posting for another branch's counselor writes nothing; own branch and Super Admin are blocked too", async () => {
   await withWorld({ accounts }, async (w) => {
     assert.ok(refused(await call(H.salary, { scope: scoped(A), body: { counselorId: CB, month: "May", year: 2026, netSalary: 50000 } })));
     assert.deepEqual(w.writes, []);
     const ok = await call(H.salary, { scope: scoped(A), body: { counselorId: CA, month: "May", year: 2026, netSalary: 50000 } });
-    assert.equal(ok.code, 200, JSON.stringify(ok.body));
-    assert.equal(ok.body.net_salary, 50000);
-    const saved = w.writes.find((x) => /counselor_salary_records/.test(x.text));
-    assert.deepEqual(saved.params.slice(0, 4), [CA, "May", 2026, 50000]);
-    assert.equal((await call(H.salary, { role: "super_admin", scope: everything, body: { counselorId: CB, month: "May", year: 2026, netSalary: 1 } })).code, 200);
+    assert.equal(ok.code,403);
+    assert.equal((await call(H.salary, {role:"super_admin",scope:everything,body:{counselorId:CB}})).code,403);
+    assert.deepEqual(w.writes, []);
   });
 });
 
