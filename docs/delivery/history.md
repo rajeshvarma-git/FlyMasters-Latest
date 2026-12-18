@@ -1,6 +1,6 @@
 # Change history
 
-Through [c7ee7a2](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c7ee7a205c5c79d50645c2d9cb142867b09f38b3) · compared with [main c7ee7a2](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c7ee7a205c5c79d50645c2d9cb142867b09f38b3) · 297 commits · 38 distinct PR numbers in commit titles.
+Through [bc4c1cc](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/bc4c1cc54c4b05dc94fa4102ed3049a0a5b027fb) · compared with [main bc4c1cc](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/bc4c1cc54c4b05dc94fa4102ed3049a0a5b027fb) · 301 commits · 39 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 60 | 7 |
+| 2026-12 | 64 | 7 |
 
 ## Areas changed
 
@@ -21,13 +21,13 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 173 |
-| tests | 126 |
-| src/portals/admin | 84 |
-| docs | 75 |
-| Other and shared files | 60 |
-| src/portals/student | 50 |
-| src/portals/counselor | 37 |
+| server | 174 |
+| tests | 127 |
+| src/portals/admin | 85 |
+| docs | 77 |
+| Other and shared files | 61 |
+| src/portals/student | 51 |
+| src/portals/counselor | 38 |
 | scripts | 35 |
 | src/portals/telecaller | 22 |
 | src/portals/partner | 8 |
@@ -36,6 +36,10 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
+| 2026-12-18 | [bc4c1cc](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/bc4c1cc54c4b05dc94fa4102ed3049a0a5b027fb) | [#40](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/40) | shared | Merge pull request #40 from rajeshvarma-git/fix/student-atomic-intake |
+| 2026-12-18 | [7e8c73d](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7e8c73d442823ba5e7295e7fef0b07b025dfbc84) |  | shared | Record R2 evidence, client decisions and release backlog |
+| 2026-12-18 | [fb20f80](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fb20f80a82c8e3421fbd7d2bb73f2dfa88bec788) |  | shared | R2: gate university submission, protect application history and scope document edits |
+| 2026-12-18 | [4acbe5f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4acbe5f730c7a3b5ffba2a4c1fb1c3cc06f298e1) |  | shared | Document R1 architecture, client workflows and verification history |
 | 2026-12-18 | [c7ee7a2](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c7ee7a205c5c79d50645c2d9cb142867b09f38b3) | [#39](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/39) | shared | Merge pull request #39 from rajeshvarma-git/fix/student-atomic-intake |
 | 2026-12-18 | [0b0168d](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/0b0168d21ddf4488326db4380c4901203eed0755) |  | shared | Record R1 verification and leave T09 open for visible acceptance |
 | 2026-12-18 | [e83f162](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e83f162f581a2557108229f8543541d0744fd6e9) |  | shared | R1: connect pinned country checklists to student files and serialize counselor review |
