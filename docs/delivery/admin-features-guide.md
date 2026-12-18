@@ -291,6 +291,8 @@ Communication, templates, chat oversight and automation. See [conversation and e
 
 ## Status tracker
 
+**R3 baseline · 18 December 2026 · 4a3fa78.** [Additional isolated testing](evidence.md) reproduced manual acceptance and submission without files in both branches. T08 and T09 are blocked until corrected. The owner reports visible publication and activation only for the checklist journey. Design 468843f has no runtime changes.
+
 **Baseline 18 December 2026 · bc4c1cc.** Built describes implemented behavior. Tested records the scope of existing evidence, not a new test run. Pending means evidence for this exact feature and version has not been recorded. The [earlier headless run](browser-qa-cb68cc7.md) covered individual document requests and corrections. It does not establish visible T09 or T08 acceptance. See [R1 and R2 evidence](evidence.md).
 
 | Feature | Built | Tested | Browser-verified | Client-approved |

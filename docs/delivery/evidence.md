@@ -10,6 +10,12 @@ Documentation only. The clean development checkout advanced from 7e8c73d to [bc4
 - The [Admin review](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/bc4c1cc/server/routes/core.mjs#L3686-L3725) and [counselor review](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/bc4c1cc/server/routes/counselor.mjs#L984-L1032) differ on rejection reasons, concurrent decisions and checklist synchronization. Compare both paths during T09. Confirm whether university extras need to block T08 submission independently.
 - D1 validation covered both Mermaid diagrams, local guide links and anchors, table widths and all 16 menu entries. No application tests or browser sessions were run in this documentation batch. Prior test evidence remains dated to its original revision. Visible T08 and T09 checks and client sign-off remain open.
 
+## R3 baseline · 18 December 2026 · release blocked
+
+At 4a3fa78 the isolated PostgreSQL suite passed 969/969, typecheck and build passed. A separate temporary test using the application fixtures reproduced a defect outside those assertions in Hyderabad and Vizag. The counselor item handler accepted a waiver without a reason and then accepted a manual approval. With zero documents the application reached university submission. This supersedes earlier readiness for T08/T09. Retest both after repair.
+
+Local handler timings in milliseconds, first call then three repeats on small synthetic fixtures. Hyderabad counselor state 180 then 6/53/47, Admin state 58 then 8/5/7, inbox 4 then 4/3/3. Vizag counselor state 121 then 4/61/55, Admin state 58 then 6/8/7, inbox 4 then 3/3/3. These exclude browser and network time. Owner reports Railway counselor state 19 seconds then 2–6 seconds and inbox 2.7 seconds. No production verification or migration performed. Design 468843f precedes implementation.
+
 ## Source register
 
 | Source | Use and limitation |
