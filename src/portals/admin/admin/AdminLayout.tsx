@@ -99,7 +99,7 @@ const groups = [
     roles: OPERATIONS,
     items: [
       { to: "/universities", label: "Universities", icon: Plane, end: false },
-      { to: "/documents-master", label: "Documents setup", icon: FileText, end: false, roles: ADMIN_ONLY },
+      { to: "/documents-master", label: "Documents setup", icon: FileText, end: false, roles: OPERATIONS },
       { to: "/checklist-builder", label: "Country checklists", icon: ClipboardList, end: false, roles: ADMIN_ONLY },
       { to: "/statuses", label: "Status words", icon: ListChecks, end: false, roles: ADMIN_ONLY },
     ],
