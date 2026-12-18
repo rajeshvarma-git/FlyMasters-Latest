@@ -20,7 +20,6 @@ import { StatusChip } from "@shared/components/StatusBar";
 const KINDS = [
   { key: "document", label: "Document statuses", hint: "Used on every checklist item." },
   { key: "application", label: "Application statuses", hint: "The student's progress with the university." },
-  { key: "visa", label: "Visa statuses", hint: "The visa stage, shown to students and (optionally) agents." },
   { key: "next_step", label: "Next-step statuses", hint: "Who the ball is with right now." },
   { key: "commission_visibility", label: "Commission visibility", hint: "What an agent may see about their commission." },
 ];
@@ -148,7 +147,7 @@ export default function StatusVocabulary() {
       <Card className="p-5">
         <h2 className="mb-4 text-sm font-semibold text-navy-900">{KINDS.find((entry) => entry.key === kind)?.label}</h2>
         <div className="space-y-2">
-          {statuses.filter((row) => row.kind === kind).map((row) => (
+          {statuses.filter((row) => row.kind === kind && row.code !== "enrolled").map((row) => (
             <div key={row.id} className="flex flex-wrap items-center gap-3 rounded-xl border border-slate-100 p-3">
               <span className="w-8 text-xs text-slate-400">{row.stage_index}</span>
               <StatusChip label={row.label} color={row.color} />
