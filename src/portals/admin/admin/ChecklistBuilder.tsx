@@ -234,7 +234,7 @@ export default function ChecklistBuilder() {
                     {selected.name} <span className="text-slate-400">· version {selected.version}</span>
                   </h2>
                   <p className="mt-1 text-xs text-slate-500">
-                    {selected.country} · {selected.course_level} · {selected.intake}
+                    {[selected.country, selected.course_level, selected.intake].filter(Boolean).join(" · ")}
                     {selected.published_at ? ` · published ${new Date(selected.published_at).toLocaleDateString()}` : ""}
                   </p>
                 </div>

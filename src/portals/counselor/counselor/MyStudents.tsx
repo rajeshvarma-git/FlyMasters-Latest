@@ -490,8 +490,7 @@ export default function MyStudents() {
                   </div>
                 </div>
                 <p className="mb-2 text-xs text-slate-500">
-                  Based on {checklist.countries.join(", ") || "no preferred country yet"}
-                  {checklist.degree ? ` · ${checklist.degree}` : ""}
+                  Based on {[checklist.countries.join(", ") || "no preferred country yet", checklist.degree].filter(Boolean).join(" · ")}
                 </p>
                 {requestNotice && (
                   <p className="mb-2 rounded-xl bg-sky-50 px-3 py-2 text-xs text-sky-800">{requestNotice}</p>

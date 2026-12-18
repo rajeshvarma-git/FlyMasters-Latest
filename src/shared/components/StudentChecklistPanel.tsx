@@ -40,6 +40,8 @@ type List = {
   name: string;
   version: number;
   template_status: string;
+  course_level?: string;
+  intake?: string;
   progress: number;
   items: Item[];
 };
@@ -168,7 +170,9 @@ export default function StudentChecklistPanel({
         <div key={list.id} className="rounded-2xl border border-slate-100 bg-white p-5 shadow-card">
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <ClipboardCheck className="h-4 w-4 text-sky-600" />
-            <h3 className="text-sm font-semibold text-navy-900">{list.name}</h3>
+            <h3 className="text-sm font-semibold text-navy-900">
+              {[list.name, list.version && list.country, list.course_level, list.intake].filter(Boolean).join(" · ")}
+            </h3>
             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
               {list.version ? "version " + list.version : "Additional documents"}
               {list.template_status === "inactive" ? " · a newer version exists" : ""}
