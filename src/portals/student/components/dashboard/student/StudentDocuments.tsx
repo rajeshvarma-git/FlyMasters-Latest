@@ -21,7 +21,7 @@ import { validateDocumentFile } from '@student/lib/documentTypeValidation';
 import { notifyCounselorsOfStudentDocument } from '@student/lib/notifyCounselorsOfStudentDocument';
 import { normalizeCountry } from '@student/lib/universityRecommendations';
 import { filterDocumentChecklistsForProfile, normalizeDegreeLevel } from '@student/lib/documentChecklistMatching';
-import { fetchAssignedChecklists, type AssignedChecklist, type AssignedChecklistResponse } from '@student/lib/crmApi';
+import { requiredDocumentProgress, fetchAssignedChecklists, type AssignedChecklist, type AssignedChecklistResponse } from '@student/lib/crmApi';
 
 interface Document {
   id: string;
@@ -112,11 +112,18 @@ export function StudentDocuments() {
       fetchAllData();
       const poll = window.setInterval(() => {
         void fetchDocuments(true);
+        void fetchAssignedChecklist();
         void fetchUploadAuthorization();
       }, 4000);
       return () => window.clearInterval(poll);
     }
   }, [user]);
+
+  // Activation replaces country defaults, but explicit student requests still apply.
+  const namedDocuments = async (): Promise<DocumentChecklist[]> => {
+    const { data } = await supabase.from('document_checklists').select('*').eq('is_active', true);
+    return (data || []).filter(namedForMe).map(withPracticalUploadLimit);
+  };
 
   const fetchAssignedChecklist = async (): Promise<AssignedChecklistResponse> => {
     try {
@@ -125,7 +132,7 @@ export function StudentDocuments() {
       if (data.activated) {
         // Feed the existing checklist UI the same shape it already expects.
         setChecklist(
-          data.checklists.flatMap((list) => list.items).map(withPracticalUploadLimit) as unknown as DocumentChecklist[],
+          (data.checklists.flatMap((list) => list.items) as unknown as DocumentChecklist[]).concat(await namedDocuments()),
         );
       }
       return data;
@@ -308,7 +315,7 @@ export function StudentDocuments() {
 
     const checklistItem = checklist.find(item => item.document_type === documentType);
     const requestItem = requests.find(req => req.id === requestId);
-    const maxSizeMb = Math.max(
+    const maxSizeMb = assigned.length && checklistItem?.max_file_size_mb || Math.max(
       checklistItem?.max_file_size_mb || 0,
       requestItem?.max_file_size_mb || 0,
       MIN_UPLOAD_SIZE_MB
@@ -327,7 +334,7 @@ export function StudentDocuments() {
     }
 
     const fileExt = file.name.split('.').pop()?.toLowerCase();
-    if (!fileExt || !allowedTypes.includes(fileExt)) {
+    if (!fileExt || !allowedTypes.some(type => type.toLowerCase().replace(/^\./, '').replace(/^jpeg$/, 'jpg') === fileExt.replace(/^jpeg$/, 'jpg'))) {
       toast({
         title: 'Invalid file type',
         description: `Allowed types: ${allowedTypes.join(', ')}`,
@@ -398,9 +405,6 @@ export function StudentDocuments() {
           .update(payload)
           .eq('id', existing.id);
         if (dbError) throw dbError;
-        if (existing.file_path && existing.file_path !== fileName) {
-          await supabase.storage.from('documents').remove([existing.file_path]);
-        }
       } else {
         const { error: dbError } = await supabase
           .from('documents')
@@ -500,18 +504,18 @@ export function StudentDocuments() {
     }
 
     try {
-      const { error: storageError } = await supabase.storage
-        .from('documents')
-        .remove([document.file_path]);
-
-      if (storageError) throw storageError;
-
       const { error: dbError } = await supabase
         .from('documents')
         .delete()
         .eq('id', document.id);
 
       if (dbError) throw dbError;
+
+      const { error: storageError } = await supabase.storage
+        .from('documents')
+        .remove([document.file_path]);
+
+      if (storageError) throw storageError;
 
       toast({
         title: 'Document deleted',
@@ -564,9 +568,8 @@ export function StudentDocuments() {
     if (!uploadAuth.enabled) return false;
     return uploadAuth.scope !== 'selected' || uploadAuth.document_types.some((type) => sameType(type, documentType));
   }
-  // Before the counselor enables uploads the requirement list is not shown at
-  // all (a document aimed at this student by name is already an explicit ask).
-  const shownChecklist = uploadAuth.enabled ? checklist : checklist.filter(namedForMe);
+  // Activated lists are visible even when the upload controls are locked.
+  const shownChecklist = assigned.length || uploadAuth.enabled ? checklist : checklist.filter(namedForMe);
 
   const requiredTypes = new Set([
     ...shownChecklist.filter((item) => item.is_required).map((item) => item.document_type),
@@ -581,7 +584,7 @@ export function StudentDocuments() {
   const rejectedCount = documents.filter((doc) => doc.status === 'rejected' && !submittedTypes.has(doc.document_type)).length;
   const totalRequired = shownChecklist.filter((item) => item.is_required).length + requests.filter((req) => req.is_mandatory).length;
   const remainingCount = Math.max(totalRequired - submittedCount, 0);
-  const completionPercentage = totalRequired > 0 ? (submittedCount / totalRequired) * 100 : submittedCount > 0 ? 100 : 0;
+  const completionPercentage = assigned.length ? requiredDocumentProgress(assigned) : totalRequired > 0 ? (submittedCount / totalRequired) * 100 : submittedCount > 0 ? 100 : 0;
   // A request's own status stays 'pending'/'uploaded' even after the linked
   // document is approved or rejected — nothing writes the approval decision
   // back onto the document_requests row. Derive "still needed" from the
@@ -880,7 +883,7 @@ export function StudentDocuments() {
                       <input
                         type="file"
                         id={`file-${item.document_type}`}
-                        accept={item.allowed_file_types.map(type => `.${type}`).join(',')}
+                        accept={item.allowed_file_types.map(type => /^(jpg|jpeg)$/i.test(type) ? '.jpg,.jpeg' : `.${type}`).join(',')}
                         onChange={(e) => handleFileUpload(e, item.document_type)}
                         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                         disabled={uploading === item.document_type}

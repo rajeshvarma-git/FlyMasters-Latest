@@ -664,6 +664,7 @@ await step("3.1", "Counselor A requests one document type for Student A", async 
   const students = await asStaff(boss, "/api/state");
   const mine = (students.body?.students || students.body?.leads || []).find((row) => String(row.email || "").includes("studenta"));
   if (!mine) throw new Blocked("Student A is not visible to the Super Admin, so they cannot be assigned");
+  state.studentALead = mine.id;
   state.studentAId = mine.user_id || mine.id;
   // A student who signs up on the portal lands with no branch, and branch-scoped staff cannot see a
   // record that belongs to no branch. Put them in Branch A first, which is what an office would do.
@@ -809,6 +810,12 @@ await step("3.5", "Student A reads the reason and uploads a corrected file", asy
   const rows = (docs.body?.rows || docs.body || []).filter((r) => String(r.user_id || "") === String(state.studentAId));
   const latest = rows.sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))[0];
   if (!latest || latest.status === "rejected") throw new Fail("the replacement did not go back for review");
+  const history = await asStudent(page, "/__local_db?table=document_versions");
+  const versions = (history.body?.rows || history.body || []).filter(row => row.document_id === state.docId);
+  if (latest.id !== state.docId || latest.file_path === state.docPath || versions.length !== 1 ||
+      versions[0].file_path !== state.docPath || versions[0].status !== "rejected") {
+    throw new Fail("replacement must retain exactly one rejected version of the original document");
+  }
   state.docId = latest.id;
   state.docPath = latest.file_path;
   return "the reason is visible, and the replacement is back under review";
@@ -837,6 +844,49 @@ await step("3.6", "Counselor A approves it, and both portals agree", async () =>
   return "approved on both sides";
 });
 
+// Keep the individual request above independent of the country upload grant.
+async function verifyCountryGate() {
+  const { superPage, counselorPage, studentAPage, studentALead } = state;
+  const call = async (page, path, body, method = "POST") => {
+    const result = await asStaff(page, "/api/" + path, { method, body: JSON.stringify(body) });
+    if (result.status >= 400) throw new Fail(path + " returned " + result.status + ": " + result.body?.error);
+    return result.body;
+  };
+  const names = ["Passport", "Transcripts", "IELTS"];
+  const items = [];
+  for (const name of names) {
+    const master = await call(superPage, "config/documents", {
+      code: name + STAMP, name, accepted_formats: ["pdf", "jpg", "png"], max_size_mb: 1,
+    });
+    items.push({ document_master_id: master.id, requirement: "mandatory" });
+  }
+  const template = await call(superPage, "config/checklists", { name: "UK Masters", country: "UK", course_level: "Masters" });
+  const version = "config/checklists/version/" + template.id;
+  await call(superPage, version + "/items", { items }, "PUT");
+  await call(superPage, version + "/publish", {});
+  const assigned = async () => (await asStudent(studentAPage, "/api/student/checklists")).body.checklists;
+  if ((await assigned()).some(row => row.family_id === template.family_id)) throw new Fail("Publication activated the checklist");
+  await call(counselorPage, "students/" + studentALead + "/checklists", { family_id: template.family_id });
+  const list = (await assigned()).find(row => row.family_id === template.family_id);
+  if (list?.items.length !== 3 || names.some(name => !list.items.some(i => i.document_type === name))) {
+    throw new Fail("UK Masters did not activate with the exact three requirements");
+  }
+  const type = names.find(name => name.toLowerCase() !== String(state.docType).toLowerCase());
+  const path = "counselor/document-setup/students/" + studentALead + "/document-upload-authorization";
+  const check = async enabled => {
+    await studentAPage.goto(BASE + "/student/documents", { waitUntil: "domcontentloaded" });
+    await studentAPage.getByRole("heading", { name: type, exact: true }).first().waitFor();
+    const input = studentAPage.locator('input[id="file-' + type + '"]');
+    if (enabled) await input.waitFor({ state: "attached" });
+    else if (await input.count()) throw new Fail(type + " upload control should be locked");
+  };
+  await check(false);
+  await call(counselorPage, path, { enabled: true }, "PUT");
+  await check(true);
+  await call(counselorPage, path, { enabled: false }, "PUT");
+  await check(false);
+}
+
 await step("3.7", "Student B cannot reach Student A's file", async () => {
   const page = state.studentBPage;
   if (!page) throw new Blocked("Student B was never registered");
@@ -849,7 +899,8 @@ await step("3.7", "Student B cannot reach Student A's file", async () => {
   const listed = await asStudent(page, "/__local_db?table=documents");
   const theirs = (listed.body?.rows || listed.body || []).filter((r) => String(r.user_id || "") === String(state.studentAId));
   if (theirs.length) throw new Fail(`Student B can list ${theirs.length} of Student A's documents`);
-  return `the file is refused with ${direct.status}, and none of Student A's documents are listed`;
+  await verifyCountryGate();
+  return `UK Masters activation and upload gate checked, the file is refused with ${direct.status}, and none of Student A's documents are listed`;
 });
 
 // ---- the report --------------------------------------------------------------------------------

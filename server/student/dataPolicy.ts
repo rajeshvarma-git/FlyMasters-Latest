@@ -523,6 +523,7 @@ export async function checkMutation(viewer: Viewer | null, mutation: Mutation, m
     }
   }
 
+  if (table === "document_versions") return "Document history is read-only.";
   // A student may not add, replace or remove a document until the counselor
   // has authorised uploads for that kind of document (see
   // lib/documentUploadAuthorization.mjs). Existing rows are judged by their
@@ -652,6 +653,9 @@ export async function canUseFile(viewer: Viewer | null, path: string, mode: "rea
   if (viewer?.admin) return true;
   if (!viewer) return false;
   if (isBranchAdmin(viewer)) return (await branchAdminPaths(viewer, [path])).has(path);
+  if (mode === "write" && (await getPool().query(
+    "SELECT 1 FROM app_records WHERE table_name IN ('documents','document_versions') AND data->>'file_path'=$1 LIMIT 1", [path]
+  )).rowCount) return false;
   // The file of a staff-only document is closed to the student: not to read,
   // overwrite or delete, wherever it is stored - including their own folder.
   if ((await staffOnlyFilePaths(viewer, [path])).has(path)) return false;

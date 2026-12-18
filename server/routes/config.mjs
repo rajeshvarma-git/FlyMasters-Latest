@@ -1,3 +1,7 @@
+import { scopeFor } from "../lib/accessScope.mjs";
+import { staffOnlyTypesForStudent } from "../lib/staffOnlyDocuments.mjs";
+import { counselorOwnsStudent } from "./counselor.mjs";
+import { documentAppliesToStudent, studentForTargeting } from "../lib/documentTargeting.mjs";
 /**
  * CRM section 2.6 — Country, Document, University and Course Configuration,
  * plus 2.6.1 (configurable sound and visual alerts) and 2.6.2 (country-wise
@@ -608,6 +612,13 @@ async function studentRecord(studentId) {
   return row ? { id: row.id, ...row.data, branch_id: row.branch_id } : null;
 }
 
+async function checkChecklistAccess(req, studentId) {
+  const role = req.user.role;
+  if (ADMIN_ROLES.includes(role) || role === ROLES.BRANCH_HEAD) return;
+  if (role === ROLES.COUNSELOR && await counselorOwnsStudent(req.user.id, studentId, req.scope)) return;
+  throw Object.assign(new Error("This checklist is outside your assignment."), { status: 403 });
+}
+
 function inScope(req, branchId) {
   if (req.scope?.allBranches) return true;
   return (req.scope?.branchIds || []).map(String).includes(String(branchId || ""));
@@ -641,6 +652,7 @@ router.get("/api/students/:id/checklists", staffAuth, async (req, res) => {
   try {
     const student = await studentRecord(req.params.id);
     if (!student) throw Object.assign(new Error("Student not found."), { status: 404 });
+    await checkChecklistAccess(req, student.id);
     if (!inScope(req, student.branch_id)) throw Object.assign(new Error("Not your branch."), { status: 403 });
 
     const { rows: lists } = await pool.query(
@@ -653,6 +665,7 @@ router.get("/api/students/:id/checklists", staffAuth, async (req, res) => {
       [String(req.params.id)],
     );
 
+    const hiddenTypes = await staffOnlyTypesForStudent(student);
     for (const list of lists) {
       const { rows: items } = await pool.query(
         `SELECT i.*, d.name, d.code, d.description, d.accepted_formats, d.max_size_mb,
@@ -664,7 +677,7 @@ router.get("/api/students/:id/checklists", staffAuth, async (req, res) => {
         [list.id],
       );
       list.items = items;
-      const countable = items.filter((item) => item.requirement === "mandatory");
+      const countable = items.filter((item) => item.requirement === "mandatory" && !hiddenTypes.has(item.name.trim().toLowerCase()));
       const done = countable.filter((item) => item.status_code === "accepted" || item.status_code === "not_required");
       list.progress = countable.length ? Math.round((done.length / countable.length) * 100) : 0;
     }
@@ -684,6 +697,7 @@ router.post("/api/students/:id/checklists", counsellorOrAdmin, async (req, res) 
   try {
     const student = await studentRecord(req.params.id);
     if (!student) throw Object.assign(new Error("Student not found."), { status: 404 });
+    await checkChecklistAccess(req, student.id);
     if (!inScope(req, student.branch_id)) throw Object.assign(new Error("Not your branch."), { status: 403 });
 
     const familyId = String(req.body?.family_id || "");
@@ -694,6 +708,9 @@ router.post("/api/students/:id/checklists", counsellorOrAdmin, async (req, res) 
       [familyId],
     )).rows[0];
     if (!template) throw new Error("That checklist has no published version yet.");
+    if (!documentAppliesToStudent({ country: template.country, degree_type: template.course_level }, studentForTargeting(student))) {
+      throw new Error("The checklist country or degree does not match this student.");
+    }
 
     const existing = (await client.query(
       "SELECT * FROM student_checklists WHERE student_id = $1 AND family_id = $2",
@@ -707,7 +724,7 @@ router.post("/api/students/:id/checklists", counsellorOrAdmin, async (req, res) 
        VALUES ($1,$2,$3,$4,$5::uuid,$6) RETURNING *`,
       [
         String(req.params.id), template.id, familyId,
-        String(req.body?.country || template.country),
+        template.country,
         student.branch_id || null,
         req.user.email || req.user.id,
       ],
@@ -771,10 +788,14 @@ router.patch("/api/student-checklist-items/:id", counsellorOrAdmin, async (req, 
       [req.params.id],
     )).rows[0];
     if (!current) throw Object.assign(new Error("Checklist item not found."), { status: 404 });
+    await checkChecklistAccess(req, current.student_id);
     if (!inScope(req, current.branch_id)) throw Object.assign(new Error("Not your branch."), { status: 403 });
 
     const body = req.body || {};
     let statusCode = current.status_code;
+    if (current.document_record_id && ((body.status_code && body.status_code !== current.status_code) || body.rejection_reason != null)) {
+      throw new Error("Use Documents to review this file.");
+    }
     if (body.status_code && body.status_code !== current.status_code) {
       const known = (await client.query(
         "SELECT 1 FROM status_vocabulary WHERE kind = 'document' AND code = $1 AND is_active",
@@ -954,15 +975,9 @@ router.get("/api/students/:id/progress", anySession, async (req, res) => {
         documents: partner.show_document_status,
       };
     } else if (STAFF_ROLES.includes(role)) {
-      if (!req.scope && !ADMIN_ROLES.includes(role)) {
-        // staffAuth normally attaches scope; this route uses bare session so
-        // branch checking is done explicitly below.
-      }
-      const branchIds = (req.user.branch_ids || []).map(String);
-      const unrestricted = ADMIN_ROLES.includes(role);
-      if (!unrestricted && !branchIds.includes(String(student.branch_id || ""))) {
-        throw Object.assign(new Error("Not your branch."), { status: 403 });
-      }
+      req.scope ||= scopeFor(req.user);
+      await checkChecklistAccess(req, student.id);
+      if (!inScope(req, student.branch_id)) throw Object.assign(new Error("Not your branch."), { status: 403 });
     } else {
       throw Object.assign(new Error("Not allowed."), { status: 403 });
     }
@@ -997,6 +1012,7 @@ router.get("/api/students/:id/progress", anySession, async (req, res) => {
     }
 
     if (visibility.documents) {
+      const hidden = await staffOnlyTypesForStudent(student);
       const { rows } = await pool.query(
         `SELECT c.country, c.family_id,
                 count(*) FILTER (WHERE i.requirement = 'mandatory') AS required,
@@ -1004,9 +1020,10 @@ router.get("/api/students/:id/progress", anySession, async (req, res) => {
                                    AND i.status_code IN ('accepted','not_required')) AS done
            FROM student_checklists c
            JOIN student_checklist_items i ON i.student_checklist_id = c.id
-          WHERE c.student_id = $1 AND c.is_active
+          JOIN document_master d ON d.id = i.document_master_id
+          WHERE c.student_id = $1 AND c.is_active AND NOT (lower(trim(d.name)) = ANY($2::text[]))
           GROUP BY c.country, c.family_id`,
-        [String(req.params.id)],
+        [String(req.params.id), [...hidden]],
       );
       payload.documents = rows.map((row) => ({
         country: row.country,
@@ -1046,7 +1063,7 @@ router.get("/api/student/checklists", anySession, async (req, res) => {
       `SELECT id, data, branch_id FROM app_records
         WHERE table_name = 'student_leads'
           AND (id = $1 OR data->>'user_id' = $1
-               OR ($2 <> '' AND lower(data->>'email') = lower($2)))
+               OR (coalesce(data->>'user_id','')='' AND $2 <> '' AND lower(data->>'email') = lower($2)))
         ORDER BY created_at DESC LIMIT 1`,
       [String(req.user.id), String(req.user.email || "")],
     );
@@ -1072,6 +1089,7 @@ router.get("/api/student/checklists", anySession, async (req, res) => {
       return res.json({ activated: false, reason: "not_activated", checklists: [], student_id: lead.id });
     }
 
+    const hiddenTypes = await staffOnlyTypesForStudent(lead, [req.user.id]);
     const { rows: vocabulary } = await pool.query(
       "SELECT kind, code, label, color FROM status_vocabulary WHERE is_active AND 'student' = ANY(visible_to)",
     );
@@ -1090,7 +1108,7 @@ router.get("/api/student/checklists", anySession, async (req, res) => {
         [list.id],
       );
 
-      list.items = items.map((item) => {
+      list.items = items.filter(item => !hiddenTypes.has(item.document_type.trim().toLowerCase())).map((item) => {
         const status = word("document", item.status_code);
         return {
           id: item.id,

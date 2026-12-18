@@ -1,0 +1,232 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { randomBytes, randomUUID } from "node:crypto";
+import pg from "pg";
+
+const URL = process.env.TEST_DATABASE_URL;
+const skip = URL ? false : "set TEST_DATABASE_URL to run the PostgreSQL checks";
+const schema = `ccs_${randomBytes(4).toString("hex")}`;
+
+let pool;
+let h;
+let B1;
+let B2;
+let db, auth, policy, save;
+
+if (!skip) {
+  const admin = new pg.Pool({ connectionString: URL });
+  await admin.query(`CREATE SCHEMA ${schema}`);
+  await admin.end();
+  process.env.DATABASE_URL = `${URL}${URL.includes("?") ? "&" : "?"}options=-c%20search_path%3D${schema}`;
+  delete process.env.ADMIN_SIGNUP_CODE;
+  delete process.env.ADMIN_SIGNUP_OPEN;
+  ({ pool } = await import("../server/lib/db.mjs"));
+  const { migrate } = await import("../server/lib/migrate.mjs");
+  await migrate();
+  const core = (await import("../server/routes/core.mjs")).default;
+  const counselor = (await import("../server/routes/counselor.mjs")).default;
+  const config = (await import("../server/routes/config.mjs")).default;
+  db = await import("../server/student/postgres.ts");
+  auth = await import("../server/lib/documentUploadAuthorization.mjs");
+  policy = await import("../server/student/dataPolicy.ts");
+  save = (await import("../server/lib/db.mjs")).jsonUpsert;
+  const last = (router, path, method) => {
+    const layer = router.stack.find((l) => l.route?.path === path && l.route.methods[method]);
+    assert.ok(layer, `route not found: ${method.toUpperCase()} ${path}`);
+    return layer.route.stack.at(-1).handle;
+  };
+  const guard = (router, path, method) => router.stack.find(l => l.route?.path === path && l.route.methods[method]).route.stack[1].handle;
+  h = {
+    publishRole: guard(config, "/api/config/checklists/version/:id/publish", "post"),
+    fileRole: guard(counselor, "/api/counselor/documents/:id/file", "get"),
+    adminFileRole: guard(core, "/api/documents/:id/file", "get"),
+    create: last(config, "/api/config/checklists", "post"),
+    items: last(config, "/api/config/checklists/version/:id/items", "put"),
+    publish: last(config, "/api/config/checklists/version/:id/publish", "post"),
+    revise: last(config, "/api/config/checklists/:familyId/revise", "post"),
+    retire: last(config, "/api/config/checklists/:familyId/retire", "post"),
+    activate: last(config, "/api/students/:id/checklists", "post"),
+    staff: last(config, "/api/students/:id/checklists", "get"),
+    student: last(config, "/api/student/checklists", "get"),
+    review: last(counselor, "/api/counselor/documents/:id", "patch"),
+    file: last(counselor, "/api/counselor/documents/:id/file", "get"),
+    admin: last(core, "/api/documents/:id/file", "get"),
+  };
+  B1 = (await pool.query("INSERT INTO branches (name, code) VALUES ('Hyderabad', 'HYD') RETURNING id")).rows[0].id;
+  B2 = (await pool.query("INSERT INTO branches (name, code) VALUES ('Vizag', 'VIZ') RETURNING id")).rows[0].id;
+}
+
+test.after(async () => {
+  if (skip) return;
+  await db.getPool().end();
+  await pool.end();
+  const admin = new pg.Pool({ connectionString: URL });
+  await admin.query(`DROP SCHEMA ${schema} CASCADE`);
+  await admin.end();
+});
+
+const SUPER = { id: "boss", role: "super_admin", email: "boss@x.test", scope: { allBranches: true, branchIds: [] } };
+const scopeOf = (...branchIds) => ({ allBranches: false, branchIds });
+const asC = (id, scope) => ({ id, role: "counselor", email: `${id}@x.test`, scope });
+
+async function run(handler, { body = {}, params = {}, query = {}, actor, partner }) {
+  const res = {
+    code: 200, body: null,
+    status(c) { this.code = c; return this; },
+    json(b) { this.body = b; return this; },
+  };
+  const req = {
+    body, headers: {}, ip: `c-${Math.random()}`, params, query,
+    user: { id: actor.id, role: actor.role, email: actor.email },
+    scope: actor.scope, partner,
+  };
+  await handler(req, res);
+  return res;
+}
+
+
+async function ok(handler, actor, params = {}, body = {}) {
+  const result = await run(handler, { actor, params, body });
+  assert.equal(result.code, 200, JSON.stringify(result.body));
+  return result.body;
+}
+
+for (const branch of ["Hyderabad", "Vizag"]) {
+  test(branch + " UK Masters targeting, permission, review, reassignment and pinned history", { skip }, async () => {
+    const home = branch === "Hyderabad" ? B1 : B2;
+    const away = home === B1 ? B2 : B1;
+    const counselor = asC(randomUUID(), scopeOf(home));
+    const other = asC(randomUUID(), scopeOf(home));
+    const admin = { ...SUPER, role: "admin", scope: scopeOf(home) };
+    const template = await ok(h.create, SUPER, {}, { country: "UK", name: "UK Masters", course_level: "Masters" });
+    const items = [];
+    for (const name of ["Passport", "Transcripts", "IELTS"]) {
+      const master = await pool.query("INSERT INTO document_master(code,name,accepted_formats,max_size_mb) VALUES ($1,$2,ARRAY['pdf','jpg','png'],1) RETURNING id", [branch + name, name]);
+      items.push({ document_master_id: master.rows[0].id, requirement: "mandatory" });
+    }
+    await ok(h.items, SUPER, template, { items });
+    assert.equal((await run(h.publishRole, { actor: admin })).code, 403);
+    await ok(h.publish, SUPER, template);
+    for (const role of ["partner", "telecaller", "student"]) {
+      for (const guard of [h.fileRole, h.adminFileRole]) {
+        assert.equal((await run(guard, { actor: { role } })).code, 403);
+      }
+    }
+    const make = async (country, degree) => save("student_leads", {
+      id: randomUUID(), user_id: randomUUID(), branch_id: home, entity_type: "student", lead_status: "converted",
+      assigned_telecaller_id: randomUUID(), assigned_counselor_id: counselor.id,
+      preferred_countries: [country], preferences: { target_degree: degree },
+    });
+    for (const [country, degree] of [["Canada", "Masters"], ["UK", "Bachelors"]]) {
+      const wrong = await make(country, degree);
+      assert.equal((await run(h.activate, { actor: counselor, params: wrong, body: template })).code, 400);
+      assert.equal((await ok(h.student, { role: "student", id: wrong.user_id })).activated, false);
+    }
+    const lead = await make("United Kingdom", "Masters");
+    const student = { role: "student", id: lead.user_id, email: lead.user_id + "@example.test" };
+    const viewer = { ...student, userId: student.id, keys: new Set([student.id, lead.id]), admin: false };
+    const list = async () => (await ok(h.student, student)).checklists[0];
+    assert.equal(await list(), undefined);
+    await ok(h.activate, counselor, lead, template);
+    assert.deepEqual((await list()).items.map(i => i.document_type), ["IELTS", "Passport", "Transcripts"]);
+    const doc = { id: randomUUID(), user_id: student.id, document_type: "Passport", status: "uploaded", file_path: student.id + "/passport.pdf" };
+    const gate = () => policy.checkMutation(viewer, { table: "documents", action: "insert", rows: [doc] }, []);
+    assert.ok(await gate());
+    for (const action of ["delete", "update"]) {
+      assert.ok(await policy.checkMutation(viewer, { table: "documents", action, payload: { status: "uploaded" } }, [doc]));
+    }
+    await auth.setDocumentUploadAuthorization(lead, { enabled: true }, counselor.id);
+    assert.equal(await gate(), null);
+    const upload = () => db.mutateAppState({ table: "documents", action: "insert", rows: [doc] }, student.id);
+    const store = bytes => db.writeStorageFile(doc.file_path, "data:application/pdf;base64," + Buffer.from(bytes).toString("base64"));
+    await store("invalid");
+    await assert.rejects(upload, /Invalid file type/);
+    await store("%PDF-" + "x".repeat(1048576));
+    await assert.rejects(upload, /Maximum file size/);
+    await store("%PDF-1.4");
+    await upload();
+    await ok(h.file, counselor, doc);
+    await ok(h.admin, admin, doc);
+    assert.equal((await run(h.admin, { actor: { ...admin, scope: scopeOf(away) }, params: doc })).code, 403);
+    assert.equal((await run(h.file, { actor: asC(counselor.id, scopeOf(away)), params: doc })).code, 403);
+    assert.equal((await run(h.file, { actor: other, params: doc })).code, 403);
+    assert.equal((await run(h.staff, { actor: { ...admin, scope: scopeOf(away) }, params: lead })).code, 403);
+    assert.equal(await policy.canUseFile({ ...viewer, userId: randomUUID(), keys: new Set() }, doc.file_path, "read"), false);
+    const reject = { status: "rejected", comments: "Missing page" };
+    // Hold the first review inside its transaction. Reassign while that
+    // decision is uncommitted, then let the new owner contest the same file.
+    const lock = await pool.connect();
+    let first, second;
+    try {
+      await lock.query("BEGIN");
+      await lock.query("LOCK TABLE student_checklist_items IN ACCESS EXCLUSIVE MODE");
+      first = run(h.review, { actor: counselor, params: doc, body: reject });
+      const waitForWaiter = async pid => {
+        for (let i = 0; i < 200; i++) {
+          const blocked = await lock.query("SELECT pid FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid))", [pid]);
+          if (blocked.rowCount) return blocked.rows[0].pid;
+          await new Promise(resolve => setTimeout(resolve, 10));
+        }
+        assert.fail("Review did not reach the expected database lock");
+      };
+      const firstPid = await waitForWaiter(lock.processID);
+      await save("student_leads", { ...lead, assigned_counselor_id: other.id });
+      second = run(h.review, { actor: other, params: doc, body: { status: "approved" } });
+      await waitForWaiter(firstPid);
+    } finally {
+      await lock.query("ROLLBACK");
+      lock.release();
+    }
+    const results = await Promise.all([first, second]);
+    assert.deepEqual(results.map(r => r.code).sort(), [200,409]);
+    assert.match(results.find(r => r.code === 409).body.error, /already reviewed/);
+    assert.equal((await list()).items[1].rejection_reason, reject.comments);
+    const count = async table => (await pool.query("SELECT id FROM app_records WHERE table_name=$1 AND data->>'user_id'=$2", [table, student.id])).rowCount;
+    assert.equal(await count("notifications"), 1);
+    assert.equal((await run(h.file, { actor: counselor, params: doc })).code, 403);
+    await ok(h.file, other, doc);
+    const replacement = student.id + "/new.jpg";
+    await db.writeStorageFile(replacement, "data:image/jpeg;base64,/9j/AA==");
+    await db.mutateAppState({ table: "documents", action: "update", filters: [{ column: "id", op: "eq", value: doc.id }],
+      payload: { status: "uploaded", file_path: replacement, admin_comments: null } }, student.id);
+    await ok(h.review, other, doc, { status: "approved" });
+    assert.equal(await count("notifications"), 2);
+    assert.equal(await count("document_notifications"), 0);
+    assert.equal(await policy.canUseFile(viewer, doc.file_path, "write"), false);
+    assert.equal(await count("document_versions"), 1);
+    for (const actor of [admin, other]) assert.equal((await ok(h.staff, actor, lead)).checklists[0].progress, 33);
+    await auth.setDocumentUploadAuthorization(lead, { enabled: false }, other.id);
+    assert.ok(await gate());
+    for (const action of ["delete", "update"]) {
+      assert.ok(await policy.checkMutation(viewer, { table: "documents", action, payload: { status: "uploaded" } }, [doc]));
+    }
+    await ok(h.revise, SUPER, { familyId: template.family_id }, { change_note: "Revision" });
+    await ok(h.retire, SUPER, { familyId: template.family_id }, { reason: "End of intake" });
+    assert.equal((await list()).progress, 33);
+    await ok(h.file, other, doc);
+    assert.ok(await db.readStorageFile(doc.file_path));
+    assert.equal(await count("document_versions"), 1);
+    const image = { ...doc, id: randomUUID(), document_type: "IELTS", file_path: student.id + "/ielts.png" };
+    await db.writeStorageFile(image.file_path, "data:image/png;base64,iVBORw0KGgo=");
+    await auth.setDocumentUploadAuthorization(lead, { enabled: true }, other.id);
+    await db.mutateAppState({ table: "documents", action: "insert", rows: [image] }, student.id);
+    assert.equal((await list()).items[0].status, "uploaded");
+  });
+}
+
+test("separate individual requests and named documents stay scoped and staff-only files stay private", { skip }, async () => {
+  const id = randomUUID();
+  const viewer = { userId: id, email: id + "@example.test", role: "student", keys: new Set([id]) };
+  const lead = { id, user_id: id };
+  await save("document_requests", { id: randomUUID(), student_id: id, status: "pending", document_type: "CV" });
+  assert.equal((await auth.canStudentUploadDocument(lead, "CV")).source, "request");
+  const named = await save("document_checklists", { id: randomUUID(), student_ids: [id], document_type: "Letter", is_active: true });
+  const hidden = await save("document_checklists", { ...named, id: randomUUID(), document_type: "Private", staff_only: true });
+  assert.equal((await auth.canStudentUploadDocument(lead, "Letter")).source, "named_document");
+  assert.equal((await auth.canStudentUploadDocument(lead, "Private")).allowed, false);
+  assert.equal((await auth.canStudentUploadDocument({ id: randomUUID() }, "Letter")).allowed, false);
+  assert.deepEqual(await policy.visibleRows(viewer, "document_checklists", [hidden, named]), [named]);
+  const doc = await save("documents", { id: randomUUID(), document_type: "Private", user_id: id, file_path: id + "/private.pdf" });
+  assert.deepEqual(await policy.visibleRows(viewer, "documents", [doc]), []);
+  assert.equal(await policy.canUseFile(viewer, doc.file_path, "read"), false);
+});
