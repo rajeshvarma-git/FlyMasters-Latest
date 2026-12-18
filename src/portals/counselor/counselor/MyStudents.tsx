@@ -73,6 +73,12 @@ export default function MyStudents() {
     );
   }, [students, query]);
 
+  function stage(userId: string) {
+    const apps = store.applications.filter(app => userId && app.user_id === userId);
+    if (apps.some(app => ["offer_accepted", "enrolled"].includes(app.status))) return "offer_accepted";
+    return apps.sort((a,b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))[0]?.status || "student";
+  }
+
   const selected = students.find((student) => student.id === selectedId) || null;
   const selectedDocs = selected
     ? store.documents.filter((doc) => doc.user_id === selected.user_id && !doc.archived)
@@ -204,7 +210,7 @@ export default function MyStudents() {
         {filtered.map((student) => {
           const docs = store.documents.filter((doc) => doc.user_id === student.user_id && !doc.archived).length;
           const lists = store.shortlists.filter((item) => ownsList(student, item)).length;
-          const badge = student.lead_status === "converted" || student.entity_type === "student" ? "enrolled" : student.lead_status;
+          const badge = stage(student.user_id);
           return (
             <Card key={student.id} className="p-5">
               <div className="flex flex-wrap items-start justify-between gap-4">
@@ -287,7 +293,7 @@ export default function MyStudents() {
                 <h2 className="text-lg font-bold">{displayName(selected.first_name, selected.last_name, selected.email)}</h2>
                 <p className="text-sm text-slate-500">Student profile and progress</p>
               </div>
-              <Badge value={selected.lead_status === "converted" || selected.entity_type === "student" ? "enrolled" : selected.lead_status} />
+              <Badge value={stage(selected.user_id)} />
             </div>
 
             <div className="mt-5 grid gap-4 sm:grid-cols-2">
