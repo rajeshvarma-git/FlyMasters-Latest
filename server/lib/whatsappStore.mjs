@@ -1,3 +1,4 @@
+import { requireStudentUpdates } from "../lib/studentUpdates.mjs";
 import crypto from "crypto";
 import {
   OTP_MAX_ATTEMPTS,
@@ -707,6 +708,7 @@ export async function sendStaffWhatsAppReply(pool, { conversationId, staffId, bo
     return { error: windowStatus.reason, status: 400, message, windowClosed: true };
   }
 
+  requireStudentUpdates();
   const sent = await sendWhatsAppText(recipientPhone, text, senderPhoneId);
   if (!sent.ok) {
     const message = await appendWhatsAppMessage(pool, {

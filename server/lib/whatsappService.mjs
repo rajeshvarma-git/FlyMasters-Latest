@@ -1,3 +1,4 @@
+import { requireStudentUpdates } from "../lib/studentUpdates.mjs";
 import crypto, { randomBytes, scryptSync, timingSafeEqual } from "crypto";
 import { sendWhatsAppOutreach } from "./waSend.mjs";
 
@@ -507,7 +508,8 @@ export function createWhatsAppService(deps) {
     return data?.messages?.[0]?.id || "";
   }
 
-  async function sendTextMessage(to, text) {
+  async function sendTextMessage(to, text, { recipientType } = {}) {
+    if (!["admin","super_admin","branch_head","counselor","telecaller","staff"].includes(recipientType)) requireStudentUpdates();
     return sendViaMeta({ to, text });
   }
 

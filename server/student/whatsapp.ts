@@ -1,3 +1,4 @@
+import { requireStudentUpdates } from "../lib/studentUpdates.mjs";
 import { studentOtpPhone } from "../../src/shared/studentOtpPhone";
 import { createHash, createHmac, randomInt, randomUUID, timingSafeEqual } from "crypto";
 import type { PoolClient } from "pg";
@@ -263,6 +264,7 @@ async function graphPost(path: string, payload: Record<string, any>) {
 }
 
 async function sendWhatsAppText(to: string, text: string) {
+  requireStudentUpdates();
   const phoneNumberId = getPhoneNumberId();
   return graphPost(`${phoneNumberId}/messages`, {
     messaging_product: "whatsapp",
@@ -988,6 +990,7 @@ async function sendWhatsAppDocumentMessage(
     throw error;
   }
 
+  requireStudentUpdates();
   return graphPost(`${phoneNumberId}/messages`, {
     messaging_product: "whatsapp",
     to,
