@@ -101,6 +101,9 @@ test("R2 Hyderabad and Vizag application lifecycle, consent, serialized starts, 
       assert.match((await adminChange("admin","submitted_to_university")).body.error,/Passport/);
       assert.equal((await mark("admin","not_required","University exemption")).code,200);
       assert.equal((await pool.query("SELECT id FROM audit_log WHERE action='document.waive' AND entity_id=$1",[item.id])).rowCount,1);
+      await add("extra","document_requests",{student_id:"student",document_type:"Bank letter",status:"pending",is_mandatory:true});
+      await assert.rejects(submit(), /Bank letter/);
+      await patch("extra",{is_mandatory:false});
       const submitted = branch === branches[0].id ? (await submit()).application : await (async () => {
         assert.equal((await adminChange("super_admin","submitted_to_university")).code,200);
         return (await list("applications"))[0];

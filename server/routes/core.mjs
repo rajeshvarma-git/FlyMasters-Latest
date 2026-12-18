@@ -1,3 +1,4 @@
+import { staffRequirements } from "../lib/studentRequirements.mjs";
 import { registerCoverage, coverScope } from "../lib/branchCoverage.mjs";
 import { checkedStaff, moveFormal, requireTransfer, transferNotice } from "../lib/formalTransfer.mjs";
 import { registerCaseAccess } from "../lib/caseAccess.mjs";
@@ -3084,56 +3085,7 @@ router.get("/api/students/:id/checklist", auth, coverScope, async (req, res) => 
       return res.status(403).json({ error: "That student is outside the branches you manage.", code: "OUT_OF_SCOPE" });
     }
 
-    const [items, sqlDocs, jsonDocs] = await Promise.all([
-      jsonTable("document_checklists"),
-      pool.query("SELECT * FROM documents").catch(() => ({ rows: [] })),
-      jsonTable("documents"),
-    ]);
-
-    const owns = (ownerId) =>
-      ownerId != null &&
-      (String(ownerId) === String(student.user_id) || String(ownerId) === String(student.id));
-    const docs = mergeById(sqlDocs.rows.map(asDocument), jsonDocs.map(asDocument))
-      .filter((doc) => !doc.archived && owns(doc.user_id));
-
-    const countries = student.preferred_countries || [];
-    const degree = studentForTargeting(student).degree;
-
-    const applicable = items
-      .filter((item) => item.is_active !== false)
-      .filter((item) => checklistApplies(item, student))
-      .sort((a, b) => Number(a.display_order || 99) - Number(b.display_order || 99));
-
-    const checklist = applicable.map((item) => {
-      const match = docs.find(
-        (doc) => String(doc.document_type || "").trim().toLowerCase() === String(item.document_type).trim().toLowerCase(),
-      );
-      return {
-        document_type: item.document_type,
-        description: item.description || "",
-        is_required: item.is_required !== false,
-        allowed_file_types: item.allowed_file_types || [],
-        max_file_size_mb: item.max_file_size_mb || 20,
-        status: match ? match.status : "requested",
-        document_id: match?.id || null,
-        file_name: match?.file_name || null,
-        admin_comments: match?.admin_comments || "",
-        uploaded_at: match?.created_at || null,
-      };
-    });
-
-    const required = checklist.filter((row) => row.is_required);
-    res.json({
-      student_id: String(student.id),
-      countries,
-      degree,
-      items: checklist,
-      required_total: required.length,
-      required_approved: required.filter((row) => row.status === "approved").length,
-      awaiting_review: checklist.filter((row) => row.status === "uploaded" || row.status === "pending").length,
-      not_uploaded: checklist.filter((row) => row.status === "requested").length,
-      complete: required.length > 0 && required.every((row) => row.status === "approved"),
-    });
+    return res.json(await staffRequirements(pool,student));
   } catch (error) {
     res.status(500).json({ error: error.message || "Could not build the checklist" });
   }
@@ -3710,6 +3662,7 @@ router.patch("/api/documents/:id", auth, coverScope, async (req, res) => {
       status,
       admin_comments: comments !== undefined ? comments : found.admin_comments,
       reviewed_by: req.user.id,
+      reviewed_via: "admin",
       reviewed_at: now,
       updated_at: now,
     });

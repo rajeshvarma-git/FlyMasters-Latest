@@ -15,7 +15,7 @@ SELECT i.*, CASE
       WHERE source.id=coalesce(i.satisfied_by_item_id,i.id) AND source.status_code='accepted'
         AND sc.student_id=c.student_id AND source.document_master_id=i.document_master_id
         AND f.data->>'user_id' IN (l.id,l.data->>'user_id')
-        AND lower(f.data->>'document_type')=lower(d.name)
+        AND lower(trim(f.data->>'document_type'))=lower(trim(coalesce(to_jsonb(source)->'pinned'->>'name',d.name)))
         AND f.data->>'status'='approved' AND f.data->>'reviewed_by' IS NOT NULL
         AND f.data->>'reviewed_at' IS NOT NULL AND length(a.data_url)>0
     ) THEN i.status_code ELSE 'pending' END

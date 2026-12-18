@@ -1,3 +1,4 @@
+import { staffRequirements } from "../lib/studentRequirements.mjs";
 import { syncChecklistFile } from "../lib/checklistFiles.mjs";
 import { callingHistory } from "../lib/callingHistory.mjs";
 /**
@@ -1035,6 +1036,7 @@ router.patch("/api/counselor/documents/:id", counselorAuth, async (req, res) => 
       status,
       admin_comments: comments !== undefined ? comments : found.admin_comments,
       reviewed_by: req.user.id,
+      reviewed_via: "counselor",
       reviewed_at: now,
       updated_at: now,
     };
@@ -1546,72 +1548,7 @@ router.get("/api/counselor/students/:id/checklist", counselorAuth, async (req, r
     );
     if (!student) return res.status(404).json({ error: "Student not found." });
 
-    const [items, sqlDocs, jsonDocs, requests] = await Promise.all([
-      jsonTable("document_checklists"),
-      pool.query("SELECT * FROM documents").catch(() => ({ rows: [] })),
-      jsonTable("documents"),
-      jsonTable("document_requests").catch(() => []),
-    ]);
-
-    const ownsDoc = (ownerId) =>
-      ownerId != null &&
-      (String(ownerId) === String(student.user_id) || String(ownerId) === String(student.id));
-    const docs = mergeById(sqlDocs.rows.map(asDocument), jsonDocs.map(asDocument))
-      .filter((doc) => !doc.archived && ownsDoc(doc.user_id));
-
-    const countries = student.preferred_countries || [];
-    const degree = studentForTargeting(student).degree;
-
-    const countryDocumentsAreEnabled = await countryDocumentsEnabled(student);
-    const commonCountry = new Set(commonCountryDocumentsFor(student, items).map((item) => String(item.id)));
-    const applicable = items
-      .filter((item) => item.is_active !== false)
-      .filter((item) => checklistApplies(item, student))
-      .filter((item) => countryDocumentsAreEnabled || !commonCountry.has(String(item.id)))
-      .sort((a, b) => Number(a.display_order || 99) - Number(b.display_order || 99));
-
-    const studentUserId = String(student.user_id || student.id);
-    const pendingRequests = requests.filter(
-      (row) => String(row.student_id) === studentUserId && String(row.status || "pending") === "pending",
-    );
-
-    const checklist = applicable.map((item) => {
-      const match = docs.find(
-        (doc) => String(doc.document_type || "").trim().toLowerCase() === String(item.document_type).trim().toLowerCase(),
-      );
-      const request = pendingRequests.find(
-        (row) => String(row.document_type || "").trim().toLowerCase() === String(item.document_type).trim().toLowerCase(),
-      );
-      return {
-        document_type: item.document_type,
-        description: item.description || "",
-        is_required: item.is_required !== false,
-        allowed_file_types: item.allowed_file_types || [],
-        max_file_size_mb: item.max_file_size_mb || 20,
-        status: match ? match.status : "requested",
-        document_id: match?.id || null,
-        file_name: match?.file_name || null,
-        admin_comments: match?.admin_comments || "",
-        uploaded_at: match?.created_at || null,
-        request_id: request?.id || null,
-        request_sent: Boolean(request),
-        request_sent_at: request?.created_at || null,
-      };
-    });
-
-    const required = checklist.filter((row) => row.is_required);
-    res.json({
-      student_id: studentUserId,
-      country_documents_enabled: countryDocumentsAreEnabled,
-      countries,
-      degree,
-      items: checklist,
-      required_total: required.length,
-      required_approved: required.filter((row) => row.status === "approved").length,
-      awaiting_review: checklist.filter((row) => row.status === "uploaded" || row.status === "pending").length,
-      not_uploaded: checklist.filter((row) => row.status === "requested").length,
-      complete: required.length > 0 && required.every((row) => row.status === "approved"),
-    });
+    return res.json(await staffRequirements(pool,student));
   } catch (error) {
     res.status(500).json({ error: error.message || "Could not build the checklist." });
   }

@@ -1963,7 +1963,7 @@ import { buildTimeline, statusInfo, universitySubmitted } from "@shared/applicat
 interface ChecklistItem {
   document_type: string;
   description: string;
-  is_required: boolean;
+  country?: string; waived?: boolean; is_required: boolean;
   status: string;
   document_id: string | null;
   file_name: string | null;
@@ -1974,6 +1974,7 @@ interface ChecklistResponse {
   countries: string[];
   degree: string;
   items: ChecklistItem[];
+  country_progress?: string;
   required_total: number;
   required_approved: number;
   not_uploaded: number;
@@ -2471,18 +2472,18 @@ export default function StudentDetail() {
                 </p>
               </div>
               <Badge value={checklist.complete ? "approved" : "pending"} className="normal-case">
-                {checklist.required_approved} of {checklist.required_total} required approved
+                {checklist.required_approved} of {checklist.required_total} required satisfied · {checklist.country_progress}
               </Badge>
             </div>
             <div className="mt-4 grid gap-2">
               {checklist.items.map((item) => (
                 <div
-                  key={item.document_type}
+                  key={[item.country,item.document_type].join("-")}
                   className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2 first:border-t-0 first:pt-0"
                 >
                   <div className="min-w-0">
                     <p className="text-sm font-medium">
-                      {item.document_type}
+                      {item.country} · {item.document_type} {item.waived && "(waived)"}
                       {!item.is_required && <span className="ml-2 text-xs text-slate-400">optional</span>}
                     </p>
                     {item.description && <p className="text-xs text-slate-500">{item.description}</p>}

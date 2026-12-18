@@ -604,7 +604,7 @@ export function studentFieldError(mutation: Mutation, matching: any[]): string |
     student_leads: { assigned_counselor_id: null, assigned_telecaller_id: null, branch_id: null,
       entity_type: "lead", lead_status: "hot", lead_stage: "hot", status: "new", converted_at: null, converted_by: null, whatsapp_verified: false, whatsapp_verified_at: null },
     profiles: { role: "student", is_active: true, disabled: false, branch_id: null, whatsapp_verified: false, whatsapp_verified_at: null },
-    documents: { reviewed_at: null, reviewed_by: null, admin_comments: null },
+    documents: { reviewed_via: null, reviewed_at: null, reviewed_by: null, admin_comments: null },
     applications: { reviewed_at: null, reviewed_by: null, counselor_id: null, submitted_at: null, application_number: null },
   };
   const protectedFields = defaults[mutation.table] || {};

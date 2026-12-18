@@ -1,5 +1,5 @@
+import { requirements } from "../lib/studentRequirements.mjs";
 import { scopeFor } from "../lib/accessScope.mjs";
-import { staffOnlyTypesForStudent } from "../lib/staffOnlyDocuments.mjs";
 import { counselorOwnsStudent } from "./counselor.mjs";
 import { documentAppliesToStudent, studentForTargeting } from "../lib/documentTargeting.mjs";
 /**
@@ -655,32 +655,7 @@ router.get("/api/students/:id/checklists", staffAuth, async (req, res) => {
     await checkChecklistAccess(req, student.id);
     if (!inScope(req, student.branch_id)) throw Object.assign(new Error("Not your branch."), { status: 403 });
 
-    const { rows: lists } = await pool.query(
-      `SELECT c.*, t.name, t.version, t.status AS template_status, t.country AS template_country,
-              t.application_stage, t.visa_stage, t.course_level, t.intake
-         FROM student_checklists c
-         JOIN checklist_templates t ON t.id = c.template_id
-        WHERE c.student_id = $1 AND c.is_active
-        ORDER BY c.activated_at`,
-      [String(req.params.id)],
-    );
-
-    const hiddenTypes = await staffOnlyTypesForStudent(student);
-    for (const list of lists) {
-      const { rows: items } = await pool.query(
-        `SELECT i.*, d.name, d.code, d.description, d.accepted_formats, d.max_size_mb,
-                d.sample_instructions, d.requires_expiry AS master_requires_expiry
-           FROM verified_checklist_items i
-           JOIN document_master d ON d.id = i.document_master_id
-          WHERE i.student_checklist_id = $1
-          ORDER BY d.name`,
-        [list.id],
-      );
-      list.items = items;
-      const countable = items.filter((item) => item.requirement === "mandatory" && !hiddenTypes.has(item.name.trim().toLowerCase()));
-      const done = countable.filter((item) => item.status_code === "accepted" || item.status_code === "not_required");
-      list.progress = countable.length ? Math.round((done.length / countable.length) * 100) : 0;
-    }
+    const { lists } = await requirements(pool,student);
     res.json({ checklists: lists, canWaive: ADMIN_ROLES.includes(req.user.role) });
   } catch (error) { fail(res, error); }
 });
@@ -1010,26 +985,8 @@ router.get("/api/students/:id/progress", anySession, async (req, res) => {
     }
 
     if (visibility.documents) {
-      const hidden = await staffOnlyTypesForStudent(student);
-      const { rows } = await pool.query(
-        `SELECT c.country, c.family_id,
-                count(*) FILTER (WHERE i.requirement = 'mandatory') AS required,
-                count(*) FILTER (WHERE i.requirement = 'mandatory'
-                                   AND i.verified_status IN ('accepted','not_required')) AS done
-           FROM student_checklists c
-           JOIN verified_checklist_items i ON i.student_checklist_id = c.id
-          JOIN document_master d ON d.id = i.document_master_id
-          WHERE c.student_id = $1 AND c.is_active AND NOT (lower(trim(d.name)) = ANY($2::text[]))
-          GROUP BY c.country, c.family_id`,
-        [String(req.params.id), [...hidden]],
-      );
-      payload.documents = rows.map((row) => ({
-        country: row.country,
-        family_id: row.family_id,
-        required: Number(row.required),
-        done: Number(row.done),
-        percent: Number(row.required) ? Math.round((Number(row.done) / Number(row.required)) * 100) : 0,
-      }));
+      const { lists } = await requirements(pool,student);
+      payload.documents = lists.map(({country,family_id,required,done,progress})=>({country,family_id,required,done,percent:progress}));
     }
     res.json(payload);
   } catch (error) { fail(res, error); }
@@ -1073,44 +1030,25 @@ router.get("/api/student/checklists", anySession, async (req, res) => {
       return res.json({ activated: false, reason: "no_crm_record", checklists: [] });
     }
 
-    const { rows: lists } = await pool.query(
-      `SELECT c.id, c.country, c.family_id, c.activated_at,
-              t.name, t.version, t.course_level, t.intake
-         FROM student_checklists c
-         JOIN checklist_templates t ON t.id = c.template_id
-        WHERE c.student_id = $1 AND c.is_active
-        ORDER BY c.activated_at`,
-      [String(lead.id)],
-    );
-
+    const { lists } = await requirements(pool,lead);
     if (!lists.length) {
       return res.json({ activated: false, reason: "not_activated", checklists: [], student_id: lead.id });
     }
 
-    const hiddenTypes = await staffOnlyTypesForStudent(lead, [req.user.id]);
     const { rows: vocabulary } = await pool.query(
       "SELECT kind, code, label, color FROM status_vocabulary WHERE is_active AND 'student' = ANY(visible_to)",
     );
     const word = (kind, code) => vocabulary.find((row) => row.kind === kind && row.code === code) || null;
 
     for (const list of lists) {
-      const { rows: items } = await pool.query(
-        `SELECT i.id, i.requirement, i.verified_status AS status_code, i.next_step_note, i.rejection_reason,
-                i.satisfied_by_item_id, i.expires_on, i.document_record_id,
-                d.name AS document_type, d.description, d.accepted_formats, d.max_size_mb,
-                d.sample_instructions, d.requires_expiry
-           FROM verified_checklist_items i
-           JOIN document_master d ON d.id = i.document_master_id
-          WHERE i.student_checklist_id = $1
-          ORDER BY d.name`,
-        [list.id],
-      );
-
-      list.items = items.filter(item => !hiddenTypes.has(item.document_type.trim().toLowerCase())).map((item) => {
+      list.items = list.items.map((item) => {
         const status = word("document", item.status_code);
         return {
           id: item.id,
-          document_type: item.document_type,
+          document_type: item.name,
+          country: list.country,
+          student_ids: item.named ? [req.user.id] : [],
+          request_id: item.request_id || null,
           description: item.description,
           // the portal's existing shape, so its uploader keeps working
           is_required: item.requirement === "mandatory",
@@ -1131,9 +1069,6 @@ router.get("/api/student/checklists", anySession, async (req, res) => {
         };
       });
 
-      const required = list.items.filter((item) => item.is_required);
-      const done = required.filter((item) => item.status === "accepted" || item.status === "not_required");
-      list.progress = required.length ? Math.round((done.length / required.length) * 100) : 0;
     }
 
     res.json({

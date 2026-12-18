@@ -292,7 +292,7 @@ export async function fetchStudentChecklist(studentId: string) {
     items: Array<{
       document_type: string;
       description: string;
-      is_required: boolean;
+      country?: string; waived?: boolean; is_required: boolean;
       status: string;
       document_id: string | null;
       file_name: string | null;
@@ -301,6 +301,7 @@ export async function fetchStudentChecklist(studentId: string) {
       request_sent: boolean;
       request_sent_at: string | null;
     }>;
+    country_progress?: string;
     required_total: number;
     required_approved: number;
     not_uploaded: number;

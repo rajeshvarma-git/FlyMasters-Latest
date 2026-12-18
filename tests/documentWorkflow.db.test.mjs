@@ -214,6 +214,23 @@ for (const branch of ["Hyderabad", "Vizag"]) {
     await auth.setDocumentUploadAuthorization(lead, { enabled: true }, other.id);
     await db.mutateAppState({ table: "documents", action: "insert", rows: [image] }, student.id);
     assert.equal((await list()).items[0].status, "uploaded");
+    const { staffRequirements } = await import("../server/lib/studentRequirements.mjs");
+    const extra = await save("document_checklists", {id: randomUUID(), document_type:"Bank letter", countries:["UK"],
+      student_ids:[student.id], is_active:true, is_required:false});
+    const duplicate = await save("document_checklists",{...extra,id: randomUUID(),document_type:" BANK LETTER ",countries:["United Kingdom"]});
+    const mapping = await pool.query("SELECT DISTINCT master_id FROM document_setup_map WHERE setup_id=ANY($1)",[[extra.id,duplicate.id]]);
+    assert.equal(mapping.rowCount,1);
+    assert.ok(mapping.rows[0].master_id);
+    await save("document_requests",{id:randomUUID(),student_id:student.id,status:"pending",document_type:"Bank letter",is_mandatory:true});
+    await save("document_checklists",{...extra,id:randomUUID(),document_type:"Internal only",staff_only:true});
+    await pool.query("UPDATE document_master SET name='Changed passport',max_size_mb=99 WHERE id=$1",[items[0].document_master_id]);
+    const unified = await list();
+    assert.deepEqual(unified.items.map(i=>i.document_type),["Bank letter","IELTS","Passport","Transcripts"]);
+    assert.equal(unified.items[0].is_required,true);
+    assert.equal(unified.items[2].max_file_size_mb,1);
+    assert.equal(unified.progress,25);
+    assert.equal((await staffRequirements(pool,lead)).required_total,4);
+    for (const actor of [admin,other]) assert.equal((await ok(h.staff,actor,lead)).checklists[0].progress,25);
   });
 }
 

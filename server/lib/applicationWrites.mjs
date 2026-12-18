@@ -1,4 +1,5 @@
-import { sameCountry, staffOnlyDocumentTypes, studentForTargeting } from "./documentTargeting.mjs";
+import { requirements } from "./studentRequirements.mjs";
+import { sameCountry } from "./documentTargeting.mjs";
 import { jsonUpsert, withTransaction } from "./db.mjs";
 import {
   applyApplicationStatus, applicationIdFor, applicationNotificationId, buildApplicationEvent,
@@ -153,16 +154,10 @@ async function requireApprovedDocuments(client, app) {
     "SELECT id,data FROM app_records WHERE table_name='student_leads' AND (id=$1 OR data->>'user_id'=$1)", [app.user_id]);
   if (leads.rowCount !== 1 || !app.country) refuse(409, "Confirm the student and application country before submission.");
   const lead = leads.rows[0];
-  const { rows } = await client.query(
-    `SELECT c.country, i.requirement, i.verified_status AS status_code, d.name, d.restricted_visible
-       FROM student_checklists c JOIN verified_checklist_items i ON i.student_checklist_id=c.id
-       JOIN document_master d ON d.id=i.document_master_id
-      WHERE c.student_id=$1 AND c.is_active ORDER BY i.id FOR SHARE OF c,d`, [lead.id]);
-  const applicable = rows.filter(item => sameCountry(item.country, app.country) || item.country.toLowerCase() === "all");
-  if (!applicable.length) refuse(409, "Activate the " + app.country + " document checklist before submission.");
-  const setup = await client.query("SELECT data FROM app_records WHERE table_name='document_checklists'");
-  const hidden = staffOnlyDocumentTypes(setup.rows.map(r => r.data), studentForTargeting({ ...lead.data, id: lead.id }));
-  const missing = applicable.filter(item => item.requirement === "mandatory" && !item.restricted_visible &&
-    !hidden.has(item.name.trim().toLowerCase()) && !["accepted", "not_required"].includes(item.status_code));
+  const { lists } = await requirements(client,{...lead.data,id:lead.id},true);
+  const applicable = lists.filter(l => sameCountry(l.country,app.country) || l.country.toLowerCase()==="all");
+  if (!applicable.some(l=>l.version)) refuse(409, "Activate the " + app.country + " document checklist before submission.");
+  const missing = applicable.flatMap(l=>l.items).filter(item=>item.requirement==="mandatory" &&
+    !["accepted","not_required"].includes(item.status_code));
   if (missing.length) refuse(409, "Documents awaiting approval: " + [...new Set(missing.map(item => item.name))].sort().join(", "));
 }

@@ -179,7 +179,7 @@ export default function MyStudents() {
     }
   };
 
-  const pendingRequestItems = checklist?.items.filter((item) => canRequestDocument(item.status)) || [];
+  const pendingRequestItems = checklist?.items.filter((item) => item.is_required && canRequestDocument(item.status)) || [];
   const unsentRequestItems = pendingRequestItems.filter((item) => !item.request_sent);
   const reminderRequestItems = pendingRequestItems.filter((item) => item.request_sent);
 
@@ -475,7 +475,7 @@ export default function MyStudents() {
                       value={checklist.complete ? "approved" : checklist.required_approved > 0 ? "uploaded" : "requested"}
                       className="normal-case"
                     >
-                      {checklist.required_approved} of {checklist.required_total} required approved
+                      {checklist.required_approved} of {checklist.required_total} required satisfied · {checklist.country_progress}
                     </Badge>
                   </div>
                 </div>
@@ -491,9 +491,9 @@ export default function MyStudents() {
                     const showRequest = canRequestDocument(item.status);
                     const busy = requestingType === item.document_type;
                     return (
-                      <div key={item.document_type} className="flex items-start justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2 text-sm">
+                      <div key={[item.country,item.document_type].join("-")} className="flex items-start justify-between gap-3 rounded-xl bg-slate-50 px-3 py-2 text-sm">
                         <div className="min-w-0 flex-1">
-                          <p className="font-medium">{item.document_type}</p>
+                          <p className="font-medium">{item.country} · {item.document_type} {item.waived && "(waived)"}</p>
                           {item.description ? <p className="text-slate-500">{item.description}</p> : null}
                           {item.file_name ? <p className="text-xs text-slate-400">{item.file_name}</p> : null}
                           {item.request_sent && item.request_sent_at ? (

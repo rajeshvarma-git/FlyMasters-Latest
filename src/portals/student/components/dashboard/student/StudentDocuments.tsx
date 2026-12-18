@@ -44,6 +44,9 @@ interface DocumentChecklist {
   allowed_file_types: string[];
   // Present only when this list came from an activated CRM checklist.
   already_available?: boolean;
+  country?: string;
+  request_id?: string | null;
+  status?: string;
   rejection_reason?: string;
   next_step_note?: string;
   // Set when the counselor aimed this document at named students.
@@ -119,12 +122,6 @@ export function StudentDocuments() {
     }
   }, [user]);
 
-  // Activation replaces country defaults, but explicit student requests still apply.
-  const namedDocuments = async (): Promise<DocumentChecklist[]> => {
-    const { data } = await supabase.from('document_checklists').select('*').eq('is_active', true);
-    return (data || []).filter(namedForMe).map(withPracticalUploadLimit);
-  };
-
   const fetchAssignedChecklist = async (): Promise<AssignedChecklistResponse> => {
     try {
       const data = await fetchAssignedChecklists();
@@ -132,7 +129,7 @@ export function StudentDocuments() {
       if (data.activated) {
         // Feed the existing checklist UI the same shape it already expects.
         setChecklist(
-          (data.checklists.flatMap((list) => list.items) as unknown as DocumentChecklist[]).concat(await namedDocuments()),
+          (data.checklists.flatMap((list) => list.items) as unknown as DocumentChecklist[]),
         );
       }
       return data;
@@ -313,7 +310,7 @@ export function StudentDocuments() {
       return;
     }
 
-    const checklistItem = checklist.find(item => item.document_type === documentType);
+    const checklistItem = checklist.find(item => sameType(item.document_type, documentType));
     const requestItem = requests.find(req => req.id === requestId);
     const maxSizeMb = assigned.length && checklistItem?.max_file_size_mb || Math.max(
       checklistItem?.max_file_size_mb || 0,
@@ -368,7 +365,7 @@ export function StudentDocuments() {
       setUploadProgress({ ...uploadProgress, [documentType]: 50 });
 
       const existing = documents.find((doc) =>
-        doc.document_type === documentType &&
+        sameType(doc.document_type, documentType) &&
         (!requestId || doc.request_id === requestId)
       );
 
@@ -419,7 +416,7 @@ export function StudentDocuments() {
       }
 
       setDocuments((prev) => {
-        const withoutCurrent = prev.filter((doc) => doc.id !== savedId && doc.document_type !== documentType);
+        const withoutCurrent = prev.filter((doc) => doc.id !== savedId && !sameType(doc.document_type, documentType));
         return [savedDoc, ...withoutCurrent];
       });
 
@@ -554,8 +551,8 @@ export function StudentDocuments() {
   };
 
   const getUploadedDocument = (documentType: string) => {
-    return documents.find((doc) => doc.document_type === documentType && doc.status !== 'rejected')
-      || documents.find((doc) => doc.document_type === documentType);
+    return documents.find((doc) => sameType(doc.document_type, documentType) && doc.status !== 'rejected')
+      || documents.find((doc) => sameType(doc.document_type, documentType));
   };
 
   // Upload permission, in the same terms the server uses: a document request
@@ -582,7 +579,7 @@ export function StudentDocuments() {
   );
   const submittedCount = submittedTypes.size;
   const rejectedCount = documents.filter((doc) => doc.status === 'rejected' && !submittedTypes.has(doc.document_type)).length;
-  const totalRequired = shownChecklist.filter((item) => item.is_required).length + requests.filter((req) => req.is_mandatory).length;
+  const totalRequired = shownChecklist.filter((item) => item.is_required).length + (assigned.length ? 0 : requests.filter((req) => req.is_mandatory).length);
   const remainingCount = Math.max(totalRequired - submittedCount, 0);
   const completionPercentage = assigned.length ? requiredDocumentProgress(assigned) : totalRequired > 0 ? (submittedCount / totalRequired) * 100 : submittedCount > 0 ? 100 : 0;
   // A request's own status stays 'pending'/'uploaded' even after the linked
@@ -592,7 +589,7 @@ export function StudentDocuments() {
   // stale one, so an approved document's request card disappears here
   // instead of sticking around forever.
   const visibleRequests = requests.filter(
-    (request) => !documents.some((doc) => doc.request_id === request.id && doc.status === 'approved')
+    (request) => !shownChecklist.some(item => item.request_id === request.id) && !documents.some((doc) => doc.request_id === request.id && doc.status === 'approved')
   );
 
   if (loading) {
@@ -774,16 +771,18 @@ export function StudentDocuments() {
             {shownChecklist.map((item) => {
               const uploadedDoc = getUploadedDocument(item.document_type);
               const isUploaded = !!uploadedDoc;
-              const uploadsEnabled = canUploadType(item.document_type);
+              const uploadsEnabled = item.status !== "not_required" && canUploadType(item.document_type);
 
               return (
                 <div
-                  key={item.id}
+                  key={[item.country,item.id].join("-")}
                   className="flex flex-col gap-3 p-3 md:p-4 border border-border/20 rounded-lg hover:bg-muted/50 transition-colors sm:flex-row sm:items-start sm:justify-between"
                 >
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h4 className="font-medium text-sm md:text-base break-words">{item.document_type}</h4>
+                      {item.country && <Badge variant="outline">{item.country} · {assigned.find(l=>l.country===item.country)?.progress}%</Badge>}
+                      {item.status === "not_required" && <Badge>{item.already_available ? "Already available" : "Not required"}</Badge>}
                       {item.is_required && (
                         <Badge variant="outline" className="text-xs bg-destructive/10 text-destructive border-destructive/20 shrink-0">
                           Required
@@ -872,7 +871,7 @@ export function StudentDocuments() {
                         )}
                       </div>
                     )}
-                    {!uploadsEnabled && (
+                    {!uploadsEnabled && item.status !== "not_required" && (
                       <div className="flex items-center gap-2 rounded-md bg-muted/40 px-3 py-2 text-xs text-muted-foreground sm:max-w-[220px]" data-testid="upload-not-enabled">
                         <Lock className="h-3.5 w-3.5 shrink-0" />
                         <span>Uploads for this document are not enabled yet. Contact your assigned counselor.</span>
@@ -884,7 +883,7 @@ export function StudentDocuments() {
                         type="file"
                         id={`file-${item.document_type}`}
                         accept={item.allowed_file_types.map(type => /^(jpg|jpeg)$/i.test(type) ? '.jpg,.jpeg' : `.${type}`).join(',')}
-                        onChange={(e) => handleFileUpload(e, item.document_type)}
+                        onChange={(e) => handleFileUpload(e, item.document_type, item.request_id || undefined)}
                         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
                         disabled={uploading === item.document_type}
                       />
