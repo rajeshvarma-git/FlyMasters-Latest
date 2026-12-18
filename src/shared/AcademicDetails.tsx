@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 
-const degrees = ["Bachelors","Masters","Diploma","PhD","Certificate","Other"];
+export const degrees = ["Bachelors","Masters","Diploma","PhD","Certificate","Other"];
 const fields = {highest_qualification:"Completed qualification",target_degree:"Next degree",
   preferred_intake:"Intake",academic_score:"Score",study_budget:"Study budget (include currency)"};
 type Values = Record<keyof typeof fields,string>;

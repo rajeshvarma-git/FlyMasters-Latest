@@ -1,3 +1,4 @@
+import { degrees } from "@shared/AcademicDetails";
 import { FormEvent, useEffect, useState } from "react";
 import { ClipboardList, GitBranch, History, Rocket, Plus, Lock } from "lucide-react";
 import { api } from "@admin/lib/api";
@@ -188,7 +189,9 @@ export default function ChecklistBuilder() {
           </div>
           <div>
             <Label>Course level</Label>
-            <Input value={form.course_level} onChange={(e) => setForm({ ...form, course_level: e.target.value })} />
+            <select className="w-full rounded-lg border p-2" value={form.course_level} onChange={(e) => setForm({ ...form, course_level: e.target.value })}>
+              {["All", ...degrees].map(level => <option key={level}>{level}</option>)}
+            </select>
           </div>
           <div className="flex items-end">
             <Button type="submit" disabled={busy}>Create draft</Button>
