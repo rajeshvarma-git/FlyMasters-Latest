@@ -8,9 +8,9 @@ Live means implemented in the route audit. Beta identifies restricted or unverif
 
 | Portal | Live | Beta | Soon |
 |---|---:|---:|---:|
-| Admin | 36 | 71 | 10 |
-| Super Admin | 37 | 71 | 10 |
-| Branch Head | 29 | 19 | 6 |
+| Admin | 37 | 71 | 9 |
+| Super Admin | 38 | 71 | 9 |
+| Branch Head | 30 | 19 | 5 |
 | Accountant | 1 | 3 | 2 |
 | Counselor | 9 | 10 | 5 |
 | Telecaller | 9 | 4 | 1 |
@@ -107,7 +107,7 @@ Live means implemented in the route audit. Beta identifies restricted or unverif
 | Notifications | `/notifications` | live | R1 | Read account updates. | — |
 | Email OAuth | `/outreach/config` | coming_soon | Phase 2 | Connect an outreach mailbox. | Outreach integration is incomplete. |
 | AI email templates | `/outreach/templates` | coming_soon | Phase 2 | Prepare outreach email drafts. | Outreach integration is incomplete. |
-| Associates | `/partners` | coming_soon | Phase 2 | Manage partner agreements and commission terms. | Deferred by the Release 1 scope. |
+| Agents & freelancers | `/partners` | live | R1 | Create partner accounts and referral links. | Commission terms stay Phase 2. |
 | Salary | `/salary` | coming_soon | Phase 2 | Review payroll records. | Deferred by the Release 1 scope. |
 | Shortlists | `/shortlists` | live | R1 | Inspect student choices and consent. | — |
 | Staff signup | `/signup` | beta | R1 | Open the account entry screen. | Provision staff through authorized user management. |
@@ -230,7 +230,7 @@ Live means implemented in the route audit. Beta identifies restricted or unverif
 | Notifications | `/notifications` | live | R1 | Read account updates. | — |
 | Email OAuth | `/outreach/config` | coming_soon | Phase 2 | Connect an outreach mailbox. | Outreach integration is incomplete. |
 | AI email templates | `/outreach/templates` | coming_soon | Phase 2 | Prepare outreach email drafts. | Outreach integration is incomplete. |
-| Associates | `/partners` | coming_soon | Phase 2 | Manage partner agreements and commission terms. | Deferred by the Release 1 scope. |
+| Agents & freelancers | `/partners` | live | R1 | Create partner accounts and referral links. | Commission terms stay Phase 2. |
 | Salary | `/salary` | coming_soon | Phase 2 | Review payroll records. | Deferred by the Release 1 scope. |
 | Shortlists | `/shortlists` | live | R1 | Inspect student choices and consent. | — |
 | Staff signup | `/signup` | beta | R1 | Open the account entry screen. | Provision staff through authorized user management. |
@@ -293,7 +293,7 @@ Live means implemented in the route audit. Beta identifies restricted or unverif
 | Lead detail | `/leads/:id` | live | R1 | Record calls and follow-ups. | — |
 | Login | `/login` | live | R1 | Redirect to staff sign-in. | — |
 | Notifications | `/notifications` | live | R1 | Read account updates. | — |
-| Associates | `/partners` | coming_soon | Phase 2 | Manage partner agreements and commission terms. | Deferred by the Release 1 scope. |
+| Agents & freelancers | `/partners` | live | R1 | Create partner accounts and referral links. | Commission terms stay Phase 2. |
 | Salary | `/salary` | coming_soon | Phase 2 | Review payroll records. | Deferred by the Release 1 scope. |
 | Shortlists | `/shortlists` | live | R1 | Inspect student choices and consent. | — |
 | Staff signup | `/signup` | beta | R1 | Open the account entry screen. | Provision staff through authorized user management. |
