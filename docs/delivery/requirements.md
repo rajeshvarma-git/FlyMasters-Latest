@@ -27,7 +27,7 @@ Test names refer to files in [tests](../../tests). Revision links are indexed in
 | S15 | Saved and ranked preferences | Built | c8748c2, staffPreferences.db and studentOtpFlow.db | Repeat rank, remove and stale-tab checks in a visible browser |
 | S16 | Counseling request and manual assignment | Partial | Manual assignment and early refusal 409 [cb68cc7](browser-qa-cb68cc7.md). [Three existing destinations confirmed read-only](evidence.md#production-audit) | Request a call in chat, verify queues, browser isolation and exceptional notices |
 | S17 | Lead conversion preserves history | Built | Original note visible to assigned counselor [cb68cc7](browser-qa-cb68cc7.md). [AmeNext retry counts unresolved](evidence.md#production-audit) | Retry after slow response, one conversion, identity and thread intact |
-| S18 | Application lifecycle | Partial | 6c7c9e6 · applicationWrites.db | Owner, consent, withdrawal, real submission evidence and history |
+| S18 | Application lifecycle | Development verified, T08 pending | fb20f80 · applicationWrites.db and applicationJourney · Hyderabad and Vizag | Witness consent, start once, approved country documents, submission reference, staff decisions, withdrawal and history |
 | S19 | Document template publication | Development verified, T09 pending | e83f162 · Super Admin builder, UK Masters inclusion and Canada/Bachelors exclusions in both branches | Confirm publication and activation separately in browser |
 | S20 | Document activation / upload / review | Development verified, T09 pending | e83f162 · documentWorkflow.db.test.mjs covers permission, history, competing reviews, isolation, revocation and progress | Confirm controls, previews, inbox and progress across all three portals in browser |
 | S21 | One conversation across channels | Partial | 1f49f35 · studentOtpFlow.db preserves seeded history [passive reads preserve chat identity](evidence.md#dashboard-read-safety) | Bidirectional web and WhatsApp continuation with both staff roles |
@@ -59,6 +59,37 @@ All 14 remain open for candidate-level acceptance. The row order preserves the w
 | T12 | Mobile and performance | 03, 11 | Test mobile keyboard, edits, scroll and navigation. Agree response targets and time API, refresh and rendering separately. |
 | T13 | Existing records and migration | 04, 11 | Dry-run ambiguous degrees, old links, resolved alerts and suspected duplicates. Compare counts and rehearse restore before any approved repair. |
 | T14 | Release candidate | 12 | Freeze the candidate, attach all results, review privacy and rollback and record owner acceptance. Deployment requires separate authority. |
+
+## Client decisions 18 Dec 2026
+
+These decisions supersede earlier assumptions. Recording a decision does not certify delivery. Only the application lifecycle and Q2 are in R2.
+
+| ID | Decision | Delivery |
+|---|---|---|
+| Q1 | Keep the current behavior for a counselor with no country set. | Unchanged |
+| Q2 | A Branch Head may edit or switch off a document added by staff in their own branch. Log the action. | R2 |
+| Q3 | Block university submission until all applicable mandatory student documents are approved. | R2 |
+| Q4 | The assigned counselor, Admin and Super Admin may record submission, offers and rejection under existing access rules. | R2 |
+| Q5 | Students ask their counselor to withdraw. Staff retain withdrawal history. | R2 |
+| Q6 | Release 1 tracking ends at offer accepted. Enrollment and visa work belong to Phase 2. | R2 |
+| Q7 | No limit on open applications. Distinct courses or intakes may run in parallel. | R2 |
+| Q8 | Release 1 student WhatsApp is OTP only. Keep update delivery code behind a flag for Phase 2. | R3 |
+| Q9 | Prioritize staff reminders for uncalled leads after 2 hours (existing rule), documents waiting for review over 1 day, then consent pending over 1 day. | R3 |
+| Q10 | Show Recommended for you first after onboarding, followed by the next-step card. | R3 |
+| Q11 | **Open.** Should Admins be restricted to their branches at launch? | No setting change |
+| Q12 | Confirmed 24-hour cross-branch access, 10 searches per minute and same-role leave coverage up to 30 days. | Existing controls |
+| Q13 | Partners see only student name and overall stage. | R4 |
+| Q14 | Import the client university and course sheet first. Client edits follow in Admin. | R4 |
+| Q15 | Retain records when an account is deleted. | R4 |
+| Q16 | Use a fresh database at go-live. | R4 |
+| Q17 | **Open.** Confirm the go-live date and sign-off owner. | Client decision |
+| Q18 | Release 1 includes the website and Android app. | R4 |
+| Q19 | HR, Finance and Associates belong to Phase 2. | Deferred |
+
+### Later batches · backlog only
+
+- **R3** implements Q8–Q10. While uploads are locked, direct a student waiting for a counselor to the shortlist. Once enabled, name the documents to upload. Show a rejection reason and request replacement when needed. Prompt for requested consent, link a running application to tracking and show completion after offer acceptance.
+- **R4** verifies Q13–Q16 and Q18, including Android build, login and signup. Move uploads to object storage, verify Railway backups and restore, check logout token expiry, production variables, permanent WhatsApp token, custom domain and error alerts. Run full regression and the QA sheet, then obtain client sign-off.
 
 ## Decisions and differences to retain
 

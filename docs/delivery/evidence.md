@@ -212,3 +212,17 @@ Copy one entry per meaningful change or verification. Preserve prior entries.
 ### Found during R1 — not fixed
 
 No new unrelated defect confirmed. The two pending client decisions on counselors without countries and Branch Head editing remain unchanged. Interrupted uploads and save retries remain with R4.
+
+## 18 December 2026 · R2 applications · S18 and T08
+
+Clean development base `4acbe5f` on `fix/student-atomic-intake` following R1 PR #39. [R2 implementation fb20f80](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fb20f80) uses the existing shortlist, application and event records. [Client decisions](requirements.md) supersede the two open R1 document questions. No deployment or enforcement change.
+
+- Three ranked favorites remain separate from counselor recommendations. Consent and assignment are checked on start. The application, start event and keyed student bell notification commit together. A separate consented choice can use a different course or intake. Removing a shortlist preserves the application.
+- Both write paths require an identifiable student, application country, matching active checklist and university reference or note for submission. Missing mandatory approvals are listed. Staff-only, optional and waived items do not block. A missing applicable checklist blocks submission. Internal review is distinct from submission. The assigned counselor and scoped Admin or Super Admin record university decisions. Status history retains actor, time and previous and new status. Student reads omit internal notes and references.
+- Students ask staff to withdraw. The student endpoint returns 403 and withdrawn cases cannot reopen. Release 1 tracking ends at offer accepted. The dashboard shows recorded application statuses. Branch Heads retain existing internal review and can edit or disable own-branch staff documents with an audit entry. The obsolete Profile document widget was removed.
+- Verification used disposable loopback PostgreSQL and synthetic converted and reassigned cases in Hyderabad and Vizag. Extended `tests/applicationWrites.db.test.mjs` and updated the withdrawal contract in `tests/applicationJourney.test.mjs`. Tested supplied branch scopes independently of the launch enforcement decision. First run exposed an overly broad denial of Branch Head internal review, a document lock timeout and a formal-transfer test process exit. Restored internal review and changed the R1 lock test to query live waiters with a 10-second deadline. The focused reruns passed. Final full PostgreSQL suite passed 969/969 with no failures, skips or cancellations. Typecheck and build passed.
+- **Ready for visible browser check.** T08 remains open. Witness the ranked choices, consent, competing starts, missing document names, status and timeline across portals, former counselor denial, withdrawal, branch document edits and the main bell. No live messages or production QA. R1 T09 remains separately pending.
+
+### Found during R2 — not fixed
+
+The first formal-transfer test process exited without an assertion. It passed in isolation. No transfer code changed. Q11 and Q17 remain open. R3 and R4 work is recorded only in the backlog.

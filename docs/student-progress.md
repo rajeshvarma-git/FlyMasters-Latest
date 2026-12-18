@@ -1,5 +1,6 @@
 # FlyMasters student journey
 
+- [ ] 18 December 2026 · R2 fb20f80 · S18 · Three ranked choices, consent, one application start, document checks, staff withdrawal and tracking through offer acceptance verified locally in Hyderabad and Vizag fixtures. Ready for visible browser check. Acceptance pending.
 - [ ] 18 December 2026 · R1 e83f162 · S19–S20 · UK Masters targeting, locked requirements, replacement history and approved progress verified in isolated Hyderabad and Vizag tests. Ready for visible browser check. Acceptance pending.
 **18 December 2026 · Visible development verification blocked at e3f7bae**
 
