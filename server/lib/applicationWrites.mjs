@@ -154,10 +154,10 @@ async function requireApprovedDocuments(client, app) {
   if (leads.rowCount !== 1 || !app.country) refuse(409, "Confirm the student and application country before submission.");
   const lead = leads.rows[0];
   const { rows } = await client.query(
-    `SELECT c.country, i.requirement, i.status_code, d.name, d.restricted_visible
-       FROM student_checklists c JOIN student_checklist_items i ON i.student_checklist_id=c.id
+    `SELECT c.country, i.requirement, i.verified_status AS status_code, d.name, d.restricted_visible
+       FROM student_checklists c JOIN verified_checklist_items i ON i.student_checklist_id=c.id
        JOIN document_master d ON d.id=i.document_master_id
-      WHERE c.student_id=$1 AND c.is_active ORDER BY i.id FOR SHARE OF c,i,d`, [lead.id]);
+      WHERE c.student_id=$1 AND c.is_active ORDER BY i.id FOR SHARE OF c,d`, [lead.id]);
   const applicable = rows.filter(item => sameCountry(item.country, app.country) || item.country.toLowerCase() === "all");
   if (!applicable.length) refuse(409, "Activate the " + app.country + " document checklist before submission.");
   const setup = await client.query("SELECT data FROM app_records WHERE table_name='document_checklists'");

@@ -1000,6 +1000,8 @@ router.patch("/api/counselor/documents/:id", counselorAuth, async (req, res) => 
       return sql.rowCount ? { ok: true } : null;
     }
     if (["approved", "rejected"].includes(found.status) || found.file_path !== (req.body.file_path ?? owned.found.file_path)) return null;
+    if (!found.file_path || !(await client.query("SELECT 1 FROM app_storage WHERE path=$1 AND length(data_url)>0 FOR SHARE", [found.file_path])).rowCount)
+      return { missing: true };
     const now = new Date().toISOString();
     const next = {
       ...found,
@@ -1027,6 +1029,7 @@ router.patch("/api/counselor/documents/:id", counselorAuth, async (req, res) => 
     }, { client, branchId: locked.rows[0].branch_id });
     return { ok: true };
   });
+  if (result?.missing) return res.status(409).json({ error: "Upload a file before review." });
   if (!result) return res.status(409).json({ error: "Document already reviewed. Refresh to see the latest file." });
   res.json(result);
 });

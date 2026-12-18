@@ -3699,6 +3699,10 @@ router.patch("/api/documents/:id", auth, coverScope, async (req, res) => {
   if (found && !(await studentInScope(req, found.user_id))) {
     return res.status(403).json({ error: "This student is outside your branches." });
   }
+  if (found && (await pool.query(
+    "SELECT 1 FROM student_checklist_items WHERE document_record_id=$1 LIMIT 1", [found.id])).rowCount) {
+    return res.status(409).json({ error: "The assigned counselor must review checklist files in Documents." });
+  }
   if (isUuid(req.params.id)) await pool.query("UPDATE documents SET status = $2 WHERE id = $1", [req.params.id, status]).catch(() => {});
   if (found) {
     await jsonUpsert("documents", {

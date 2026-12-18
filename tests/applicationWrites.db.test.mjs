@@ -88,6 +88,19 @@ test("R2 Hyderabad and Vizag application lifecycle, consent, serialized starts, 
       assert.equal((await adminChange("branch_head","submitted_to_university")).code,403);
       assert.equal((await adminChange("admin","submitted_to_university",away)).code,403);
       await pool.query("UPDATE student_checklist_items SET status_code='accepted' WHERE student_checklist_id=$1 AND document_master_id IN (SELECT id FROM document_master WHERE name='Passport')",[checklist.id]);
+      await assert.rejects(submit(), /Passport/);
+      const item = (await pool.query("SELECT id FROM student_checklist_items WHERE student_checklist_id=$1 AND status_code='accepted'",[checklist.id])).rows[0];
+      const mark = (role,status_code,waiver_reason) => route("config","/api/student-checklist-items/:id","patch",{role,id:"advisor"},item.id,{status_code,waiver_reason});
+      assert.equal((await list("documents")).length,0);
+      for (const status of ["accepted","uploaded","under_review"]) {
+        assert.equal((await mark("counselor",status)).code,400);
+      }
+      assert.equal((await mark("super_admin","accepted")).code,400);
+      assert.equal((await mark("counselor","not_required","Reason")).code,403);
+      assert.equal((await mark("admin","not_required")).code,400);
+      assert.match((await adminChange("admin","submitted_to_university")).body.error,/Passport/);
+      assert.equal((await mark("admin","not_required","University exemption")).code,200);
+      assert.equal((await pool.query("SELECT id FROM audit_log WHERE action='document.waive' AND entity_id=$1",[item.id])).rowCount,1);
       const submitted = branch === branches[0].id ? (await submit()).application : await (async () => {
         assert.equal((await adminChange("super_admin","submitted_to_university")).code,200);
         return (await list("applications"))[0];

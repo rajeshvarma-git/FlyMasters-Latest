@@ -39,7 +39,7 @@ export async function syncChecklistFile(client, doc, { previous, remove = false,
   const status = remove ? "pending" : ({ approved: "accepted", rejected: "resubmit" }[doc.status] || "uploaded");
   await client.query(
     `UPDATE student_checklist_items SET status_code=$2, document_record_id=$3, rejection_reason=$4,
-       satisfied_by_item_id=NULL, updated_at=now() WHERE id=ANY($1::uuid[])`,
+       waiver_reason=NULL, waived_by=NULL, satisfied_by_item_id=NULL, updated_at=now() WHERE id=ANY($1::uuid[])`,
     [rows.map(item => item.id), status, remove ? null : doc.id, status === "resubmit" ? doc.admin_comments : ""]);
 }
 

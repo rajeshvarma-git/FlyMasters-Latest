@@ -34,7 +34,7 @@ import {
   anySession,
   requireRole,
   branchScope,
-  audit,
+  audit, auditOn,
 } from "../lib/auth.mjs";
 import { logChange, readChanges, developerOnly, isDeveloper, diffOf } from "../lib/changelog.mjs";
 import { raiseAlert, pendingAlerts, ALERT_TYPES } from "../lib/alerts.mjs";
@@ -636,11 +636,11 @@ function inScope(req, branchId) {
 async function acceptedElsewhere(client, studentId, documentMasterId, exceptChecklistId = null) {
   const { rows } = await client.query(
     `SELECT i.id
-       FROM student_checklist_items i
+       FROM verified_checklist_items i
        JOIN student_checklists c ON c.id = i.student_checklist_id
       WHERE c.student_id = $1
         AND i.document_master_id = $2
-        AND i.status_code = 'accepted'
+        AND i.verified_status = 'accepted'
         AND ($3::uuid IS NULL OR i.student_checklist_id <> $3::uuid)
       LIMIT 1`,
     [String(studentId), documentMasterId, exceptChecklistId],
@@ -670,7 +670,7 @@ router.get("/api/students/:id/checklists", staffAuth, async (req, res) => {
       const { rows: items } = await pool.query(
         `SELECT i.*, d.name, d.code, d.description, d.accepted_formats, d.max_size_mb,
                 d.sample_instructions, d.requires_expiry AS master_requires_expiry
-           FROM student_checklist_items i
+           FROM verified_checklist_items i
            JOIN document_master d ON d.id = i.document_master_id
           WHERE i.student_checklist_id = $1
           ORDER BY d.name`,
@@ -681,7 +681,7 @@ router.get("/api/students/:id/checklists", staffAuth, async (req, res) => {
       const done = countable.filter((item) => item.status_code === "accepted" || item.status_code === "not_required");
       list.progress = countable.length ? Math.round((done.length / countable.length) * 100) : 0;
     }
-    res.json({ checklists: lists });
+    res.json({ checklists: lists, canWaive: ADMIN_ROLES.includes(req.user.role) });
   } catch (error) { fail(res, error); }
 });
 
@@ -780,11 +780,12 @@ router.post("/api/students/:id/checklists", counsellorOrAdmin, async (req, res) 
 router.patch("/api/student-checklist-items/:id", counsellorOrAdmin, async (req, res) => {
   const client = await pool.connect();
   try {
+    await client.query("BEGIN");
     const current = (await client.query(
       `SELECT i.*, c.student_id, c.branch_id
          FROM student_checklist_items i
          JOIN student_checklists c ON c.id = i.student_checklist_id
-        WHERE i.id = $1`,
+        WHERE i.id = $1 FOR UPDATE OF i`,
       [req.params.id],
     )).rows[0];
     if (!current) throw Object.assign(new Error("Checklist item not found."), { status: 404 });
@@ -792,8 +793,15 @@ router.patch("/api/student-checklist-items/:id", counsellorOrAdmin, async (req, 
     if (!inScope(req, current.branch_id)) throw Object.assign(new Error("Not your branch."), { status: 403 });
 
     const body = req.body || {};
+    const waiver = body.status_code === "not_required";
+    const reason = typeof body.waiver_reason === "string" ? body.waiver_reason.trim() : "";
+    if (body.document_record_id != null || (body.status_code && !["pending","resubmit","not_required"].includes(body.status_code)))
+      throw new Error("Use Documents review for uploaded files and approvals.");
+    if (waiver && !ADMIN_ROLES.includes(req.user.role)) throw Object.assign(new Error("Admin approval required."), { status: 403 });
+    if (waiver && !reason) throw new Error("Enter a written waiver reason.");
+    if (body.status_code && current.satisfied_by_item_id) throw new Error("Already available from another checklist.");
     let statusCode = current.status_code;
-    if (current.document_record_id && ((body.status_code && body.status_code !== current.status_code) || body.rejection_reason != null)) {
+    if (!waiver && current.document_record_id && ((body.status_code && body.status_code !== current.status_code) || body.rejection_reason != null)) {
       throw new Error("Use Documents to review this file.");
     }
     if (body.status_code && body.status_code !== current.status_code) {
@@ -813,7 +821,6 @@ router.patch("/api/student-checklist-items/:id", counsellorOrAdmin, async (req, 
       if (!known) throw new Error("That next-step status is not one the Super Admin has defined.");
     }
 
-    await client.query("BEGIN");
     const updated = (await client.query(
       `UPDATE student_checklist_items
           SET status_code = $2,
@@ -834,20 +841,11 @@ router.patch("/api/student-checklist-items/:id", counsellorOrAdmin, async (req, 
       ],
     )).rows[0];
 
-    let released = 0;
-    if (statusCode === "accepted" && current.status_code !== "accepted") {
-      const { rowCount } = await client.query(
-        `UPDATE student_checklist_items i
-            SET status_code = 'not_required', satisfied_by_item_id = $1, updated_at = now()
-           FROM student_checklists c
-          WHERE i.student_checklist_id = c.id
-            AND c.student_id = $2
-            AND i.document_master_id = $3
-            AND i.id <> $1
-            AND i.status_code IN ('pending','resubmit')`,
-        [updated.id, String(current.student_id), current.document_master_id],
-      );
-      released = rowCount;
+    const released = 0;
+    if (body.status_code) {
+      await client.query("UPDATE student_checklist_items SET waiver_reason=$2, waived_by=$3 WHERE id=$1",
+        [updated.id, waiver ? reason : null, waiver ? req.user.id : null]);
+      if (waiver) await auditOn(client, req, "document.waive", "student_checklist_items", updated.id, { student: current.student_id, reason });
     }
     await client.query("COMMIT");
 
@@ -1017,9 +1015,9 @@ router.get("/api/students/:id/progress", anySession, async (req, res) => {
         `SELECT c.country, c.family_id,
                 count(*) FILTER (WHERE i.requirement = 'mandatory') AS required,
                 count(*) FILTER (WHERE i.requirement = 'mandatory'
-                                   AND i.status_code IN ('accepted','not_required')) AS done
+                                   AND i.verified_status IN ('accepted','not_required')) AS done
            FROM student_checklists c
-           JOIN student_checklist_items i ON i.student_checklist_id = c.id
+           JOIN verified_checklist_items i ON i.student_checklist_id = c.id
           JOIN document_master d ON d.id = i.document_master_id
           WHERE c.student_id = $1 AND c.is_active AND NOT (lower(trim(d.name)) = ANY($2::text[]))
           GROUP BY c.country, c.family_id`,
@@ -1097,11 +1095,11 @@ router.get("/api/student/checklists", anySession, async (req, res) => {
 
     for (const list of lists) {
       const { rows: items } = await pool.query(
-        `SELECT i.id, i.requirement, i.status_code, i.next_step_note, i.rejection_reason,
+        `SELECT i.id, i.requirement, i.verified_status AS status_code, i.next_step_note, i.rejection_reason,
                 i.satisfied_by_item_id, i.expires_on, i.document_record_id,
                 d.name AS document_type, d.description, d.accepted_formats, d.max_size_mb,
                 d.sample_instructions, d.requires_expiry
-           FROM student_checklist_items i
+           FROM verified_checklist_items i
            JOIN document_master d ON d.id = i.document_master_id
           WHERE i.student_checklist_id = $1
           ORDER BY d.name`,
