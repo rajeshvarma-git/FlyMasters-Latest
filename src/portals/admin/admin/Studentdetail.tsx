@@ -2330,6 +2330,7 @@ export default function StudentDetail() {
         {tabs.map(({ key, label, count, icon: Icon }) => (
           <button
             key={key}
+            type="button" aria-pressed={tab === key}
             onClick={() => selectTab(key)}
             className={`-mb-px flex shrink-0 items-center gap-2 border-b-2 px-3.5 py-2.5 text-sm font-semibold transition ${
               tab === key ? "border-sky-500 text-navy-900" : "border-transparent text-slate-500 hover:text-navy-900"
