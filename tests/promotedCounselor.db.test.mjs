@@ -56,6 +56,12 @@ test("a telecaller made a counselor can open the portal and sees the student the
   await pool.query("INSERT INTO app_records (id, table_name, data, branch_id) VALUES ($1, 'student_leads', $2::jsonb, $3)", [leadId, JSON.stringify(data), B1]);
 
   const me = { id: C, role: "counselor", email: "promo@x.test", scope: { allBranches: false, branchIds: [B1] } };
+  const edit = await run(handler(counselor, "/api/counselor/profile", "put"), { actor: me, body: { firstName: "New", phone: "9000000002" } });
+  assert.equal(edit.code, 200, JSON.stringify(edit.body));
+  const profile = await run(handler(counselor, "/api/counselor/me", "get"), { actor: me });
+  assert.equal(profile.body.user.id, C);
+  assert.equal(profile.body.user.firstName, "New");
+  assert.equal(profile.body.user.phone, "9000000002");
   const converted = await run(handler(core, "/api/counselor/leads/:id/convert", "post"), { actor: me, params: { id: leadId } });
   assert.equal(converted.code, 200, JSON.stringify(converted.body));
   const assigned = await run(handler(core, "/api/leads/:id", "patch"), { actor: SUPER, params: { id: leadId }, body: { assigned_counselor_id: C } });

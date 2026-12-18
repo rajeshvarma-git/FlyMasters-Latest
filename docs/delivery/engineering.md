@@ -1,5 +1,7 @@
 # Architecture and developer handoff
 
+**Browser QA boundary.** The [38-step run](browser-qa-cb68cc7.md) uses disposable PostgreSQL, separate identities and a local OTP fixture. Keep the runner local. Production observation requires a separate report. Review ordinary logout separately from deactivation. An existing access token still worked immediately after logout. The runner cites a configured 15-minute lifetime and did not time expiry.
+
 ## Start a new chat or engineering session
 
 > Work in rajeshvarma-git/FlyMasters-Latest on fix/student-atomic-intake. Read docs/delivery/README.md, requirements.md, evidence.md and both linked checklists. Fetch main and development, record exact revisions and preserve concurrent work. Follow the first incomplete gate in the student journey. No extra enhancements, production access, live messages, destructive repairs, merge or deployment. Use isolated test data. Distinguish implementation, automated results, browser proof, provider receipt and owner decision. Update the changed workflow, test evidence, residual issues and next action in GitHub before handoff.
@@ -18,7 +20,9 @@ flowchart TB
  O --> G["Partner API"]
  W["WhatsApp provider"] <-->|Signed callbacks and outbound requests| A
  A --> D[("PostgreSQL · identity, cases and events")]
- B --> D
+ B -->|Explicit profile, assignment or message action| D
+ B -->|Passive dashboard refresh| Q["Read existing scoped records and recipient alerts"]
+ Q --> V
  G --> D
  D --> H["Scoped readers, role queues, alerts and history"]
  H --> V["Compare the sender and recipient after refresh"]
@@ -75,6 +79,19 @@ Student favorite insert, delete and POST /api/case/me/preferences/rank share a p
 
 Roll back the matching and preference handlers with the student UI as a unit. Repeat studentOtpFlow.db, staffPreferences.db, studentRanking, studentMatches and studentIntake against disposable PostgreSQL before release.
 
+## Counselor identity and passive refresh · 18 December 2026
+
+[Verification and limits](evidence.md#dashboard-read-safety) · [1dd5204](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/1dd5204)
+
+| Surface | Read contract | Intentional change |
+|---|---|---|
+| Counselor profile and dashboard | Resolve the signed-in SQL account and active role. Read the linked portal profile without publishing a name or phone to the legacy shared chat identity. Filter students by assignment and branch. | A profile save locks the linked account and updates the form, login metadata and personal profile and counselor records in one transaction. A partial save retains an omitted phone. Conflicting links abort the transaction. |
+| Admin and caller refresh | A profile alone cannot provision a user or promote a login. The full inventory can display an unlinked student without inserting a lead. Caller queue and WhatsApp refresh leave routing alone. | Explicit account administration, intake, assignment and authorized sync actions remain responsible for writes. Review historical orphans separately. |
+| Shortlists and private chat | Existing SQL shortlists and authorized legacy messages remain readable. Polling never copies them into new records or alerts. | A counselor message or shortlist addition writes a single student alert. Preserve existing document review notices. |
+| Case chat and bell | Combine same-ID mirrors once. Ignore unaddressed placeholder notices. | The sender groups unread staff chat by recipient and conversation under a transaction lock. Acknowledgement patches only that recipient’s read flags in both stores. |
+
+The test intercepts SQL and fetch during the sampled route handlers. Session issuance, temporary coverage monitoring, opening a conversation for read receipts and onboarding are separate actions. No migration or repair job ran. Rolling back the code would restore the unsafe read paths. Use a trusted baseline before considering any historical repair.
+
 ## After each batch
 
 1. Run `git status -sb` and fetch exact refs with `git fetch origin refs/heads/main:refs/remotes/origin/main refs/heads/fix/student-atomic-intake:refs/remotes/origin/fix/student-atomic-intake`. Compare `git rev-list --left-right --count origin/main...HEAD`. Inspect upstream changes before writing. Never force-push.
@@ -88,3 +105,7 @@ Roll back the matching and preference handlers with the student UI as a unit. Re
 ## Source precedence
 
 Use original requirements to define scope, later explicit owner decisions for exceptions, code and tests for implementation, and current candidate evidence for acceptance. If evidence disagrees, preserve the conflict and reopen the relevant check. Source material in connected storage may require access. The repository register contains the task IDs and rules needed to resume without a chat transcript.
+
+## Production verification boundary · 17 December 2026
+
+Use the [account register](qa-account-register.md) and [audit totals](evidence.md#production-audit) together. Keep the local OTP fixture and disposable walkthrough off production. Confirm write isolation and role access independently. For an authorized retry, reconcile queue removal, assignment persistence, conversion events and recipient counts across a delayed response before marking the handoff passed. Test former caller restrictions separately from the current counselor view.

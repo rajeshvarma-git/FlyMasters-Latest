@@ -1,6 +1,8 @@
 # FlyMasters · Delivery record
 
-**17 December 2026 · Development review · Release on hold**
+**18 December 2026 · Development review · Release on hold**
+
+[Complete project status · 18 December 2026](project-status-2026-12-18.md) covers all portals, shared workflows, test results and the Phase 1 and Phase 2 plans. This snapshot preserves the original 17-section update at [c1cfb29](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c1cfb29c3f1724b8f79222fbd18b1e7655f6a4ba).
 
 The student journey is the active scope. Complete the existing journey and its shared handoffs in the order below. Keep new ideas in the decision log until the current scope has been accepted.
 
@@ -13,7 +15,28 @@ The student journey is the active scope. Complete the existing journey and its s
 
 ## Where development stands
 
-[Phase 3 implementation](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c8748c2) covers stages 05 and 06. The final local suite passed 962 tests with zero skipped. Typecheck and build passed with the existing bundle warning. Browser, live delivery and client acceptance remain open. Production was untouched.
+**18 December 2026 | [Dashboard read safety](evidence.md#dashboard-read-safety) | [1dd5204](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/1dd5204) | Development only**
+
+- [x] Two concurrent counselors kept their own student records and alerts. Refreshing the tested dashboards left the shared chat profile, accounts, shortlists and WhatsApp routing unchanged.
+- [x] A student received one alert per counselor message or shortlist addition. Two concurrent messages to one counselor produced one unread alert with a count of two. Marking alerts read left the other recipient’s alerts unchanged.
+- [x] Synthetic Ameerpet and Kompally handler checks and Hyderabad and Vizag regressions passed. The full local suite passed 966/966 with zero skips. Typecheck and build passed.
+- [ ] Keep live counselor testing on hold. Verify prior shared profile values against a trusted snapshot and repeat simultaneous refresh, edit and dismissal in isolated visible browsers. Admin branch enforcement remains unchanged.
+
+**17 December 2026 | [Production audit](evidence.md#production-audit) | ee34431 | Release on hold**
+
+- [x] Visible Chrome ran 22 read-only checks. 21 passed, including 12 signed-out redirects. LIVE-22 failed on staff sign-in contrast.
+- [x] UX-01 corrected in development at b317a0a. Prompt contrast improved from 3.88:1 to 7.19:1. Seven focused tests passed.
+- [ ] Retest the deployed prompt at 390 × 844 and 1280 × 800 with keyboard focus after an authorized release.
+- [ ] ENV-01 and AUTH-01 blocked 164 checks (38 original, 120 extended, six persona). Verify isolation and role sessions before any live workflow run.
+- [ ] The later read-only review confirmed three [QA174a59 assignments](qa-account-register.md). Five logins verified on 18 December. Still check AmeNext retry history and duplicate counts, KomLead sign-in warning and source labels.
+
+[Phase 3 implementation](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c8748c2) covers stages 05 and 06. The final local suite passed 962 tests with zero skipped. Typecheck and build passed with the existing bundle warning. Railway production was subsequently verified at ee34431. The following evidence covers the same application code with a corrected test runner. Release sign-off remains open.
+
+**17 December 2026 | [Isolated browser evidence](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/fix/student-atomic-intake/docs/delivery/browser-qa-cb68cc7.md) | 38/38 passed in one headless desktop run**
+
+- [x] Staff 6/6, handoff 6/6, documents 7/7, signup 6/6, conversion 6/6 and access removal 7/7. Simulated OTP. No failures, blocks or skips in the completed run.
+- [ ] Repeat visibly and on mobile. Complete the full Vizag lifecycle, direct Admin creation, transfer UI, partner referrals, multi-branch Admin and counselor calling combinations.
+- [ ] Review the post-logout access token window. Verify real OTP delivery separately. Production workflow QA and client acceptance remain open.
 
 ## Work order
 

@@ -12,10 +12,6 @@ import { callingHistory } from "../lib/callingHistory.mjs";
  * longer shadow the shared endpoints in core.mjs.
  */
 import express from "express";
-import bcrypt from "bcryptjs";
-import jwt from "jsonwebtoken";
-import { randomBytes, scryptSync, timingSafeEqual } from "crypto";
-
 /**
  * The key to use in the SQL tables whose counselor_id column is a UUID. A person created as a telecaller
  * (or other staff) and later made a counselor keeps a login id of the form "user-<uuid>", which those
@@ -25,34 +21,14 @@ import { randomBytes, scryptSync, timingSafeEqual } from "crypto";
  */
 import { staffSqlKey as sqlCounselorKey } from "../lib/staffSqlKey.mjs";
 export { sqlCounselorKey };
-import { readFileSync, existsSync } from "fs";
-import path from "path";
-import { sendVerificationEmail } from "../lib/email.mjs";
 import { syncConversationFromLead } from "../lib/whatsappStore.mjs";
-import { pool, jsonTable, jsonUpsert } from "../lib/db.mjs";
-import { createAccount } from "../lib/accountWrites.mjs";
+import { pool, jsonTable, jsonUpsert, withTransaction } from "../lib/db.mjs";
 import { counselorHrEnabled, hrOff } from "../lib/hrSwitch.mjs";
 import { documentAppliesToStudent, staffOnlyDocumentTypes, studentForTargeting } from "../lib/documentTargeting.mjs";
 import { staffOnlyForStudentRef } from "../lib/staffOnlyDocuments.mjs";
 import { saveCounselorApplication } from "../lib/applicationWrites.mjs";
 import { commonCountryDocumentsFor, countryDocumentsEnabled } from "../lib/countryDocumentApproval.mjs";
-import {
-  ROOT as root,
-  IS_PRODUCTION,
-  JWT_SECRET,
-  COUNSELOR_SIGNUP_CODE,
-  EMAIL_VERIFICATION_EXPIRY_MINUTES,
-} from "../lib/env.mjs";
-import { ROLES, issueSession, session, requireRole, branchScope, audit, counselorAuth } from "../lib/auth.mjs";
-
-async function roleForAuthUser(userId) {
-  const result = await pool.query("SELECT role FROM user_roles WHERE user_id = $1", [String(userId)]);
-  return result.rows[0]?.role || "student";
-}
-
-
-
-
+import { counselorAuth } from "../lib/auth.mjs";
 
 function publicUser(row) {
   return {
@@ -222,58 +198,20 @@ async function notifyCounselor(userId, title, message, type = "info", actionUrl 
   }
 }
 
-async function syncChatNotifications(counselorId, conversations, messages, leads) {
-  const existing = await jsonTable("notifications").catch(() => []);
-  const seenMessageIds = new Set(
-    existing
-      .filter((row) => String(row.user_id) === String(counselorId) && row.source_message_id)
-      .map((row) => String(row.source_message_id)),
-  );
-
-  for (const msg of messages || []) {
-    if (String(msg.receiver_id) !== String(counselorId)) continue;
-    if (msg.is_read) continue;
-    if (seenMessageIds.has(String(msg.id))) continue;
-
-    const conv = (conversations || []).find((row) => String(row.id) === String(msg.conversation_id));
-    const studentId = conv?.student_id ? String(conv.student_id) : "";
-    const lead = (leads || []).find((row) => String(row.user_id) === studentId);
-    const studentName = [lead?.first_name, lead?.last_name].filter(Boolean).join(" ").trim() || lead?.email || "A student";
-    const preview = String(msg.message || "").trim();
-    const shortPreview = preview.length > 140 ? `${preview.slice(0, 137)}...` : preview;
-    const now = msg.created_at || new Date().toISOString();
-    const notifId = `chat_${msg.id}`;
-
-    await jsonUpsert("notifications", {
-      id: notifId,
-      user_id: String(counselorId),
-      title: `New message from ${studentName}`,
-      message: shortPreview || "Open Student Chat to read the message.",
-      type: "chat",
-      category: "chat",
-      source_message_id: String(msg.id),
-      action_url: studentId ? `/counselor/chat?student=${studentId}` : "/counselor/chat",
-      created_at: now,
-      is_read: false,
-    });
-    if (isUuid(counselorId)) {
-      await pool.query(
-        "INSERT INTO notifications (id, user_id, title, message, is_read, created_at) VALUES ($1,$2,$3,$4,false,$5) ON CONFLICT (id) DO NOTHING",
-        [notifId, counselorId, `New message from ${studentName}`, shortPreview || "Open Student Chat to read the message.", now],
-      ).catch(() => {});
-    }
-    seenMessageIds.add(String(msg.id));
-  }
-}
-
-async function markNotificationReadForUser(userId, notificationId) {
-  await pool.query("UPDATE notifications SET is_read = true WHERE id = $1 AND user_id = $2", [notificationId, userId]).catch(() => {});
-  const notes = await jsonTable("notifications").catch(() => []);
-  const found = notes.find((row) => String(row.id) === String(notificationId));
-  if (found) await jsonUpsert("notifications", { ...found, is_read: true });
-  const docNotes = await jsonTable("document_notifications").catch(() => []);
-  const docFound = docNotes.find((row) => String(row.id) === String(notificationId));
-  if (docFound) await jsonUpsert("document_notifications", { ...docFound, is_read: true });
+async function markNotificationReadForUser(userId, notificationId = null) {
+  // Only the recipient can acknowledge an alert. Patch the flag in place so a
+  // concurrent chat update cannot be overwritten by an older notification copy.
+  await withTransaction(async client => {
+    await client.query(
+      `UPDATE notifications SET is_read = true
+       WHERE user_id = $1 AND ($2::text IS NULL OR id::text = $2) AND is_read IS NOT TRUE`,
+      [sqlCounselorKey(userId), notificationId]);
+    await client.query(
+      `UPDATE app_records SET data = data || '{"is_read":true}'::jsonb, updated_at = now()
+       WHERE table_name IN ('notifications', 'document_notifications') AND data->>'user_id' = $1
+         AND ($2::text IS NULL OR id = $2) AND data->>'is_read' IS DISTINCT FROM 'true'`,
+      [String(userId), notificationId]);
+  });
 }
 
 /**
@@ -482,165 +420,37 @@ function asMessage(row, counselorId) {
   };
 }
 
-
-
-
-function hashAuthPassword(password) {
-  const salt = randomBytes(16).toString("hex");
-  const hash = scryptSync(password, salt, 64).toString("hex");
-  return `scrypt:${salt}:${hash}`;
+// Some promoted counselors have a UUID in counselor_users and a different
+// login id. Resolve from the signed-in account, never from a submitted email.
+async function portalProfile(client, id, lock = false) {
+  const { rows } = await client.query(
+    `SELECT c.id, c.email, c.first_name, c.last_name, c.phone, c.bio, c.specializations
+       FROM auth_users a JOIN user_roles r ON r.user_id = a.id
+       JOIN counselor_users c ON lower(c.email) = lower(a.email)
+      WHERE a.id = $1 AND r.role = 'counselor' AND r.is_active
+        AND NOT EXISTS (SELECT 1 FROM auth_users other WHERE other.id = c.id::text AND other.id <> a.id)
+      ${lock ? "FOR UPDATE OF a, c, r" : ""}`, [String(id)]);
+  return rows.length === 1 ? rows[0] : null;
 }
 
-function verifyAuthPassword(password, stored) {
-  if (!password || !stored) return false;
-  if (String(stored).startsWith("scrypt:")) {
-    const parts = String(stored).split(":");
-    const salt = parts[1];
-    const hash = parts[2];
-    if (!salt || !hash) return false;
-    const next = scryptSync(password, salt, 64);
-    const prev = Buffer.from(hash, "hex");
-    return next.length === prev.length && timingSafeEqual(next, prev);
+async function publishCounselorProfile(client, authId, row) {
+  const names = { first_name: row.first_name || "", last_name: row.last_name || "" };
+  await client.query("UPDATE auth_users SET user_metadata = COALESCE(user_metadata, '{}'::jsonb) || $2::jsonb WHERE id = $1",
+    [authId, JSON.stringify(names)]);
+  // Only merge fields owned by the profile form. Keep existing record IDs,
+  // branch, active status, preferences and all other metadata intact.
+  for (const [table, patch] of [
+    ["profiles", { ...names, phone: row.phone || "" }],
+    ["counselors", { specializations: row.specializations || [] }],
+  ]) {
+    const { rows } = await client.query(
+      `SELECT id FROM app_records WHERE table_name = $1 AND data->>'user_id' = $2 FOR UPDATE`,
+      [table, authId]);
+    if (rows.length > 1) throw new Error("Ambiguous profile linkage");
+    await jsonUpsert(table, {
+      id: rows[0]?.id || crypto.randomUUID(), user_id: authId, ...patch, updated_at: new Date().toISOString(),
+    }, { client, preserveBranch: true });
   }
-  return false; // a password stored as plain text is never accepted
-}
-
-async function verifyPasswordHash(password, stored) {
-  if (!password || !stored) return false;
-  const value = String(stored);
-  try {
-    if (value.startsWith("$2")) return bcrypt.compare(password, value);
-  } catch {
-    /* fall through */
-  }
-  return verifyAuthPassword(password, value);
-}
-
-function generateVerificationCode() {
-  return String(Math.floor(100000 + Math.random() * 900000));
-}
-
-async function hashVerificationCode(code) {
-  return bcrypt.hash(code, 10);
-}
-
-async function consumeEmailVerificationCode(email, code) {
-  const normalized = String(email || "").trim().toLowerCase();
-  const input = String(code || "").trim();
-  if (!normalized || !/^\d{6}$/.test(input)) {
-    return { ok: false, error: "Enter the 6-digit verification code sent to your email." };
-  }
-
-  const found = await pool.query(
-    `SELECT id, code_hash, expires_at, used_at
-     FROM email_verifications
-     WHERE lower(email) = $1 AND used_at IS NULL
-     ORDER BY created_at DESC
-     LIMIT 5`,
-    [normalized],
-  );
-
-  const now = Date.now();
-  for (const row of found.rows) {
-    if (row.used_at) continue;
-    if (new Date(row.expires_at).getTime() < now) continue;
-    const match = await bcrypt.compare(input, row.code_hash);
-    if (!match) continue;
-    await pool.query("UPDATE email_verifications SET used_at = now() WHERE id = $1", [row.id]);
-    return { ok: true };
-  }
-
-  return { ok: false, error: "Invalid or expired verification code. Request a new code and try again." };
-}
-
-
-async function ensurePortalUserFromAuth(authRow, passwordPlain) {
-  const email = String(authRow.email || "").trim().toLowerCase();
-  const profiles = await jsonTable("profiles");
-  const profile = profiles.find((item) => String(item.user_id) === String(authRow.id));
-  const meta = authRow.user_metadata || {};
-  const firstName = profile?.first_name || meta.first_name || "";
-  const lastName = profile?.last_name || meta.last_name || "";
-  const phone = profile?.phone || "";
-  const hash = passwordPlain ? await bcrypt.hash(passwordPlain, 10) : (authRow.password || await bcrypt.hash(crypto.randomUUID(), 10));
-  const id = isUuid(authRow.id) ? authRow.id : crypto.randomUUID();
-  const created = await pool.query(
-    `INSERT INTO counselor_users (id, email, password_hash, first_name, last_name, phone)
-     VALUES ($1, $2, $3, $4, $5, $6)
-     ON CONFLICT (email) DO UPDATE SET
-       password_hash = CASE WHEN $7 THEN EXCLUDED.password_hash ELSE counselor_users.password_hash END,
-       first_name = COALESCE(NULLIF(EXCLUDED.first_name, ''), counselor_users.first_name),
-       last_name = COALESCE(NULLIF(EXCLUDED.last_name, ''), counselor_users.last_name),
-       phone = COALESCE(NULLIF(EXCLUDED.phone, ''), counselor_users.phone)
-     RETURNING *`,
-    [id, email, hash, firstName, lastName, phone, Boolean(passwordPlain)],
-  );
-  return created.rows[0];
-}
-
-async function publishCounselorAccount(row, passwordPlain) {
-  const email = String(row.email || "").trim().toLowerCase();
-  if (!email) return;
-  const now = new Date().toISOString();
-  await pool.query(`
-    CREATE TABLE IF NOT EXISTS auth_users (
-      id TEXT PRIMARY KEY,
-      email TEXT UNIQUE NOT NULL,
-      password TEXT NOT NULL,
-      user_metadata JSONB NOT NULL DEFAULT '{}'::jsonb,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-    )
-  `).catch(() => {});
-  const existing = await pool.query("SELECT id FROM auth_users WHERE lower(email) = $1", [email]).catch(() => ({ rows: [] }));
-  let authId = existing.rows[0]?.id ? String(existing.rows[0].id) : "";
-  const meta = JSON.stringify({
-    first_name: row.first_name || "",
-    last_name: row.last_name || "",
-  });
-  if (!authId) {
-    authId = String(row.id);
-    // New login: account, counselor role and branch (if the profile has one) are written in ONE
-    // transaction, so a failure cannot leave a login with no role. A profile with no branch yet
-    // is created pending: it has no branch access until an admin assigns one.
-    await createAccount(pool, {
-      id: authId,
-      email,
-      passwordHash: hashAuthPassword(passwordPlain || crypto.randomUUID()),
-      metadata: JSON.parse(meta),
-      role: "counselor",
-      branchIds: row.branch_id ? [row.branch_id] : [],
-      allowUnassigned: true,
-    });
-  } else {
-    await pool.query("UPDATE auth_users SET user_metadata = $2::jsonb WHERE id = $1", [authId, meta]);
-  }
-  const confirmed = await pool.query("SELECT id FROM auth_users WHERE lower(email) = $1", [email]);
-  if (confirmed.rows[0]?.id) authId = String(confirmed.rows[0].id);
-
-  const profiles = await jsonTable("profiles");
-  const profile = profiles.find((item) => String(item.user_id) === authId) || { id: `profile-${authId}`, user_id: authId };
-  await jsonUpsert("profiles", {
-    ...profile,
-    user_id: authId,
-    first_name: row.first_name || profile.first_name || "",
-    last_name: row.last_name || profile.last_name || "",
-    phone: row.phone || profile.phone || "",
-    country: profile.country || "India",
-    created_at: profile.created_at || now,
-    updated_at: now,
-  });
-
-  const counselors = await jsonTable("counselors");
-  const counselor = counselors.find((item) => String(item.user_id) === authId || String(item.user_id) === String(row.id))
-    || { id: `counselor-${authId}`, user_id: authId };
-  await jsonUpsert("counselors", {
-    ...counselor,
-    user_id: authId,
-    is_active: true,
-    specializations: row.specializations?.length ? row.specializations : (counselor.specializations || []),
-    created_at: counselor.created_at || now,
-    updated_at: now,
-  });
 }
 
 // Two addresses are the same person only if they are the same mailbox:
@@ -725,7 +535,7 @@ async function publishShortlist(row, options = {}) {
   const student = directory.find((person) => person.user_id === studentId)
     || directory.find((person) => emailsMatch(person.email, row.student_email || row.email));
   const built = studentShortlistRecord(row, student?.user_id || studentId, student?.email || row.student_email || row.email || "");
-  // Re-publishing (the counsellor state endpoint does this to repair emails)
+  // Re-publishing on an explicit shortlist save
   // must never wipe what the student decided or what the counsellor started:
   // the SQL row has no status/consent columns, so keep the stored ones.
   const stored = (await pool.query(
@@ -768,16 +578,6 @@ async function publishShortlist(row, options = {}) {
       created_at: now,
       is_read: false,
     });
-    await jsonUpsert("document_notifications", {
-      id: crypto.randomUUID(),
-      user_id: studentId,
-      title,
-      message,
-      notification_type: "info",
-      action_url: "/student/shortlists",
-      created_at: now,
-      is_read: false,
-    });
   }
   return payload;
 }
@@ -806,108 +606,28 @@ async function studentDirectory() {
   });
 }
 
-async function syncCounselorNameToStudentChat(counselorId) {
-  const found = await pool.query("SELECT first_name, last_name, phone FROM counselor_users WHERE id = $1", [counselorId]);
-  const row = found.rows[0];
-  if (!row) return;
-  const profiles = await jsonTable("profiles");
-  const existing = profiles.find((item) => String(item.user_id) === SHARED_STUDENT_COUNSELOR_ID)
-    || profiles.find((item) => String(item.user_id) === String(counselorId));
-  await jsonUpsert("profiles", {
-    id: existing?.id || crypto.randomUUID(),
-    user_id: SHARED_STUDENT_COUNSELOR_ID,
-    first_name: row.first_name || existing?.first_name || "Counselor",
-    last_name: row.last_name || existing?.last_name || "",
-    phone: row.phone || existing?.phone || "",
-    country: existing?.country || "India",
-    created_at: existing?.created_at || new Date().toISOString(),
-    updated_at: new Date().toISOString(),
-  });
-}
-
+// No account repair, profile synchronization or message delivery on a dashboard read.
+// The legacy shared chat identity is never a notification recipient for a staff login.
 async function loadSharedChat(counselorId) {
-  const [jsonLeads, jsonConversations, jsonMessages, jsonDocuments, jsonShortlists, jsonRoles, jsonDocNotes, jsonApplications, jsonApplicationEvents, directory] = await Promise.all([
-    jsonTable("student_leads"),
+  const [conversations, messages, documents, shortlists, applications, events] = await Promise.all([
     jsonTable("private_conversations"),
     jsonTable("private_messages"),
     jsonTable("documents"),
     jsonTable("university_shortlists"),
-    jsonTable("user_roles"),
-    jsonTable("document_notifications"),
     jsonTable("applications"),
     jsonTable("application_status_updates"),
-    studentDirectory(),
   ]);
-
-  const studentIds = new Set(
-    jsonRoles.filter((row) => row.role === "student").map((row) => String(row.user_id)),
-  );
-
-  const leads = jsonLeads.map((row) => {
-    const person = directory.find((item) => item.user_id === String(row.user_id));
-    return asLead({
-      ...row,
-      first_name: row.first_name || person?.first_name || "",
-      last_name: row.last_name || person?.last_name || "",
-      email: row.email || person?.email || "",
-      phone: row.phone || person?.phone || "",
-    }, counselorId);
-  });
-  const conversations = jsonConversations.map((row) => asConversation(row, counselorId));
-  const messages = jsonMessages.map((row) => asMessage(row, counselorId));
-
-  const addStudent = (person, source, createdAt) => {
-    if (!person?.user_id) return;
-    if (leads.some((lead) => String(lead.user_id) === person.user_id)) return;
-    if (leads.some((lead) => emailsMatch(lead.email, person.email))) return;
-    leads.push(asLead({
-      id: person.id || person.user_id,
-      user_id: person.user_id,
-      email: person.email || "",
-      first_name: person.first_name || "",
-      last_name: person.last_name || "",
-      phone: person.phone || "",
-      assigned_counselor_id: SHARED_STUDENT_COUNSELOR_ID,
-      lead_source: source,
-      status: "assigned",
-      entity_type: "lead",
-      created_at: createdAt || new Date().toISOString(),
-    }, counselorId));
-  };
-
-  for (const conversation of jsonConversations) {
-    const studentId = String(conversation.student_id);
-    const person = directory.find((item) => item.user_id === studentId) || { id: studentId, user_id: studentId };
-    addStudent(person, "student_chat", conversation.created_at);
-  }
-
-  for (const person of directory) {
-    if (!studentIds.has(person.user_id)) continue;
-    addStudent(person, "student_site");
-  }
-
   return {
-    leads: mergeStudents(leads),
-    conversations,
-    messages,
-    documents: jsonDocuments.map(asDocument),
-    shortlists: jsonShortlists.map((row) => asShortlist(row, counselorId)),
-    applications: jsonApplications.map(asApplication),
-    application_events: jsonApplicationEvents.filter((row) => row.application_id),
-    notifications: jsonDocNotes
-      .filter((row) => remapSharedCounselorId(row.user_id, counselorId) === counselorId)
-      .map((row) => asNotification({
-        ...row,
-        user_id: counselorId,
-        type: row.notification_type || "info",
-        category: row.notification_type === "chat" ? "chat" : "document",
-        action_url: row.action_url || (row.notification_type === "chat" ? "/counselor/chat" : "/counselor/documents"),
-      }, counselorId)),
+    conversations: conversations.map((row) => asConversation(row, counselorId)),
+    messages: messages.map((row) => asMessage(row, counselorId)),
+    documents: documents.map(asDocument),
+    shortlists: shortlists.map((row) => asShortlist(row, counselorId)),
+    applications: applications.map(asApplication),
+    application_events: events.filter((row) => row.application_id),
   };
 }
 
 const router = express.Router();
-
 
 const COUNSELOR_SIGNUP_CLOSED = "Counselor accounts are created by an admin. Ask your admin to add you, then sign in.";
 
@@ -916,61 +636,19 @@ router.post("/api/counselor/auth/send-verification-code", async (req, res) => {
   res.status(403).json({ error: COUNSELOR_SIGNUP_CLOSED });
 });
 
-
 router.post("/api/counselor/auth/signup", async (req, res) => {
   // Closed for everyone. The portal does not use it, and it let anyone guess a counselor's password with no
   // attempt limit (and accepted a plain-text stored password). Accounts are made by an admin.
   return res.status(403).json({ error: COUNSELOR_SIGNUP_CLOSED });
-  // eslint-disable-next-line no-unreachable
-  try {
-    const email = String(req.body.email || "").trim().toLowerCase();
-    const password = String(req.body.password || "");
-    if (!email || password.length < 6) {
-      return res.status(400).json({ error: "Email and a password of at least 6 characters are required." });
-    }
-
-    const authFound = await pool.query("SELECT * FROM auth_users WHERE lower(email) = $1", [email]).catch(() => ({ rows: [] }));
-    const authRow = authFound.rows[0];
-    const role = await roleForAuthUser(authRow?.id);
-    if (role === "admin" || role === "super_admin") {
-      return res.status(403).json({ error: "This email is an admin account. Use the admin portal." });
-    }
-    if (authRow && role !== "counselor") {
-      return res.status(400).json({
-        error: "This email is already in the admin portal. Ask an admin to set the role to Counselor, then sign in.",
-      });
-    }
-    if (authRow && role === "counselor") {
-      if (!verifyAuthPassword(password, authRow.password) && !(await verifyPasswordHash(password, authRow.password))) {
-        return res.status(401).json({ error: "This counselor already exists. Sign in with the password from the admin portal." });
-      }
-      const row = await ensurePortalUserFromAuth(authRow, password);
-      await publishCounselorAccount(row, password);
-      return res.json({ ...(await issueSession(row)), user: publicUser(row) });
-    }
-
-    // Counselor accounts are created by an admin (Admin > Users). This page signs in a counselor
-    // who already has an account (above) and never creates one.
-    return res.status(403).json({ error: COUNSELOR_SIGNUP_CLOSED });
-  } catch (error) {
-    res.status(500).json({ error: error.message || "Could not create account" });
-  }
 });
 
-
 router.get("/api/counselor/me", counselorAuth, async (req, res) => {
-  let found = await pool.query("SELECT * FROM counselor_users WHERE id::text = $1", [String(req.user.id)]);
-  // Older counselor accounts have a different id in counselor_users than in
-  // the sign-in table; the email is the same.
-  if (!found.rows[0] && req.user.email) {
-    found = await pool.query("SELECT * FROM counselor_users WHERE lower(email) = lower($1)", [req.user.email]);
+  try {
+    const row = await portalProfile(pool, req.user.id);
+    res.json({ user: publicUser({ ...row, id: req.user.id, email: row?.email || req.user.email }) });
+  } catch {
+    res.status(500).json({ error: "Could not load profile" });
   }
-  if (!found.rows[0]) {
-    // Signed in as a counselor but no counselor profile row yet: still a counselor.
-    return res.json({ user: { id: req.user.id, email: req.user.email, firstName: "", lastName: "", phone: "" } });
-  }
-  await publishCounselorAccount(found.rows[0]).catch((error) => console.warn("Counselor publish failed:", error.message));
-  res.json({ user: publicUser(found.rows[0]) });
 });
 
 router.put("/api/counselor/profile", counselorAuth, async (req, res) => {
@@ -990,33 +668,35 @@ router.put("/api/counselor/profile", counselorAuth, async (req, res) => {
       : Array.isArray(req.body.specializations)
         ? req.body.specializations
         : String(req.body.specializations).split(",").map((item) => item.trim()).filter(Boolean);
-    const updated = await pool.query(
-      `UPDATE counselor_users
-       SET first_name = COALESCE($2, first_name),
-           last_name = COALESCE($3, last_name),
-           phone = $4,
-           bio = COALESCE($5, bio),
-           specializations = COALESCE($6, specializations)
-       WHERE id = $1
-       RETURNING *`,
-      [req.user.id, firstName, lastName, phone, bio, specs],
-    );
-    if (!updated.rows[0]) return res.status(404).json({ error: "Account not found" });
-    await publishCounselorAccount(updated.rows[0]).catch((error) => console.warn("Counselor publish failed:", error.message));
-    res.json({ user: publicUser(updated.rows[0]) });
+    const updated = await withTransaction(async client => {
+      const profile = await portalProfile(client, req.user.id, true);
+      if (!profile) return null;
+      const { rows } = await client.query(
+        `UPDATE counselor_users
+            SET first_name = COALESCE($2, first_name), last_name = COALESCE($3, last_name),
+                phone = COALESCE($4, phone), bio = COALESCE($5, bio),
+                specializations = COALESCE($6, specializations)
+          WHERE id = $1 RETURNING id, email, first_name, last_name, phone, specializations`,
+        [profile.id, firstName, lastName, req.body.phone === undefined ? null : phone, bio, specs]);
+      await publishCounselorProfile(client, req.user.id, rows[0]);
+      return rows[0];
+    });
+    if (!updated) return res.status(404).json({ error: "Account not found" });
+    res.json({ user: publicUser({ ...updated, id: req.user.id }) });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not save profile" });
+    res.status(500).json({ error: "Could not save profile" });
   }
 });
 
-router.get("/api/counselor/state", counselorAuth, async (req, res) => {
+router.get("/api/counselor/state", counselorAuth, (req, res) =>
+  counselorState(req, res).catch(() => res.status(500).json({ error: "Could not load counselor state" })));
+
+async function counselorState(req, res) {
   const id = req.user.id;
   const sqlId = sqlCounselorKey(id);
-  const counselorAliases = await resolveCounselorAliases(id);
-  await syncCounselorNameToStudentChat(id).catch(() => {});
-  const shared = await loadSharedChat(id).catch(() => ({ leads: [], conversations: [], messages: [], documents: [], shortlists: [], notifications: [], applications: [], application_events: [] }));
-  const [leads, conversations, messages, notifications, documents, shortlists, leave, attendance, salary, extras] = await Promise.all([
-    pool.query("SELECT * FROM student_leads ORDER BY created_at DESC"),
+  const [mineSet, shared, conversations, messages, notifications, documents, shortlists, leave, attendance, salary, extra] = await Promise.all([
+    myAssignedLeads(id, req.scope),
+    loadSharedChat(id),
     pool.query("SELECT * FROM private_conversations WHERE counselor_id = $1 ORDER BY last_message_at DESC NULLS LAST", [sqlId]),
     pool.query(
       `SELECT m.* FROM private_messages m
@@ -1035,35 +715,13 @@ router.get("/api/counselor/state", counselorAuth, async (req, res) => {
       [sqlId],
     ),
     pool.query("SELECT * FROM counselor_salary_records WHERE counselor_id = $1 ORDER BY year DESC, month DESC", [sqlId]),
-    pool.query("SELECT id, bio, specializations, phone FROM counselor_users WHERE id = $1", [sqlId]),
+    portalProfile(pool, id),
   ]);
 
-  const extra = extras.rows[0];
   // Only this counselor's assigned students — and their records — leave the server.
-  const mineSet = await myAssignedLeads(id, req.scope);
   const ownsStudent = (studentId, email) =>
     mineSet.studentKeys.has(String(studentId || "")) ||
     (email ? mineSet.emails.has(String(email).trim().toLowerCase()) : false);
-  const jsonLeads = shared.leads || [];
-  const directory = await studentDirectory().catch(() => []);
-  await Promise.all(shortlists.rows.map((row) => {
-    const current = (shared.shortlists || []).find((item) => String(item.id) === String(row.id));
-    const known = directory.find((person) =>
-      person.user_id === String(current?.student_id || row.student_id)
-      || emailsMatch(person.email, current?.student_email),
-    );
-    if (known && current?.student_email && emailsMatch(known.email, current.student_email)) return null;
-    const lead = [...leads.rows, ...jsonLeads].find(
-      (item) =>
-        String(item.user_id) === String(row.student_id)
-        || String(item.id) === String(row.student_id)
-        || emailsMatch(item.email, current?.student_email),
-    );
-    return publishShortlist({
-      ...row,
-      student_email: (known && !emailsMatch(known.email, current?.student_email) ? known.email : null) || lead?.email || current?.student_email || "",
-    }).catch(() => null);
-  }));
   const mergedLeads = mineSet.leads;
   const mergedConversations = sortByCreated(mergeById(
     conversations.rows.map((row) => asConversation(row, id)),
@@ -1078,8 +736,8 @@ router.get("/api/counselor/state", counselorAuth, async (req, res) => {
     return mergeById(sqlOnly, shared.messages).filter((m) => allowed.has(String(m.conversation_id)));
   })());
 
-  await syncChatNotifications(id, mergedConversations, mergedMessages, mergedLeads).catch(() => {});
-
+  // Chat delivery is owned by the message writer. Replaying private messages
+  // here used to generate a second alert and could revive a dismissed one.
   const [jsonNotifications, jsonDocNotifications] = await Promise.all([
     jsonTable("notifications").catch(() => []),
     jsonTable("document_notifications").catch(() => []),
@@ -1094,7 +752,7 @@ router.get("/api/counselor/state", counselorAuth, async (req, res) => {
       notifications.rows.map((row) => asNotification(row, id)),
       jsonNotifications.filter((row) => String(row.user_id) === String(id)).map((row) => asNotification(row, id)),
       jsonDocNotifications
-        .filter((row) => remapSharedCounselorId(row.user_id, id) === id)
+        .filter((row) => String(row.user_id) === String(id))
         .map((row) => asNotification({
           ...row,
           user_id: id,
@@ -1102,7 +760,6 @@ router.get("/api/counselor/state", counselorAuth, async (req, res) => {
           category: row.notification_type === "chat" ? "chat" : "document",
           action_url: row.action_url || (row.notification_type === "chat" ? "/counselor/chat" : "/counselor/documents"),
         }, id)),
-      (shared.notifications || []).map((row) => asNotification(row, id)),
     )),
     documents: mergeById(
       documents.rows.map(asDocument),
@@ -1127,10 +784,10 @@ router.get("/api/counselor/state", counselorAuth, async (req, res) => {
       net_salary: Number(row.net_salary || 0),
     })),
     counselorExtras: extra
-      ? [{ user_id: extra.id, bio: extra.bio || "", specializations: extra.specializations || [], phone: extra.phone || "" }]
+      ? [{ user_id: id, bio: extra.bio || "", specializations: extra.specializations || [], phone: extra.phone || "" }]
       : [],
   });
-});
+}
 
 // Retired (28 Sep 2026): a counselor creating a lead and self-assigning it
 // skips admin intake and telecaller qualification entirely — the exact
@@ -1461,22 +1118,21 @@ router.post("/api/counselor/shortlists/:id/start-application", counselorAuth, (r
   writeApplication(req, res));
 
 router.post("/api/counselor/notifications/read", counselorAuth, async (req, res) => {
-  await pool.query("UPDATE notifications SET is_read = true WHERE user_id = $1", [req.user.id]).catch(() => {});
-  const [notes, docNotes] = await Promise.all([
-    jsonTable("notifications").catch(() => []),
-    jsonTable("document_notifications").catch(() => []),
-  ]);
-  await Promise.all([
-    ...notes.filter((row) => String(row.user_id) === String(req.user.id)).map((row) => jsonUpsert("notifications", { ...row, is_read: true })),
-    ...docNotes.filter((row) => remapSharedCounselorId(row.user_id, req.user.id) === String(req.user.id)).map((row) => jsonUpsert("document_notifications", { ...row, is_read: true })),
-  ]);
-  res.json({ ok: true });
+  return acknowledgeNotifications(req, res, null);
 });
 
 router.post("/api/counselor/notifications/:id/read", counselorAuth, async (req, res) => {
-  await markNotificationReadForUser(req.user.id, req.params.id);
-  res.json({ ok: true });
+  return acknowledgeNotifications(req, res, req.params.id);
 });
+
+async function acknowledgeNotifications(req, res, id) {
+  try {
+    await markNotificationReadForUser(req.user.id, id);
+    res.json({ ok: true });
+  } catch {
+    res.status(500).json({ error: "Could not mark notifications as read" });
+  }
+}
 
 router.post("/api/counselor/conversations", counselorAuth, async (req, res) => {
   const studentId = String(req.body.studentId || "");
@@ -1556,17 +1212,6 @@ router.post("/api/counselor/messages", counselorAuth, async (req, res) => {
     created_at: now,
     is_read: false,
   });
-  await jsonUpsert("document_notifications", {
-    id: crypto.randomUUID(),
-    user_id: receiverId,
-    title: "New message from your counselor",
-    message: text.length > 140 ? `${text.slice(0, 137)}...` : text,
-    notification_type: "chat",
-    action_url: "/student/chat",
-    created_at: now,
-    is_read: false,
-  });
-
   res.json(asMessage(row, req.user.id));
 });
 
@@ -2164,7 +1809,6 @@ router.patch("/api/counselor/checklists/:id", counselorAuth, async (req, res) =>
   }
 });
 
-
 /*
  * The counselor service mounted a SECOND WhatsApp implementation here, on the
  * same database as the one in routes/core.mjs. Every path it registered
@@ -2185,6 +1829,5 @@ router.patch("/api/counselor/checklists/:id", counselorAuth, async (req, res) =>
  * staff-only chat routes. The shared session() reads the role from the database
  * instead.
  */
-
 
 export default router;

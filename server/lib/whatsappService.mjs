@@ -300,9 +300,7 @@ export function createWhatsAppService(deps) {
   /**
    * Keep each lead's WhatsApp thread pointing at the right staff member.
    *
-   * This runs on every poll of a telecaller's screen. It used to re-read the whole conversations table and
-   * re-save a row for EVERY lead on every poll (hundreds of queries; 6 to 10 seconds on Railway). Now the
-   * table is read once and a row is written only when it actually differs, so a quiet poll costs one read.
+   * Explicit synchronization only. Passive portal refreshes must not change routing.
    */
   async function syncConversationsForLeads(leads) {
     const list = (leads || []).filter(Boolean);

@@ -1901,7 +1901,7 @@ export async function notifyStaffAboutStudent(studentUserId, lead, { title, mess
  * messages update it ("3 new messages") instead of piling up. Nothing is sent
  * while the AI still owns the case; it answers on its own.
  */
-async function notifyStaffOfChat(conversation, lead, text) {
+export async function notifyStaffOfChat(conversation, lead, text) {
   try {
     const owner = await ownerOf(lead);
     if (owner.role === "ai" || !owner.id) return;
@@ -1913,30 +1913,36 @@ async function notifyStaffOfChat(conversation, lead, text) {
     }
     const name = studentNameFromLead(lead);
     const preview = String(text || "").slice(0, 140);
-    const now = new Date().toISOString();
-    const { rows } = await pool.query(
-      `SELECT id, data FROM app_records
-        WHERE table_name = 'notifications' AND data->>'user_id' = $1
-          AND coalesce(data->>'is_read', 'false') <> 'true'
-          AND data->'additional_data'->>'conversation_id' = $2
-        LIMIT 1`,
-      [String(targetId), String(conversation.id)],
-    );
-    const existing = rows[0] ? { ...rows[0].data, id: rows[0].id } : null;
-    const count = Number(existing?.additional_data?.count || 0) + 1;
-    await jsonUpsert("notifications", {
-      ...(existing || {}),
-      id: existing?.id || crypto.randomUUID(),
-      user_id: String(targetId),
-      title: count > 1 ? `${count} new messages from ${name}` : `New message from ${name}`,
-      message: preview,
-      type: "chat",
-      category: "chat",
-      action_url: owner.role === "telecaller" ? "/telecaller/chat" : "/counselor/chat",
-      is_read: false,
-      additional_data: { conversation_id: String(conversation.id), lead_id: lead?.id ? String(lead.id) : null, count },
-      created_at: now,
-      updated_at: now,
+    await withTransaction(async client => {
+      // Serialize the first unread alert too, when there is no row to lock yet.
+      await client.query("SELECT pg_advisory_xact_lock(hashtext($1))",
+        [JSON.stringify(["case-chat", String(targetId), String(conversation.id)])]);
+      const now = new Date().toISOString();
+      const { rows } = await client.query(
+        `SELECT id, data FROM app_records
+          WHERE table_name = 'notifications' AND data->>'user_id' = $1
+            AND (data->>'type' = 'chat' OR data->>'category' = 'chat')
+            AND coalesce(data->>'is_read', 'false') <> 'true'
+            AND data->'additional_data'->>'conversation_id' = $2
+          LIMIT 1 FOR UPDATE`,
+        [String(targetId), String(conversation.id)],
+      );
+      const existing = rows[0] ? { ...rows[0].data, id: rows[0].id } : null;
+      const count = Number(existing?.additional_data?.count || 0) + 1;
+      await jsonUpsert("notifications", {
+        ...(existing || {}),
+        id: existing?.id || crypto.randomUUID(),
+        user_id: String(targetId),
+        title: count > 1 ? `${count} new messages from ${name}` : `New message from ${name}`,
+        message: preview,
+        type: "chat",
+        category: "chat",
+        action_url: owner.role === "telecaller" ? "/telecaller/chat" : "/counselor/chat",
+        is_read: false,
+        additional_data: { conversation_id: String(conversation.id), lead_id: lead?.id ? String(lead.id) : null, count },
+        created_at: now,
+        updated_at: now,
+      }, { client });
     });
   } catch (error) {
     console.error("[case] chat notification failed:", error.message || error);

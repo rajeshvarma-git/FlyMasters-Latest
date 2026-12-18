@@ -1,10 +1,10 @@
-// The three release journeys, driven through a real browser (milestone 3.3, acceptance).
+// The six release journeys, driven through a real browser (milestone 3.3, acceptance).
 //
 // scripts/acceptance-onboarding.mjs and scripts/acceptance-journey.mjs prove the same ground at the
 // API level. This one proves what a person signing in actually gets: the controls exist, the errors
 // are readable, and access really is refused in the browser and not only by the API underneath.
 //
-// It follows the 20-step acceptance checklist exactly, and reports in the shape that asks for:
+// It follows the 38-step acceptance checklist exactly, and reports in the shape that asks for:
 // Pass, Fail or Blocked per step, where Blocked means a control could not be found rather than that
 // the product did the wrong thing. The two are not the same and are never merged.
 //
@@ -12,15 +12,26 @@
 // profile: separate storage, separate session, no bleed between roles.
 //
 //   npx playwright install chromium
-//   node scripts/acceptance-walkthrough.mjs --url http://localhost:8788 --super boss@example.com
+//   node scripts/acceptance-walkthrough.mjs --url http://127.0.0.1:58101 --branch-a Hyderabad --branch-b Vizag --headed
 //
-// SUPER_PASSWORD holds the Super Admin password so it stays out of shell history. Everything this
+// Set SUPER_EMAIL and SUPER_PASSWORD for a disposable Super Admin. Everything this
 // creates is prefixed `qa-` and carries the run's timestamp, so repeat runs never collide.
 //
-// NOT a release sign-off on its own: run it against staging, on the commit being released.
+// Local only. Preload acceptance-otp-fixture.mjs in the test server and share FM_QA_MAILBOX.
 import { argv, env, exit } from "node:process";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { readFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+
+const arg = (name, fallback) => {
+  const i = argv.indexOf(`--${name}`);
+  return i >= 0 && argv[i + 1] ? argv[i + 1] : fallback;
+};
+const BASE = (arg("url", "http://127.0.0.1:58101")).replace(/\/$/, "");
+if (BASE !== "http://127.0.0.1:58101" || !env.FM_QA_MAILBOX ||
+    readFileSync(join(env.FM_QA_MAILBOX, "origin"), "utf8") !== BASE) {
+  console.error("Requires the isolated local server and simulated OTP mailbox. No browser started.");
+  exit(2);
+}
 
 let chromium;
 try {
@@ -37,11 +48,6 @@ try {
   }
 }
 
-const arg = (name, fallback) => {
-  const i = argv.indexOf(`--${name}`);
-  return i >= 0 && argv[i + 1] ? argv[i + 1] : fallback;
-};
-const BASE = (arg("url", "http://localhost:8788")).replace(/\/$/, "");
 const SUPER_EMAIL = arg("super", env.SUPER_EMAIL || "");
 const SUPER_PASSWORD = env.SUPER_PASSWORD || "";
 const SHOTS = arg("shots", "/tmp/qa-shots");
@@ -378,6 +384,45 @@ async function asStudent(page, path, init = {}) {
   }, [path, init]);
 }
 
+async function verifyGate(page, person) {
+  await page.getByRole("button", { name: "Send WhatsApp code" }).waitFor({ state: "visible", timeout: 12000 });
+  const session = await page.evaluate(() => JSON.parse(localStorage.getItem("flymasters.student.session.v2") || "{}").user);
+  const { body } = await asStudent(page, "/api/whatsapp/verification-status");
+  if (session?.email !== person.address || !session.id || session.id !== body.user_id ||
+      body.verified !== false || body.portal_required !== true) throw new Fail("Incorrect signup identity or gate");
+  if ((await asStudent(page, "/__local_db?table=universities")).status !== 403) throw new Fail("Catalogue unlocked before verification");
+}
+
+async function completeIntake(page, person) {
+  // Only the disposable server fixture writes this mailbox. Never request a live code.
+  const dir = env.FM_QA_MAILBOX;
+  if (!dir || !/^http:\/\/127[.]0[.]0[.]1:[0-9]+$/.test(BASE) ||
+      readFileSync(join(dir, "origin"), "utf8") !== BASE) throw new Blocked("Local simulated OTP fixture required");
+  const submit = async (path, action) => {
+    const [response] = await Promise.all([
+      page.waitForResponse(r => r.url() === BASE + path && r.request().method() === "POST"), action(),
+    ]);
+    if (!response.ok()) throw new Fail(path + " returned " + response.status());
+    return response.json();
+  };
+  await page.getByLabel("WhatsApp number with country code").fill(person.phone);
+  await submit("/api/whatsapp/send-otp", () => page.getByRole("button", { name: "Send WhatsApp code" }).click());
+  const otp = page.getByPlaceholder("Enter 6-digit verification code...");
+  await otp.fill(readFileSync(join(dir, "91" + person.phone), "utf8"));
+  await submit("/api/whatsapp/verify-otp", () => otp.press("Enter"));
+  const input = page.getByPlaceholder("Type your message...");
+  for (const answer of ["BTech", "Masters", "UK", "Data Science", "80%", "September 2027", "INR 20 lakhs", "Confirm"]) {
+    if ((await asStudent(page, "/__local_db?table=universities")).status !== 403) throw new Fail("Catalogue unlocked before confirmation");
+    await input.fill(answer);
+    const result = await submit("/api/case/me/messages", () => input.press("Enter"));
+    if (result.intake_complete !== (answer === "Confirm")) throw new Fail("Unexpected advisor completion");
+  }
+  const status = await asStudent(page, "/api/whatsapp/verification-status");
+  if (!status.body.verified || status.body.portal_required !== false ||
+      (await asStudent(page, "/__local_db?table=universities")).status !== 200) throw new Fail("Portal did not unlock");
+  await page.goto(BASE + "/student");
+}
+
 async function registerStudent(who) {
   const person = people[who];
   const context = await newContext(who);
@@ -396,11 +441,8 @@ async function registerStudent(who) {
   if (await phone.count()) await phone.fill(person.phone);
   await page.locator("form").filter({ has: page.locator("#signup-email") }).locator("button[type=submit]").first().click();
   await settle(page, 2500);
-  const inside = /dashboard|student/.test(new URL(page.url()).pathname);
-  if (!inside) {
-    const body = await textOf(page.locator("body"));
-    throw new Blocked(`could not register ${who}: ${body.slice(0, 160)}`);
-  }
+  await verifyGate(page, person);
+  if (who !== "studentC") await completeIntake(page, person);
   state[`${who}Page`] = page;
   return page;
 }
@@ -412,12 +454,18 @@ try {
   const answer = await createStaff(boss, { ...people.counselor, role: "counselor", branchName: BRANCH_A });
   if (answer.said && !/created|added|saved/i.test(answer.said)) throw new Error(`creating Counselor A reported: ${answer.said.slice(0, 120)}`);
   console.log(`  Counselor A created: ${people.counselor.address}`);
-  await registerStudent("studentA");
-  await registerStudent("studentB");
-  console.log(`  Students registered: ${people.studentA.address}, ${people.studentB.address}`);
+  const roster = (await asStaff(boss, "/api/state")).body.counselors || [];
+  const matches = roster.filter(c => String(c.email || "").toLowerCase() === people.counselor.address);
+  if (matches.length !== 1 || !matches[0].id) throw new Blocked("Could not identify Counselor A uniquely");
+  state.counselorId = matches[0].id;
 } catch (error) {
   prereqError = error.message;
   console.log(`  prerequisites failed: ${error.message}`);
+}
+let studentError = "";
+for (const who of ["studentA", "studentB"]) {
+  try { await registerStudent(who); }
+  catch (error) { studentError += who + ": " + error.message + " "; }
 }
 
 // ================================================================================================
@@ -498,6 +546,7 @@ await step("2.3", "Admin A hands the lead to Counselor A", async () => {
   }
   clearHeard(tele);
   await convert.click();
+  await tele.getByRole("button", { name: /yes, convert/i }).click();
   await settle(tele, 2500);
 
   await page.goto(`${BASE}/admin/students?view=assign`, { waitUntil: "domcontentloaded" });
@@ -530,7 +579,7 @@ await step("2.3", "Admin A hands the lead to Counselor A", async () => {
   const moved = (check.body?.leads || []).find((r) => String(r.id) === String(state.leadId));
   const assigned = moved?.assigned_counselor_id;
   if (!assigned) throw new Fail(`the lead still has no counselor after assigning: ${JSON.stringify(moved || check.body).slice(0, 180)}`);
-  state.counselorId = assigned;
+  if (String(assigned) !== String(state.counselorId)) throw new Fail("Assigned to the wrong counselor");
   return `converted by the telecaller, then assigned by the Admin to counselor ${String(assigned).slice(0, 8)}`;
 });
 
@@ -606,7 +655,7 @@ console.log("\nJourney 3 - request documents, upload, review, student isolation"
 // ================================================================================================
 
 await step("3.1", "Counselor A requests one document type for Student A", async () => {
-  if (prereqError) throw new Blocked(`the prerequisites failed: ${prereqError}`);
+  if (prereqError || studentError) throw new Blocked(prereqError || studentError);
   const page = state.counselorPage;
   if (!page) throw new Blocked("Counselor A never signed in (2.4)");
   // Student A has to be this counselor's student before documents can be asked for.
@@ -633,7 +682,7 @@ await step("3.1", "Counselor A requests one document type for Student A", async 
   if (!teleId) throw new Blocked("could not establish the telecaller's own id");
   const handedToTele = await asStaff(boss, `/api/leads/${mine.id}`, {
     method: "PATCH",
-    body: JSON.stringify({ assigned_telecaller_id: teleId, phone: people.studentA.phone, preferred_countries: "UK", field_of_interest: "Data Science" }),
+    body: JSON.stringify({ assigned_telecaller_id: teleId, phone: people.studentA.phone, preferred_countries: ["UK"], field_of_interest: "Data Science" }),
   });
   if (handedToTele.status >= 400) throw new Blocked(`Student A could not be given to the telecaller: ${JSON.stringify(handedToTele.body).slice(0, 140)}`);
   const converted = await asStaff(tele, `/api/telecaller/leads/${mine.id}/convert`, { method: "POST" });
@@ -824,8 +873,7 @@ await step("4.1", "a new student can register on the portal and sign in", async 
   await signinPage.fill("#signin-password", PASSWORD);
   await signinPage.locator("form").filter({ has: signinPage.locator("#signin-email") }).locator("button[type=submit]").first().click();
   await settle(signinPage, 2800);
-  const path = new URL(signinPage.url()).pathname;
-  if (!/dashboard|student/.test(path)) throw new Fail(`signing in again landed on ${path}`);
+  await verifyGate(signinPage, people.studentC);
   state.studentCPage = signinPage;
   return `registered and signed in again as ${people.studentC.address}`;
 });
@@ -1060,10 +1108,11 @@ await step("5.2", "assigning an unconverted lead to a counselor is prevented or 
   }
   findings.push(viaAlerts);
 
-  // Control 3: what an integration would call. This is the one that lies.
+  if (!state.counselorId) throw new Blocked("Missing verified Counselor A ID");
   const bulk = await asStaff(page, "/api/leads/bulk-assign", {
     method: "POST", body: JSON.stringify({ ids: [state.unconvertedId], counselorId: state.counselorId }),
   });
+  if (bulk.status !== 409) throw new Fail("Expected conversion refusal 409, got " + bulk.status);
   const claimedOk = bulk.status < 400 && bulk.body?.ok === true;
   const movedNothing = Number(bulk.body?.count || 0) === 0;
   if (claimedOk && movedNothing) {
@@ -1100,32 +1149,18 @@ await step("5.3", "the telecaller adds a note and converts, and the history surv
   }
   clearHeard(page);
   await convert.click();
+  await page.getByRole("button", { name: /yes, convert/i }).click();
   await settle(page, 2800);
   const after = await asStaff(page, "/api/telecaller/state");
   const lead = (after.body?.leads || []).find((r) => String(r.id) === String(state.unconvertedId));
   if (String(lead?.entity_type || "") !== "student") throw new Fail(`the lead did not become a student: entity_type=${lead?.entity_type}`);
-  // "Remains available" - to whom? Check the three people who might need it, and report what is true
-  // rather than asking one screen and calling it the answer.
-  const seenBy = [];
-  await page.goto(`${BASE}/telecaller/leads/${state.unconvertedId}`, { waitUntil: "domcontentloaded" });
-  await settle(page, 1800);
-  if ((await textOf(page.locator("main").first())).includes(NOTE)) seenBy.push("the telecaller who wrote it");
-
-  const kept = String(lead?.notes || "").includes(NOTE);
-  if (!kept) throw new Fail("the follow-up note is gone from the record itself after conversion");
-
+  if (lead.notes || lead.email || lead.phone) throw new Fail("Former caller received private student fields");
   const boss = state.superPage || (await superAgain());
-  state.superPage = boss;
-  await boss.goto(`${BASE}/admin/students/${state.unconvertedId}`, { waitUntil: "domcontentloaded" });
-  await settle(boss, 2200);
-  if ((await textOf(boss.locator("body"))).includes(NOTE)) seenBy.push("the admin's student page");
-
-  if (!seenBy.length) {
-    await shot(page, "5.3-history-hidden");
-    throw new Fail("the note survives in the record but no screen shows it after conversion");
-  }
-  return `converted; the note is kept on the record and shown on ${seenBy.join(" and ")}`
-    + (seenBy.includes("the telecaller who wrote it") ? "" : " - NOTE: the telecaller's own workspace stops showing the call history once they convert");
+  await settle(boss, 1200);
+  const records = (await asStaff(boss, "/api/state")).body.leads.filter(r => String(r.id) === String(state.unconvertedId));
+  if (records.length !== 1 || !String(records[0].notes || "").includes(NOTE)) throw new Fail("Manager could not verify the original conversion note");
+  if (records[0].assigned_counselor_id) throw new Fail("Conversion unexpectedly assigned a counselor");
+  return "One converted record retained the note. The former caller received a restricted summary.";
 });
 
 await step("5.4", "Admin A assigns the converted student to Counselor A, and is told so", async () => {
@@ -1153,7 +1188,7 @@ await step("5.4", "Admin A assigns the converted student to Counselor A, and is 
   await settle(page, 2500);
   const after = await asStaff(page, "/api/state");
   const lead = (after.body?.leads || []).find((r) => String(r.id) === String(state.unconvertedId));
-  if (!lead?.assigned_counselor_id) throw new Fail("the assignment did not save");
+  if (!state.counselorId || lead?.assigned_counselor_id !== state.counselorId) throw new Fail("Expected Counselor A after assignment");
   await page.goto(`${BASE}/admin/students`, { waitUntil: "domcontentloaded" });
   await settle(page, 2000);
   const shown = await textOf(page.locator("main").first());
@@ -1206,7 +1241,7 @@ await step("5.6", "the assignment reads the same on both screens after a refresh
   const counselorRow = [...(counselorSide.body?.students || []), ...(counselorSide.body?.leads || [])]
     .find((r) => String(r.id) === String(state.unconvertedId));
   if (!counselorRow) throw new Fail("after a refresh the counselor no longer has the student");
-  if (String(adminRow?.assigned_counselor_id || "") !== String(counselorRow.assigned_counselor_id || adminRow?.assigned_counselor_id || "")) {
+  if (adminRow?.assigned_counselor_id !== state.counselorId || counselorRow.assigned_counselor_id !== state.counselorId) {
     throw new Fail(`the two screens disagree: admin says ${adminRow?.assigned_counselor_id}, counselor says ${counselorRow.assigned_counselor_id}`);
   }
   const shown = await textOf(counselor.locator("main").first());
@@ -1454,4 +1489,5 @@ writeFileSync(join(SHOTS, `walkthrough-${STAMP}.json`), `${JSON.stringify(result
 console.log(`\nreport: ${join(SHOTS, `walkthrough-${STAMP}.txt`)}`);
 
 await browser.close();
-exit(results.some((r) => r.status === "Fail") ? 1 : 0);
+const complete = results.length === 38 && new Set(results.map(r => r.id)).size === 38;
+exit(complete && results.every(r => r.status === "Pass") ? 0 : 1);

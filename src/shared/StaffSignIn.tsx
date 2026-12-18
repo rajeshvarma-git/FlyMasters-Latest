@@ -160,7 +160,7 @@ export default function StaffSignIn() {
         </form>
         )}
 
-        <p className="mt-6 text-center text-xs text-slate-500">
+        <p className="mt-6 text-center text-xs text-slate-400">
           Looking for the student portal?{" "}
           <a href="/" className="font-medium text-sky-400 hover:underline">
             Go here
