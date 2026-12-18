@@ -1,3 +1,4 @@
+import { requestTiming } from "./lib/requestTiming.mjs";
 /**
  * Fly Masters platform — single API process for every portal.
  *
@@ -45,6 +46,7 @@ import { appliedMigrations, resolveBuildInfo } from "./lib/buildInfo.mjs";
 assertBootConfig();
 
 const app = express();
+if (process.env.PERF_LOG === "1") app.use(requestTiming);
 app.set("trust proxy", 1);
 
 // One origin now serves every portal, so CORS only matters for the mobile

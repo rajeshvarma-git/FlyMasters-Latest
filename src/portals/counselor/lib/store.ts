@@ -409,17 +409,27 @@ export async function markConversationRead(conversationId: string, _receiverId: 
   await refreshStore();
 }
 
+let stopRefreshing: (() => void) | undefined;
+function watchState() {
+  let active = false;
+  const refresh = async () => {
+    if (active || document.hidden) return;
+    active = true;
+    try { await refreshStore(); } finally { active = false; }
+  };
+  const timer = window.setInterval(refresh, 30000);
+  window.addEventListener("focus", refresh);
+  return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); };
+}
+
 export function useLocalStore() {
   const [data, setData] = useState(getStore);
   useEffect(() => {
-    void refreshStore();
     const unsub = subscribeStore(() => setData({ ...getStore() }));
-    const poll = window.setInterval(() => {
-      void refreshStore();
-    }, 4000);
+    stopRefreshing ??= watchState();
     return () => {
       unsub();
-      window.clearInterval(poll);
+      if (!listeners.size) { stopRefreshing?.(); stopRefreshing = undefined; }
     };
   }, []);
   return data;

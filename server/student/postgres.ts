@@ -1,3 +1,4 @@
+import { timePool } from "../lib/requestTiming.mjs";
 import { syncChecklistFile } from "../lib/checklistFiles.mjs";
 import pg from "pg";
 import { hashPassword } from "./password";
@@ -26,6 +27,7 @@ export function getPool() {
       connectionTimeoutMillis: 8000,
       idleTimeoutMillis: 15000,
     });
+    timePool(pool);
   }
   return pool;
 }

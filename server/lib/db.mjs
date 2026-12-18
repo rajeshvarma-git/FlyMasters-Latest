@@ -1,3 +1,4 @@
+import { timePool } from "../lib/requestTiming.mjs";
 import pg from "pg";
 import { upsertUserRole } from "./accountWrites.mjs";
 import { DATABASE_URL, IS_PRODUCTION } from "./env.mjs";
@@ -12,6 +13,7 @@ export const pool = new pg.Pool({
   idleTimeoutMillis: 30000,
 });
 
+timePool(pool);
 pool.on("error", (error) => {
   console.error("Postgres pool error:", error.message || error);
 });
