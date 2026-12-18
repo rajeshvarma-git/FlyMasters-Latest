@@ -1,3 +1,4 @@
+import { studentUpdatesEnabled } from "../lib/studentUpdates.mjs";
 /**
  * CRM section 2.7 — the automation and delivery layer.
  *
@@ -180,6 +181,8 @@ export async function deliver({ channel, template, context, recipient, rule = nu
     meta: { subject, media_url: template?.media_url || "" },
   };
 
+  if (channel === "whatsapp" && base.recipientType === "student" && !studentUpdatesEnabled())
+    return logCommunication({ ...base, status:"skipped", skipReason:"student_updates_off" });
   if (await hasOptedOut(recipient.id, channel, recipient.type || "student")) {
     return logCommunication({ ...base, status: "skipped", skipReason: "opted_out" });
   }
@@ -190,7 +193,7 @@ export async function deliver({ channel, template, context, recipient, rule = nu
   try {
     if (channel === "whatsapp") {
       if (!deps.whatsapp?.sendTextMessage) throw new Error("WhatsApp is not configured on this server.");
-      await deps.whatsapp.sendTextMessage(recipient.address, body, { templateName: template?.meta_template_name || "" });
+      await deps.whatsapp.sendTextMessage(recipient.address, body, { recipientType: base.recipientType, templateName: template?.meta_template_name || "" });
     } else if (channel === "portal" || channel === "chat" || channel === "internal") {
       if (!deps.notify) throw new Error("In-app notifier unavailable.");
       await deps.notify(recipient.id, subject || template?.name || "Update", body, "info", template?.media_url || "");
@@ -303,6 +306,10 @@ export async function flushScheduled(deps = {}, { limit = 50 } = {}) {
       await pool.query("UPDATE communication_log SET status = 'skipped', skip_reason = 'rule_paused' WHERE id = $1", [entry.id]);
       continue;
     }
+    if (entry.channel === "whatsapp" && entry.recipient_type === "student" && !studentUpdatesEnabled()) {
+      await pool.query("UPDATE communication_log SET status='skipped',skip_reason='student_updates_off' WHERE id=$1",[entry.id]);
+      continue;
+    }
     const template = entry.template_id ? await activeTemplate(entry.template_id) : null;
     if (!template) {
       await pool.query("UPDATE communication_log SET status = 'skipped', skip_reason = 'template_not_active' WHERE id = $1", [entry.id]);
@@ -311,6 +318,7 @@ export async function flushScheduled(deps = {}, { limit = 50 } = {}) {
     try {
       if (entry.channel === "whatsapp" && deps.whatsapp?.sendTextMessage) {
         await deps.whatsapp.sendTextMessage(entry.recipient_addr, entry.body_preview, {
+          recipientType: entry.recipient_type,
           templateName: template.meta_template_name || "",
         });
       } else if (deps.notify) {

@@ -1,6 +1,7 @@
+import { checkDocumentName } from "../lib/documentName.mjs";
 import { requirements } from "../lib/studentRequirements.mjs";
 import { scopeFor } from "../lib/accessScope.mjs";
-import { counselorOwnsStudent } from "./counselor.mjs";
+import { counselorOwnsStudent, resolveCounselorAliases } from "./counselor.mjs";
 import { documentAppliesToStudent, studentForTargeting } from "../lib/documentTargeting.mjs";
 /**
  * CRM section 2.6 — Country, Document, University and Course Configuration,
@@ -25,7 +26,7 @@ import { documentAppliesToStudent, studentForTargeting } from "../lib/documentTa
  *   /api/config/changes        developer-only change history
  */
 import { Router } from "express";
-import { pool } from "../lib/db.mjs";
+import { pool, withTransaction } from "../lib/db.mjs";
 import {
   ROLES,
   ADMIN_ROLES,
@@ -37,7 +38,7 @@ import {
   audit, auditOn,
 } from "../lib/auth.mjs";
 import { logChange, readChanges, developerOnly, isDeveloper, diffOf } from "../lib/changelog.mjs";
-import { raiseAlert, pendingAlerts, ALERT_TYPES } from "../lib/alerts.mjs";
+import { raiseAlert, pendingAlerts, refreshReminders, ALERT_TYPES } from "../lib/alerts.mjs";
 
 const router = Router();
 
@@ -91,7 +92,9 @@ router.post("/api/config/documents", superOnly, async (req, res) => {
     if (!name) throw new Error("Document name is required.");
     const code = slug(body.code || name);
 
-    const { rows } = await pool.query(
+    const { rows } = await withTransaction(async client => {
+      await checkDocumentName(client, name, arrayOf(body.country_scope, ["All"]));
+      const result = await client.query(
       `INSERT INTO document_master
          (code, name, description, accepted_formats, max_size_mb, naming_convention,
           requires_expiry, validity_months, sample_instructions, review_instructions,
@@ -113,7 +116,9 @@ router.post("/api/config/documents", superOnly, async (req, res) => {
         Boolean(body.secure_download),
         req.user.email || req.user.id,
       ],
-    );
+      );
+      return result;
+    });
     const row = rows[0];
     await logChange(req, {
       entityType: "document_master", entityId: row.id, entityLabel: row.name,
@@ -157,11 +162,17 @@ router.patch("/api/config/documents/:id", superOnly, async (req, res) => {
     if (!sets.length) return res.json(before);
     params.push(req.params.id);
 
-    const { rows } = await pool.query(
+    const { rows } = await withTransaction(async client => {
+      const result = await client.query(
       `UPDATE document_master SET ${sets.join(", ")}, updated_at = now()
         WHERE id = $${params.length} RETURNING *`,
       params,
-    );
+      );
+      const doc = result.rows[0];
+      if (doc.name !== before.name || "country_scope" in req.body)
+        await checkDocumentName(client, doc.name, doc.country_scope, {masterId: doc.id});
+      return result;
+    });
     const after = rows[0];
     await logChange(req, {
       entityType: "document_master", entityId: after.id, entityLabel: after.name,
@@ -656,7 +667,10 @@ router.get("/api/students/:id/checklists", staffAuth, async (req, res) => {
     if (!inScope(req, student.branch_id)) throw Object.assign(new Error("Not your branch."), { status: 403 });
 
     const { lists } = await requirements(pool,student);
-    res.json({ checklists: lists, canWaive: ADMIN_ROLES.includes(req.user.role) });
+    const { rows } = await pool.query("SELECT family_id,name,country,course_level,version FROM checklist_templates WHERE status='active' ORDER BY country,name");
+    const target = studentForTargeting(student);
+    const eligible = rows.filter(t => documentAppliesToStudent({country:t.country, degree_type:t.course_level}, target));
+    res.json({ checklists: lists, eligible, canWaive: ADMIN_ROLES.includes(req.user.role) });
   } catch (error) { fail(res, error); }
 });
 
@@ -1048,6 +1062,7 @@ router.get("/api/student/checklists", anySession, async (req, res) => {
         return {
           id: item.id,
           document_type: item.name,
+          upload_allowed: item.upload_allowed,
           country: list.country,
           student_ids: item.named ? [req.user.id] : [],
           request_id: item.request_id || null,
@@ -1206,6 +1221,10 @@ router.put("/api/alerts/settings", staffAuth, async (req, res) => {
 /** What the bell, the toasts and the sound player poll. */
 router.get("/api/alerts/feed", session, async (req, res) => {
   try {
+    if (["counselor","telecaller"].includes(req.user.role)) {
+      const aliases = req.user.role === "counselor" ? await resolveCounselorAliases(req.user.id) : [req.user.id];
+      await refreshReminders(req.user, scopeFor(req.user), aliases);
+    }
     const alerts = await pendingAlerts(req.user.id, { limit: Number(req.query.limit) || 50 });
     const unread = alerts.length;
     if (alerts.length) {

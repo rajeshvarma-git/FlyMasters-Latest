@@ -1,3 +1,4 @@
+import { studentUpdatesEnabled } from "../lib/studentUpdates.mjs";
 import { rankFavorites, readRankedChoices } from "../lib/studentRanking.mjs";
 import { courseMatches, topSchools } from "../lib/studentMatches.mjs";
 /**
@@ -1042,6 +1043,7 @@ export async function whatsappTrusted(conversation) {
 }
 
 async function deliverToWhatsApp(conversation, rows) {
+  if (!studentUpdatesEnabled()) return;
   const to = conversation.whatsapp_phone;
   if (!to || !rows.length) return;
   if (!(await whatsappTrusted(conversation))) {
@@ -1294,7 +1296,7 @@ async function processWhatsAppInbound({ phone: rawPhone, contactName, body, sour
     : Boolean(lead.user_id) && !numberVerifiedForLead(lead, phone);
   if (unverifiedForAccount && whatsappSendConfigured()) {
     const last = Date.parse(thread.wa_verify_nudged_at || "") || 0;
-    if (Date.now() - last > 24 * 3600000) {
+    if (studentUpdatesEnabled() && Date.now() - last > 24 * 3600000) {
       await sendWhatsAppText(phone, "Thanks for your message. To keep chatting with Fly Masters here, please verify this WhatsApp number in your student portal (Profile → WhatsApp). Until then, our replies appear in the portal's Messages.")
         .then(() => patchConversation(thread, { wa_verify_nudged_at: new Date().toISOString() }))
         .catch((error) => console.error("[case-wa] verify nudge failed:", error.message || error));

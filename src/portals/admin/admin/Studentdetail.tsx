@@ -1985,7 +1985,7 @@ interface ChecklistResponse {
 
 const SILENT_DAYS = 7;
 type Tab = "overview" | "checklist" | "documents" | "applications" | "shortlists" | "chat" | "telecaller" | "ai";
-const TAB_KEYS: Tab[] = ["overview", "documents", "applications", "shortlists", "chat", "telecaller", "ai"];
+const TAB_KEYS: Tab[] = ["overview", "checklist", "documents", "applications", "shortlists", "chat", "telecaller", "ai"];
 
 function parseTab(value: string | null): Tab {
   if (value && TAB_KEYS.includes(value as Tab)) return value as Tab;
@@ -2033,7 +2033,7 @@ export default function StudentDetail() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const store = useAdminStore();
-  const [tab, setTab] = useState<Tab>(() => parseTab(searchParams.get("tab")));
+  const tab = parseTab(searchParams.get("tab"));
   const [busyId, setBusyId] = useState<string | null>(null);
   const [checklist, setChecklist] = useState<ChecklistResponse | null>(null);
   const [error, setError] = useState("");
@@ -2050,12 +2050,7 @@ export default function StudentDetail() {
       ? "Back to counselor"
       : "Back to students";
 
-  useEffect(() => {
-    setTab(parseTab(searchParams.get("tab")));
-  }, [searchParams]);
-
   const selectTab = (key: Tab) => {
-    setTab(key);
     const next = new URLSearchParams(searchParams);
     if (key === "overview") next.delete("tab");
     else next.set("tab", key);
@@ -2146,7 +2141,9 @@ export default function StudentDetail() {
     setBusyId(docId);
     setError("");
     try {
-      await api(`/documents/${docId}`, { method: "PATCH", body: { status, comments: "" } });
+      const comments = status === "rejected" ? window.prompt("Why does this document need correction?")?.trim() : "";
+      if (status === "rejected" && !comments) return;
+      await api(`/documents/${docId}`, { method: "PATCH", body: { status, comments, file_path: docs.find(doc => doc.id === docId)?.file_path } });
       await refreshStore();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update the document.");
@@ -2437,7 +2434,7 @@ export default function StudentDetail() {
               <div className="mb-3 flex items-center justify-between">
                 <p className="font-bold">Shortlisted universities ({shortlists.length})</p>
                 {shortlists.length > 0 && (
-                  <button type="button" className="text-xs font-semibold text-sky-700" onClick={() => setTab("shortlists")}>
+                  <button type="button" className="text-xs font-semibold text-sky-700" onClick={() => selectTab("shortlists")}>
                     View all
                   </button>
                 )}

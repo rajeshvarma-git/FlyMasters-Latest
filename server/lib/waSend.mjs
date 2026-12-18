@@ -1,3 +1,4 @@
+import { requireStudentUpdates } from "../lib/studentUpdates.mjs";
 /**
  * Minimal WhatsApp Cloud API sender for the student case chat.
  *
@@ -84,6 +85,7 @@ async function postTemplate(to, name, parameters, withButton) {
  * reopens free chat. Returns the message id.
  */
 export async function sendWhatsAppOutreach(to, firstName, text) {
+  requireStudentUpdates();
   const name = outreachTemplateName();
   if (!name) throw new Error("No outreach template configured");
   const parameters = [templateParam(firstName || "there"), templateParam(text)].map((t) => ({ type: "text", text: t }));
@@ -107,6 +109,7 @@ export async function sendWhatsAppOutreach(to, firstName, text) {
 
 /** Sends a plain text message. Returns the WhatsApp message id; throws on failure. */
 export async function sendWhatsAppText(to, text) {
+  requireStudentUpdates();
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 10000);
   try {

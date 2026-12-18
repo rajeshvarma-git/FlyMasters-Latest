@@ -106,11 +106,17 @@ function TrackBar({ title, track }: { title: string; track: Track }) {
 export default function StatusBar({ progress, compact = false }: { progress: Progress | null; compact?: boolean }) {
   if (!progress) return null;
 
+  if (progress.application) {
+    const track = progress.application;
+    progress = { ...progress, application: {
+      ...track, stages: track.stages.filter(stage => stage.code !== "enrolled"),
+      current: track.current?.code === "enrolled" ? null : track.current,
+    } };
+  }
   if (compact) {
     return (
       <div className="flex flex-wrap items-center gap-2">
         {progress.application?.current && <StatusChip label={progress.application.current.label} color={progress.application.current.color} />}
-        {progress.visa?.current && <StatusChip label={progress.visa.current.label} color={progress.visa.current.color} />}
         {progress.next_step?.current && <StatusChip label={progress.next_step.current.label} color={progress.next_step.current.color} />}
       </div>
     );
@@ -119,7 +125,6 @@ export default function StatusBar({ progress, compact = false }: { progress: Pro
   return (
     <div className="space-y-5 rounded-2xl border border-slate-100 bg-white p-5 shadow-card">
       {progress.application && <TrackBar title="Application" track={progress.application} />}
-      {progress.visa && <TrackBar title="Visa" track={progress.visa} />}
 
       {progress.documents?.length ? (
         <div className="space-y-2">

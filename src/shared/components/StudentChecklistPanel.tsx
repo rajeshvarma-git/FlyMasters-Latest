@@ -40,12 +40,14 @@ type List = {
   name: string;
   version: number;
   template_status: string;
+  course_level?: string;
+  intake?: string;
   progress: number;
   items: Item[];
 };
 
 type Status = { code: string; label: string; color: string; kind: string };
-type Family = { family_id: string; name: string; country: string; status: string; version: number };
+type Family = { family_id: string; name: string; country: string; course_level: string; version: number };
 type Reason = { id: string; kind: string; code: string; label: string; body: string };
 
 export default function StudentChecklistPanel({
@@ -72,10 +74,12 @@ export default function StudentChecklistPanel({
   const load = useCallback(async () => {
     try {
       const [listData, progressData] = await Promise.all([
-        fetchJson<{ checklists: List[]; canWaive: boolean }>(`/students/${studentId}/checklists`),
+        fetchJson<{ checklists: List[]; eligible: Family[]; canWaive: boolean }>(`/students/${studentId}/checklists`),
         fetchJson<Progress>(`/students/${studentId}/progress`),
       ]);
       setLists(listData.checklists);
+      setFamilies(listData.eligible);
+      setChosen("");
       setCanWaive(listData.canWaive);
       setProgress(progressData);
     } catch (err) {
@@ -85,9 +89,6 @@ export default function StudentChecklistPanel({
 
   useEffect(() => {
     void load();
-    void fetchJson<{ checklists: Family[] }>("/config/checklists")
-      .then((data) => setFamilies(data.checklists.filter((row) => row.status === "active")))
-      .catch(() => undefined);
     void fetchJson<{ statuses: Status[] }>("/config/statuses?kind=document")
       .then((data) => setStatuses(data.statuses)).catch(() => undefined);
     void fetchJson<{ statuses: Status[] }>("/config/statuses?kind=next_step")
@@ -147,7 +148,7 @@ export default function StudentChecklistPanel({
                 .filter((family) => !lists.some((list) => list.family_id === family.family_id))
                 .map((family) => (
                   <option key={family.family_id} value={family.family_id}>
-                    {family.name} (v{family.version})
+                    {family.country} · {family.course_level} · v{family.version} · {family.name}
                   </option>
                 ))}
             </select>
@@ -169,7 +170,9 @@ export default function StudentChecklistPanel({
         <div key={list.id} className="rounded-2xl border border-slate-100 bg-white p-5 shadow-card">
           <div className="mb-4 flex flex-wrap items-center gap-3">
             <ClipboardCheck className="h-4 w-4 text-sky-600" />
-            <h3 className="text-sm font-semibold text-navy-900">{list.name}</h3>
+            <h3 className="text-sm font-semibold text-navy-900">
+              {[list.name, list.version && list.country, list.course_level, list.intake].filter(Boolean).join(" · ")}
+            </h3>
             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
               {list.version ? "version " + list.version : "Additional documents"}
               {list.template_status === "inactive" ? " · a newer version exists" : ""}

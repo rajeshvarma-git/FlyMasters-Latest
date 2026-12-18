@@ -41,10 +41,30 @@ test("staff alert ownership, read, snooze, conversion and later counselor assign
     const unrelated = await add("caller","document_rejected");
     const lead = {id:"lead-a",assigned_telecaller_id:"caller",phone:"9876543210",preferences:{target_degree:"Masters"}, preferred_countries:["UK"],field_of_interest:"Math"};
     await pool.query("INSERT INTO app_records(id,table_name,data) VALUES ('lead-a','student_leads',$1)",[lead]);
+    const {refreshReminders} = await import("../server/lib/alerts.mjs");
+    const refresh = () => refreshReminders({id:"caller",role:"telecaller"},{allBranches:true,branchIds:[]},["caller"]);
+    await pool.query("UPDATE app_records SET created_at=now()-interval '3 hours' WHERE id='lead-a'");
+    await Promise.all([refresh(),refresh()]);
+    assert.equal((await feed("caller")).length,2);
     const convert = () => withTransaction(client=>convertOwnedLead(client,lead));
     assert.equal((await convert()).updated.entity_type,"student");
+    await refresh();
     await pool.query("UPDATE alert_queue SET snoozed_to=NULL");
     assert.deepEqual(await feed("caller"),[unrelated]);
+    const obsolete = await add("caller","lead_assigned");
+    await pool.query("UPDATE alert_queue SET title='New lead assigned: QA' WHERE id=$1",[obsolete]);
+    assert.deepEqual(await feed("caller"),[unrelated]);
+    await pool.query(`UPDATE app_records SET data=data||'{"assigned_counselor_id":"advisor","user_id":"student"}'::jsonb WHERE id='lead-a'`);
+    await pool.query(`INSERT INTO app_records(id,table_name,data,updated_at) VALUES
+      ('doc','documents','{"user_id":"student","status":"uploaded","file_path":"proof"}',now()-interval '25 hours'),
+      ('choice','university_shortlists','{"student_id":"student","student_consent":false}',now()-interval '25 hours'),
+      ('recent','university_shortlists','{"student_id":"student"}',now()-interval '23 hours')`);
+    const check = () => refreshReminders({id:"advisor",role:"counselor"},{allBranches:true,branchIds:[]},["advisor"]);
+    await Promise.all([check(),check()]);
+    assert.equal((await feed("advisor")).length,2);
+    await pool.query(`UPDATE app_records SET data=data||'{"student_consent":true,"status":"approved"}'::jsonb WHERE id IN ('choice','doc')`);
+    await check();
+    assert.deepEqual(await feed("advisor"),[]);
     const later = await add("counselor","lead_assigned");
     assert.equal((await convert()).already,true);
     assert.deepEqual(await feed("counselor"),[later]);

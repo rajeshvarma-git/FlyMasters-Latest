@@ -21,28 +21,7 @@ import { useToast } from '@student/hooks/use-toast';
 import { getMyRecommendations, type MyRecommendations, type RecommendedUniversity } from '@student/lib/caseChatApi';
 import { studentDisplayName } from './studentIdentity';
 
-/**
- * Student home, kept deliberately simple:
- *   1. who they are and what they're aiming for (from their profile),
- *   2. ONE next step,
- *   3. the universities the AI advisor matched for them — the same list the
- *      chat shows (GET /api/case/me/recommendations), with Save,
- *   4. three counters: saved, documents, applications.
- */
-
-type Counts = { profileMissing: string[]; saved: number; documents: number | string; applications: number };
-
-// Keep this in sync with what StudentProfileForm.tsx actually requires.
-// passport_number was listed here but the form itself marks it optional
-// ("Optional until you have a passport", no `required`) — so a student who
-// filled in everything the form asked for still had profileMissing.length
-// > 0 forever, and "Complete Your Profile" never cleared.
-const PROFILE_FIELDS: [string, string][] = [
-  ['first_name', 'first name'],
-  ['last_name', 'last name'],
-  ['phone', 'phone number'],
-  ['date_of_birth', 'date of birth'],
-];
+type Counts = { step: Step; saved: number; documents: number | string; applications: number };
 
 function greeting() {
   const h = new Date().getHours();
@@ -53,46 +32,20 @@ function greeting() {
 
 type Step = { title: string; detail: string; action: string; to: string };
 
-function nextStep(rec: MyRecommendations | null, counts: Counts | null): Step | null {
-  if (!rec || !counts) return null;
-  if (rec.missing.length) {
-    return {
-      title: 'Finish your chat with the AI advisor',
-      detail: `It still needs your ${rec.missing.join(', ')} to match universities for you.`,
-      action: 'Open chat',
-      to: '/student/messages',
-    };
-  }
-  if (counts.profileMissing.length) {
-    return {
-      title: 'Complete your profile',
-      detail: `Add your ${counts.profileMissing.slice(0, 2).join(' and ')} so your counselor can start your applications.`,
-      action: 'Edit profile',
-      to: '/student/profile',
-    };
-  }
-  if (counts.documents === 0) {
-    return {
-      title: 'Upload your documents',
-      detail: 'Passport, mark sheets and test scores — your counselor needs them to apply.',
-      action: 'Upload',
-      to: '/student/documents',
-    };
-  }
-  if (counts.applications === 0) {
-    return {
-      title: 'Pick the universities you want',
-      detail: 'Tick the ones you want on My Shortlists — your counsellor decides when to start an application and you follow it under Applications.',
-      action: 'Open My Shortlists',
-      to: '/student/shortlists',
-    };
-  }
-  return {
-    title: 'Track your applications',
-    detail: 'See where each application stands and what happens next.',
-    action: 'View progress',
-    to: '/student/applications',
-  };
+function nextStep(assigned: Awaited<ReturnType<typeof fetchAssignedChecklists>> | null, statuses: string[], consent: boolean): Step {
+  const track = { action: 'View applications', to: '/student/applications' };
+  if (statuses.some(s => ['offer_accepted','enrolled'].includes(s)))
+    return { ...track, title: 'Offer accepted', detail: 'You have completed the application journey.' };
+  const available = assigned?.checklists.flatMap(list => list.items).filter(item => item.upload_allowed && !item.already_available);
+  const rejected = available?.find(item => item.status === 'resubmit');
+  const upload = { action: 'Open documents', to: '/student/documents' };
+  if (rejected) return { ...upload, title: 'Re-upload ' + rejected.document_type, detail: rejected.rejection_reason || 'Please provide a corrected file.' };
+  if (consent) return { title:'Review your shortlist', detail:'Your counselor needs your consent before applying.', action:'Review choices', to:'/student/shortlists' };
+  const missing = available?.filter(item => item.status === 'pending' && !item.document_id && item.is_required);
+  if (missing?.length) return { ...upload, title:'Upload your documents', detail:[...new Set(missing.map(item => item.document_type))].join(', ') };
+  if (statuses.some(s => !['withdrawn','rejected','draft'].includes(s)))
+    return { ...track, title:'Track your applications', detail:'See the latest status from your counselor.' };
+  return { title:'Build your shortlist', detail:'Save universities while you wait for your counselor.', action:'View shortlist', to:'/student/shortlists' };
 }
 
 function UniversityCard({ uni, onToggle }: { uni: RecommendedUniversity; onToggle: () => void }) {
@@ -155,17 +108,18 @@ export function StudentDashboard() {
 
   const loadCounts = useCallback(async () => {
     if (!user) return;
-    const [profileRes, favRes, docRes, appRes, assigned] = await Promise.all([
-      supabase.from('profiles').select('*').eq('user_id', user.id).maybeSingle(),
+    const [choices, favRes, docRes, appRes, assigned] = await Promise.all([
+      supabase.from('university_shortlists').select('student_consent,student_decision,status,application_id'),
       supabase.from('user_favorites').select('id', { count: 'exact' }).eq('user_id', user.id),
       supabase.from('documents').select('id', { count: 'exact' }).eq('user_id', user.id),
       supabase.from('applications').select('id, university_name, status', { count: 'exact' }).eq('user_id', user.id),
       fetchAssignedChecklists().catch(() => null),
     ]);
-    const p = (profileRes.data || {}) as Record<string, unknown>;
+    const consent = (choices.data || []).some(row => !row.student_consent && !row.application_id &&
+      row.student_decision !== 'declined' && !['consented','applied','declined'].includes(row.status || ''));
     setApplicationLabels((appRes.data || []).map(app => [app.university_name, statusInfo(app.status).label].filter(Boolean).join(' — ')));
     setCounts({
-      profileMissing: PROFILE_FIELDS.filter(([k]) => !String(p[k] || '').trim()).map(([, label]) => label),
+      step: nextStep(assigned, (appRes.data || []).map(app => app.status), consent),
       saved: favRes.count || 0,
       documents: assigned?.activated ? requiredDocumentProgress(assigned.checklists) + "%" : docRes.count || 0,
       applications: appRes.count || 0,
@@ -199,7 +153,7 @@ export function StudentDashboard() {
     }
   };
 
-  const step = nextStep(rec, counts);
+  const step = counts?.step;
   const known = rec?.known;
   const plan = known
     ? [
@@ -242,26 +196,7 @@ export function StudentDashboard() {
         </button>
       </div>
 
-      {/* 2. One next step */}
-      {step ? (
-        <Link
-          to={step.to}
-          className="flex items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-sky-600 to-indigo-600 p-5 text-white shadow-sm hover:opacity-95"
-        >
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wide text-white/75">Your next step</p>
-            <p className="mt-1 text-lg font-semibold">{step.title}</p>
-            <p className="mt-0.5 text-sm text-white/85">{step.detail}</p>
-          </div>
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-indigo-700">
-            {step.action} <ArrowRight className="h-4 w-4" />
-          </span>
-        </Link>
-      ) : (
-        <div className="h-[104px] animate-pulse rounded-2xl bg-muted" />
-      )}
-
-      {/* 3. Recommended universities (same as the chat) */}
+      {/* 2. Recommended universities (same as the chat) */}
       <section>
         <div className="mb-3 flex items-end justify-between gap-2">
           <div>
@@ -319,6 +254,25 @@ export function StudentDashboard() {
         </div>
         <Link to="/student/messages" className="mt-3 inline-flex text-sm font-medium text-primary hover:underline">Ask your advisor for a cost breakdown</Link>
       </section>
+
+      {/* 3. One next step */}
+      {step ? (
+        <Link
+          to={step.to}
+          className="flex items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-sky-600 to-indigo-600 p-5 text-white shadow-sm hover:opacity-95"
+        >
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-wide text-white/75">Your next step</p>
+            <p className="mt-1 text-lg font-semibold">{step.title}</p>
+            <p className="mt-0.5 text-sm text-white/85">{step.detail}</p>
+          </div>
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-indigo-700">
+            {step.action} <ArrowRight className="h-4 w-4" />
+          </span>
+        </Link>
+      ) : (
+        <div className="h-[104px] animate-pulse rounded-2xl bg-muted" />
+      )}
 
       {/* 4. Counters */}
       <div className="grid grid-cols-3 gap-3">

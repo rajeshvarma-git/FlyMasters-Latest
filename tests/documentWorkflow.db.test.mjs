@@ -217,6 +217,9 @@ for (const branch of ["Hyderabad", "Vizag"]) {
     const { staffRequirements } = await import("../server/lib/studentRequirements.mjs");
     const extra = await save("document_checklists", {id: randomUUID(), document_type:"Bank letter", countries:["UK"],
       student_ids:[student.id], is_active:true, is_required:false});
+    const { checkDocumentName } = await import("../server/lib/documentName.mjs");
+    await assert.rejects(checkDocumentName(pool, " BANK LETTER ", ["United Kingdom"], {setup:true}), {status:409});
+    await checkDocumentName(pool, "Bank letter", ["Canada"], {setup:true});
     const duplicate = await save("document_checklists",{...extra,id: randomUUID(),document_type:" BANK LETTER ",countries:["United Kingdom"]});
     const mapping = await pool.query("SELECT DISTINCT master_id FROM document_setup_map WHERE setup_id=ANY($1)",[[extra.id,duplicate.id]]);
     assert.equal(mapping.rowCount,1);

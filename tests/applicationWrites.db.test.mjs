@@ -117,6 +117,10 @@ test("R2 Hyderabad and Vizag application lifecycle, consent, serialized starts, 
       await add("extra","document_requests",{student_id:"student",document_type:"Bank letter",status:"pending",is_mandatory:true});
       await assert.rejects(submit(), /Bank letter/);
       await patch("extra",{is_mandatory:false});
+      await add("named","document_checklists",{student_ids:["student"],document_type:"Named transcript",countries:["UK"],is_required:true,is_active:true});
+      await assert.rejects(submit(), /Named transcript/);
+      assert.match((await adminChange("admin","submitted_to_university")).body.error,/Named transcript/);
+      await patch("named",{is_required:false});
       const submitted = branch === branches[0].id ? (await submit()).application : await (async () => {
         assert.equal((await adminChange("super_admin","submitted_to_university")).code,200);
         return (await list("applications"))[0];
@@ -169,7 +173,7 @@ test("R2 Hyderabad and Vizag application lifecycle, consent, serialized starts, 
       assert.equal((await edit(away)).code,403);
       const edited = await edit(branch);
       assert.equal(edited.code,200,JSON.stringify(edited.body));
-      assert.equal((await list("document_checklists"))[0].is_active,false);
+      assert.equal((await list("document_checklists")).find(row=>row.document_type==="Passport").is_active,false);
       assert.equal((await pool.query("SELECT * FROM audit_log WHERE action='document_setup.edit' AND branch_id=$1",[branch])).rowCount,1);
       await pool.query("DELETE FROM app_records");
       await pool.query("DELETE FROM student_checklists");

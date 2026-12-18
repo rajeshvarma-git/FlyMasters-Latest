@@ -1,3 +1,5 @@
+import { reviewDocument } from "../lib/documentReview.mjs";
+import { checkDocumentName } from "../lib/documentName.mjs";
 import { staffRequirements } from "../lib/studentRequirements.mjs";
 import { registerCoverage, coverScope } from "../lib/branchCoverage.mjs";
 import { checkedStaff, moveFormal, requireTransfer, transferNotice } from "../lib/formalTransfer.mjs";
@@ -3645,10 +3647,9 @@ async function studentInScope(req, studentUserId) {
 router.patch("/api/documents/:id", auth, coverScope, async (req, res) => {
   const status = String(req.body.status || "").trim();
   const comments = req.body.comments == null ? undefined : String(req.body.comments);
-  if (!["uploaded", "approved", "rejected", "pending"].includes(status)) {
+  if (!["approved", "rejected"].includes(status)) {
     return res.status(400).json({ error: "Status must be approved or rejected." });
   }
-  const now = new Date().toISOString();
   const docs = await jsonTable("documents");
   const found = docs.find((row) => String(row.id) === String(req.params.id));
   if (!found && isUuid(req.params.id) && !req.scope?.allBranches) {
@@ -3658,34 +3659,8 @@ router.patch("/api/documents/:id", auth, coverScope, async (req, res) => {
   if (found && !(await studentInScope(req, found.user_id))) {
     return res.status(403).json({ error: "This student is outside your branches." });
   }
-  if (found && (await pool.query(
-    "SELECT 1 FROM student_checklist_items WHERE document_record_id=$1 LIMIT 1", [found.id])).rowCount) {
-    return res.status(409).json({ error: "The assigned counselor must review checklist files in Documents." });
-  }
-  if (isUuid(req.params.id)) await pool.query("UPDATE documents SET status = $2 WHERE id = $1", [req.params.id, status]).catch(() => {});
-  if (found) {
-    await jsonUpsert("documents", {
-      ...found,
-      status,
-      admin_comments: comments !== undefined ? comments : found.admin_comments,
-      reviewed_by: req.user.id,
-      reviewed_via: "admin",
-      reviewed_at: now,
-      updated_at: now,
-    });
-    // A staff-only document is reviewed quietly: the student is not told it exists.
-    if (await staffOnlyForStudentRef(found.user_id, found.document_type)) return res.json({ ok: true, notified: false });
-    await notify(
-      found.user_id,
-      status === "approved" ? "Document approved" : "Document rejected",
-      comments || (status === "approved"
-        ? `${found.document_type} was approved.`
-        : `${found.document_type} was rejected. Please upload a corrected file.`),
-      status === "approved" ? "success" : "error",
-      "/student/documents",
-    );
-  }
-  res.json({ ok: true });
+  if (!found) return res.status(404).json({error:"Document file not found."});
+  return reviewDocument(req, res, found, "admin", status, comments);
 });
 
 router.get("/api/documents/:id/file", auth, coverScope, async (req, res) => {
@@ -4765,7 +4740,15 @@ router.post("/api/checklists", adminOnlyAuth, async (req, res) => {
     display_order: Number(req.body.display_order || 99),
   };
   if (!payload.document_type) return res.status(400).json({ error: "Document type is required." });
-  await jsonUpsert("document_checklists", payload);
+  try {
+      await withTransaction(async client => {
+        await checkDocumentName(client, payload.document_type, payload.countries, {setup:true});
+        await jsonUpsert("document_checklists", payload, {client});
+      });
+    } catch (error) {
+      if (error.status === 409) return res.status(409).json({error:error.message});
+      throw error;
+    }
   res.json(payload);
 });
 

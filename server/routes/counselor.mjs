@@ -1,5 +1,6 @@
+import { checkDocumentName } from "../lib/documentName.mjs";
 import { staffRequirements } from "../lib/studentRequirements.mjs";
-import { syncChecklistFile } from "../lib/checklistFiles.mjs";
+import { reviewDocument } from "../lib/documentReview.mjs";
 import { callingHistory } from "../lib/callingHistory.mjs";
 /**
  * Counselor API.
@@ -27,7 +28,6 @@ import { syncConversationFromLead } from "../lib/whatsappStore.mjs";
 import { pool, jsonTable, jsonUpsert, withTransaction } from "../lib/db.mjs";
 import { counselorHrEnabled, hrOff } from "../lib/hrSwitch.mjs";
 import { documentAppliesToStudent, staffOnlyDocumentTypes, studentForTargeting } from "../lib/documentTargeting.mjs";
-import { staffOnlyForStudentRef } from "../lib/staffOnlyDocuments.mjs";
 import { saveCounselorApplication } from "../lib/applicationWrites.mjs";
 import { commonCountryDocumentsFor, countryDocumentsEnabled } from "../lib/countryDocumentApproval.mjs";
 import { counselorAuth } from "../lib/auth.mjs";
@@ -1018,49 +1018,7 @@ router.patch("/api/counselor/documents/:id", counselorAuth, async (req, res) => 
   const owned = await ownedDocument(req.user.id, req.params.id, req.scope);
   if (!owned.found) return res.status(404).json({ error: "Document not found." });
   if (!owned.allowed) return res.status(403).json({ error: "This student is not one of yours in your branches." });
-  if (status === "rejected" && !comments?.trim()) return res.status(400).json({ error: "Enter a rejection reason." });
-  const quiet = await staffOnlyForStudentRef(owned.found.user_id, owned.found.document_type);
-  const result = await withTransaction(async client => {
-    const locked = await client.query("SELECT data,branch_id FROM app_records WHERE table_name='documents' AND id=$1 FOR UPDATE", [req.params.id]);
-    const found = locked.rows[0]?.data;
-    if (!found) {
-      const sql = await client.query("UPDATE documents SET status=$2 WHERE id::text=$1 AND status NOT IN ('approved','rejected') RETURNING id", [req.params.id, status]);
-      return sql.rowCount ? { ok: true } : null;
-    }
-    if (["approved", "rejected"].includes(found.status) || found.file_path !== (req.body.file_path ?? owned.found.file_path)) return null;
-    if (!found.file_path || !(await client.query("SELECT 1 FROM app_storage WHERE path=$1 AND length(data_url)>0 FOR SHARE", [found.file_path])).rowCount)
-      return { missing: true };
-    const now = new Date().toISOString();
-    const next = {
-      ...found,
-      status,
-      admin_comments: comments !== undefined ? comments : found.admin_comments,
-      reviewed_by: req.user.id,
-      reviewed_via: "counselor",
-      reviewed_at: now,
-      updated_at: now,
-    };
-    await jsonUpsert("documents", next, { client, preserveBranch: true });
-    await syncChecklistFile(client, next);
-    if (quiet) return { ok: true, notified: false };
-    await jsonUpsert("notifications", {
-      id: crypto.randomUUID(),
-      user_id: found.user_id,
-      title: status === "approved" ? "Document approved" : "Document rejected",
-      message: comments
-        || (status === "approved"
-          ? `${found.document_type} was approved by your counselor.`
-          : `${found.document_type} was rejected. Please upload a corrected file.`),
-      type: status === "approved" ? "success" : "error",
-      action_url: "/student/documents",
-      created_at: now,
-      is_read: false,
-    }, { client, branchId: locked.rows[0].branch_id });
-    return { ok: true };
-  });
-  if (result?.missing) return res.status(409).json({ error: "Upload a file before review." });
-  if (!result) return res.status(409).json({ error: "Document already reviewed. Refresh to see the latest file." });
-  res.json(result);
+  return reviewDocument(req, res, owned.found, "counselor", status, comments);
 });
 
 router.get("/api/counselor/documents/:id/file", counselorAuth, async (req, res) => {
@@ -1733,7 +1691,15 @@ router.post("/api/counselor/checklists", counselorAuth, async (req, res) => {
       display_order: Number(req.body.display_order || 99),
     };
     if (!payload.document_type) return res.status(400).json({ error: "Document type is required." });
-    await jsonUpsert("document_checklists", payload);
+    try {
+      await withTransaction(async client => {
+        await checkDocumentName(client, payload.document_type, payload.countries, {setup:true});
+        await jsonUpsert("document_checklists", payload, {client});
+      });
+    } catch (error) {
+      if (error.status === 409) return res.status(409).json({error:error.message});
+      throw error;
+    }
     res.json(payload);
   } catch (error) {
     res.status(500).json({ error: error.message || "Could not add document type." });

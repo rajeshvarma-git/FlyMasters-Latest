@@ -184,36 +184,32 @@ test("rule 7: checklist writes are not open to Branch Head", () => {
 
 // ---- Rule 8: HR is out of this release --------------------------------------------------------------------
 
-test("rule 8: every HR route checks the HR_ENABLED switch first", () => {
+test("rule 8: every HR route checks its switch first", () => {
   const core = read("server/routes/core.mjs");
   const counselor = read("server/routes/counselor.mjs");
   for (const [src, marker] of [
     [core, 'router.patch("/api/leave/:id"'], [core, 'router.post("/api/salary"'], [core, 'router.get("/api/hr/state"'],
   ]) assert.match(block(src, marker), /if \(!hrEnabled\(\)\) return hrOff\(res\);/, marker);
-  // The counselor routes check the counselor switch, which follows HR_ENABLED unless
-  // COUNSELOR_HR_ENABLED overrides it (18 Nov 2026 - the portal's own tab asks the same function, so
-  // the screen and the data cannot disagree). The gate is still first, and still shut by default.
+  // Counselor HR requires its own explicit opt-in.
   for (const marker of [
     'router.post("/api/counselor/leave"', 'router.post("/api/counselor/attendance"',
     'router.patch("/api/counselor/attendance/:id"',
   ]) assert.match(block(counselor, marker), /if \(!counselorHrEnabled\(\)\) return hrOff\(res\);/, marker);
   const counselorGate = block(read("server/lib/hrSwitch.mjs"), "export const counselorHrEnabled =");
-  assert.match(counselorGate, /return hrEnabled\(\);/, "counselor HR must fall back to the HR_ENABLED switch");
+  assert.match(counselorGate, /process\.env\.COUNSELOR_HR_ENABLED.*=== "true"/);
   assert.match(read("server/lib/hrSwitch.mjs"), /process\.env\.HR_ENABLED/);
 });
 
-test("rule 8: telecaller HR is gated too, and its switch is off unless HR_ENABLED is on", () => {
+test("rule 8: telecaller HR is gated too, and its switch is off unless explicitly enabled", () => {
   const core = read("server/routes/core.mjs");
   // Every telecaller HR route runs behind hrGate.
   for (const marker of [
     'router.get("/api/telecaller/me/hr"', 'router.post("/api/telecaller/me/clock-in"',
     'router.post("/api/telecaller/me/clock-out"', 'router.post("/api/telecaller/me/leave"',
   ]) assert.match(block(core, marker), /hrGate/, marker);
-  // hrGate must not be open by default: with TELECALLER_HR_ENABLED unset it follows hrEnabled().
-  // The switch itself lives in hrSwitch.mjs, beside hrEnabled, because /api/version reports it too and
-  // two copies of this rule could disagree.
+  // Telecaller HR requires its own explicit opt-in.
   const gate = block(read("server/lib/hrSwitch.mjs"), "export const telecallerHrEnabled =");
-  assert.match(gate, /return hrEnabled\(\);/, "telecaller HR must fall back to the HR_ENABLED switch");
+  assert.match(gate, /process\.env\.TELECALLER_HR_ENABLED.*=== "true"/);
   assert.doesNotMatch(gate, /!==\s*"false"/, "telecaller HR must not default to on");
 });
 
