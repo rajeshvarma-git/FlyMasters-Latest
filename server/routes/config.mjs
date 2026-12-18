@@ -1062,6 +1062,7 @@ router.get("/api/student/checklists", anySession, async (req, res) => {
         return {
           id: item.id,
           document_type: item.name,
+          upload_allowed: item.upload_allowed,
           country: list.country,
           student_ids: item.named ? [req.user.id] : [],
           request_id: item.request_id || null,

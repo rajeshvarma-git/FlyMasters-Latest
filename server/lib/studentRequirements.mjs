@@ -1,3 +1,4 @@
+import { uploadDecision } from "./documentUploadAuthorization.mjs";
 import { documentAppliesToStudent, documentCountries, normalizeCountry, staffOnlyDocumentTypes, studentForTargeting } from "./documentTargeting.mjs";
 
 const key = value => String(value || "").trim().toLowerCase();
@@ -22,13 +23,15 @@ export async function requirements(db, lead, lock = false) {
     db.query(`SELECT r.id,r.table_name,r.data,r.created_at,
       EXISTS(SELECT 1 FROM app_storage a WHERE a.path=r.data->>'file_path' AND length(a.data_url)>0) AS stored
       FROM app_records r WHERE (r.table_name='documents' AND r.data->>'user_id'=ANY($1))
-        OR (r.table_name IN ('student_country_document_approvals','document_requests') AND
+        OR (r.table_name IN ('student_country_document_approvals','document_requests','student_document_upload_authorizations') AND
           (r.data->>'student_id'=ANY($1) OR r.data->>'lead_id'=ANY($1)))
       ORDER BY r.updated_at DESC`, [ids]),
   ]);
   const types = setup.rows.map(r=>({...r.data,id:r.id,master:r.master_id,conflict:r.conflict}));
   const hidden = staffOnlyDocumentTypes(types,target);
   const enabled = records.rows.some(r=>r.table_name==="student_country_document_approvals" && r.data.enabled);
+  const authorization = records.rows.find(r=>r.table_name==="student_document_upload_authorizations")?.data;
+  const requests = records.rows.filter(r=>r.table_name==="document_requests").map(r=>r.data);
   const groups = new Map();
   const group = country => {
     const label = normalizeCountry(country || "All");
@@ -36,6 +39,7 @@ export async function requirements(db, lead, lock = false) {
     return groups.get(key(label));
   };
   function add(list,item) {
+    item.upload_allowed = uploadDecision({authorization,ids,requests,checklistItems:types,documentType:item.name,student:target}).allowed;
     if (hidden.has(key(item.name)) || item.restricted_visible || !key(item.name)) return;
     const existing = list.items.find(x => key(x.name)===key(item.name));
     if (!existing) { list.items.push(item); return; }
