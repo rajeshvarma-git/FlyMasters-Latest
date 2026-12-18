@@ -1,5 +1,3 @@
-import { useLocation } from "react-router-dom";
-import { ReleaseBadge, ReleaseGate } from "@shared/ReleaseUI";
 import type { ReactNode } from "react";
 import { useSearchParams } from "react-router-dom";
 
@@ -17,7 +15,6 @@ export interface HubTab {
 /** One page, several views. The active view lives in ?view= so links and the back button work. */
 export default function TabbedHub({ tabs, param = "view" }: { tabs: HubTab[]; param?: string }) {
   const [searchParams, setSearchParams] = useSearchParams();
-  const location = useLocation();
   const active = tabs.find((tab) => tab.key === searchParams.get(param)) || tabs[0];
 
   const select = (key: string) => {
@@ -39,7 +36,7 @@ export default function TabbedHub({ tabs, param = "view" }: { tabs: HubTab[]; pa
               active.key === tab.key ? "border-sky-500 text-navy-900" : "border-transparent text-slate-500 hover:text-navy-900"
             }`}
           >
-            {tab.label}<ReleaseBadge portal="admin" route={location.pathname+"?"+param+"="+tab.key}/>
+            {tab.label}
             {typeof tab.count === "number" && (
               <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-600" title={`${tab.count} in total`}>{tab.count}</span>
             )}

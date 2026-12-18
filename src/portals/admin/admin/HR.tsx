@@ -1,4 +1,3 @@
-import { ReleaseBadge, ReleaseGate } from "@shared/ReleaseUI";
 import { FormEvent, useState } from "react";
 import { Wallet } from "lucide-react";
 import { api } from "@admin/lib/api";
@@ -66,7 +65,7 @@ export default function HR() {
       <div className="mb-4 flex gap-2">
         {(["leave", "attendance"] as const).map((item) => (
           <Button key={item} size="sm" variant={tab === item ? "primary" : "secondary"} onClick={() => setTab(item)}>
-            {item}<ReleaseBadge portal="admin" route={"/hr"}/>
+            {item}
           </Button>
         ))}
       </div>

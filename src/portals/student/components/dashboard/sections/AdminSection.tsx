@@ -1,4 +1,3 @@
-import { ReleaseBadge } from "@shared/ReleaseUI";
 import { Routes, Route, NavLink, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@student/hooks/useAuth';
 import { useState, useEffect } from 'react';
@@ -237,7 +236,7 @@ export function AdminSection() {
                     }`}
                   >
                     <item.icon className="w-4 h-4 flex-shrink-0" />
-                    <span className="truncate">{item.title}<ReleaseBadge portal="admin" route={item.path}/></span>
+                    <span className="truncate">{item.title}</span>
                   </NavLink>
                 ))}
               </nav>

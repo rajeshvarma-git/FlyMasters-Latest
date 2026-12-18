@@ -46,12 +46,12 @@ group(ops,`
 /auth|Authentication|Open the shared sign-in page.`)
 group(ops,`
 /students|Students|Review converted students and assignments.
-/students/:id|Student record|Inspect academics and case history.`,"beta","Compare stage-only conversions and saved summaries across roles in the browser.")
+/students/:id|Student record|Inspect academics and case history.`,"live","")
 group(ops,`
 /applications|Applications|Open the application pipeline.
 /leads?view=applications|Application pipeline|Review submissions and outcomes.
 /documents|Documents|Review student uploads.
-/documents-master|Documents setup|Target document requirements.`,"beta","Visible submission and file review checks are pending.")
+/documents-master|Documents setup|Target document requirements.`,"live","")
 group(managers,`
 
 /branches|Branches|Maintain branch information.
@@ -63,8 +63,8 @@ group(managers,`
 /escalations|Reported chats|Review escalations.
 
 `)
-group(managers,"/checklist-builder|Country checklists|Build and version country requirements.","beta","Only Super Admin publishes. Verify activation visibly.")
-group(managers,"/automation|Automation|Configure event-based communication.","beta","Rules start disabled and student updates stay off.")
+group(managers,"/checklist-builder|Country checklists|Build and version country requirements.","live","")
+group(managers,"/automation|Automation|Configure event-based communication.","live","")
 group(["super_admin"],`
 /controls|Controls and activity|Manage protected switches and inspect audits.
 `)
@@ -82,7 +82,7 @@ group(["counselor"],`
 /checklists|Checklists and status|Activate matching versions and review progress.
 /documents|Document review|Approve or reject uploaded files.
 /documents/setup|Documents setup|Request documents for assigned students.
-/applications|Applications|Start and track consented applications.`,"beta","Visible end-to-end document and application checks are pending.")
+/applications|Applications|Start and track consented applications.`,"live","")
 group(["telecaller"],`
 /|Calling home|Review calling work.
 /queue|Call queue|Open assigned leads.
@@ -92,13 +92,14 @@ group(["telecaller"],`
 /profile|Profile|Review staff details.
 /chat|Chat|Follow assigned conversations.
 /login|Login|Open staff sign-in.`)
-group([...ops,"telecaller","counselor"],"/whatsapp|WhatsApp inbox|Review inbound conversations.","beta","Student outbound messaging is disabled.")
+group([...ops,"telecaller","counselor"],"/whatsapp|WhatsApp inbox|Review inbound conversations.","live","")
 group(["counselor"],`
 /whatsapp/leads|Lead inbox|Read incoming lead messages.
-/whatsapp/students|Student inbox|Read incoming student messages.`,"beta","Outbound updates are off for Release 1.")
+/whatsapp/students|Student inbox|Read incoming student messages.`,"live","")
 group(["partner"],`
 /|Partner home|Open the referral list.
-/referrals|Referrals|Track referred students.`)
+`)
+group(["partner"],"/referrals|Referrals|Track referred students.","beta","Visibility settings can show application, visa or next-step details beyond the name and overall stage allowed by Q13.")
 group(["student"],`
 /|Home|Explore study options.
 /r/:code|Referral entry|Carry referral attribution into signup.
@@ -117,12 +118,12 @@ group(["student"],`
 group(["student"],`
 /student|Dashboard|Review matches and the next available action.
 /student/documents|Documents|Upload or replace authorized files.
-/student/applications|My applications|Track university decisions.`,"beta","Visible journey checks remain open for T08–T10.")
+/student/applications|My applications|Track university decisions.`,"live","")
 const later = "Deferred by the Release 1 scope.";
-group(office,"/hr|HR administration|Manage attendance and leave.","beta","Requires HR_ENABLED.","hr");
+group(office,"/hr|HR administration|Manage attendance and leave.","live","","hr");
 for (const role of ["telecaller","counselor"] as const)
   group([role],`/attendance|Attendance|Record attendance and review hours.
-/leave|Leave|Submit and track leave requests.`,"beta","Requires the role HR switch.",role==="telecaller"?"telecallerHr":"counselorHr");
+/leave|Leave|Submit and track leave requests.`,"live","",role==="telecaller"?"telecallerHr":"counselorHr");
 group([...office,"counselor","telecaller"],"/salary|Salary|Review payroll records.","coming_soon",later);
 group(office,"/finance|Finance|Track payments, invoices and commissions.","coming_soon",later);
 group(ops,"/partners|Agents & freelancers|Create partner accounts and referral links.","live","Commission terms stay Phase 2.");
@@ -141,11 +142,11 @@ group(ops,"/alert-settings|Alert settings|Configure alert delivery.")
 group(ops,"/comms-log|Delivery log|Review communication outcomes.")
 group(ops,"/change-history|Change history|Inspect recorded configuration changes.")
 group(managers,"/transfer-work|Transfer work|Reassign selected records.")
-group([...ops,"telecaller"],"/signup|Staff signup|Open the account entry screen.","beta","Provision staff through authorized user management.")
-group(["student"],"/travel|Travel packages|Browse trips and submit inquiries.","beta","Supplier fulfillment has not been verified.")
-group(["student"],"/dashboard|Dashboard shortcut|Open the signed-in student dashboard.","beta","Use the canonical student links for onboarding checks.")
+group([...ops,"telecaller"],"/signup|Staff signup|Open the account entry screen.","live","")
+group(["student"],"/travel|Travel packages|Browse trips and submit inquiries.","live","")
+group(["student"],"/dashboard|Dashboard shortcut|Open the signed-in student dashboard.","live","")
 group(office,`/hr?tab=leave|Leave administration|Review leave requests.
-/hr?tab=attendance|Attendance administration|Inspect attendance records.`,"beta","Requires HR_ENABLED.","hr")
+/hr?tab=attendance|Attendance administration|Inspect attendance records.`,"live","","hr")
 group(ops,`/students/:id?tab=overview|Record summary|Read contact and academic details.
 /students/:id?tab=checklist|Checklist and status|Activate matching requirements.
 /students/:id?tab=documents|Student files|Review uploaded evidence.
@@ -153,7 +154,7 @@ group(ops,`/students/:id?tab=overview|Record summary|Read contact and academic d
 /students/:id?tab=shortlists|Student choices|Check ranked choices.
 /students/:id?tab=chat|Counselor chat|Read the assigned conversation.
 /students/:id?tab=telecaller|Caller chat|Read calling messages.
-/students/:id?tab=ai|Advisor chat|Inspect advisor history.`,"beta","Verify one-click tab changes and live summary refresh.")
+/students/:id?tab=ai|Advisor chat|Inspect advisor history.`,"live","")
 export function resolveFeature(portal:Portal, route:string, switches:Partial<Switches>={}) {
   const path = route.toLowerCase().split("?")[0].replace(/\/+$/, "") || "/";
   const entries = registry.filter(f=>f.portals.includes(portal));

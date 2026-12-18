@@ -27,13 +27,13 @@ test("each portal screen is classified including nested student and legacy scree
   for(const [slug,file] of [["chat","ChatMonitoringAdmin"],["marketing","MarketingAutomationAdmin"],["outreach","UniversityOutreachAdmin"]])
     check("admin",base+"admin/"+file+".tsx","/dashboard/admin/"+slug);
 });
-test("salary never opens with HR, role switches only enable their own beta screens",()=>{
+test("salary never opens with HR, role switches only enable their own live screens",()=>{
   const flags={hr:true,telecallerHr:true,counselorHr:true};
   for(const role of portals.filter(p=>!["student","partner"].includes(p)))
     assert.equal(resolveFeature(role,"/Salary/",flags).status,"coming_soon");
   for(const role of ["telecaller","counselor"]){
     assert.equal(resolveFeature(role,"/leave",{hr:true}).status,"coming_soon");
-    assert.equal(resolveFeature(role,"/attendance",flags).status,"beta");
+    assert.equal(resolveFeature(role,"/attendance",flags).status,"live");
   }
 });
 test("student tab keys are recognized on the first URL update",()=>{
