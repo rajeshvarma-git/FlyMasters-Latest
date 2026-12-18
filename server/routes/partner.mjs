@@ -15,20 +15,14 @@ import { partnerAuth } from "../lib/auth.mjs";
 
 const router = express.Router();
 
-/**
- * The stages an agent is allowed to see, in the document's own words:
- * "application submitted, offer received, visa processing in progress, visa
- * approved, commission pending, invoice uploaded, commission paid".
- *
- * Deliberately coarse. An agent gets progress, not the counsellor's notes.
- */
+// Q13: project a coarse stage without returning internal statuses or notes.
 function publicStage(lead) {
   const stage = String(lead.lead_stage || lead.lead_status || "").toLowerCase();
   const converted = lead.entity_type === "student" || stage === "converted";
   if (stage.includes("visa")) return "Visa processing";
   if (stage.includes("offer")) return "Offer received";
   if (stage.includes("applic")) return "Application submitted";
-  if (converted) return "Enrolled";
+  if (converted) return "Converted";
   if (stage.includes("hot")) return "In discussion";
   return "New";
 }
@@ -60,7 +54,7 @@ router.get("/api/partner/me", partnerAuth, async (req, res) => {
 router.get("/api/partner/referrals", partnerAuth, async (req, res) => {
   try {
     const { rows } = await pool.query(
-      `SELECT id, data, created_at
+      `SELECT data
          FROM app_records
         WHERE table_name = 'student_leads'
           AND referred_by_partner_id = $1
@@ -68,65 +62,12 @@ router.get("/api/partner/referrals", partnerAuth, async (req, res) => {
       [req.partner.id],
     );
 
-    // CRM 2.6.2: application, visa and next-step status "can be reflected to
-    // the relevant Agent or Freelancer only for their linked students, and this
-    // visibility should be configurable separately by Super Admin for each
-    // Agent or Freelancer account." The four flags below are that switch.
-    const show = {
-      application: req.partner.show_application_status !== false,
-      visa: req.partner.show_visa_status !== false,
-      nextStep: req.partner.show_next_step !== false,
-      documents: req.partner.show_document_status === true,
-    };
-
-    const commissionRows = [];
-    const commissionFor = new Map(commissionRows.map((c) => [String(c.lead_id), c]));
-
-    const vocabulary = (await pool.query(
-      "SELECT kind, code, label, color FROM status_vocabulary WHERE is_active AND 'partner' = ANY(visible_to)",
-    ).catch(() => ({ rows: [] }))).rows;
-    const wordFor = (kind, code) =>
-      vocabulary.find((row) => row.kind === kind && row.code === code) || null;
-
-    const referrals = rows.map((row) => {
-      const lead = row.data || {};
-      const base = {
-        id: row.id,
-        name: [lead.first_name, lead.last_name].filter(Boolean).join(" ") || "Unnamed",
-        country: lead.field_of_interest || (lead.preferred_countries || [])[0] || "",
-        referredOn: row.created_at,
-        converted: lead.entity_type === "student" || lead.lead_status === "converted",
-        commission: commissionFor.has(String(row.id))
-          ? { amount: Number(commissionFor.get(String(row.id)).amount), status: commissionFor.get(String(row.id)).status }
-          : null,
-      };
-      // Doc 6.0: status is shown "only when Super Admin has enabled this
-      // visibility for that Agent or Freelancer account".
-      if (!req.partner.can_view_student_status) return base;
-
-      const detail = { ...base, stage: publicStage(lead) };
-      if (show.application && lead.application_status) {
-        detail.applicationStatus = wordFor("application", lead.application_status);
-      }
-      if (show.visa && lead.visa_status) {
-        detail.visaStatus = wordFor("visa", lead.visa_status);
-      }
-      if (show.nextStep) {
-        if (lead.next_step_status) detail.nextStep = wordFor("next_step", lead.next_step_status);
-        if (lead.next_step_note) detail.nextStepNote = lead.next_step_note;
-      }
-      return detail;
-    });
-
-    const sum = (status) => commissionRows.filter((c) => c.status === status).reduce((t, c) => t + Number(c.amount), 0);
-    const summary = {
-      referred: referrals.length,
-      converted: referrals.filter((r) => r.converted).length,
-      pending: sum("pending"),
-      approved: sum("approved"),
-      paid: sum("paid"),
-    };
-    res.json({ referrals, summary, statusVisible: req.partner.can_view_student_status, visibility: show });
+    const statusVisible = Boolean(req.partner.can_view_student_status);
+    const referrals = rows.map(({data}) => ({
+      name: [data.first_name, data.last_name].filter(Boolean).join(" ").trim() || data.full_name || "Unnamed",
+      ...(statusVisible ? {stage: publicStage(data)} : {}),
+    }));
+    res.json({ referrals, statusVisible });
   } catch (error) {
     res.status(500).json({ error: error.message || "Could not load referrals" });
   }

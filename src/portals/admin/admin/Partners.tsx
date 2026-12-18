@@ -1,6 +1,6 @@
 import { FormEvent, useEffect, useState } from "react";
 import { useAutoRefresh } from "@shared/hooks/useAutoRefresh";
-import { Handshake, KeyRound, Eye } from "lucide-react";
+import { Handshake, KeyRound } from "lucide-react";
 import { useCopy } from "@shared/hooks/useCopy";
 import { api } from "@admin/lib/api";
 import { useAuth } from "@admin/context/AuthContext";
@@ -25,10 +25,6 @@ interface Partner {
   is_active: boolean;
   login_enabled: boolean;
   can_view_student_status: boolean;
-  show_application_status: boolean;
-  show_visa_status: boolean;
-  show_next_step: boolean;
-  show_document_status: boolean;
   verification_status: string;
   referred_count: number;
   pending_commissions: number;
@@ -57,11 +53,6 @@ export default function Partners() {
     setCopiedId(id);
     await copyLink(text);
   };
-  // CRM 2.6.2 — status visibility is configurable per agent account, not
-  // globally. Defaults are "show", so nothing changes for existing agents
-  // until a Super Admin deliberately turns something off.
-  const [visibilityFor, setVisibilityFor] = useState<Partner | null>(null);
-
   const [rows, setRows] = useState<Partner[]>([]);
   const [branches, setBranches] = useState<Branch[]>([]);
   const [busy, setBusy] = useState(false);
@@ -287,16 +278,7 @@ export default function Partners() {
                   {isSuperAdmin && (
                     <td className="px-5 py-3.5">
                       <div className="flex flex-wrap items-center justify-end gap-2">
-                        {p.login_enabled ? (
-                          <button
-                            type="button"
-                            onClick={() => { setDialogError(""); setVisibilityFor(p); }}
-                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-navy-900 hover:bg-slate-50"
-                            title="Choose what this partner sees about their students"
-                          >
-                            <Eye className="h-3.5 w-3.5" /> Visibility
-                          </button>
-                        ) : (
+                        {!p.login_enabled && (
                           <button
                             type="button"
                             onClick={() => { setDialogError(""); setActivating(p); }}
@@ -318,65 +300,9 @@ export default function Partners() {
           </table>
         </div>
         {!isSuperAdmin && rows.length > 0 && (
-          <p className="border-t border-slate-100 px-5 py-3 text-xs text-slate-500">Only a Super Admin can give a partner a login or change what they see.</p>
+          <p className="border-t border-slate-100 px-5 py-3 text-xs text-slate-500">Only a Super Admin can give a partner a login.</p>
         )}
       </Card>
-
-      {visibilityFor ? (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/50 p-4">
-          <Card className="w-full max-w-md p-5">
-            <h2 className="mb-1 font-semibold text-navy-900">
-              What {visibilityFor.business_name || visibilityFor.full_name} can see
-            </h2>
-            <p className="mb-4 text-xs text-slate-600">
-              Applies only to the students this agent referred. Turning something off hides it immediately;
-              it does not affect their commissions.
-            </p>
-            <div className="space-y-3 text-sm text-slate-700">
-              {([
-                ["show_application_status", "Application status"],
-                ["show_visa_status", "Visa status"],
-                ["show_next_step", "Next step and the counsellor's note"],
-                ["show_document_status", "Document checklist progress"],
-              ] as const).map(([key, label]) => (
-                <label key={key} className="flex items-center gap-3">
-                  <input
-                    type="checkbox"
-                    checked={Boolean(visibilityFor[key])}
-                    onChange={(e) => setVisibilityFor({ ...visibilityFor, [key]: e.target.checked })}
-                  />
-                  {label}
-                </label>
-              ))}
-            </div>
-            {dialogError && <p role="alert" className="mt-4 text-sm font-medium text-rose-700">{dialogError}</p>}
-            <div className="mt-5 flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => setVisibilityFor(null)}>Cancel</Button>
-              <Button
-                onClick={async () => {
-                  try {
-                    await api(`/partners/${visibilityFor.id}/visibility`, {
-                      method: "PUT",
-                      body: {
-                        show_application_status: visibilityFor.show_application_status,
-                        show_visa_status: visibilityFor.show_visa_status,
-                        show_next_step: visibilityFor.show_next_step,
-                        show_document_status: visibilityFor.show_document_status,
-                      },
-                    });
-                    setVisibilityFor(null);
-                    await load();
-                  } catch (err) {
-                    setDialogError(err instanceof Error ? err.message : "Could not save what this partner can see.");
-                  }
-                }}
-              >
-                Save
-              </Button>
-            </div>
-          </Card>
-        </div>
-      ) : null}
 
       {activating ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-navy-950/50 p-4">
@@ -392,7 +318,7 @@ export default function Partners() {
               <div><Label>Password</Label><Input name="password" type="password" minLength={6} required /></div>
               <label className="flex items-center gap-2 text-sm text-slate-700">
                 <input type="checkbox" name="canViewStatus" className="h-4 w-4" />
-                Let them see each student&apos;s progress
+                Show overall stage alongside each student name
               </label>
               {dialogError && <p role="alert" className="text-sm font-medium text-rose-700">{dialogError}</p>}
               <div className="flex gap-2 pt-2">
