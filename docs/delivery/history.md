@@ -1,6 +1,6 @@
 # Change history
 
-Through [bc4c1cc](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/bc4c1cc54c4b05dc94fa4102ed3049a0a5b027fb) · compared with [main bc4c1cc](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/bc4c1cc54c4b05dc94fa4102ed3049a0a5b027fb) · 301 commits · 39 distinct PR numbers in commit titles.
+Through [9b48421](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/9b48421554b12ee25d0edd2e57c0b5b14f674559) · compared with [main 4a3fa78](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4a3fa78cb5c15bdc357a876b35297b6459424db4) · 311 commits · 40 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 64 | 7 |
+| 2026-12 | 74 | 7 |
 
 ## Areas changed
 
@@ -21,21 +21,31 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 174 |
-| tests | 127 |
-| src/portals/admin | 85 |
-| docs | 77 |
-| Other and shared files | 61 |
-| src/portals/student | 51 |
-| src/portals/counselor | 38 |
+| server | 179 |
+| tests | 132 |
+| src/portals/admin | 88 |
+| docs | 81 |
+| Other and shared files | 67 |
+| src/portals/student | 52 |
+| src/portals/counselor | 42 |
 | scripts | 35 |
-| src/portals/telecaller | 22 |
+| src/portals/telecaller | 23 |
 | src/portals/partner | 8 |
 
 ## 2026-12
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
+| 2026-12-18 | [9b48421](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/9b48421554b12ee25d0edd2e57c0b5b14f674559) |  | dev | Refresh academic summaries, preserve scoped checklist reads and guard waivers |
+| 2026-12-18 | [f4804e9](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/f4804e98417bbcf7d54658943b7af6a1de88165d) |  | dev | Audit staff academic edits under profile locks and require next degree at conversion |
+| 2026-12-18 | [fdadcc5](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fdadcc54af5620abd63d638d36baea122fb0657d) |  | dev | Unify pinned checklists, mapped setup items and requests across progress and submission |
+| 2026-12-18 | [40013ac](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/40013acbb24dbeb02866df549c64b60d09d6d28a) |  | dev | Scope counselor reads in SQL, share refresh and expose opt-in request timing |
+| 2026-12-18 | [aed8f1c](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/aed8f1c4db87cc6ee5b6950f974bcad7e5362907) |  | dev | Require file evidence for checklist approval and audit privileged waivers |
+| 2026-12-18 | [aaa13f5](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/aaa13f5b19ee2607a0652f91706d76da6e8ace48) |  | dev | Record R3 baseline, submission defect and isolated timing evidence |
+| 2026-12-18 | [468843f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/468843ff1f66c28288b673f9803e75f8c168526c) |  | dev | Record R3 shared document design before implementation |
+| 2026-12-18 | [4a3fa78](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4a3fa78cb5c15bdc357a876b35297b6459424db4) | [#41](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/41) | shared | Merge pull request #41 from rajeshvarma-git/fix/student-atomic-intake |
+| 2026-12-18 | [dbe2891](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/dbe2891a1468b2e7b06cd56edbf846df390ef609) |  | shared | Add session handoff and the R3 brief from browser QA |
+| 2026-12-18 | [89bf1b4](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/89bf1b4fa860394d5687403aa96779ef29b02c2e) |  | shared | D1: document Admin features, document workflows and ongoing acceptance tracking |
 | 2026-12-18 | [bc4c1cc](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/bc4c1cc54c4b05dc94fa4102ed3049a0a5b027fb) | [#40](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/40) | shared | Merge pull request #40 from rajeshvarma-git/fix/student-atomic-intake |
 | 2026-12-18 | [7e8c73d](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7e8c73d442823ba5e7295e7fef0b07b025dfbc84) |  | shared | Record R2 evidence, client decisions and release backlog |
 | 2026-12-18 | [fb20f80](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fb20f80a82c8e3421fbd7d2bb73f2dfa88bec788) |  | shared | R2: gate university submission, protect application history and scope document edits |

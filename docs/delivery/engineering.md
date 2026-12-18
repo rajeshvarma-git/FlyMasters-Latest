@@ -126,9 +126,17 @@ flowchart TD
 
 **Verification.** The isolated suite passed 969/969, including three checks in `tests/documentWorkflow.db.test.mjs`. Hyderabad and Vizag fixtures covered converted students, reassignment with a file, simultaneous decisions and retention. Typecheck and build passed. The extended local walkthrough was syntax-checked. T09 requires visible browser verification. Decisions on counselors with no countries and Branch Head editing remain open. Interrupted uploads and retry testing remain in R4.
 
-## R3 document design · approved direction, implementation pending
+## R3 document design · development implementation 9b48421
 
-Reviewed against 4a3fa78. This section describes the target, not the deployed behavior.
+The following design was approved against 4a3fa78. The four requested development items are recorded in [R3 evidence](evidence.md). Production verification remains pending.
+
+**Implementation boundaries.** Only the assigned counselor can approve a linked checklist file. The Admin review endpoint refuses linked items. Admin and Super Admin can waive a checklist item with a written reason recorded in the same transaction. Mandatory extras and requests count by default pending client confirmation. A missing active country checklist still blocks submission. No unreviewed legacy acceptance alone proves approval.
+
+**Storage.** Migration 013 validates file evidence, 014 indexes branch and student lookups and 015 maps setup IDs to the master and snapshots activated requirements. Existing items receive the values available at migration time. Historical versions of master metadata that were never stored cannot be reconstructed. Before rollout inspect mapping conflicts on a disposable copy of the actual database. Only a synthetic rehearsal has run.
+
+**Operations.** Set PERF_LOG=1 at process startup to log route, query count, summed database milliseconds, elapsed time and the five slowest statement fingerprints. Parallel database time can exceed elapsed time. A single counselor refresh timer runs every 30 seconds while visible and refreshes on focus. Analytics contain no request body or SQL parameters.
+
+**Staff academics.** The assigned counselor and scoped Admin or Super Admin edit completed qualification, next degree, intake, score and budget. The profile transaction checks prior values and records changed field names in the audit log. A recognized next degree is required on all conversion paths, including direct conversions.
 
 ```mermaid
 flowchart TD
@@ -139,9 +147,9 @@ flowchart TD
  E --> R
  M --> P[Private staff records only]
  R --> U[Check upload permission and file]
- U --> D[One review for counselor and Admin]
+ U --> D[Assigned counselor reviews file]
  D -->|Rejected with reason| U
- D -->|Approved file| S[Shared requirement state]
+ D -->|Counselor approves file| S[Shared requirement state]
  R --> W[Admin or Super Admin waiver with reason and audit]
  W --> S
  S --> T[Student, Counselor and Admin progress]

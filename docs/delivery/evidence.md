@@ -10,6 +10,38 @@ Documentation only. The clean development checkout advanced from 7e8c73d to [bc4
 - The [Admin review](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/bc4c1cc/server/routes/core.mjs#L3686-L3725) and [counselor review](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/bc4c1cc/server/routes/counselor.mjs#L984-L1032) differ on rejection reasons, concurrent decisions and checklist synchronization. Compare both paths during T09. Confirm whether university extras need to block T08 submission independently.
 - D1 validation covered both Mermaid diagrams, local guide links and anchors, table widths and all 16 menu entries. No application tests or browser sessions were run in this documentation batch. Prior test evidence remains dated to its original revision. Visible T08 and T09 checks and client sign-off remain open.
 
+## 18 December 2026 · R3 items 3, 1, 2 and 4 · development only
+
+Started on fix/student-atomic-intake at aaa13f5 against main 4a3fa78. The checkout had six modified files and a draft 013 migration for approval evidence. Reviewed and incorporated that work. [Design](engineering.md) and [client tracker](admin-features-guide.md#status-tracker).
+
+| Order | Implementation | Evidence and next check |
+|---|---|---|
+| 3 · Approval | aed8f1c | Both branches refuse manual acceptance and zero-file submission. No completion from a legacy status alone. Assigned counselor review checks storage. Admin or Super Admin waiver requires a reason and transactional audit. Repeat visibly with both roles. |
+| 1 · Counselor state | 40013ac | Server applies assignment and branch filters before transferring records. One shared refresh timer, focus refresh and request-level diagnostics when PERF_LOG=1. Check production latency separately. |
+| 2 · Requirements | fdadcc5 | Pinned item metadata, setup mapping, country grouping, single calculation for three portals and submission. Mandatory extras and requests included by the provisional owner default. Preserve the client decision as pending. |
+| 4 · Academics | f4804e9 | Assigned counselor and Admin edits synchronize profile and lead using the profile lock. Stale changes and out-of-scope users refused. Next degree required even for direct conversion. Verify legacy records and the conversion prompt visibly. |
+| Follow-up | 9b48421 | Recheck waiver authority, refresh staff summaries and use assigned leads for counselor checklist lookups. |
+
+### Local timing comparison
+
+One assigned lead plus 8,000 unrelated synthetic records spread across eight data types. Direct handler calls on a disposable local PostgreSQL database. One first call followed by five repeats per endpoint. Milliseconds, no HTTP transit, browser rendering or production load. Admin and inbox are comparison measurements. Local run-to-run variation means these values do not establish Railway performance.
+
+| Endpoint | Before first | Before repeats | Before median | After first | After repeats | After median |
+|---|---:|---|---:|---:|---|---:|
+| Counselor state | 870 | 348, 245, 236, 243, 247 | 245 | 163 | 7, 77, 6, 5, 4 | 6 |
+| Admin state | 409 | 309, 345, 309, 369, 263 | 309 | 232 | 85, 79, 76, 94, 70 | 79 |
+| Case inbox | 12 | 8, 8, 7, 8, 8 | 8 | 5 | 3, 3, 4, 3, 3 | 3 |
+
+### Migration rehearsal and verification
+
+Dry run on a synthetic fixture before applying 015 to the test suite. One existing master plus 24 setup rows yielded 22 masters total, 21 distinct mapped items, 24 retained source IDs, three duplicate merges and zero conflicts. Rolled back. The permanent dry-run test repeats mapping and checks that example document, request and version records survive. This is not an inventory of the Railway database. Check actual counts, conflicts and file links on a disposable copy before rollout.
+
+Two isolated PostgreSQL runs passed 972/972, zero failures, skips or cancellations. Final run at 9b48421 took 173.81 seconds. Typecheck and Vite build passed after correcting a duplicate declaration in the Admin screen. Ready for visible browser check on a reviewed build.
+
+### Found during R3 — not fixed
+
+No production data or settings were inspected or changed. The remaining R3 brief is outside these four items. Visible T08 and T09, actual migration reconciliation and final client acceptance remain pending.
+
 ## R3 baseline · 18 December 2026 · release blocked
 
 At 4a3fa78 the isolated PostgreSQL suite passed 969/969, typecheck and build passed. A separate temporary test using the application fixtures reproduced a defect outside those assertions in Hyderabad and Vizag. The counselor item handler accepted a waiver without a reason and then accepted a manual approval. With zero documents the application reached university submission. This supersedes earlier readiness for T08/T09. Retest both after repair.

@@ -1,5 +1,6 @@
 # FlyMasters cross-portal delivery checklist
 
+- [ ] 18 December 2026 · R3 development 9b48421 · Verify T08/T09 visibly in both branches after counselor-only approval, audited waivers, unified progress and academic edits. Confirm Railway timings separately.
 - [ ] 18 December 2026 · R2 fb20f80 · T08 · Student, assigned counselor, Admin and Branch Head application history, reassignment and branch document permissions verified locally in Hyderabad and Vizag fixtures. Ready for visible browser check. Acceptance pending.
 - [ ] 18 December 2026 · R1 e83f162 · T09 · Super Admin publish, counselor activation and upload grant, student replacement, branch isolation and competing reviews verified in isolated Hyderabad and Vizag tests. Ready for visible browser check. Acceptance pending.
 **18 December 2026 · Visible development verification blocked at e3f7bae**
