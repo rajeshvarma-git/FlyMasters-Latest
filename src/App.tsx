@@ -1,3 +1,4 @@
+import { legacyAdminTarget } from "./shared/releaseStatus";
 import { Suspense, lazy, useMemo } from "react";
 import { BrowserRouter } from "react-router-dom";
 import StaffSignIn from "./shared/StaffSignIn";
@@ -53,6 +54,10 @@ export default function App() {
   // the portals do not share React state and each mounts under its own basename.
   const portal = useMemo(() => resolvePortal(window.location.pathname), []);
 
+  if (/^\/(dashboard|student)\/admin(?:\/|$)/i.test(window.location.pathname)) {
+    window.location.replace(legacyAdminTarget(window.location.pathname));
+    return null;
+  }
   if (portal === "referral") {
     return <ReferralLanding />;
   }

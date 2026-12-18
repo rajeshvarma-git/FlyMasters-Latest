@@ -1,5 +1,5 @@
 export type Portal = "admin" | "super_admin" | "branch_head" | "accountant" | "counselor" | "telecaller" | "student" | "partner";
-export type Status = "live" | "beta" | "coming_soon";
+export type Status = "retired" | "live" | "beta" | "coming_soon";
 export type Switches = {hr:boolean; counselorHr:boolean; telecallerHr:boolean};
 export interface Feature {
   key:string; portals:Portal[]; route:string; label:string; status:Status;
@@ -157,7 +157,7 @@ group(ops,`/students/:id?tab=overview|Record summary|Read contact and academic d
 /students/:id?tab=ai|Advisor chat|Inspect advisor history.`,"live","")
 export function resolveFeature(portal:Portal, route:string, switches:Partial<Switches>={}) {
   const path = route.toLowerCase().split("?")[0].replace(/\/+$/, "") || "/";
-  const entries = registry.filter(f=>f.portals.includes(portal));
+  const entries = registry.filter(f=>f.status!=="retired" && f.portals.includes(portal));
   // A hidden menu must never make a deferred component mount on a direct URL.
   const blocked = registry.find(f=>f.status==="coming_soon" && f.route===path);
   const item = entries.find(f=>f.route===route) || entries.find(f=>f.route===path) ||
@@ -167,55 +167,39 @@ export function resolveFeature(portal:Portal, route:string, switches:Partial<Swi
   return item;
 }
 
-group(managers,"/dashboard/admin|Legacy Admin|Open the older admin workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/analytics|Legacy Analytics|Open the older analytics workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/bulk-lead-assignment|Legacy Bulk Lead Assignment|Open the older bulk lead assignment workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/chat|Legacy Chat|Open the older chat workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/chat/active|Legacy Active|Open the older active workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/chat/analytics|Legacy Analytics|Open the older analytics workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/chat/history|Legacy History|Open the older history workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/countries|Legacy Countries|Open the older countries workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/db-test|Legacy Db Test|Open the older db test workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/debug|Legacy Debug|Open the older debug workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/document-review|Legacy Document Review|Open the older document review workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/documents|Legacy Documents|Open the older documents workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/hr|Legacy Hr|Open the older hr workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/lead-lifecycle|Legacy Lead Lifecycle|Open the older lead lifecycle workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/leads|Legacy Leads|Open the older leads workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/marketing|Legacy Marketing|Open the older marketing workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/marketing/analytics|Legacy Analytics|Open the older analytics workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/marketing/campaigns|Legacy Campaigns|Open the older campaigns workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/marketing/engagement|Legacy Engagement|Open the older engagement workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/marketing/flows|Legacy Flows|Open the older flows workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/marketing/templates|Legacy Templates|Open the older templates workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/marketing/upload|Legacy Upload|Open the older upload workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/media|Legacy Media|Open the older media workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/outreach|Legacy Outreach|Open the older outreach workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/outreach/analytics|Legacy Analytics|Open the older analytics workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/outreach/config|Legacy Config|Open the older config workspace.","coming_soon","Mailbox and AI integration are deferred.")
-group(managers,"/dashboard/admin/outreach/conversations|Legacy Conversations|Open the older conversations workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/outreach/prospects|Legacy Prospects|Open the older prospects workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/outreach/templates|Legacy Templates|Open the older templates workspace.","coming_soon","Mailbox and AI integration are deferred.")
-group(managers,"/dashboard/admin/shortlist|Legacy Shortlist|Open the older shortlist workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/test-prep|Legacy Test Prep|Open the older test prep workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/travel|Legacy Travel|Open the older travel workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/travel-analytics|Legacy Travel Analytics|Open the older travel analytics workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/travel-documents|Legacy Travel Documents|Open the older travel documents workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/travel-emails|Legacy Travel Emails|Open the older travel emails workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/travel-inquiries|Legacy Travel Inquiries|Open the older travel inquiries workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/travel-inventory|Legacy Travel Inventory|Open the older travel inventory workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/travel-leads|Legacy Travel Leads|Open the older travel leads workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/travel-news|Legacy Travel News|Open the older travel news workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/travel-offers|Legacy Travel Offers|Open the older travel offers workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/travel-packages|Legacy Travel Packages|Open the older travel packages workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/travel-services|Legacy Travel Services|Open the older travel services workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/unassigned-students|Legacy Unassigned Students|Open the older unassigned students workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/universities|Legacy Universities|Open the older universities workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/users|Legacy Users|Open the older users workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/website|Legacy Website|Open the older website workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/admin/whatsapp|Legacy Whatsapp|Open the older whatsapp workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/analytics|Legacy Analytics|Open the older analytics workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/chat-history|Legacy Chat History|Open the older chat history workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/documents|Legacy Documents|Open the older documents workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/favorites|Legacy Favorites|Open the older favorites workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
-group(managers,"/dashboard/shortlists|Legacy Shortlists|Open the older shortlists workspace.","beta","Legacy dashboard, separate from the staff portal. Verify data parity before use.")
+
+// Only known destinations can leave the legacy dashboard. Never forward arbitrary URL fragments.
+const replacements = new Map<string,string>([
+  ["bulk-lead-assignment","leads"],["lead-lifecycle","leads"],["document-review","documents"],
+  ["unassigned-students","students?view=assign"],["shortlist","shortlists"],["favorites","shortlists"],
+  ["chat-history","chat"],["marketing","automation"],["marketing/templates","templates"],
+  ["marketing/flows","automation"],["marketing/upload","leads"],["marketing/engagement","comms-log"],
+  ["outreach/conversations","comms-log"],["outreach/templates","templates"],
+  ...["leads","students","users","hr","universities","counselors","shortlists","documents","whatsapp","chat"]
+    .map((path):[string,string]=>[path,path]),
+]);
+export function legacyAdminTarget(path:string) {
+  const key=path.toLowerCase().replace(/^\/(dashboard|student)(\/admin)?\/?/,"").replace(/\/+$/,"");
+  const target=key.startsWith("chat/") ? "chat" : replacements.get(key);
+  return target ? "/admin/"+target : "/admin";
+}
+const oldRoutes = [
+  "admin", "admin/analytics", "admin/bulk-lead-assignment", "admin/chat",
+  "admin/chat/active", "admin/chat/analytics", "admin/chat/history", "admin/countries",
+  "admin/db-test", "admin/debug", "admin/document-review", "admin/documents",
+  "admin/hr", "admin/lead-lifecycle", "admin/leads", "admin/marketing",
+  "admin/marketing/analytics", "admin/marketing/campaigns", "admin/marketing/engagement", "admin/marketing/flows",
+  "admin/marketing/templates", "admin/marketing/upload", "admin/media", "admin/outreach",
+  "admin/outreach/analytics", "admin/outreach/config", "admin/outreach/conversations", "admin/outreach/prospects",
+  "admin/outreach/templates", "admin/shortlist", "admin/test-prep", "admin/travel",
+  "admin/travel-analytics", "admin/travel-documents", "admin/travel-emails", "admin/travel-inquiries",
+  "admin/travel-inventory", "admin/travel-leads", "admin/travel-news", "admin/travel-offers",
+  "admin/travel-packages", "admin/travel-services", "admin/unassigned-students", "admin/universities",
+  "admin/users", "admin/website", "admin/whatsapp", "analytics",
+  "chat-history", "documents", "favorites", "shortlists",
+  "admin/students", "admin/counselors", "admin/settings"
+];
+for (const path of oldRoutes) {
+  const url="/dashboard/"+path;
+  group(managers,url+"|"+path.replace(/-/g," ")+"|Redirect to "+legacyAdminTarget(url)+".","retired","Replaced by the staff portal.");
+}

@@ -8,7 +8,6 @@ import { BulkLeadAssignment } from '../admin/BulkLeadAssignment';
 import { StudentLeadsAdmin } from '../admin/StudentLeadsAdmin';
 import { UserManagement } from '../admin/UserManagement';
 import { AnalyticsAdmin } from '../admin/AnalyticsAdmin';
-import { AdminDebug } from '../admin/AdminDebug';
 import { MarketingAutomationAdmin } from '../admin/MarketingAutomationAdmin';
 import { UniversityOutreachAdmin } from '../admin/UniversityOutreachAdmin';
 import { StudentShortlistManagement } from '../admin/StudentShortlistManagement';
@@ -21,7 +20,6 @@ import { HRManagement } from '../admin/HRManagement';
 import { StudentDocumentReview } from '../admin/StudentDocumentReview';
 import { UnassignedStudentsAdmin } from '../admin/UnassignedStudentsAdmin';
 import { MediaManager } from '../admin/MediaManager';
-import { DatabaseConnectionTest } from '../admin/DatabaseConnectionTest';
 import { CountriesAdmin } from '../admin/CountriesAdmin';
 import { UniversitiesAdmin } from '../admin/UniversitiesAdmin';
 import { TestPrepSchedulesAdmin } from '../admin/TestPrepSchedulesAdmin';
@@ -99,7 +97,6 @@ export function AdminSection() {
               Debug Info: User ID: {JSON.stringify(user?.id)}, Role: {JSON.stringify(userRole)}, Is Admin: {JSON.stringify(isAdmin)}
             </p>
             <p className="text-xs text-muted-foreground">
-              If you should have admin access, please check the Debug Panel or contact support.
             </p>
           </CardContent>
         </Card>
@@ -190,7 +187,6 @@ export function AdminSection() {
     {
       title: 'System',
       items: [
-        { title: 'Debug Panel', path: '/dashboard/admin/debug', icon: Bug },
       ]
     }
   ];
@@ -248,10 +244,8 @@ export function AdminSection() {
       {/* Admin Content */}
       <Routes>
         <Route index element={<AdminDashboardOverview />} />
-        <Route path="db-test" element={<DatabaseConnectionTest />} />
         <Route path="unassigned-students" element={<UnassignedStudentsAdmin />} />
         <Route path="bulk-lead-assignment" element={<BulkLeadAssignment />} />
-        <Route path="debug" element={<AdminDebug />} />
         <Route path="users" element={<UserManagement />} />
         <Route path="hr" element={<a href="/admin/hr">Open HR administration</a>} />
         <Route path="document-review" element={<StudentDocumentReview />} />

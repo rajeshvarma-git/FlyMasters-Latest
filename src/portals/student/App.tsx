@@ -21,7 +21,6 @@ import NotFound from "./pages/NotFound";
 import CountryDetail from "./pages/CountryDetail";
 import Travel from "./pages/Travel";
 import ServiceDetail from "./pages/ServiceDetail";
-import { AdminSection } from "./components/dashboard/sections/AdminSection";
 import { CounselorLayout } from "./counselor/layout/CounselorLayout";
 
 const queryClient = new QueryClient();
@@ -104,7 +103,6 @@ const App = () => {
                   <Route path="/dashboard/*" element={<Dashboard />} />
                   <Route path="/student/*" element={<Dashboard />} />
                   <Route path="/counselor/*" element={<CounselorLayout />} />
-                  <Route path="/admin/*" element={<div className="p-4 md:p-6"><AdminSection /></div>} />
                   <Route path="/auth" element={<Auth />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>
