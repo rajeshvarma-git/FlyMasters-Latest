@@ -186,7 +186,9 @@ export default function MyStudents() {
     }
   };
 
-  const pendingRequestItems = checklist?.items.filter((item) => item.is_required && canRequestDocument(item.status)) || [];
+  const pendingRequestItems = [...new Map(checklist?.items
+    .filter(item => item.is_required && canRequestDocument(item.status))
+    .map(item => [item.document_type.trim().toLowerCase(), item] as const)).values()];
   const unsentRequestItems = pendingRequestItems.filter((item) => !item.request_sent);
   const reminderRequestItems = pendingRequestItems.filter((item) => item.request_sent);
 
@@ -465,7 +467,7 @@ export default function MyStudents() {
                         onClick={() => void sendDocumentRequest(unsentRequestItems.map((item) => item.document_type), "all")}
                       >
                         <Send className="h-3.5 w-3.5" />
-                        {requestingAll ? "Sending..." : `Request all missing (${unsentRequestItems.length})`}
+                        {requestingAll ? "Sending..." : `Request missing required (${unsentRequestItems.length})`}
                       </Button>
                     )}
                     {unsentRequestItems.length === 0 && reminderRequestItems.length > 0 && (
