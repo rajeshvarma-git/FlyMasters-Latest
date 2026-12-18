@@ -91,8 +91,8 @@ export function suggestCounselorForCountries(
   return best;
 }
 
-export function isConvertedStudent(lead: { entity_type?: string; lead_status?: string }) {
-  return lead.entity_type === "student" || lead.lead_status === "converted";
+export function isConvertedStudent(lead: { entity_type?: string; lead_status?: string; lead_stage?: string }) {
+  return lead.entity_type === "student" || lead.lead_status === "converted" || lead.lead_stage === "converted";
 }
 
 /** Open lead with a telecaller or counselor — either owner satisfies first contact. */
