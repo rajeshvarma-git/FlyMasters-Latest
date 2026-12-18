@@ -1,6 +1,6 @@
 # FlyMasters · Delivery record
 
-**18 December 2026 · Development cdc7aca** · [Portal feature status](feature-status.md) records Release 1, Beta restrictions and Phase 2 scope. Browser checks remain pending.
+**19 December 2026 · S1–S7** · [Portal feature status](feature-status.md) records working features, known issues, Phase 2 scope and retired routes. Browser checks remain pending.
 
 **18 December 2026 · Development review · Release on hold**
 

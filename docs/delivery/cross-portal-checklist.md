@@ -1,5 +1,7 @@
 # FlyMasters cross-portal delivery checklist
 
+- [ ] S1–S7 · Verify the simplified menus, legacy staff redirects, cold-lead alert removal, conversion names and currency display in both branches. [Status report](feature-status.md).
+
 - [ ] 18 December 2026 · cdc7aca · Check saved academics, required document totals, one initial state request, single-click tabs and [role badges](feature-status.md) with HR on and off. No browser sign-off yet.
 
 - [ ] 18 December 2026 · R3 items 5–21 · dc93db5 · [Development evidence](evidence.md). Run visible T08–T10 in Hyderabad and Vizag. Compare scoped rosters, document review, dashboard actions, reminders and OTP-only delivery.
