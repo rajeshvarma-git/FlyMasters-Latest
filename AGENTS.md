@@ -1,5 +1,7 @@
 # FlyMasters delivery continuity
 
+> New session? Read docs/delivery/HANDOFF.md first.
+
 For FlyMasters implementation and QA batches, read [the delivery record](docs/delivery/README.md) first. Follow the current user request and the existing student sequence. Keep unrelated enhancements in the backlog.
 
 - Record the starting branch, revision, comparison base and existing work. Preserve concurrent changes.
