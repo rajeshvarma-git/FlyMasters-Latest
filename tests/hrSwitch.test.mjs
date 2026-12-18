@@ -85,7 +85,7 @@ for (const [router, method, path] of HR_ROUTES) {
   test(`${method.toUpperCase()} ${path}: HR_ENABLED=true lets the request reach its normal handler`, async () => {
     // The per-portal switches are cleared too: with COUNSELOR_HR_ENABLED=false in someone's .env this
     // would otherwise fail for the counselor routes while passing everywhere else.
-    await withHrSwitches({ hr: "true" }, async () => {
+    await withHrSwitches({ hr: "true", counselor: "true" }, async () => {
       const { res } = await call(handlerOf(router, method, path));
       assert.notEqual(res.body?.code, "HR_DISABLED");
     });
@@ -112,19 +112,19 @@ test("the state payloads send no leave, attendance or salary rows while HR is of
 // establish that, because "the server has HR off" and "the portal never managed to ask" looked
 // identical from the browser. These pin both halves of the fix.
 
-test("telecallerHrEnabled follows HR_ENABLED, and the telecaller override wins either way", () => {
+test("telecallerHrEnabled is independent of HR_ENABLED, and the telecaller override wins either way", () => {
   const wasHr = process.env.HR_ENABLED;
   const wasOwn = process.env.TELECALLER_HR_ENABLED;
   const set = (name, value) => { if (value === undefined) delete process.env[name]; else process.env[name] = value; };
   try {
     for (const [hr, own, expected] of [
       [undefined, undefined, false],   // nothing set: off, which is the deployed default
-      ["true", undefined, true],       // follows the one switch
+      ["true", undefined, false],       // role opt-in required
       ["false", undefined, false],
       [undefined, "true", true],       // on for telecallers alone
       ["false", "true", true],
       ["true", "false", false],        // off for telecallers even when HR is on
-      ["true", "", true],              // empty is "unset", not "false"
+      ["true", "", false],              // empty is "unset", not "false"
       [undefined, "TRUE", true],       // same casing rule as hrEnabled
     ]) {
       set("HR_ENABLED", hr);
@@ -165,19 +165,19 @@ test("the telecaller sidebar hides HR until the server says on, and does not cal
 // that holds the data, so the two drifted: the server was returning attendance rows to a portal that
 // had no screen to show them on. The sidebar now asks the server, like the telecaller portal does.
 
-test("counselorHrEnabled follows HR_ENABLED, and the counselor override wins either way", () => {
+test("counselorHrEnabled is independent of HR_ENABLED, and the counselor override wins either way", () => {
   const wasHr = process.env.HR_ENABLED;
   const wasOwn = process.env.COUNSELOR_HR_ENABLED;
   const set = (name, value) => { if (value === undefined) delete process.env[name]; else process.env[name] = value; };
   try {
     for (const [hr, own, expected] of [
       [undefined, undefined, false],   // nothing set: off, which is the deployed default
-      ["true", undefined, true],
+      ["true", undefined, false],
       ["false", undefined, false],
       [undefined, "true", true],       // on for counselors alone
       ["false", "true", true],
       ["true", "false", false],        // off for counselors even when HR is on
-      ["true", "", true],              // empty is "unset", not "false"
+      ["true", "", false],              // empty is "unset", not "false"
       [undefined, "TRUE", true],
     ]) {
       set("HR_ENABLED", hr);
