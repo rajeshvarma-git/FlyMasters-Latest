@@ -3739,6 +3739,8 @@ router.patch("/api/leave/:id", auth, async (req, res) => {
 
 router.post("/api/salary", auth, async (req, res) => {
   if (!hrEnabled()) return hrOff(res);
+  const counselorId = String(req.body.counselorId || "");
+  if (counselorId && !(await allow(res, checkStaffInScope(pool, req.scope, counselorId)))) return;
   return res.status(403).json({code:"COMING_SOON",error:"Salary is planned for Phase 2."});
 });
 

@@ -428,6 +428,10 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
       const mutation = JSON.parse((await readBody(req)) || "{}");
       const viewer = await viewerFromRequest(req);
       const table = String(mutation.table || "");
+      if (/^(counselor_salary_records|partner_commissions|commission_notes|student_payments|staff_availability|email_oauth|ai_email_templates)$/i.test(table)) {
+        sendJson(res, 403, {error:"Planned for Phase 2."});
+        return;
+      }
       let matching: any[] = [];
       if (mutation.action === "update" || mutation.action === "delete") {
         matching = await rowsForFilters(table, mutation.filters, rowMatches);

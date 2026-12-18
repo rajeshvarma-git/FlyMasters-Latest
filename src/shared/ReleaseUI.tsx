@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
+import { apiBase } from "./lib/apiBase";
 import { Link, useLocation } from "react-router-dom";
 import { registry, resolveFeature, type Feature, type Portal, type Switches } from "./releaseStatus";
 
@@ -8,7 +9,7 @@ function useFeature(portal:Portal, route:string) {
   const item = resolveFeature(portal,route,flags);
   useEffect(()=>{
     if (!item?.flag) return;
-    pending ??= fetch("/api/version").then(r=>r.json()).then(data=>data.features || {}).catch(()=>({}));
+    pending ??= fetch(apiBase()+"/api/version").then(r=>r.json()).then(data=>data.features || {}).catch(()=>({}));
     let current=true;
     pending.then(value=>{if(current) setFlags(value)});
     return ()=>{current=false};

@@ -2338,7 +2338,7 @@ export default function StudentDetail() {
             }`}
           >
             <Icon className="h-4 w-4" />
-            {label}<ReleaseBadge portal="admin" route={key==="checklist"?"/documents-master":"/"+key}/>
+            {label}<ReleaseBadge portal="admin" route={"/students/:id?tab="+key}/>
             {count !== null && (
               <span
                 className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${

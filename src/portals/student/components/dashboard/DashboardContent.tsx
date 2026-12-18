@@ -1,3 +1,4 @@
+import { ReleaseGate } from "@shared/ReleaseUI";
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@student/hooks/useAuth';
 import { useEffect } from 'react';
@@ -42,7 +43,7 @@ export function DashboardContent() {
         <Route path="favorites" element={<FavoritesSection />} />
         <Route path="shortlists" element={<UniversityShortlists />} />
         <Route path="chat-history" element={<ChatHistorySection />} />
-        <Route path="admin/*" element={<AdminSection />} />
+        <Route path="admin/*" element={<ReleaseGate portal="admin" route={location.pathname.replace(/^\/student\//,"/dashboard/")}><AdminSection /></ReleaseGate>} />
         <Route path="analytics" element={<AnalyticsSection />} />
       </Routes>
     </div>
