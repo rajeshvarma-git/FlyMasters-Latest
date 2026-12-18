@@ -2,6 +2,14 @@
 
 **Cutoff 18 December 2026 · India time.** A dated observation belongs to its tested version and environment. Reproducing the same symptom on another version requires a separate entry. The developer handoff and client guide are generated from different evidence levels.
 
+## 18 December 2026 · D1 Admin guide and document workflows
+
+Documentation only. The clean development checkout advanced from 7e8c73d to [bc4c1cc](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/bc4c1cc), the same baseline as main after [PR #40](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/40). The [Admin guide](admin-features-guide.md) covers 16 menu entries, seven roles, two document and submission diagrams, client inputs and an ongoing evidence tracker. No portal, database, branch setting or deployment changed.
+
+- Compared [menu visibility](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/bc4c1cc/src/portals/admin/admin/AdminLayout.tsx) with [configuration and activation](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/bc4c1cc/server/routes/config.mjs), [setup permissions](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/bc4c1cc/server/routes/documentSetup.mjs), [upload exceptions](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/bc4c1cc/server/lib/documentUploadAuthorization.mjs), [communication controls](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/bc4c1cc/server/routes/comms.mjs) and [submission checks](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/bc4c1cc/server/lib/applicationWrites.mjs).
+- The [Admin review](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/bc4c1cc/server/routes/core.mjs#L3686-L3725) and [counselor review](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/bc4c1cc/server/routes/counselor.mjs#L984-L1032) differ on rejection reasons, concurrent decisions and checklist synchronization. Compare both paths during T09. Confirm whether university extras need to block T08 submission independently.
+- D1 validation covered both Mermaid diagrams, local guide links and anchors, table widths and all 16 menu entries. No application tests or browser sessions were run in this documentation batch. Prior test evidence remains dated to its original revision. Visible T08 and T09 checks and client sign-off remain open.
+
 ## Source register
 
 | Source | Use and limitation |

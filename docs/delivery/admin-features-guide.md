@@ -1,0 +1,315 @@
+# FlyMasters | Admin features and document guide
+
+**18 December 2026 · Release 1 training draft** · [Reviewed version bc4c1cc](https://github.com/rajeshvarma-git/FlyMasters-Latest/tree/bc4c1cc) · [Client decisions](requirements.md#client-decisions-18-dec-2026) · [Evidence](evidence.md)
+
+Use this guide to choose a document source, train a team member or check who can take the next action. **In use** means available in the reviewed software and intended for Phase 1. It does not certify live settings or client acceptance. **Off in Phase 1** and **Phase 2** describe release decisions. See the [status tracker](#status-tracker) for evidence.
+
+## Choose the right document source
+
+Ananya is applying for a UK master's degree. Start with the standard list. Use a separate request only for an extra item.
+
+| Source | Who and when | Example and student experience |
+|---|---|---|
+| Country checklist | Super Admin publishes the standard version. The assigned counselor activates it for a matching student. | UK Masters includes Passport, Transcripts and IELTS. Ananya sees these once activated. Publishing alone changes nothing for her. |
+| Documents setup | Super Admin or Admin sets extra requirements for a group or named students. Counselors work within their student and country scope. Branch Head access has a menu limitation described below. | Add a portfolio for named design students. Named recipients are notified. A general country item may need country approval and may be replaced on screen by an activated checklist. |
+| Individual request | The assigned counselor asks one student for a particular document. | Ask Ananya for an updated bank letter. This creates a personal request and can allow upload for that item alone. |
+| Staff-only | A person with setup access marks an item private. This is a visibility setting, not another student list. | Keep an internal verification memo off Ananya's list. She cannot open the private file or receive a review alert for it. |
+
+**If a university has its own requirement**, use a named document or individual request and identify the university in the instructions. The current builder does not enforce institution type or a named university. A separate extra does not automatically block submission. If it must block submission, confirm the appropriate checklist rule with Super Admin before proceeding.
+
+### A. From publication to approval
+
+```mermaid
+flowchart TD
+ A["Super Admin publishes UK Masters"] --> B{"Do country and course level match?"}
+ B -->|No| C["Choose a matching checklist"]
+ B -->|Yes| D["Counselor activates a version for Ananya"]
+ D --> E["Student sees the list with ordinary uploads locked"]
+ E --> F["Counselor enables all or selected types"]
+ F --> G["Student uploads a permitted file"]
+ X["Named extra or open individual request"] -->|Permission for that item| G
+ G --> H{"File passes checks?"}
+ H -->|No| I["Correct the type or size"]
+ I --> G
+ H -->|Yes| J["Assigned counselor previews the file"]
+ J --> K{"Review outcome"}
+ K -->|Reject| L["Give a reason and send one alert"]
+ L --> M["Student replaces the file and prior version stays on record"]
+ M --> H
+ K -->|Approve| N["Update Student, Counselor and Admin progress"]
+```
+
+- **Permission.** Activation and upload authorization are separate. Withdrawing the general grant keeps files and history. Check for an open request or named permission if a specific upload is still available.
+- **File checks.** Follow the formats and size displayed for each item. Active checklist files support PDF, JPG/JPEG and PNG when allowed. The system checks the file signature and size when saving the document. Renaming a different file does not make it valid.
+- **Corrections.** Use the assigned counselor's review screen for this journey. A rejection needs a reason. If two counselors review the same version during a handoff, only one decision saves. The other reviewer should refresh after the already-reviewed message.
+- **Version and reuse.** The student keeps the version active at activation, even after revision or retirement. If a UK passport item is already accepted when Canada is activated using the same master item, it can show as already available. A similar name alone is insufficient to guarantee reuse.
+- **Progress.** Approved or waived mandatory items count. Optional and staff-only items do not. One of three gives 33%. Compare the same list across portals. For multiple lists, the student dashboard combines required items while staff can see percentages by list.
+
+### B. From approved documents to an accepted offer
+
+```mermaid
+flowchart TD
+ A["Student consents and assigned counselor starts the application"] --> B{"Active checklist covers the application country?"}
+ B -->|No| C["Confirm country and activate the correct list"]
+ C --> B
+ B -->|Yes| D{"All applicable required items accepted or waived?"}
+ D -->|No| E["Read the missing names and complete review"]
+ E --> D
+ D -->|Yes| F["Assigned counselor, Admin or Super Admin records reference or submission note"]
+ F --> G["Submitted to university with time and staff member"]
+ G --> H{"University response"}
+ H -->|Waitlisted| I["Await a decision"]
+ I --> H
+ H -->|Unsuccessful| J["Record rejection and keep history"]
+ H -->|Offer| K["Record offer received"]
+ K --> L["Offer accepted ends Release 1 tracking"]
+```
+
+The two journeys can run in parallel. A student can start collecting documents before an application starts. **Internal approval is not university submission.** Record submission only after sending the application to the university. The portal records the event. If a student wants to withdraw, they ask the counselor. Staff record withdrawal and the case cannot reopen.
+
+## Admin menu
+
+The role shown for a menu item describes the Admin portal. Other portals may offer related actions. A visible menu item does not grant every action on that page. Use an approved training case for demonstrations.
+
+### Universities
+
+**In use · [CRM §2.6](#crm-26)** · Super Admin, Admin and Branch Head can browse. Super Admin maintains the catalogue. Admin and Super Admin can edit university information pages.
+
+1. Search by country and university. Check the course, intake and cost against the client sheet.
+2. Super Admin imports the approved country file or corrects catalogue rows. Check that the intended country was selected before importing.
+3. Review the university information page and publish verified details. Check the student view.
+
+**Client input** — Course and university sheet, fees, entry requirements, sources and an owner for corrections.
+
+### Documents setup
+
+**In use · [CRM §2.6](#crm-26)** · Admin and Super Admin have the menu. Counselors have their own setup screen. Branch Head permissions exist on the server but the Admin menu hides this entry for them.
+
+1. Choose the document, permitted formats, size and whether it is required.
+2. Choose all eligible students or named recipients. Use staff-only for internal records. Check recipients before saving.
+3. Check the student's list and any personal request. Branch Heads can edit or switch off staff-created items in their own branch when ownership is established. The change is logged.
+
+**Client input** — Extra items, countries, recipients, privacy, size limits and instructions.
+
+### Country checklists
+
+**In use · [CRM §2.6.2](#crm-262)** · Admin can inspect. Only Super Admin creates, publishes, revises or retires versions.
+
+1. Create a draft with a name, country and course level. Select the master documents and mark the requirements.
+2. Publish after review. For changes, revise and publish a new version.
+3. On the student's record, activate the matching list and separately enable uploads. Use [flow A](#a-from-publication-to-approval).
+
+**Client input** — One approved list per country and course level, including mandatory or optional status, expiry and examples.
+
+### Status words
+
+**In use · [CRM §2.6.2](#crm-262)** · Admin can inspect. Super Admin manages the vocabulary.
+
+1. Choose the group, such as documents, applications or next steps.
+2. Set the label, order, color and audience. Retire obsolete choices to preserve history.
+3. Check the wording on the relevant screen. A new label does not add a new application step.
+
+**Client input** — Preferred labels, order, audience and rejection reasons. Visa tracking is Phase 2.
+
+### Message templates
+
+**In use for in-app wording · Student WhatsApp updates are Phase 2 · [CRM §2.7](#crm-27)** · Admin and Super Admin draft. Super Admin approves and retires.
+
+1. Choose a category and an in-app channel. Write the message and preview it with sample details.
+2. Submit for review. Super Admin approves the version. Revise it when wording changes.
+3. Use an active template permitted for the sender's role. WhatsApp templates also require Meta approval.
+
+**Client input** — Approved wording, languages, recipient rules and approver. Q8 keeps WhatsApp verification codes in Release 1.
+
+### AI FAQs & policies
+
+**In use · [CRM §2.7](#crm-27)** · Admin and Super Admin edit. Branch Heads, counselors and telecallers have staff read access.
+
+1. Review suggested topics. Save verified answers and policies with the correct category.
+2. Check a covered question in the advisor chat. Check that an uncovered policy question goes to staff.
+3. Correct outdated information in the article and repeat the check.
+
+**Client input** — Approved FAQs, office hours, fees, policies, exceptions and escalation contacts.
+
+### Automation
+
+**Off in Phase 1 · [CRM §2.7](#crm-27)** · Admin and Super Admin can inspect and test. Super Admin manages rule changes and Stop all.
+
+1. Inspect the event, audience, approved template, delay, quiet hours and daily cap.
+2. New rules start off. Leave them off for Release 1. Tests can contact the entered address, so use only authorized test destinations.
+3. Check rule states and delivery records. Super Admin can stop all rules. R3 staff reminders belong under Alerts.
+
+**Client input** — Future events, limits, quiet hours and approval owners.
+
+### Delivery log
+
+**In use · [CRM §2.7](#crm-27)** · Super Admin, Admin and Branch Head have the menu. Staff reads follow the configured scope and can include entries without a branch.
+
+1. Filter by channel and status. Find the relevant entry and time.
+2. Distinguish queued, sent, skipped and failed. Review the recorded reason before requesting a retry. This page is read-only.
+
+**Client input** — Channels to monitor and who investigates failures.
+
+### Student chats
+
+**In use · [CRM §2.7](#crm-27)** · Super Admin, Admin and Branch Head use the staff inbox within their access. Counselors and telecallers use their own assigned work. Students use their own advisor chat.
+
+1. Open the inbox. Match the student's name and case before replying.
+2. Read the recent thread and check the assigned staff member. Answer the question or pass it to the responsible person.
+3. After handoff, check the new owner. Former callers keep their permitted work history without continuing access to the student's current conversation.
+
+**Client input** — Hours, handoff rules and an escalation contact for each branch.
+
+### Chat supervision
+
+**In use · [CRM §2.7](#crm-27)** · Admin and Super Admin, within their permitted scope.
+
+1. Choose the conversation type and open the relevant thread. Viewing is recorded.
+2. To participate, choose Join and give the reason. The conversation receives a visible notice and the action is logged.
+3. Send the supervisor's response and check that it appears under the correct identity.
+
+**Client input** — Who supervises each team and when a manager should intervene.
+
+### Reported chats
+
+**In use · [CRM §2.7](#crm-27)** · Students can report concerns. Admin and Super Admin manage reports within scope.
+
+1. Open the outstanding reports. Read the flagged message and the student's reason.
+2. Investigate the conversation. Enter a resolution note and update the report status.
+3. Check the resolved or dismissed list. Confirm separately what the student can see before promising a resolution notice.
+
+**Client input** — Complaint categories, responsible manager and response targets.
+
+### Notifications
+
+**In use · [CRM §2.6.1](#crm-261)** · Super Admin, Admin and Branch Head have this menu. Other users receive notices in their own portals where supported.
+
+1. Open the bell and follow the notice to the correct student or task. Check the unread count after opening it.
+2. For an authorized manual notice, check the recipient and wording. Individual recipients must be in scope. A broadcast requires global access.
+3. For a returned document, check the main bell for one review notice. The old Profile overview has been removed.
+
+**Client input** — Recipients by event and approved wording for sensitive notices.
+
+### Alerts
+
+**In use · [CRM §2.6.1](#crm-261)** · Admin and Super Admin manage defaults. Branch Heads manage their own branch settings.
+
+1. Find the event and check which rule applies. Personal settings take precedence over role, then branch, then the global default.
+2. Select the available channels, sound, priority and repeat behavior. Confirm the saved setting.
+3. Check the intended recipient and timing. The R3 plan prioritizes leads uncalled after two hours, then documents waiting for review and consent pending for over one day each.
+
+**Client input** — Branch contacts, priority levels, working hours and quiet hours. The R3 reminders are pending.
+
+### Controls & activity
+
+**In use · [CRM §2.6.1, related oversight](#crm-261)** · Super Admin only.
+
+1. Read the effect of a switch before changing it. Check readiness for sign-in changes.
+2. Open Approvals, check the people and records involved and record the decision.
+3. Use Activity log to verify actor, time and outcome. Undo is available only for supported actions. Use the separate membership and coverage screens for branch assignments.
+
+**Client input** — Named approvers and the launch decision on Admin branch limits (Q11).
+
+### Change history
+
+**In use internally · [CRM §2.6, related configuration](#crm-26)** · Developer access is controlled by the configured email list. If the list is empty, Super Admin is the fallback.
+
+1. Choose a configuration category and the change to investigate.
+2. Compare the version, actor, time and changed values. Use the [GitHub history](history.md) for software releases and the [evidence log](evidence.md) for test results.
+
+**Client input** — Authorized technical contact. No student details or credentials are needed.
+
+### Help
+
+**In use · [CRM §2.7, related support](#crm-27)** · Super Admin, Admin and Branch Head have the Admin Help menu.
+
+1. Search by task or choose a topic such as Getting started or Catalog & docs.
+2. Read the guidance. If it does not resolve the question, use the agreed support contact and describe the screen and action.
+
+**Client input** — Confirm support contacts, hours and final training wording. Topic content already exists.
+
+## Role and feature permissions
+
+Read each cell as a normal task within the person's scope. **—** means no staff action in that feature. Access to an alert or summary does not grant access to a student file.
+
+| Role | Documents | Checklists | Applications | Chats | Templates | Alerts | Controls |
+|---|---|---|---|---|---|---|---|
+| Super Admin | Setup and review | Publish and activate | Record submission, decisions and withdrawal | Global oversight | Draft, approve, retire | All settings | Manage |
+| Admin | Setup and review | Inspect and activate | Record submission, decisions and withdrawal | Scoped oversight | Draft and submit | All settings | — |
+| Branch Head | Own-branch setup rights, review | Activate for branch students | View history and internal review only | Branch inbox | Use permitted wording | Own branch | — |
+| Counselor | Assigned cases, requests, review | Activate and authorize | Start after consent, update, withdraw | Assigned cases | Use permitted wording | Receive | — |
+| Telecaller | — | No activation | No decisions | Assigned calling work | Use permitted wording | Receive | — |
+| Student | Own permitted files | View own list | Consent, track, ask staff to withdraw | Own advisor and reports | — | Own notices | — |
+| Partner | No files | No activation | Referral status if enabled | No student inbox | — | No staff settings | — |
+
+**Scope notes.** Super Admin has global access. Admin branch limits depend on the existing enforcement setting. Q11 is open. The template menu and approval tools are separate from a staff member's permission to use approved wording. Staff outside the Admin menu may have additional server permissions described below.
+
+## Needed from the client
+
+| Please provide | What to include |
+|---|---|
+| University catalogue | University, country, campus, course, fees and currency, intakes, entry requirements and a source for each row. Identify the person who will maintain it after import. |
+| Country checklists | One row per country, level and document. Include required or optional, allowed formats, maximum size, expiry and instructions. Use the same name for shared items. |
+| University exceptions | Which universities need their own checklist? Give an example and say whether each extra must block submission. |
+| Status words and rejection reasons | Approved labels, order, visibility, common correction reasons and sample instructions. |
+| AI FAQs and policies | Signed-off answers, conditions, escalation contacts, office hours and a content owner. |
+| Android | Client-owned Google Play developer account and authorized release access. |
+| iOS, if confirmed | Apple Developer account and access to a Mac for builds. Confirm whether iOS joins the release scope. Use account invitations rather than sharing passwords. |
+
+The remaining launch decisions are Admin branch limits (Q11) and the launch date and sign-off owner (Q17).
+
+## CRM reference map
+
+The links below connect menu guidance to the [original CRM Portal role definitions](https://docs.google.com/document/d/13-2lXIlKsB-HHuocBf5bYhePHwr5UFSX/edit?usp=drivesdk&ouid=110006050793238486613&rtpof=true&sd=true). Use the numbered sections in that document. Related references indicate the closest topic, without claiming the CRM explicitly specifies a particular screen.
+
+### CRM 2.6
+
+Country, document, university and course setup. See [configuration responsibilities](engineering.md#screen-write-and-receiving-portal).
+
+### CRM 2.6.1
+
+Sound, visual alerts and notification settings. See [staff reminders and launch decisions](requirements.md#client-decisions-18-dec-2026).
+
+### CRM 2.6.2
+
+Country checklists, status wording and progress. See [the student document workflow](client-guide.md#3a-stage-10--who-unlocks-documents).
+
+### CRM 2.7
+
+Communication, templates, chat oversight and automation. See [conversation and escalation](client-guide.md#5-conversation-follow-up-and-escalation).
+
+## Differences between the brief and the reviewed version
+
+1. **Checklist matching.** Activation checks country and course level. The builder's draft form does not offer a named university or institution-type filter. Stored intake, application stage, visa stage and institution type do not control activation. A version is pinned to the student when activated, not to each application when started.
+2. **Visibility and upload locks.** An activated checklist replaces general profile-based defaults. Named items and individual requests have separate paths. They can authorize a specific type even when the general grant is off. Country approval is separate. Staff-only is a privacy setting.
+3. **File and review guarantees.** The signature and size check described above is tied to matching activated items. The separate Admin review path does not enforce the same reason, single-winner or checklist synchronization rules as counselor review. Use counselor review for acceptance and compare progress before submission.
+4. **Submission.** The check uses matching active country lists and lists marked All. It excludes private, optional and waived items. Standalone requests and extras do not independently block submission. No matching list blocks submission. Cross-country reuse depends on the same master item.
+5. **Permissions and wording.** The Branch Head setup entry is hidden despite own-branch permissions. Admin can see builder controls but cannot publish. Catalogue imports and core edits require Super Admin. Status words do not replace the separate application workflow. The server also permits scoped staff to change own-branch alert settings beyond the Branch Head menu.
+6. **Communication.** Automation rules start disabled but can be enabled. No live rule state was inspected. Existing student updates can still reach WhatsApp. Q8's OTP-only change and the complete reminder sequence are R3 work. Delivery log access can include records without a branch. Supervision respects scope.
+7. **Other menus.** Controls, branch management and the configuration log are separate. Change history has a Super Admin fallback. Help has existing content. Notifications and Help are not universal Admin menu entries.
+8. **Release scope.** Q18 records website and Android. The later proposal adds iOS to R4. Confirm the addition before promising delivery. The current partner view can expose configured progress beyond Q13's intended name and overall stage. R4 covers that reduction.
+
+## Status tracker
+
+**Baseline 18 December 2026 · bc4c1cc.** Built describes implemented behavior. Tested records the scope of existing evidence, not a new test run. Pending means evidence for this exact feature and version has not been recorded. The [earlier headless run](browser-qa-cb68cc7.md) covered individual document requests and corrections. It does not establish visible T09 or T08 acceptance. See [R1 and R2 evidence](evidence.md).
+
+| Feature | Built | Tested | Browser-verified | Client-approved |
+|---|---|---|---|---|
+| Universities | Catalogue and information pages | Import permissions and information checks | Pending with client data | Pending |
+| Documents setup | Partial, Branch Head menu gap | Branch edits, named requests and privacy | Earlier request flow only | Pending |
+| Country checklists | Country and level | R1 both branches | T09 pending | Pending |
+| Review and progress | Counselor flow, Admin gap | R1 conflict, history and percentages | T09 pending | Pending |
+| Applications | Release 1 through offer acceptance | R2 both branches | T08 pending | Pending |
+| Status words | Configurable groups | Permission checks | Pending | Pending |
+| Message templates | Versioning and approval | Approval permissions | Pending | Pending |
+| AI FAQs & policies | Article management | Client answers pending | Pending | Pending |
+| Automation | Rules available, planned off | Permission checks | Live settings unverified | Pending |
+| Delivery log | Filters and records | End-to-end pending | Pending | Pending |
+| Student chats | Scoped inbox | Assignment and access checks | Visible handoff pending | Pending |
+| Chat supervision | View, join and reply | Scope and join checks | Pending | Pending |
+| Reported chats | Review and resolution | Scope checks | Pending | Pending |
+| Notifications | Bell and authorized sending | Recipient and link checks | R3 pending | Pending |
+| Alerts | Existing rules, R3 reminders pending | Read, snooze and ownership | Pending | Pending |
+| Controls & activity | Switches, approvals and audit | Selected access and coverage checks | Pending | Pending |
+| Change history | Configuration log | End-to-end pending | Pending | Pending |
+| Help | Searchable topics | Client content review pending | Pending | Pending |

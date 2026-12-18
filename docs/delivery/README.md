@@ -8,7 +8,7 @@ The student journey is the active scope. Complete the existing journey and its s
 
 | Reader | Start here |
 |---|---|
-| Client or trainer | [Six workflow diagrams and role-by-role walkthrough](client-guide.md) |
+| Client or trainer | [Admin menu, document workflows, permissions and status tracker](admin-features-guide.md) · [Role-by-role walkthrough](client-guide.md) |
 | Project lead | [28 tasks, 14 scenarios and decisions](requirements.md) · [Cross-portal checklist](cross-portal-checklist.md) |
 | Engineer or new AI session | [Architecture, contracts and handoff](engineering.md) · [Student baseline](../student-architecture-baseline.md) · [Student progress](../student-progress.md) |
 | Reviewer | [Dated evidence and approvals](evidence.md) · [Commit and PR index](history.md) · [Live branch comparison](https://github.com/rajeshvarma-git/FlyMasters-Latest/compare/main...fix/student-atomic-intake) |

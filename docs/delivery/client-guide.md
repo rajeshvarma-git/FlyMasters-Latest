@@ -1,5 +1,7 @@
 # FlyMasters · Client walkthrough and training guide
 
+For setup instructions, permissions and the exceptions to the normal upload and submission rules, see the [Admin features and document guide](admin-features-guide.md).
+
 **Training status, 17 December 2026.** [All 38 isolated desktop checks passed](browser-qa-cb68cc7.md). Demonstrate the caller handoff by comparing the limited conversion summary with the assigned counselor's full note. The test transferred a case by API and used simulated WhatsApp delivery. Demonstrate those screens separately before sign-off. Use synthetic records only.
 
 **18 December 2026 · Development review · Acceptance pending**
