@@ -21,6 +21,7 @@ type Item = {
   document_master_id: string;
   requirement: string;
   status_code: string;
+  extra?: boolean;
   document_record_id: string | null;
   next_step_note: string;
   rejection_reason: string;
@@ -58,6 +59,7 @@ export default function StudentChecklistPanel({
 }) {
   const [lists, setLists] = useState<List[]>([]);
   const [families, setFamilies] = useState<Family[]>([]);
+  const [canWaive, setCanWaive] = useState(false);
   const [statuses, setStatuses] = useState<Status[]>([]);
   const [nextSteps, setNextSteps] = useState<Status[]>([]);
   const [reasons, setReasons] = useState<Reason[]>([]);
@@ -70,10 +72,11 @@ export default function StudentChecklistPanel({
   const load = useCallback(async () => {
     try {
       const [listData, progressData] = await Promise.all([
-        fetchJson<{ checklists: List[] }>(`/students/${studentId}/checklists`),
+        fetchJson<{ checklists: List[]; canWaive: boolean }>(`/students/${studentId}/checklists`),
         fetchJson<Progress>(`/students/${studentId}/progress`),
       ]);
       setLists(listData.checklists);
+      setCanWaive(listData.canWaive);
       setProgress(progressData);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not load the checklists");
@@ -168,7 +171,7 @@ export default function StudentChecklistPanel({
             <ClipboardCheck className="h-4 w-4 text-sky-600" />
             <h3 className="text-sm font-semibold text-navy-900">{list.name}</h3>
             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
-              version {list.version}
+              {list.version ? "version " + list.version : "Additional documents"}
               {list.template_status === "inactive" ? " · a newer version exists" : ""}
             </span>
             <span className="flex-1" />
@@ -202,7 +205,7 @@ export default function StudentChecklistPanel({
 
                   {item.satisfied_by_item_id ? (
                     <StatusChip label="Already available" color="violet" />
-                  ) : readOnly || item.document_record_id ? (
+                  ) : readOnly || item.extra || item.document_record_id || item.status_code === "not_required" ? (
                     <StatusChip
                       label={statuses.find((s) => s.code === item.status_code)?.label || item.status_code}
                       color={statuses.find((s) => s.code === item.status_code)?.color}
@@ -213,14 +216,20 @@ export default function StudentChecklistPanel({
                       onChange={(e) => update(item, { status_code: e.target.value })}
                       className="w-48 rounded-xl border border-slate-200 px-3 py-2 text-sm"
                     >
-                      {statuses.map((status) => (
+                      {statuses.filter(s => ["pending","resubmit"].includes(s.code)).map((status) => (
                         <option key={status.code} value={status.code}>{status.label}</option>
                       ))}
                     </select>
                   )}
                 </div>
 
-                {!readOnly && !item.satisfied_by_item_id && (
+                {!readOnly && !item.extra && canWaive && !item.satisfied_by_item_id && !["accepted","not_required"].includes(item.status_code) && (
+                  <button type="button" onClick={() => {
+                    const reason = window.prompt("Why is this document not required?")?.trim();
+                    if (reason) void update(item, {status_code:"not_required", waiver_reason:reason});
+                  }}>Mark not required</button>
+                )}
+                {!readOnly && !item.extra && !item.satisfied_by_item_id && (
                   <div className="mt-2 flex flex-wrap gap-2">
                     <input
                       value={notes[item.id] ?? item.next_step_note}

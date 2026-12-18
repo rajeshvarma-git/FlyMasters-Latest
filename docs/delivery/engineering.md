@@ -126,6 +126,42 @@ flowchart TD
 
 **Verification.** The isolated suite passed 969/969, including three checks in `tests/documentWorkflow.db.test.mjs`. Hyderabad and Vizag fixtures covered converted students, reassignment with a file, simultaneous decisions and retention. Typecheck and build passed. The extended local walkthrough was syntax-checked. T09 requires visible browser verification. Decisions on counselors with no countries and Branch Head editing remain open. Interrupted uploads and retry testing remain in R4.
 
+## R3 document design · development implementation 9b48421
+
+The following design was approved against 4a3fa78. The four requested development items are recorded in [R3 evidence](evidence.md). Production verification remains pending.
+
+**Implementation boundaries.** Only the assigned counselor can approve a linked checklist file. The Admin review endpoint refuses linked items. Admin and Super Admin can waive a checklist item with a written reason recorded in the same transaction. Mandatory extras and requests count by default pending client confirmation. A missing active country checklist still blocks submission. No unreviewed legacy acceptance alone proves approval.
+
+**Storage.** Migration 013 validates file evidence, 014 indexes branch and student lookups and 015 maps setup IDs to the master and snapshots activated requirements. Existing items receive the values available at migration time. Historical versions of master metadata that were never stored cannot be reconstructed. Before rollout inspect mapping conflicts on a disposable copy of the actual database. Only a synthetic rehearsal has run.
+
+**Operations.** Set PERF_LOG=1 at process startup to log route, query count, summed database milliseconds, elapsed time and the five slowest statement fingerprints. Parallel database time can exceed elapsed time. A single counselor refresh timer runs every 30 seconds while visible and refreshes on focus. Analytics contain no request body or SQL parameters.
+
+**Staff academics.** The assigned counselor and scoped Admin or Super Admin edit completed qualification, next degree, intake, score and budget. The profile transaction checks prior values and records changed field names in the audit log. A recognized next degree is required on all conversion paths, including direct conversions.
+
+```mermaid
+flowchart TD
+ M[Shared document master] --> V[Versioned country checklist]
+ V --> A[Counselor activates matching country and level]
+ A --> R[Student requirements by country]
+ M --> E[Additional documents and individual requests]
+ E --> R
+ M --> P[Private staff records only]
+ R --> U[Check upload permission and file]
+ U --> D[Assigned counselor reviews file]
+ D -->|Rejected with reason| U
+ D -->|Counselor approves file| S[Shared requirement state]
+ R --> W[Admin or Super Admin waiver with reason and audit]
+ W --> S
+ S --> T[Student, Counselor and Admin progress]
+ S --> G[Country submission check]
+```
+
+- Use one master identifier per normalized name and country scope. Keep targeting, deadlines and mandatory flags on the source requirement. Preserve source IDs when multiple sources require the same evidence. Count it once per country and apply the strictest mandatory rule. Keep staff-only evidence separate and exclude it from student reads, counts and submission.
+- Snapshot version, item labels, formats, limits and instructions at activation. Later template and master changes leave the snapshot unchanged. Named requirements and requests arrive directly under existing targeting rules. Do not infer country from another unrelated application.
+- Lock each review against the current file version. Verify ownership, stored bytes and a recorded approval. Replacements retain the rejected version and reset the current decision. A matching approved master item may satisfy another country through a traceable “Already available” link. Recheck its evidence at submission. Removing permission preserves history.
+- One server calculation supplies all portals and submission. A manual status alone never proves approval. Waivers require Admin or Super Admin, reason, actor, time and audit. Keep missing checklists blocked. Proposed item 18 default includes mandatory extras and requests, pending client confirmation.
+- Dry-run the reported 24 setup rows before any migration. Report actual source and master counts, scope collisions, proposed merges, unmatched references and projected totals. Preserve a mapping from every old ID to its master ID. Quarantine ambiguous privacy or scope matches for review. Reconcile file, request, version and decision counts before and after an idempotent backfill. Never delete legacy rows in R3.
+
 ## After each batch
 
 1. Run `git status -sb` and fetch exact refs with `git fetch origin refs/heads/main:refs/remotes/origin/main refs/heads/fix/student-atomic-intake:refs/remotes/origin/fix/student-atomic-intake`. Compare `git rev-list --left-right --count origin/main...HEAD`. Inspect upstream changes before writing. Never force-push.

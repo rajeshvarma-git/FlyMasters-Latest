@@ -1,3 +1,4 @@
+import { convertWithDegree } from "@shared/AcademicDetails";
 import { useEffect, useState } from "react";
 import type { JourneyEvent } from "@shared/applicationJourney";
 import { api } from "@counselor/lib/api";
@@ -238,7 +239,7 @@ export async function logLeadCall(
 
 /** Convert a lead this counsellor holds as its telecaller (admin gave them telecalling work). */
 export async function convertLeadAsTelecaller(id: string) {
-  await api(`/leads/${id}/convert`, { method: "POST" });
+  await convertWithDegree(target_degree => api(`/leads/${id}/convert`, { method: "POST", body: { target_degree } }));
   await refreshStore();
 }
 
@@ -292,7 +293,7 @@ export async function fetchStudentChecklist(studentId: string) {
     items: Array<{
       document_type: string;
       description: string;
-      is_required: boolean;
+      country?: string; waived?: boolean; is_required: boolean;
       status: string;
       document_id: string | null;
       file_name: string | null;
@@ -301,6 +302,7 @@ export async function fetchStudentChecklist(studentId: string) {
       request_sent: boolean;
       request_sent_at: string | null;
     }>;
+    country_progress?: string;
     required_total: number;
     required_approved: number;
     not_uploaded: number;
@@ -409,17 +411,27 @@ export async function markConversationRead(conversationId: string, _receiverId: 
   await refreshStore();
 }
 
+let stopRefreshing: (() => void) | undefined;
+function watchState() {
+  let active = false;
+  const refresh = async () => {
+    if (active || document.hidden) return;
+    active = true;
+    try { await refreshStore(); } finally { active = false; }
+  };
+  const timer = window.setInterval(refresh, 30000);
+  window.addEventListener("focus", refresh);
+  return () => { window.clearInterval(timer); window.removeEventListener("focus", refresh); };
+}
+
 export function useLocalStore() {
   const [data, setData] = useState(getStore);
   useEffect(() => {
-    void refreshStore();
     const unsub = subscribeStore(() => setData({ ...getStore() }));
-    const poll = window.setInterval(() => {
-      void refreshStore();
-    }, 4000);
+    stopRefreshing ??= watchState();
     return () => {
       unsub();
-      window.clearInterval(poll);
+      if (!listeners.size) { stopRefreshing?.(); stopRefreshing = undefined; }
     };
   }, []);
   return data;

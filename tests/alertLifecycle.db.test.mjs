@@ -39,7 +39,7 @@ test("staff alert ownership, read, snooze, conversion and later counselor assign
     const stale = await add("caller","hot_lead_update");
     await call(":id/snooze","caller",stale);
     const unrelated = await add("caller","document_rejected");
-    const lead = {id:"lead-a",assigned_telecaller_id:"caller",phone:"9876543210",preferred_countries:["UK"],field_of_interest:"Math"};
+    const lead = {id:"lead-a",assigned_telecaller_id:"caller",phone:"9876543210",preferences:{target_degree:"Masters"}, preferred_countries:["UK"],field_of_interest:"Math"};
     await pool.query("INSERT INTO app_records(id,table_name,data) VALUES ('lead-a','student_leads',$1)",[lead]);
     const convert = () => withTransaction(client=>convertOwnedLead(client,lead));
     assert.equal((await convert()).updated.entity_type,"student");

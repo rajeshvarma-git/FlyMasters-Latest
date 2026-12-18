@@ -1,3 +1,4 @@
+import { convertWithDegree } from "@shared/AcademicDetails";
 import { RankedChoices } from "@shared/RankedChoices";
 import { conversionDetails } from "@shared/conversion.mjs";
 import { StudySummary } from "@shared/StudySummary";
@@ -111,7 +112,7 @@ export default function LeadWorkspace() {
     setBusy(true);
     setError("");
     try {
-      await api(`/telecaller/leads/${lead.id}/convert`, { method: "POST" });
+      await convertWithDegree(target_degree => api(`/telecaller/leads/${lead.id}/convert`, { method: "POST", body: { target_degree } }));
       await refreshStore();
       navigate("/converted");
     } catch (err) {

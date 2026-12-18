@@ -45,6 +45,7 @@ function world({ leads = [], accounts = {}, partners = {}, payments = {}, leaves
     if (/^INSERT INTO counselor_salary_records/.test(text)) { writes.push({ text: text.slice(0, 40), params }); return { rows: [{ counselor_id: params[0], month: params[1], year: params[2], net_salary: params[3] }] }; }
     if (/^INSERT INTO app_records \(id, table_name, data, branch_id\)/.test(text)) { writes.push({ text: text.slice(0, 40), params }); return { rows: [{ id: params[0], data: JSON.parse(params[2]), branch_id: params[3], created_at: "2026-01-01" }] }; }
     if (/^(INSERT|UPDATE|DELETE)/.test(text)) { writes.push({ text: text.slice(0, 40), params }); return { rows: [], rowCount: 1 }; }
+    if (text.includes("JOIN document_setup_map")) return { rows: checklist.map(row=>({id:row.id,data:row})) };
     if (/^SELECT id, data, branch_id, created_at FROM app_records WHERE table_name = \$1/.test(text)) {
       if (params[0] === "student_leads") return { rows: leads.map(({ id, branch_id, ...d }) => ({ id, data: { id, ...d }, branch_id, created_at: "2026-01-01" })) };
       if (params[0] === "document_checklists") return { rows: checklist.map(({ id, ...d }) => ({ id, data: { id, ...d }, branch_id: null, created_at: "2026-01-01" })) };

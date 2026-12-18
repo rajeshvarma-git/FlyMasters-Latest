@@ -395,7 +395,7 @@ const plan = (id, caller, counselor, actor = SUPER, extra = {}) => call(h.patch,
   actor, params: { id }, body: { assigned_telecaller_id: caller, pendingCounselorId: counselor,
     expectedCallerId: null, expectedSelection: null, expectedBranchId: A, ...extra },
 });
-const directConvert = (id, actor = SUPER, body = {}) => call(layerFor("/api/leads/:id/convert", "post"), { actor, params: { id }, body });
+const directConvert = (id, actor = SUPER, body = {target_degree:"Masters"}) => call(layerFor("/api/leads/:id/convert", "post"), { actor, params: { id }, body });
 
 // Both surfaces render in the staff portal. Count one delivery across them.
 async function assignmentLinks(login, id, link) {
@@ -418,7 +418,7 @@ for (const same of [true, false]) {
     const other = await staff("branch_head", B);
     const id = await lead();
     await pool.query("UPDATE app_records SET data=data || $2::jsonb WHERE id=$1", [id,
-      JSON.stringify({ preferred_countries: ["Canada"], field_of_interest: "Business" })]);
+      JSON.stringify({ preferences:{target_degree:"Masters"}, preferred_countries: ["Canada"], field_of_interest: "Business" })]);
     const saved = await plan(id, caller, chosen);
     assert.equal(saved.code, 200, JSON.stringify(saved.body));
     assert.equal((await plan(id, caller, chosen)).code, 409);
@@ -503,7 +503,7 @@ for (const city of ["Hyderabad", "Vizag"]) {
       const patch = body => call(h.patch, { actor, params: { id }, body });
       const state = async () => (await call([lastFor("/api/state", "get")], { actor })).body;
       await pool.query("UPDATE app_records SET data=data || $2::jsonb WHERE id=$1", [id,
-        JSON.stringify({ preferred_countries: ["Canada"], field_of_interest: "Business" })]);
+        JSON.stringify({ preferences:{target_degree:"Masters"}, preferred_countries: ["Canada"], field_of_interest: "Business" })]);
       assert.equal((await patch({ assigned_telecaller_id: caller, expectedCallerId: null, expectedState: "lead" })).code, 200);
       const outside = adminOf(otherBranch);
       const foreignState = (await call([lastFor("/api/state", "get")], { actor: outside })).body;
@@ -611,7 +611,7 @@ for (const role of ["telecaller", "counselor"]) {
     assert.equal((await assign(b, a)).code, 200);
     assert.deepEqual((await read()).callingHistory.filter(e => e.kind === "Call").map(e => e.note), ["original work"]);
     await pool.query("UPDATE app_records SET data=data || $2::jsonb WHERE id=$1", [id,
-      JSON.stringify({ preferred_countries: ["Canada"], field_of_interest: "Business" })]);
+      JSON.stringify({ preferences:{target_degree:"Masters"}, preferred_countries: ["Canada"], field_of_interest: "Business" })]);
     const convert = () => call([lastFor(`/api/${role}/leads/:id/convert`, "post")], { actor, params: { id } });
     assert.equal((await convert()).code, 200);
     assert.equal((await convert()).code, 200);

@@ -1,3 +1,4 @@
+import { timePool } from "../lib/requestTiming.mjs";
 import { syncChecklistFile } from "../lib/checklistFiles.mjs";
 import pg from "pg";
 import { hashPassword } from "./password";
@@ -26,6 +27,7 @@ export function getPool() {
       connectionTimeoutMillis: 8000,
       idleTimeoutMillis: 15000,
     });
+    timePool(pool);
   }
   return pool;
 }
@@ -118,7 +120,7 @@ async function ensureSchemaOnce() {
     const seedDefaults = seedAppState().tables;
     for (const item of seedDefaults.document_checklists || []) {
       await client.query(
-        "INSERT INTO app_records (id, table_name, data) VALUES ($1, $2, $3::jsonb) ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()",
+        "INSERT INTO app_records (id, table_name, data) VALUES ($1, $2, $3::jsonb) ON CONFLICT (id) DO NOTHING",
         [item.id, "document_checklists", JSON.stringify(item)]
       );
     }

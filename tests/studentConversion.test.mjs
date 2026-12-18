@@ -4,7 +4,7 @@ import { convertOwnedLead } from "../server/lib/studentConversion.mjs";
 import { conversionDetails } from "../src/shared/conversion.mjs";
 
 const lead = { id:"11111111-1111-4111-8111-111111111111", assigned_telecaller_id:"caller",
-  branch_id:"branch", preferred_countries:["UK"], field_of_interest:"Business", whatsapp_number:"+44 7700 900123" };
+  branch_id:"branch", preferences:{target_degree:"Masters"}, preferred_countries:["UK"], field_of_interest:"Business", whatsapp_number:"+44 7700 900123" };
 function db(data) {
   const writes = [];
   return {writes, async query(sql, args) {
@@ -34,4 +34,13 @@ test("stale owner, branch and missing qualification block writes", async () => {
     assert.equal(client.writes.length,0);
   }
   assert.deepEqual(conversionDetails({}).missing,["preferred countries","field of interest","phone number"]);
+});
+
+test("missing next degree blocks both ordinary and direct conversions without writes",async()=>{
+  for(const directActor of [null,"super"]){
+    const client=db({...lead,preferences:{}});
+    const result=await convertOwnedLead(client,lead,{directActor});
+    assert.match(result.error,/Next degree/);
+    assert.equal(client.writes.length,0);
+  }
 });

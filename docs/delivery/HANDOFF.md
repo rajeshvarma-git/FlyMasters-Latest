@@ -32,7 +32,7 @@ Updated 18 Dec 2026 (main = bc4c1cc + this docs merge).
 | R1 Documents (S19, S20) | Merged #39, live. T09 browser check partly done |
 | R2 Applications (S18) + client decisions Q1–Q19 | Merged #40, live. T08 browser check pending |
 | D1 Admin features guide | On main with this merge |
-| **R3 — next** | Brief: `docs/delivery/next-batch-R3.md` (18 browser-QA issues + planned R3 + D1 gaps) |
+| **R3 — partial** | Development 9b48421 covers items 3, 1, 2 and 4. Check [evidence](evidence.md) for remaining rollout and acceptance checks.  Brief: `docs/delivery/next-batch-R3.md` (18 browser-QA issues + planned R3 + D1 gaps) |
 | R4 Release candidate | Backlog in requirements.md |
 
 ## Key references

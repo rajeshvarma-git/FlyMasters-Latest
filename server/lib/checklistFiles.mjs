@@ -4,12 +4,13 @@ export async function syncChecklistFile(client, doc, { previous, remove = false,
   if (studentId && previous && (previous.user_id !== owner || previous.document_type !== doc.document_type))
     invalid("The document owner and type must match.");
   const { rows } = await client.query(
-    `SELECT i.id, d.accepted_formats, d.max_size_mb, l.branch_id
+    `SELECT i.id, ARRAY(SELECT jsonb_array_elements_text(i.pinned->'accepted_formats')) AS accepted_formats,
+            i.pinned->>'max_size_mb' AS max_size_mb, l.branch_id
        FROM student_checklist_items i
        JOIN student_checklists c ON c.id=i.student_checklist_id AND c.is_active
        JOIN document_master d ON d.id=i.document_master_id
        JOIN app_records l ON l.id=c.student_id AND l.table_name='student_leads'
-      WHERE (l.data->>'user_id'=$1 OR l.id=$1) AND lower(d.name)=lower($2)`,
+      WHERE (l.data->>'user_id'=$1 OR l.id=$1) AND lower(trim(i.pinned->>'name'))=lower(trim($2))`,
     [owner, doc.document_type]);
   if (studentId && rows.length) {
     if (owner !== studentId)
@@ -39,7 +40,7 @@ export async function syncChecklistFile(client, doc, { previous, remove = false,
   const status = remove ? "pending" : ({ approved: "accepted", rejected: "resubmit" }[doc.status] || "uploaded");
   await client.query(
     `UPDATE student_checklist_items SET status_code=$2, document_record_id=$3, rejection_reason=$4,
-       satisfied_by_item_id=NULL, updated_at=now() WHERE id=ANY($1::uuid[])`,
+       waiver_reason=NULL, waived_by=NULL, satisfied_by_item_id=NULL, updated_at=now() WHERE id=ANY($1::uuid[])`,
     [rows.map(item => item.id), status, remove ? null : doc.id, status === "resubmit" ? doc.admin_comments : ""]);
 }
 

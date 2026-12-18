@@ -152,31 +152,6 @@ async function absorbMasterOnlyDocuments(rows) {
   return added;
 }
 
-/** Keep the CRM 2.6 master in step so the Country checklists builder can use it. */
-async function mirrorToMaster(row, req) {
-  try {
-    const name = String(row.document_type || "").trim();
-    const existing = await pool.query("SELECT id FROM document_master WHERE lower(name) = lower($1) LIMIT 1", [name]);
-    if (existing.rows[0]) {
-      await pool.query("UPDATE document_master SET restricted_visible = $2, updated_at = now() WHERE id = $1", [existing.rows[0].id, Boolean(row.staff_only)]);
-      return existing.rows[0].id;
-    }
-    const base = name.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "").slice(0, 50) || "document";
-    const code = `${base}_${crypto.randomBytes(2).toString("hex")}`;
-    const countries = documentCountries(row);
-    const { rows } = await pool.query(
-      `INSERT INTO document_master (code, name, description, accepted_formats, max_size_mb, country_scope, restricted_visible, created_by)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id`,
-      [code, name, String(row.description || ""), row.allowed_file_types || ["pdf"], Number(row.max_file_size_mb || 20),
-        countries.length ? countries : ["All"], Boolean(row.staff_only), req.user?.email || req.user?.id || null],
-    );
-    return rows[0]?.id || null;
-  } catch (error) {
-    console.error("[document-setup] could not mirror to document master:", error.message);
-    return null;
-  }
-}
-
 // Older documents may predate branch stamping. Only infer a single
 // unambiguous home branch for their creator, never a global default.
 async function branchCreatorMap(req) {
@@ -439,8 +414,12 @@ router.post(["/api/document-setup", "/api/counselor/document-setup"], docAuth, a
       created_at: now,
       updated_at: now,
     };
-    row.document_master_id = await mirrorToMaster(row, req);
-    await jsonUpsert("document_checklists", row);
+    await withTransaction(async client => {
+      await jsonUpsert("document_checklists", row, {client});
+      const mapping = await client.query("SELECT master_id FROM document_setup_map WHERE setup_id=$1",[row.id]);
+      if (!mapping.rows[0]?.master_id) throw new Error("Review document name, country scope and privacy before saving.");
+      row.document_master_id = mapping.rows[0].master_id;
+    });
     await audit(req, "document_setup.create", "document_checklists", row.id, { name: documentType, countries, students: targeted.length }).catch(() => null);
 
     // Named students hear about it straight away (bell + their chat, which
@@ -501,7 +480,6 @@ router.patch(["/api/document-setup/:id", "/api/counselor/document-setup/:id"], d
         });
       }
     });
-    if ("staff_only" in patch) await mirrorToMaster(next, req);
     if (hasStudentEdit) {
       await audit(req, "document_setup.students", "document_checklists", next.id, { name: next.document_type, added: added.length }).catch(() => null);
       if (added.length) await notifyTargeted(next, added);

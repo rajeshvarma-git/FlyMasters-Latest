@@ -1,3 +1,4 @@
+import { staffRequirements } from "../lib/studentRequirements.mjs";
 import { registerCoverage, coverScope } from "../lib/branchCoverage.mjs";
 import { checkedStaff, moveFormal, requireTransfer, transferNotice } from "../lib/formalTransfer.mjs";
 import { registerCaseAccess } from "../lib/caseAccess.mjs";
@@ -3033,11 +3034,18 @@ async function finishLeadConversion(req, res, direct) {
            || req.body.expectedSelection !== (lead.pending_counselor?.selectedAt || null))) {
         return { status: 409, error: "Assignment changed. Refresh before converting." };
       }
-      const converted = await convertOwnedLead(client, lead, { directActor: direct ? req.user.id : null });
+      const converted = await convertOwnedLead(client, lead, { directActor: direct ? req.user.id : null, targetDegree:req.body?.target_degree });
       if (converted.error || converted.already) return converted;
       const student = converted.updated;
+      if (student.user_id && student.preferences?.target_degree !== lead.preferences?.target_degree) {
+        const degree = student.preferences.target_degree;
+        const updated = await client.query(`UPDATE app_records SET data=data || $2::jsonb,updated_at=now()
+          WHERE table_name='profiles' AND data->>'user_id'=$1`,[student.user_id,
+          {target_degree:degree,degree_level:degree,updated_at:new Date().toISOString()}]);
+        if (updated.rowCount>1) throw new Error("Ambiguous profile");
+      }
       await auditOn(client, req, direct ? "lead.direct_conversion" : "lead.convert", "student_leads", lead.id, {
-        branchId: lead.branch_id, caller: lead.assigned_telecaller_id, override: student.counselor_override,
+        branchId: lead.branch_id, target_degree: student.preferences.target_degree, caller: lead.assigned_telecaller_id, override: student.counselor_override,
         counselor: student.assigned_counselor_id,
       });
       if (!direct) await recordCallingEvent(client, lead, req.user.id, "Converted");
@@ -3084,56 +3092,7 @@ router.get("/api/students/:id/checklist", auth, coverScope, async (req, res) => 
       return res.status(403).json({ error: "That student is outside the branches you manage.", code: "OUT_OF_SCOPE" });
     }
 
-    const [items, sqlDocs, jsonDocs] = await Promise.all([
-      jsonTable("document_checklists"),
-      pool.query("SELECT * FROM documents").catch(() => ({ rows: [] })),
-      jsonTable("documents"),
-    ]);
-
-    const owns = (ownerId) =>
-      ownerId != null &&
-      (String(ownerId) === String(student.user_id) || String(ownerId) === String(student.id));
-    const docs = mergeById(sqlDocs.rows.map(asDocument), jsonDocs.map(asDocument))
-      .filter((doc) => !doc.archived && owns(doc.user_id));
-
-    const countries = student.preferred_countries || [];
-    const degree = studentForTargeting(student).degree;
-
-    const applicable = items
-      .filter((item) => item.is_active !== false)
-      .filter((item) => checklistApplies(item, student))
-      .sort((a, b) => Number(a.display_order || 99) - Number(b.display_order || 99));
-
-    const checklist = applicable.map((item) => {
-      const match = docs.find(
-        (doc) => String(doc.document_type || "").trim().toLowerCase() === String(item.document_type).trim().toLowerCase(),
-      );
-      return {
-        document_type: item.document_type,
-        description: item.description || "",
-        is_required: item.is_required !== false,
-        allowed_file_types: item.allowed_file_types || [],
-        max_file_size_mb: item.max_file_size_mb || 20,
-        status: match ? match.status : "requested",
-        document_id: match?.id || null,
-        file_name: match?.file_name || null,
-        admin_comments: match?.admin_comments || "",
-        uploaded_at: match?.created_at || null,
-      };
-    });
-
-    const required = checklist.filter((row) => row.is_required);
-    res.json({
-      student_id: String(student.id),
-      countries,
-      degree,
-      items: checklist,
-      required_total: required.length,
-      required_approved: required.filter((row) => row.status === "approved").length,
-      awaiting_review: checklist.filter((row) => row.status === "uploaded" || row.status === "pending").length,
-      not_uploaded: checklist.filter((row) => row.status === "requested").length,
-      complete: required.length > 0 && required.every((row) => row.status === "approved"),
-    });
+    return res.json({ ...await staffRequirements(pool,student), student_id: student.id });
   } catch (error) {
     res.status(500).json({ error: error.message || "Could not build the checklist" });
   }
@@ -3699,6 +3658,10 @@ router.patch("/api/documents/:id", auth, coverScope, async (req, res) => {
   if (found && !(await studentInScope(req, found.user_id))) {
     return res.status(403).json({ error: "This student is outside your branches." });
   }
+  if (found && (await pool.query(
+    "SELECT 1 FROM student_checklist_items WHERE document_record_id=$1 LIMIT 1", [found.id])).rowCount) {
+    return res.status(409).json({ error: "The assigned counselor must review checklist files in Documents." });
+  }
   if (isUuid(req.params.id)) await pool.query("UPDATE documents SET status = $2 WHERE id = $1", [req.params.id, status]).catch(() => {});
   if (found) {
     await jsonUpsert("documents", {
@@ -3706,6 +3669,7 @@ router.patch("/api/documents/:id", auth, coverScope, async (req, res) => {
       status,
       admin_comments: comments !== undefined ? comments : found.admin_comments,
       reviewed_by: req.user.id,
+      reviewed_via: "admin",
       reviewed_at: now,
       updated_at: now,
     });

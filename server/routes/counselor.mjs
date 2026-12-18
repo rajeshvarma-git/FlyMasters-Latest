@@ -1,3 +1,4 @@
+import { staffRequirements } from "../lib/studentRequirements.mjs";
 import { syncChecklistFile } from "../lib/checklistFiles.mjs";
 import { callingHistory } from "../lib/callingHistory.mjs";
 /**
@@ -222,12 +223,20 @@ async function markNotificationReadForUser(userId, notificationId = null) {
  * meaning "any counselor") no longer grants access — such students wait in
  * the admin's assignment list.
  */
-export async function myAssignedLeads(counselorId, scope = null) {
-  const own = await resolveCounselorAliases(counselorId);
-  const [sqlLeads, jsonLeads] = await Promise.all([
-    pool.query("SELECT * FROM student_leads").catch(() => ({ rows: [] })),
-    jsonTable("student_leads", { scope }).catch(() => []),
+export async function myAssignedLeads(counselorId, scope = null, knownAliases = null) {
+  const own = knownAliases ?? await resolveCounselorAliases(counselorId);
+  const params = [[...own], !scope || !!scope.allBranches, scope?.branchIds || []];
+  // A shared lead supersedes the SQL mirror even when it was reassigned.
+  const [sqlLeads, records] = await Promise.all([
+    pool.query(`SELECT s.* FROM student_leads s
+      WHERE (s.assigned_counselor_id::text=ANY($1) OR s.assigned_telecaller_id::text=ANY($1))
+      AND ($2 OR s.branch_id=ANY($3::uuid[]))
+      AND NOT EXISTS (SELECT 1 FROM app_records l WHERE l.table_name='student_leads' AND l.id=s.id::text)`, params),
+    pool.query(`SELECT id,data,branch_id,created_at FROM app_records WHERE table_name='student_leads'
+      AND (data->>'assigned_counselor_id'=ANY($1) OR data->>'assigned_telecaller_id'=ANY($1))
+      AND ($2 OR branch_id=ANY($3::uuid[])) ORDER BY created_at DESC`, params),
   ]);
+  const jsonLeads = records.rows.map(({data,...row}) => ({...data,...row}));
   // Assignment alone is not enough (Stream 1, M1.2): when the caller's scope is given, the lead must
   // also sit in a branch they belong to NOW, so a stale assignment cannot reach another branch. A
   // lead with no branch stays out of every branch-limited view.
@@ -240,7 +249,7 @@ export async function myAssignedLeads(counselorId, scope = null) {
     || (row.entity_type !== "student" && row.lead_status !== "converted" && own.has(String(row.assigned_telecaller_id || ""))))
     && inScope(row);
   const leads = mergeStudents(
-    sqlLeads.rows.filter(row => mine(row) && !jsonLeads.some(j => j.id === row.id)).map((row) => asLead(row, counselorId, own)),
+    sqlLeads.rows.filter(row => mine(row)).map((row) => asLead(row, counselorId, own)),
     jsonLeads.filter(mine).map((row) => asLead(row, counselorId, own)),
   );
   const leadIds = new Set();
@@ -609,16 +618,27 @@ async function studentDirectory() {
 
 // No account repair, profile synchronization or message delivery on a dashboard read.
 // The legacy shared chat identity is never a notification recipient for a staff login.
-async function loadSharedChat(counselorId) {
-  const [conversations, messages, documents, shortlists, applications, events] = await Promise.all([
-    jsonTable("private_conversations"),
-    jsonTable("private_messages"),
-    jsonTable("documents"),
-    jsonTable("university_shortlists"),
-    jsonTable("applications"),
-    jsonTable("application_status_updates"),
-  ]);
+async function loadSharedChat(counselorId, mine, sqlThreads) {
+  const keys = [...mine.studentKeys];
+  const { rows } = await pool.query(`
+    WITH threads AS MATERIALIZED (
+      SELECT id, table_name, data, created_at FROM app_records
+      WHERE table_name='private_conversations' AND data->>'student_id'=ANY($1)
+    )
+    SELECT * FROM threads UNION ALL
+    SELECT id, table_name, data, created_at FROM app_records
+    WHERE (table_name IN ('documents','applications') AND data->>'user_id'=ANY($1))
+       OR (table_name IN ('university_shortlists','application_status_updates') AND data->>'student_id'=ANY($1))
+       OR (table_name='university_shortlists' AND lower(trim(data->>'student_email'))=ANY($2))
+       OR (table_name IN ('notifications','document_notifications') AND data->>'user_id'=$3)
+       OR (table_name='private_messages' AND (data->>'conversation_id' IN (SELECT id FROM threads)
+           OR data->>'conversation_id'=ANY($4)))
+    ORDER BY created_at DESC`, [keys,[...mine.emails],counselorId,sqlThreads]);
+  const byType = Object.groupBy(rows.map(({data,...row}) => ({...data,...row})), row => row.table_name);
+  const { private_conversations: conversations=[], private_messages: messages=[], documents=[],
+    university_shortlists: shortlists=[], applications=[], application_status_updates: events=[] } = byType;
   return {
+    notifications: byType.notifications || [], docNotifications: byType.document_notifications || [],
     conversations: conversations.map((row) => asConversation(row, counselorId)),
     messages: messages.map((row) => asMessage(row, counselorId)),
     documents: documents.map(asDocument),
@@ -695,28 +715,39 @@ router.get("/api/counselor/state", counselorAuth, (req, res) =>
 async function counselorState(req, res) {
   const id = req.user.id;
   const sqlId = sqlCounselorKey(id);
-  const [mineSet, shared, conversations, messages, notifications, documents, shortlists, leave, attendance, salary, extra] = await Promise.all([
-    myAssignedLeads(id, req.scope),
-    loadSharedChat(id),
-    pool.query("SELECT * FROM private_conversations WHERE counselor_id = $1 ORDER BY last_message_at DESC NULLS LAST", [sqlId]),
-    pool.query(
-      `SELECT m.* FROM private_messages m
-       JOIN private_conversations c ON c.id = m.conversation_id
-       WHERE c.counselor_id = $1
-       ORDER BY m.created_at ASC`,
-      [sqlId],
-    ),
+  const identity = await pool.query(`
+    SELECT a.id AS login, c.id AS staff, c.bio, c.specializations, c.phone,
+           r.id AS alias, r.data->>'user_id' AS linked, r.data->>'auth_user_id' AS auth
+    FROM auth_users a
+    LEFT JOIN counselor_users c ON lower(c.email)=lower(a.email)
+      AND NOT EXISTS (SELECT 1 FROM auth_users other WHERE other.id=c.id::text AND other.id<>a.id)
+    LEFT JOIN app_records r ON r.table_name='counselors' AND
+      (lower(trim(r.data->>'email'))=lower(a.email) OR r.data->>'user_id'=a.id)
+    WHERE a.id=$1`,[id]);
+  const aliases = new Set([String(id)]);
+  for (const r of identity.rows) {
+    for (const key of ["counselor-"+r.login,r.staff,r.alias,r.linked,r.auth]) if (key) aliases.add(String(key));
+  }
+  const mineSet = await myAssignedLeads(id, req.scope, aliases);
+  const keys = [...mineSet.studentKeys];
+  const threads = pool.query("SELECT * FROM private_conversations WHERE counselor_id=$1 AND student_id::text=ANY($2) ORDER BY last_message_at DESC NULLS LAST",[sqlId,keys]);
+  const ids = threads.then(result => result.rows.map(c => String(c.id)));
+  const hrRows = (...args) => counselorHrEnabled() ? pool.query(...args) : { rows: [] };
+  const [shared, conversations, messages, notifications, documents, shortlists, leave, attendance, salary, extra, history] = await Promise.all([
+    ids.then(list => loadSharedChat(id, mineSet, list)),
+    threads,
+    ids.then(list => pool.query("SELECT * FROM private_messages WHERE conversation_id=ANY($1::uuid[]) ORDER BY created_at", [list])),
     pool.query("SELECT * FROM notifications WHERE user_id = $1 ORDER BY created_at DESC", [sqlId]),
-    pool.query("SELECT * FROM documents ORDER BY created_at DESC"),
-    pool.query("SELECT * FROM university_shortlists WHERE counselor_id = $1 ORDER BY created_at DESC", [sqlId]),
-    pool.query("SELECT * FROM counselor_leave_requests WHERE counselor_id = $1 ORDER BY applied_on DESC", [sqlId]),
-    pool.query(
+    pool.query("SELECT * FROM documents WHERE user_id::text=ANY($1) ORDER BY created_at DESC",[keys]),
+    pool.query("SELECT * FROM university_shortlists WHERE counselor_id = $1 AND student_id::text=ANY($2) ORDER BY created_at DESC", [sqlId,keys]),
+    hrRows("SELECT * FROM counselor_leave_requests WHERE counselor_id = $1 ORDER BY applied_on DESC", [sqlId]),
+    hrRows(
       `SELECT id, counselor_id, date::text AS date, clock_in::text AS clock_in, clock_out::text AS clock_out, total_hours, status
        FROM counselor_attendance WHERE counselor_id = $1 ORDER BY date DESC`,
       [sqlId],
     ),
-    pool.query("SELECT * FROM counselor_salary_records WHERE counselor_id = $1 ORDER BY year DESC, month DESC", [sqlId]),
-    portalProfile(pool, id),
+    hrRows("SELECT * FROM counselor_salary_records WHERE counselor_id = $1 ORDER BY year DESC, month DESC", [sqlId]),
+    identity.rows.find(r => r.staff), callingHistory(req),
   ]);
 
   // Only this counselor's assigned students — and their records — leave the server.
@@ -739,13 +770,10 @@ async function counselorState(req, res) {
 
   // Chat delivery is owned by the message writer. Replaying private messages
   // here used to generate a second alert and could revive a dismissed one.
-  const [jsonNotifications, jsonDocNotifications] = await Promise.all([
-    jsonTable("notifications").catch(() => []),
-    jsonTable("document_notifications").catch(() => []),
-  ]);
-
+  const jsonNotifications = shared.notifications;
+  const jsonDocNotifications = shared.docNotifications;
   res.json({
-    callingHistory: await callingHistory(req),
+    callingHistory: history,
     leads: mergedLeads,
     conversations: mergedConversations,
     messages: mergedMessages,
@@ -1000,12 +1028,15 @@ router.patch("/api/counselor/documents/:id", counselorAuth, async (req, res) => 
       return sql.rowCount ? { ok: true } : null;
     }
     if (["approved", "rejected"].includes(found.status) || found.file_path !== (req.body.file_path ?? owned.found.file_path)) return null;
+    if (!found.file_path || !(await client.query("SELECT 1 FROM app_storage WHERE path=$1 AND length(data_url)>0 FOR SHARE", [found.file_path])).rowCount)
+      return { missing: true };
     const now = new Date().toISOString();
     const next = {
       ...found,
       status,
       admin_comments: comments !== undefined ? comments : found.admin_comments,
       reviewed_by: req.user.id,
+      reviewed_via: "counselor",
       reviewed_at: now,
       updated_at: now,
     };
@@ -1027,6 +1058,7 @@ router.patch("/api/counselor/documents/:id", counselorAuth, async (req, res) => 
     }, { client, branchId: locked.rows[0].branch_id });
     return { ok: true };
   });
+  if (result?.missing) return res.status(409).json({ error: "Upload a file before review." });
   if (!result) return res.status(409).json({ error: "Document already reviewed. Refresh to see the latest file." });
   res.json(result);
 });
@@ -1500,88 +1532,9 @@ router.get("/api/counselor/university-programs", counselorAuth, async (req, res)
 
 router.get("/api/counselor/students/:id/checklist", counselorAuth, async (req, res) => {
   try {
-    const owns = await counselorOwnsStudent(req.user.id, req.params.id, req.scope);
-    if (!owns) return res.status(403).json({ error: "This student is not assigned to you." });
-
-    const [sqlLeads, jsonLeads] = await Promise.all([
-      pool.query("SELECT * FROM student_leads").catch(() => ({ rows: [] })),
-      jsonTable("student_leads").catch(() => []),
-    ]);
-    const leads = mergeStudents(
-      sqlLeads.rows.map((row) => asLead(row, req.user.id)),
-      jsonLeads,
-    );
-    const student = leads.find(
-      (row) => String(row.id) === String(req.params.id) || String(row.user_id) === String(req.params.id),
-    );
-    if (!student) return res.status(404).json({ error: "Student not found." });
-
-    const [items, sqlDocs, jsonDocs, requests] = await Promise.all([
-      jsonTable("document_checklists"),
-      pool.query("SELECT * FROM documents").catch(() => ({ rows: [] })),
-      jsonTable("documents"),
-      jsonTable("document_requests").catch(() => []),
-    ]);
-
-    const ownsDoc = (ownerId) =>
-      ownerId != null &&
-      (String(ownerId) === String(student.user_id) || String(ownerId) === String(student.id));
-    const docs = mergeById(sqlDocs.rows.map(asDocument), jsonDocs.map(asDocument))
-      .filter((doc) => !doc.archived && ownsDoc(doc.user_id));
-
-    const countries = student.preferred_countries || [];
-    const degree = studentForTargeting(student).degree;
-
-    const countryDocumentsAreEnabled = await countryDocumentsEnabled(student);
-    const commonCountry = new Set(commonCountryDocumentsFor(student, items).map((item) => String(item.id)));
-    const applicable = items
-      .filter((item) => item.is_active !== false)
-      .filter((item) => checklistApplies(item, student))
-      .filter((item) => countryDocumentsAreEnabled || !commonCountry.has(String(item.id)))
-      .sort((a, b) => Number(a.display_order || 99) - Number(b.display_order || 99));
-
-    const studentUserId = String(student.user_id || student.id);
-    const pendingRequests = requests.filter(
-      (row) => String(row.student_id) === studentUserId && String(row.status || "pending") === "pending",
-    );
-
-    const checklist = applicable.map((item) => {
-      const match = docs.find(
-        (doc) => String(doc.document_type || "").trim().toLowerCase() === String(item.document_type).trim().toLowerCase(),
-      );
-      const request = pendingRequests.find(
-        (row) => String(row.document_type || "").trim().toLowerCase() === String(item.document_type).trim().toLowerCase(),
-      );
-      return {
-        document_type: item.document_type,
-        description: item.description || "",
-        is_required: item.is_required !== false,
-        allowed_file_types: item.allowed_file_types || [],
-        max_file_size_mb: item.max_file_size_mb || 20,
-        status: match ? match.status : "requested",
-        document_id: match?.id || null,
-        file_name: match?.file_name || null,
-        admin_comments: match?.admin_comments || "",
-        uploaded_at: match?.created_at || null,
-        request_id: request?.id || null,
-        request_sent: Boolean(request),
-        request_sent_at: request?.created_at || null,
-      };
-    });
-
-    const required = checklist.filter((row) => row.is_required);
-    res.json({
-      student_id: studentUserId,
-      country_documents_enabled: countryDocumentsAreEnabled,
-      countries,
-      degree,
-      items: checklist,
-      required_total: required.length,
-      required_approved: required.filter((row) => row.status === "approved").length,
-      awaiting_review: checklist.filter((row) => row.status === "uploaded" || row.status === "pending").length,
-      not_uploaded: checklist.filter((row) => row.status === "requested").length,
-      complete: required.length > 0 && required.every((row) => row.status === "approved"),
-    });
+    const student = await resolveAssignedStudent(req.user.id, req.params.id, req.scope);
+    if (!student) return res.status(403).json({ error: "This student is not assigned to you." });
+    return res.json(await staffRequirements(pool,student));
   } catch (error) {
     res.status(500).json({ error: error.message || "Could not build the checklist." });
   }

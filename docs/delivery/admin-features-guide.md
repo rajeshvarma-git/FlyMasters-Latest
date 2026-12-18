@@ -15,7 +15,7 @@ Ananya is applying for a UK master's degree. Start with the standard list. Use a
 | Individual request | The assigned counselor asks one student for a particular document. | Ask Ananya for an updated bank letter. This creates a personal request and can allow upload for that item alone. |
 | Staff-only | A person with setup access marks an item private. This is a visibility setting, not another student list. | Keep an internal verification memo off Ananya's list. She cannot open the private file or receive a review alert for it. |
 
-**If a university has its own requirement**, use a named document or individual request and identify the university in the instructions. The current builder does not enforce institution type or a named university. A separate extra does not automatically block submission. If it must block submission, confirm the appropriate checklist rule with Super Admin before proceeding.
+**If a university has its own requirement**, use a named document or individual request and identify the university in the instructions. The current builder does not enforce institution type or a named university. On R3 development, a mandatory extra counts toward submission by default, pending client confirmation. If it must block submission, confirm the appropriate checklist rule with Super Admin before proceeding.
 
 ### A. From publication to approval
 
@@ -278,7 +278,7 @@ Country checklists, status wording and progress. See [the student document workf
 
 Communication, templates, chat oversight and automation. See [conversation and escalation](client-guide.md#5-conversation-follow-up-and-escalation).
 
-## Differences between the brief and the reviewed version
+## Differences at the original bc4c1cc review
 
 1. **Checklist matching.** Activation checks country and course level. The builder's draft form does not offer a named university or institution-type filter. Stored intake, application stage, visa stage and institution type do not control activation. A version is pinned to the student when activated, not to each application when started.
 2. **Visibility and upload locks.** An activated checklist replaces general profile-based defaults. Named items and individual requests have separate paths. They can authorize a specific type even when the general grant is off. Country approval is separate. Staff-only is a privacy setting.
@@ -291,15 +291,21 @@ Communication, templates, chat oversight and automation. See [conversation and e
 
 ## Status tracker
 
+**18 December 2026 · R3 development 9b48421** supersedes the baseline below for the four requested items. [See the test and migration record](evidence.md). Open Academic details on an assigned student to enter the completed qualification, next degree, intake, score and budget. Save and check that the new degree matches the checklist. Only the assigned counselor approves linked files in Documents. Admin or Super Admin can mark a checklist item not required with an audited reason. A mandatory named extra or one-off request counts toward country submission by default, pending confirmation. The Branch Head menu and remaining R3 items are outside this pass.
+
+**R3 baseline · 18 December 2026 · 4a3fa78.** [Additional isolated testing](evidence.md) reproduced manual acceptance and submission without files in both branches. T08 and T09 are blocked until corrected. The owner reports visible publication and activation only for the checklist journey. Design 468843f has no runtime changes.
+
 **Baseline 18 December 2026 · bc4c1cc.** Built describes implemented behavior. Tested records the scope of existing evidence, not a new test run. Pending means evidence for this exact feature and version has not been recorded. The [earlier headless run](browser-qa-cb68cc7.md) covered individual document requests and corrections. It does not establish visible T09 or T08 acceptance. See [R1 and R2 evidence](evidence.md).
 
 | Feature | Built | Tested | Browser-verified | Client-approved |
 |---|---|---|---|---|
 | Universities | Catalogue and information pages | Import permissions and information checks | Pending with client data | Pending |
 | Documents setup | Partial, Branch Head menu gap | Branch edits, named requests and privacy | Earlier request flow only | Pending |
-| Country checklists | Country and level | R1 both branches | T09 pending | Pending |
-| Review and progress | Counselor flow, Admin gap | R1 conflict, history and percentages | T09 pending | Pending |
-| Applications | Release 1 through offer acceptance | R2 both branches | T08 pending | Pending |
+| Country checklists | Country and level | R3 pinned values and synthetic mapping | T09 pending | Pending |
+| Review and progress | Counselor approval and Admin waiver | R3 evidence, history and percentages | T09 pending | Pending |
+| Applications | Release 1 through offer acceptance | R3 no-file and extra requirement checks | T08 pending | Pending |
+| Academic edits and conversion | Five fields, degree required | R3 scope, conflicts and audit | Pending | Pending |
+| Counselor loading | Filtered reads and shared timer | Local timings only | Railway pending | Pending |
 | Status words | Configurable groups | Permission checks | Pending | Pending |
 | Message templates | Versioning and approval | Approval permissions | Pending | Pending |
 | AI FAQs & policies | Article management | Client answers pending | Pending | Pending |

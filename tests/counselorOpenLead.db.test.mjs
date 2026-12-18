@@ -98,7 +98,7 @@ async function jsonLead({ telecallerId = null, counselorId = null, converted = f
   const id = randomUUID();
   await jsonUpsert("student_leads", {
     id, user_id: randomUUID(), first_name: "Test", last_name: `Lead${seq}`, email: `col.lead.${id.slice(0, 8)}@x.test`,
-    phone: "9000000000", preferred_countries: ["UK"], field_of_interest: "Computer Science", branch_id: A,
+    phone: "9000000000", preferences:{target_degree:"Masters"}, preferred_countries: ["UK"], field_of_interest: "Computer Science", branch_id: A,
     entity_type: converted ? "student" : "lead", lead_status: converted ? "converted" : "hot",
     assigned_telecaller_id: telecallerId, assigned_counselor_id: counselorId, created_at: new Date().toISOString(),
     ...extra,
@@ -171,7 +171,7 @@ test("that counselor logs a call on the lead and converts it", { skip }, async (
   const refused = await call(contact(), { actor: stranger.actor, params: { id }, body: { outcome: "connected" } });
   assert.equal(refused.code, 403, "a counselor who does not hold the lead logged a call on it");
 
-  const done = await call(convert(), { actor: counselor.actor, params: { id } });
+  const done = await call(convert(), { actor: counselor.actor, params: { id }, body:{target_degree:"Masters"} });
   assert.equal(done.code, 200, JSON.stringify(done.body));
   const row = await jsonOf(id);
   assert.equal(row.lead_status, "converted");
@@ -236,7 +236,7 @@ test("it works for a SQL-only portal sign-up: assignment, call and conversion", 
   // Found by the portal user id too, not only by the exact record id.
   const logged = await call(contact(), { actor: counselor.actor, params: { id: userId }, body: { outcome: "connected" } });
   assert.equal(logged.code, 200, JSON.stringify(logged.body));
-  const done = await call(convert(), { actor: counselor.actor, params: { id } });
+  const done = await call(convert(), { actor: counselor.actor, params: { id }, body:{target_degree:"Masters"} });
   assert.equal(done.code, 200, JSON.stringify(done.body));
   assert.equal((await jsonOf(id)).lead_status, "converted");
 });
