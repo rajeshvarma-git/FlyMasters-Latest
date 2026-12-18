@@ -1,5 +1,10 @@
 # FlyMasters student journey
 
+**18 December 2026 · Visible development verification blocked at e3f7bae**
+
+- [x] Local build and fixture checks passed for Hyderabad and Vizag with 19 synthetic accounts and 30 leads. App and database stopped after the attempt.
+- [ ] Browser permissions denied the loopback origin before login. Zero visible portal sessions verified. Repeat role routing, profile refresh, notification counts and cross-branch checks after access is allowed. Prior automated evidence remains separate.
+
 **18 December 2026 | [Dashboard read safety](delivery/evidence.md#dashboard-read-safety) | [1dd5204](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/1dd5204) | Development only**
 
 - [x] Two concurrent counselors kept their own student records and alerts. Refreshing the tested dashboards left the shared chat profile, accounts, shortlists and WhatsApp routing unchanged.
