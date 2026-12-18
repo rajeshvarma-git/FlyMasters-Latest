@@ -1,3 +1,4 @@
+import { checkDocumentName } from "../lib/documentName.mjs";
 import { staffRequirements } from "../lib/studentRequirements.mjs";
 import { syncChecklistFile } from "../lib/checklistFiles.mjs";
 import { callingHistory } from "../lib/callingHistory.mjs";
@@ -1733,7 +1734,15 @@ router.post("/api/counselor/checklists", counselorAuth, async (req, res) => {
       display_order: Number(req.body.display_order || 99),
     };
     if (!payload.document_type) return res.status(400).json({ error: "Document type is required." });
-    await jsonUpsert("document_checklists", payload);
+    try {
+      await withTransaction(async client => {
+        await checkDocumentName(client, payload.document_type, payload.countries, {setup:true});
+        await jsonUpsert("document_checklists", payload, {client});
+      });
+    } catch (error) {
+      if (error.status === 409) return res.status(409).json({error:error.message});
+      throw error;
+    }
     res.json(payload);
   } catch (error) {
     res.status(500).json({ error: error.message || "Could not add document type." });

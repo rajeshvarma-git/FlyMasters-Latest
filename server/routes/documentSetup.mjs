@@ -1,3 +1,4 @@
+import { checkDocumentName } from "../lib/documentName.mjs";
 /**
  * One place to set up the documents students must upload — shared by the
  * admin portal and the counsellor portal (it replaces the admin "Document
@@ -415,6 +416,7 @@ router.post(["/api/document-setup", "/api/counselor/document-setup"], docAuth, a
       updated_at: now,
     };
     await withTransaction(async client => {
+      await checkDocumentName(client, documentType, countries, {setup:true});
       await jsonUpsert("document_checklists", row, {client});
       const mapping = await client.query("SELECT master_id FROM document_setup_map WHERE setup_id=$1",[row.id]);
       if (!mapping.rows[0]?.master_id) throw new Error("Review document name, country scope and privacy before saving.");

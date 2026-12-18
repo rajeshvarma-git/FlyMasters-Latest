@@ -1,3 +1,4 @@
+import { checkDocumentName } from "../lib/documentName.mjs";
 import { requirements } from "../lib/studentRequirements.mjs";
 import { scopeFor } from "../lib/accessScope.mjs";
 import { counselorOwnsStudent } from "./counselor.mjs";
@@ -25,7 +26,7 @@ import { documentAppliesToStudent, studentForTargeting } from "../lib/documentTa
  *   /api/config/changes        developer-only change history
  */
 import { Router } from "express";
-import { pool } from "../lib/db.mjs";
+import { pool, withTransaction } from "../lib/db.mjs";
 import {
   ROLES,
   ADMIN_ROLES,
@@ -91,7 +92,9 @@ router.post("/api/config/documents", superOnly, async (req, res) => {
     if (!name) throw new Error("Document name is required.");
     const code = slug(body.code || name);
 
-    const { rows } = await pool.query(
+    const { rows } = await withTransaction(async client => {
+      await checkDocumentName(client, name, arrayOf(body.country_scope, ["All"]));
+      const result = await client.query(
       `INSERT INTO document_master
          (code, name, description, accepted_formats, max_size_mb, naming_convention,
           requires_expiry, validity_months, sample_instructions, review_instructions,
@@ -113,7 +116,9 @@ router.post("/api/config/documents", superOnly, async (req, res) => {
         Boolean(body.secure_download),
         req.user.email || req.user.id,
       ],
-    );
+      );
+      return result;
+    });
     const row = rows[0];
     await logChange(req, {
       entityType: "document_master", entityId: row.id, entityLabel: row.name,
@@ -157,11 +162,17 @@ router.patch("/api/config/documents/:id", superOnly, async (req, res) => {
     if (!sets.length) return res.json(before);
     params.push(req.params.id);
 
-    const { rows } = await pool.query(
+    const { rows } = await withTransaction(async client => {
+      const result = await client.query(
       `UPDATE document_master SET ${sets.join(", ")}, updated_at = now()
         WHERE id = $${params.length} RETURNING *`,
       params,
-    );
+      );
+      const doc = result.rows[0];
+      if (doc.name !== before.name || "country_scope" in req.body)
+        await checkDocumentName(client, doc.name, doc.country_scope, {masterId: doc.id});
+      return result;
+    });
     const after = rows[0];
     await logChange(req, {
       entityType: "document_master", entityId: after.id, entityLabel: after.name,
