@@ -126,6 +126,34 @@ flowchart TD
 
 **Verification.** The isolated suite passed 969/969, including three checks in `tests/documentWorkflow.db.test.mjs`. Hyderabad and Vizag fixtures covered converted students, reassignment with a file, simultaneous decisions and retention. Typecheck and build passed. The extended local walkthrough was syntax-checked. T09 requires visible browser verification. Decisions on counselors with no countries and Branch Head editing remain open. Interrupted uploads and retry testing remain in R4.
 
+## R3 document design · approved direction, implementation pending
+
+Reviewed against 4a3fa78. This section describes the target, not the deployed behavior.
+
+```mermaid
+flowchart TD
+ M[Shared document master] --> V[Versioned country checklist]
+ V --> A[Counselor activates matching country and level]
+ A --> R[Student requirements by country]
+ M --> E[Additional documents and individual requests]
+ E --> R
+ M --> P[Private staff records only]
+ R --> U[Check upload permission and file]
+ U --> D[One review for counselor and Admin]
+ D -->|Rejected with reason| U
+ D -->|Approved file| S[Shared requirement state]
+ R --> W[Admin or Super Admin waiver with reason and audit]
+ W --> S
+ S --> T[Student, Counselor and Admin progress]
+ S --> G[Country submission check]
+```
+
+- Use one master identifier per normalized name and country scope. Keep targeting, deadlines and mandatory flags on the source requirement. Preserve source IDs when multiple sources require the same evidence. Count it once per country and apply the strictest mandatory rule. Keep staff-only evidence separate and exclude it from student reads, counts and submission.
+- Snapshot version, item labels, formats, limits and instructions at activation. Later template and master changes leave the snapshot unchanged. Named requirements and requests arrive directly under existing targeting rules. Do not infer country from another unrelated application.
+- Lock each review against the current file version. Verify ownership, stored bytes and a recorded approval. Replacements retain the rejected version and reset the current decision. A matching approved master item may satisfy another country through a traceable “Already available” link. Recheck its evidence at submission. Removing permission preserves history.
+- One server calculation supplies all portals and submission. A manual status alone never proves approval. Waivers require Admin or Super Admin, reason, actor, time and audit. Keep missing checklists blocked. Proposed item 18 default includes mandatory extras and requests, pending client confirmation.
+- Dry-run the reported 24 setup rows before any migration. Report actual source and master counts, scope collisions, proposed merges, unmatched references and projected totals. Preserve a mapping from every old ID to its master ID. Quarantine ambiguous privacy or scope matches for review. Reconcile file, request, version and decision counts before and after an idempotent backfill. Never delete legacy rows in R3.
+
 ## After each batch
 
 1. Run `git status -sb` and fetch exact refs with `git fetch origin refs/heads/main:refs/remotes/origin/main refs/heads/fix/student-atomic-intake:refs/remotes/origin/fix/student-atomic-intake`. Compare `git rev-list --left-right --count origin/main...HEAD`. Inspect upstream changes before writing. Never force-push.
