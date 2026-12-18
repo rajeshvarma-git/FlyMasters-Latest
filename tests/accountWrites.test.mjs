@@ -348,7 +348,7 @@ test("F4: self-registration creates account and role together, with no branch an
 
 test("F4: admin, telecaller and partner provisioning routes use the transactional writer", () => {
   const s = src("server/routes/core.mjs");
-  assert.equal((s.match(/await createAccount\(pool/g) || []).length, 5, "create-user, admin, telecaller and partner signups, and counselor publishing");
+  assert.equal((s.match(/await createAccount\(pool/g) || []).length, 4, "only create-user and the admin, telecaller and partner signup writers");
   assert.doesNotMatch(s, /jsonUpsert\("user_roles", \{ id: `role-\$\{(id|userId)\}`/);
 });
 
@@ -371,14 +371,9 @@ test("the Users, branches and create-user routes go through accountWrites, not s
   assert.doesNotMatch(s, /UPDATE user_roles SET branch_id/);
 });
 
-test("publishing a counselor profile creates login and role in one step, and never touches an existing account's role", () => {
-  for (const f of ["server/routes/core.mjs", "server/routes/counselor.mjs"]) {
-    const body = src(f).replace(/\r\n/g, "\n").split("async function publishCounselorAccount")[1].split("\n}\n")[0];
-    assert.match(body, /await createAccount\(pool/, f);
-    assert.doesNotMatch(body, /assignRole\(/, f + ": no separate role step after the login insert");
-    assert.doesNotMatch(body, /INSERT INTO auth_users/, f + ": no bare login insert");
-    assert.doesNotMatch(body, /user_roles/, f + ": publishing never writes roles directly");
-  }
+test("counselor reads and profile edits cannot provision logins or grant roles", () => {
+  assert.doesNotMatch(src("server/routes/core.mjs"), /publishCounselorAccount|syncPortalCounselors/);
+  assert.doesNotMatch(src("server/routes/counselor.mjs"), /createAccount\(|assignRole\(|INSERT INTO auth_users|(?:INSERT INTO|UPDATE) user_roles/);
 });
 
 test("writeUserRole delegates to the one role writer that keeps the existing branch", () => {

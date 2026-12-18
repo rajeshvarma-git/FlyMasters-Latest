@@ -49,7 +49,7 @@ import { assignRole, setAccountBranches, createAccount, discardAccount, AccountW
 import { hrEnabled, hrOff, telecallerHrEnabled } from "../lib/hrSwitch.mjs";
 import { decideAccountAction } from "../lib/accessPolicy.mjs";
 import { loadAccountTarget } from "../lib/accountTargets.mjs";
-import { studentCaseEvents, createStateCache, createThrottledJob, scopeKey } from "../lib/stateCache.mjs";
+import { studentCaseEvents, createStateCache, scopeKey } from "../lib/stateCache.mjs";
 import { planWorkTransfer, SKIP_REASONS } from "../lib/workTransfer.mjs";
 import { allow, branchInScope, checkLeadInScope, checkRecipientInScope, checkStaffInScope, managerSeesConversation, requireGlobalScope, checkRowInScope, checkLeaveInScope, staffAuthId } from "../lib/scopeGuards.mjs";
 import { noteWarnings, resolveAccountIdentity } from "../lib/accountIdentity.mjs";
@@ -658,7 +658,7 @@ async function studentDirectory() {
   const profiles = await jsonTable("profiles");
   let users = [];
   try {
-    const result = await pool.query("SELECT id, email, user_metadata FROM auth_users");
+    const result = await pool.query("SELECT id, email, user_metadata, created_at FROM auth_users");
     users = result.rows;
   } catch {
     users = [];
@@ -669,6 +669,7 @@ async function studentDirectory() {
     return {
       id: String(user.id),
       user_id: String(user.id),
+      created_at: user.created_at,
       email: user.email || "",
       first_name: profile?.first_name || meta.first_name || "",
       last_name: profile?.last_name || meta.last_name || "",
@@ -690,87 +691,9 @@ function accountRole(roles, authUsers, userId, email) {
   return roles.find((row) => String(row.user_id) === String(auth.id))?.role || "student";
 }
 
-async function publishCounselorAccount(row, passwordPlain) {
-  const email = String(row.email || "").trim().toLowerCase();
-  if (!email) return;
-  const now = new Date().toISOString();
-  const existing = await pool.query("SELECT id FROM auth_users WHERE lower(email) = $1", [email]).catch(() => ({ rows: [] }));
-  let authId = existing.rows[0]?.id ? String(existing.rows[0].id) : "";
-  const meta = JSON.stringify({
-    first_name: row.first_name || "",
-    last_name: row.last_name || "",
-  });
-  if (!authId) {
-    authId = String(row.id);
-    // New login: account, counselor role and branch (if the profile has one) are written in ONE
-    // transaction, so a failure cannot leave a login with no role. A profile with no branch yet
-    // is created pending: it has no branch access until an admin assigns one.
-    await createAccount(pool, {
-      id: authId,
-      email,
-      passwordHash: hashPassword(passwordPlain || crypto.randomUUID()),
-      metadata: JSON.parse(meta),
-      role: "counselor",
-      branchIds: row.branch_id ? [row.branch_id] : [],
-      allowUnassigned: true,
-    });
-  } else {
-    await pool.query("UPDATE auth_users SET user_metadata = $2::jsonb WHERE id = $1", [authId, meta]);
-  }
-  const confirmed = await pool.query("SELECT id FROM auth_users WHERE lower(email) = $1", [email]);
-  if (confirmed.rows[0]?.id) authId = String(confirmed.rows[0].id);
-
-  const profiles = await jsonTable("profiles");
-  const profile = profiles.find((item) => String(item.user_id) === authId) || { id: `profile-${authId}`, user_id: authId };
-  await jsonUpsert("profiles", {
-    ...profile,
-    user_id: authId,
-    first_name: row.first_name || profile.first_name || "",
-    last_name: row.last_name || profile.last_name || "",
-    phone: row.phone || profile.phone || "",
-    country: profile.country || "India",
-    created_at: profile.created_at || now,
-    updated_at: now,
-  });
-
-  const counselors = await jsonTable("counselors");
-  const counselor = counselors.find((item) => String(item.user_id) === authId || String(item.user_id) === String(row.id))
-    || { id: `counselor-${authId}`, user_id: authId };
-  await jsonUpsert("counselors", {
-    ...counselor,
-    user_id: authId,
-    is_active: counselor.is_active === false ? false : true,
-    specializations: row.specializations?.length ? row.specializations : (counselor.specializations || []),
-    created_at: counselor.created_at || now,
-    updated_at: now,
-  });
-}
-
-async function syncPortalCounselors() {
-  const sqlUsers = await pool.query(
-    "SELECT id, email, first_name, last_name, phone, bio, specializations FROM counselor_users",
-  );
-  for (const row of sqlUsers.rows) {
-    try {
-      await publishCounselorAccount(row);
-    } catch (error) {
-      console.warn("Could not sync counselor", row.first_name, row.last_name, error.message);
-    }
-  }
-}
-
-// Repairs counselor_users rows that never got a login. Off the request path when deployed (see
-// createThrottledJob); inline in tests and local development so they stay exact.
-const COUNSELOR_SYNC_MS = Number(
-  process.env.COUNSELOR_SYNC_MS ?? (process.env.RAILWAY_GIT_COMMIT_SHA || process.env.NODE_ENV === "production" ? 600000 : 0),
-);
-const syncCounselorsSometimes = createThrottledJob(syncPortalCounselors, {
-  everyMs: COUNSELOR_SYNC_MS,
-  onError: (error) => console.warn("Counselor sync failed:", error.message),
-});
-
+// Directory reads never provision accounts or republish profiles. Only explicit
+// account and profile actions may change the identity behind an assignment.
 async function loadCounselors() {
-  await syncCounselorsSometimes();
   const [sqlUsers, jsonCounselors, roles, profiles, authUsers] = await Promise.all([
     pool.query("SELECT id, email, first_name, last_name, phone, bio, specializations, created_at FROM counselor_users ORDER BY created_at DESC"),
     jsonTable("counselors"),
@@ -823,12 +746,13 @@ async function loadCounselors() {
     // another staff role) is not offered for counselor assignment, because their login would not open
     // the Counselor portal and the student would be stranded.
     const savedRole = accountRole(roles, authUsers.rows, row.id, String(row.email || "").trim().toLowerCase());
-    if (savedRole && savedRole !== "counselor" && savedRole !== "student") continue;
+    if (savedRole !== "counselor") continue;
     put(row, true);
   }
 
   for (const role of roles.filter((row) => row.role === "counselor")) {
     const auth = authUsers.rows.find((item) => String(item.id) === String(role.user_id));
+    if (!auth) continue;
     const profile = profiles.find((item) => String(item.user_id) === String(role.user_id));
     const portal = sqlUsers.rows.find((item) => String(item.email || "").trim().toLowerCase() === String(auth?.email || "").trim().toLowerCase());
     const meta = auth?.user_metadata || {};
@@ -847,6 +771,7 @@ async function loadCounselors() {
 
   for (const row of jsonCounselors) {
     const auth = authUsers.rows.find((item) => String(item.id) === String(row.user_id));
+    if (!auth) continue;
     const profile = profiles.find((item) => String(item.user_id) === String(row.user_id));
     const portal = sqlUsers.rows.find((item) => String(item.email || "").trim().toLowerCase() === String(auth?.email || "").trim().toLowerCase());
     const meta = auth?.user_metadata || {};
@@ -900,16 +825,12 @@ async function loadUsers() {
   );
   const users = authUsers.rows.map((user) => {
     const email = String(user.email || "").trim().toLowerCase();
-    const portal = portalByEmail.get(email);
-    const savedRole = roles.find((row) => String(row.user_id) === String(user.id))?.role;
-    let role = savedRole || "student";
-    // A counselor profile only decides the label for an account with no saved role at all. It used to
-    // override a saved Telecaller role, so Admin showed "Counselor" while that person's login opened
-    // the Telecaller portal.
-    if (portal && !savedRole) role = "counselor";
+    // Match sign-in. An old portal record is never an account or a role grant.
+    const roleRow = roles.find((row) => String(row.user_id) === String(user.id));
+    const role = roleRow?.role || "student";
+    const portal = role === "counselor" ? portalByEmail.get(email) : null;
     const profile = profiles.find((row) => String(row.user_id) === String(user.id));
     const meta = user.user_metadata || {};
-    const roleRow = roles.find((row) => String(row.user_id) === String(user.id));
     const homeBranch = roleRow?.branch_id ? String(roleRow.branch_id) : null;
     const branchIds = branchesByUser.get(String(user.id)) || (homeBranch ? [homeBranch] : []);
     return {
@@ -932,21 +853,6 @@ async function loadUsers() {
       created_at: user.created_at,
     };
   });
-  for (const row of sqlCounselors.rows) {
-    const email = String(row.email || "").trim().toLowerCase();
-    if (users.some((user) => String(user.email || "").trim().toLowerCase() === email)) continue;
-    users.push({
-      id: String(row.id),
-      email: row.email,
-      first_name: row.first_name || "",
-      last_name: row.last_name || "",
-      phone: row.phone || "",
-      country: "",
-      role: "counselor",
-      is_active: true,
-      created_at: row.created_at,
-    });
-  }
   return users;
 }
 
@@ -1731,10 +1637,7 @@ async function loadStateUncached(scope = null) {
       if (row.student_id) activeStudentIds.add(String(row.student_id));
     }
 
-    // New hot leads created this pass get persisted to student_leads (not just held in
-    // memory for display) so admins can see and manually assign a telecaller from
-    // Lead alerts or Telecaller leads.
-    const freshHotLeads = [];
+    // Show unlinked legacy accounts for reconciliation without creating leads on a poll.
     for (const person of directory) {
       if (!studentIds.has(person.user_id)) continue;
       if (allLeads.some((lead) => String(lead.user_id) === person.user_id || emailsMatch(lead.email, person.email))) continue;
@@ -1752,26 +1655,9 @@ async function loadStateUncached(scope = null) {
         lead_status: alreadyWorking ? "converted" : "hot",
         lead_stage: alreadyWorking ? "converted" : "hot",
         status: alreadyWorking ? "converted" : "new",
-        created_at: new Date().toISOString(),
+        created_at: person.created_at,
       });
       leads.push(synthLead);
-      if (!alreadyWorking) freshHotLeads.push(synthLead);
-    }
-
-    if (freshHotLeads.length) {
-      for (const lead of freshHotLeads) {
-        if (isUuid(lead.id)) {
-          await pool.query(
-            `INSERT INTO student_leads (
-              id, user_id, email, phone, first_name, last_name, lead_status, lead_stage,
-              lead_source, entity_type, status, created_at
-            ) VALUES ($1,$2,$3,$4,$5,$6,'hot','hot',$7,'lead','new',$8)
-            ON CONFLICT (id) DO NOTHING`,
-            [lead.id, lead.user_id, lead.email, lead.phone, lead.first_name, lead.last_name, lead.lead_source, lead.created_at],
-          ).catch(() => {});
-        }
-        await jsonUpsert("student_leads", { ...lead });
-      }
     }
   }
 
@@ -2614,7 +2500,6 @@ router.get("/api/telecaller/state", telecallerAuth, async (req, res) => {
     const mineOpen = mine.filter(
       (lead) => lead.entity_type !== "student" && lead.lead_status !== "converted",
     );
-    await whatsapp.syncConversationsForLeads(mineOpen);
 
     const [allConversations, allMessages, waConv, waMsg] = await Promise.all([
       jsonTable("telecaller_conversations"),
@@ -2669,7 +2554,6 @@ router.get("/api/telecaller/whatsapp", telecallerAuth, async (req, res) => {
         lead.entity_type !== "student" &&
         lead.lead_status !== "converted",
     );
-    await whatsapp.syncConversationsForLeads(mineOpen);
 
     const [waConv, waMsg] = await Promise.all([
       jsonTable("whatsapp_conversations"),
