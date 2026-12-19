@@ -1,3 +1,4 @@
+import { universityLink } from "@student/lib/universityBrowser";
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@student/hooks/useAuth';
@@ -358,7 +359,7 @@ export function StudentUniversities() {
                     </Button>
                     {university.website_url ? (
                       <Button variant="ghost" size="sm" asChild>
-                        <a href={university.website_url} target="_blank" rel="noopener noreferrer">
+                        <a onClick={universityLink} href={university.website_url} target="_blank" rel="noopener noreferrer">
                           <ExternalLink className="w-4 h-4" />
                         </a>
                       </Button>
@@ -386,7 +387,7 @@ export function StudentUniversities() {
                 <UniversityInfoView universityId={viewing.id} />
               </section>
               {viewing.website_url && /^https?:\/\//i.test(viewing.website_url) ? (
-                <a href={viewing.website_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-primary underline">
+                <a onClick={universityLink} href={viewing.website_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-primary underline">
                   <ExternalLink className="w-4 h-4" /> University website
                 </a>
               ) : null}

@@ -1,3 +1,4 @@
+import { universityLink } from "@student/lib/universityBrowser";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@student/components/ui/dialog';
 import { Badge } from '@student/components/ui/badge';
 import { GraduationCap, Globe, MapPin } from 'lucide-react';
@@ -112,7 +113,7 @@ export function UniversityDetailsDialog({ open, onOpenChange, row, details }: Pr
           ) : null}
 
           {uni?.website_url && /^https?:\/\//i.test(uni.website_url) ? (
-            <a href={uni.website_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary underline">
+            <a onClick={universityLink} href={uni.website_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-primary underline">
               <Globe className="h-4 w-4" /> University website
             </a>
           ) : null}

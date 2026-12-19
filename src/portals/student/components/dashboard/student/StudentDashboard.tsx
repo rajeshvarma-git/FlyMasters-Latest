@@ -1,3 +1,4 @@
+import { universityLink } from "@student/lib/universityBrowser";
 import { LoadFailure } from "@shared/ScreenState";
 import { statusInfo } from '@shared/applicationJourney';
 import { fetchAssignedChecklists, requiredDocumentProgress } from '@student/lib/crmApi';
@@ -89,7 +90,7 @@ function UniversityCard({ uni, onToggle, saving }: { saving:boolean; uni: Recomm
       <div className="mt-auto flex items-center justify-between pt-3 text-xs">
         <span className="rounded-full bg-muted px-2 py-0.5 text-muted-foreground">{uni.ranking}</span>
         {uni.website && (
-          <a href={uni.website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 font-medium text-primary hover:underline">
+          <a onClick={universityLink} href={uni.website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 font-medium text-primary hover:underline">
             Website <ExternalLink className="h-3 w-3" />
           </a>
         )}
