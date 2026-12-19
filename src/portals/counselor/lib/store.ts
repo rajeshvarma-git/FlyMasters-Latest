@@ -201,8 +201,8 @@ export async function refreshStore() {
     cache = await api<AppStore>("/state");
     loadError = "";
     emit();
-  } catch {
-    loadError = "Could not refresh counselor records.";
+  } catch (error) {
+    loadError = error instanceof Error ? error.message : "The server did not return counselor records.";
     emit();
   }
 }
@@ -354,8 +354,8 @@ export async function addShortlist(row: Omit<LocalShortlist, "id" | "created_at"
   await api("/shortlists", { method: "POST", body: row });
   try {
     await refreshStore();
-  } catch {
-    loadError = "Could not refresh counselor records.";
+  } catch (error) {
+    loadError = error instanceof Error ? error.message : "The server did not return counselor records.";
     emit();
   }
 }
