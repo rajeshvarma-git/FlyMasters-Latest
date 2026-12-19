@@ -148,6 +148,7 @@ interface MobileMoreLinkProps {
 export function MobileMoreLink({ icon: Icon, label, to, onClick, badge, destructive }: MobileMoreLinkProps) {
   return (
     <NavLink
+      reloadDocument={/^\/(admin|telecaller|counselor)(\/|$)/.test(to)}
       to={to}
       onClick={onClick}
       className={cn(

@@ -68,10 +68,10 @@ function useAssistiveShortcuts(): ShortcutItem[] {
     }
 
     const portalPath =
-      userRole === 'counselor'
+      userRole === 'telecaller' ? '/telecaller/queue' : userRole === 'counselor'
         ? '/counselor'
         : userRole === 'admin' || userRole === 'super_admin'
-          ? '/dashboard/admin'
+          ? '/admin'
           : user
             ? '/student'
             : '/auth';
@@ -158,7 +158,8 @@ export function MobileAssistiveTouch() {
         });
         return;
       }
-      navigate(path);
+      if (/^\/(admin|telecaller|counselor)(\/|$)/.test(path)) window.location.assign(path);
+      else navigate(path);
     },
     [navigate, user]
   );

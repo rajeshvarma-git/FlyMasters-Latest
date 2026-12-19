@@ -14,10 +14,10 @@ export function MobileBottomNav() {
   if (location.pathname === '/auth') return null;
 
   const dashboardPath =
-    userRole === 'counselor'
+    userRole === 'telecaller' ? '/telecaller/queue' : userRole === 'counselor'
       ? '/counselor'
       : userRole === 'admin' || userRole === 'super_admin'
-        ? '/dashboard/admin'
+        ? '/admin'
         : '/student';
 
   const primaryTabs = [

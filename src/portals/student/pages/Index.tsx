@@ -129,7 +129,7 @@ const Index = () => {
                         Access the admin dashboard to manage users, student leads, website content, and analytics.
                       </p>
                       <Button asChild className="w-full">
-                        <Link to="/dashboard/admin" className="flex items-center gap-2">
+                        <Link reloadDocument to="/admin" className="flex items-center gap-2">
                           Access Admin Dashboard
                           <ArrowRight className="w-4 h-4" />
                         </Link>
