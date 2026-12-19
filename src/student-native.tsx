@@ -1,0 +1,12 @@
+import { createRoot } from "react-dom/client";
+import { BrowserRouter } from "react-router-dom";
+import { Suspense } from "react";
+import StudentApp from "@student/App";
+import { ScreenLoading } from "@shared/ScreenState";
+import { initNative } from "@shared/lib/native";
+import "./index.css";
+
+void initNative();
+createRoot(document.getElementById("root")!).render(
+  <BrowserRouter><Suspense fallback={<ScreenLoading/>}><StudentApp/></Suspense></BrowserRouter>
+);

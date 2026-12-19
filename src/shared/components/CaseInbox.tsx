@@ -1,3 +1,4 @@
+import { getAccessToken } from "@shared/lib/authClient";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Bot, GraduationCap, Headphones, MessageCircle, Search, Send, User } from "lucide-react";
@@ -83,7 +84,7 @@ const LABEL: Record<string, string> = {
 };
 
 async function request<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
-  const token = sessionStorage.getItem("fm_token") || "";
+  const token = getAccessToken();
   const res = await fetch(`/api${path}`, {
     method: init?.method || "GET",
     cache: "no-store",
@@ -171,10 +172,11 @@ export default function CaseInbox({ title = "Student Chat" }: { title?: string }
 
   useEffect(() => {
     const poll = window.setInterval(() => {
+      if (document.hidden) return;
       if (document.visibilityState !== "visible") return;
       loadList().catch(() => {});
       if (selected) loadThread(selected).catch(() => {});
-    }, 6000);
+    }, 30000);
     return () => window.clearInterval(poll);
   }, [loadList, loadThread, selected]);
 

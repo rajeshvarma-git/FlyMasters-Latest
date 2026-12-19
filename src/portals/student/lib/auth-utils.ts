@@ -57,9 +57,9 @@ export const getRoleDisplayName = (role: UserRole | null): string => {
 // Route paths by role
 export const getDefaultRoute = (role: UserRole | null): string => {
   if (role === ROLES.COUNSELOR) return '/counselor';
-  if (role === ROLES.TELECALLER) return '/dashboard/admin/whatsapp';
+  if (role === ROLES.TELECALLER) return '/telecaller/queue';
   if (role === ROLES.STUDENT) return '/student';
-  if (role === ROLES.ADMIN || role === ROLES.SUPER_ADMIN) return '/dashboard';
+  if (role === ROLES.ADMIN || role === ROLES.SUPER_ADMIN) return '/admin';
   if (role) return '/dashboard';
   return '/';
 };

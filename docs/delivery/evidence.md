@@ -319,3 +319,19 @@ Clean development base `4acbe5f` on `fix/student-atomic-intake` following R1 PR 
 ### Found during R2 — not fixed
 
 The first formal-transfer test process exited without an assertion. It passed in isolation. No transfer code changed. Q11 and Q17 remain open. R3 and R4 work is recorded only in the backlog.
+
+## R4 local checks
+
+19 December 2026 · fix/student-atomic-intake from clean fec2316. P1 a518940 portal splitting, P2 6c76206 shared reads, P3 7b28a8f loading and retry states, P4 b05254a responsive layouts, P5 96ffd14 shared staff sessions, P6 c23f84f routing, P7 3e90c40 student-only Android. P8 consolidates the document diagram in the client guide. No data migration or deployment.
+
+| Portal | Entry and home JS gzip kB before → after | Mock home requests before → after |
+|---|---|---|
+| Admin | 185.7 → 104.4 | 6 → 6 |
+| Counselor | 123.8 → 103.8 | 6 → 6 |
+| Telecaller | 94.7 → 87.7 | 9 → 7 |
+| Partner | 72.8 → 73.6 | Unmeasured |
+| Student | 471.8 → 222.6 | 22 → 15 |
+
+Static manifest dependency estimates exclude styles, images and deferred sections. Student size uses the landing page, requests use signed-in home. Largest JS chunk 218.02 kB. Requests counted in three-second synthetic jsdom runs, with stubbed responses. No production timing inference.
+
+PostgreSQL first run 979/980 with OTP subprocess failure, repeated 980/980. Typecheck and web build passed. After the final session cleanup change, 21/21 auth and native shell checks passed. Android debug APK 6,899,962 bytes, signature and API origin checked. Emulator acceleration unavailable. iOS configuration only. No client acceptance. Verify 360–414 px layouts, all list and detail recovery and saves, cross-tab logout and expiry, and Android login, signup, documents and chat before release. Staff sessions persist in browser local storage. Unsupported travel icons use a plane fallback.

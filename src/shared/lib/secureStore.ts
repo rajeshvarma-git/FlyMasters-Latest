@@ -7,7 +7,7 @@
 //   native, with a secure-storage plugin  -> the iOS Keychain / Android Keystore, encrypted at rest
 //   native, with @capacitor/preferences   -> native preferences: survives the WebView being reclaimed,
 //                                            NOT encrypted; reported as such
-//   anything else (web, or a native build -> localStorage on native, sessionStorage on the web, the
+//   anything else (web, or a native build -> shared localStorage on native and web, the
 //   with neither plugin)                     same rule tokenStore.ts uses for the access token
 //
 // Plugins are looked up on `window.Capacitor.Plugins` at RUN time rather than imported. Neither plugin

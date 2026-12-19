@@ -114,10 +114,11 @@ export function StudentDocuments() {
     if (user) {
       fetchAllData();
       const poll = window.setInterval(() => {
+      if (document.hidden) return;
         void fetchDocuments(true);
         void fetchAssignedChecklist();
         void fetchUploadAuthorization();
-      }, 4000);
+      }, 30000);
       return () => window.clearInterval(poll);
     }
   }, [user]);

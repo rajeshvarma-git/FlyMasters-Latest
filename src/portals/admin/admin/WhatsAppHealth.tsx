@@ -59,8 +59,9 @@ export default function WhatsAppHealth() {
   useEffect(() => {
     void load();
     const timer = window.setInterval(() => {
+      if (document.hidden) return;
       if (document.visibilityState === "visible") void load();
-    }, 10000);
+    }, 30000);
     return () => window.clearInterval(timer);
   }, []);
 

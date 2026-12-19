@@ -1,21 +1,36 @@
+import { lazy, Suspense, useRef, useState, useEffect, type ReactNode } from "react";
+function DeferredSection({children}:{children:ReactNode}) {
+  const ref=useRef<HTMLDivElement>(null);
+  const [visible,show]=useState(false);
+  useEffect(()=>{
+    if (!ref.current || !window.IntersectionObserver) { show(true); return; }
+    const observer=new IntersectionObserver(entries=>{
+      if(entries.some(e=>e.isIntersecting)){ show(true); observer.disconnect(); }
+    },{rootMargin:"240px"});
+    observer.observe(ref.current);
+    return ()=>observer.disconnect();
+  },[]);
+  const placeholder=<div className="min-h-96 animate-pulse bg-slate-50" aria-hidden="true"/>;
+  return <div ref={ref}>{visible?<Suspense fallback={placeholder}>{children}</Suspense>:placeholder}</div>;
+}
 import Header from "@student/components/Header";
 import Enhanced3DHero from "@student/components/Enhanced3DHero";
 import Features from "@student/components/Features";
-import Enhanced3DFeatures from "@student/components/Enhanced3DFeatures";
-import ServicesSection from "@student/components/ServicesSection";
-import StatsSection from "@student/components/StatsSection";
-import TestimonialsSection from "@student/components/TestimonialsSection";
-import VideoTestimonialsSection from "@student/components/VideoTestimonialsSection";
-import YouTubeSection from "@student/components/YouTubeSection";
+const Enhanced3DFeatures = lazy(() => import("@student/components/Enhanced3DFeatures"));
+const ServicesSection = lazy(() => import("@student/components/ServicesSection"));
+const StatsSection = lazy(() => import("@student/components/StatsSection"));
+const TestimonialsSection = lazy(() => import("@student/components/TestimonialsSection"));
+const VideoTestimonialsSection = lazy(() => import("@student/components/VideoTestimonialsSection"));
+const YouTubeSection = lazy(() => import("@student/components/YouTubeSection"));
 import CTASection from "@student/components/CTASection";
-import ChatDemo from "@student/components/ChatDemo";
-import ContactSection from "@student/components/ContactSection";
-import EnhancedCountryGuides from "@student/components/EnhancedCountryGuides";
-import SocialMediaLinks from "@student/components/SocialMediaLinks";
+const ChatDemo = lazy(() => import("@student/components/ChatDemo"));
+const ContactSection = lazy(() => import("@student/components/ContactSection"));
+const EnhancedCountryGuides = lazy(() => import("@student/components/EnhancedCountryGuides"));
+const SocialMediaLinks = lazy(() => import("@student/components/SocialMediaLinks"));
 import WhatsAppButton from "@student/components/WhatsAppButton";
-import CompanyExperience from "@student/components/CompanyExperience";
-import StudentGallery from "@student/components/StudentGallery";
-import FoundersSection from "@student/components/FoundersSection";
+const CompanyExperience = lazy(() => import("@student/components/CompanyExperience"));
+const StudentGallery = lazy(() => import("@student/components/StudentGallery"));
+const FoundersSection = lazy(() => import("@student/components/FoundersSection"));
 import { AdminTestComponent } from "@student/components/AdminTestComponent";
 import { useAuth } from "@student/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@student/components/ui/card";
@@ -46,19 +61,19 @@ const Index = () => {
           variant="primary"
         />
         
-        <Enhanced3DFeatures />
+        <DeferredSection><Enhanced3DFeatures /></DeferredSection>
         
         {/* Stats Section */}
-        <StatsSection />
+        <DeferredSection><StatsSection /></DeferredSection>
         
         {/* Services Section */}
-        <ServicesSection />
+        <DeferredSection><ServicesSection /></DeferredSection>
         
         {/* Country Guides */}
-        <EnhancedCountryGuides />
+        <DeferredSection><EnhancedCountryGuides /></DeferredSection>
         
         {/* Company Experience Timer */}
-        <CompanyExperience />
+        <DeferredSection><CompanyExperience /></DeferredSection>
         
         {/* Main CTA Section */}
         <CTASection 
@@ -68,28 +83,28 @@ const Index = () => {
         />
         
         {/* Testimonials */}
-        <TestimonialsSection />
+        <DeferredSection><TestimonialsSection /></DeferredSection>
         
         {/* Student Gallery */}
-        <StudentGallery />
+        <DeferredSection><StudentGallery /></DeferredSection>
         
         {/* Founders Section */}
-        <FoundersSection />
+        <DeferredSection><FoundersSection /></DeferredSection>
         
         {/* Video Testimonials */}
-        <VideoTestimonialsSection />
+        <DeferredSection><VideoTestimonialsSection /></DeferredSection>
         
         {/* YouTube Section */}
-        <YouTubeSection />
+        <DeferredSection><YouTubeSection /></DeferredSection>
         
         {/* Chat Demo */}
-        <ChatDemo />
+        <DeferredSection><ChatDemo /></DeferredSection>
         
         {/* Social Media Links */}
-        <SocialMediaLinks />
+        <DeferredSection><SocialMediaLinks /></DeferredSection>
         
         {/* Contact Section */}
-        <ContactSection />
+        <DeferredSection><ContactSection /></DeferredSection>
         
         {/* WhatsApp Sticky Button */}
         <WhatsAppButton variant="sticky" />
@@ -114,7 +129,7 @@ const Index = () => {
                         Access the admin dashboard to manage users, student leads, website content, and analytics.
                       </p>
                       <Button asChild className="w-full">
-                        <Link to="/dashboard/admin" className="flex items-center gap-2">
+                        <Link reloadDocument to="/admin" className="flex items-center gap-2">
                           Access Admin Dashboard
                           <ArrowRight className="w-4 h-4" />
                         </Link>

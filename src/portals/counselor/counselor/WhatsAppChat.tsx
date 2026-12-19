@@ -164,7 +164,7 @@ export default function WhatsAppChat({ mode }: WhatsAppChatProps) {
         })
         .finally(() => setLoading(false));
     void load();
-    const timer = window.setInterval(load, 5000);
+    const timer = window.setInterval(() => { if (!document.hidden) void load(); }, 30000);
     return () => window.clearInterval(timer);
   }, [mode]);
 
@@ -188,7 +188,7 @@ export default function WhatsAppChat({ mode }: WhatsAppChatProps) {
         void api(`/whatsapp/conversations/${selected.id}/read`, { method: "POST" }).catch(() => {});
       });
     void loadMessages();
-    const timer = window.setInterval(loadMessages, 5000);
+    const timer = window.setInterval(() => { if (!document.hidden) void loadMessages(); }, 30000);
     return () => window.clearInterval(timer);
   }, [selected?.id]);
 

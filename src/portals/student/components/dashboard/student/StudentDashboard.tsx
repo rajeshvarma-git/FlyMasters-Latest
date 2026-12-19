@@ -1,3 +1,4 @@
+import { LoadFailure } from "@shared/ScreenState";
 import { statusInfo } from '@shared/applicationJourney';
 import { fetchAssignedChecklists, requiredDocumentProgress } from '@student/lib/crmApi';
 import { useCallback, useEffect, useState } from 'react';
@@ -18,6 +19,7 @@ import {
 import { useAuth } from '@student/hooks/useAuth';
 import { supabase } from '@student/integrations/supabase/client';
 import { useToast } from '@student/hooks/use-toast';
+import { screenRead } from "@shared/lib/screenReads";
 import { getMyRecommendations, type MyRecommendations, type RecommendedUniversity } from '@student/lib/caseChatApi';
 import { studentDisplayName } from './studentIdentity';
 
@@ -48,7 +50,7 @@ function nextStep(assigned: Awaited<ReturnType<typeof fetchAssignedChecklists>> 
   return { title:'Build your shortlist', detail:'Save universities while you wait for your counselor.', action:'View shortlist', to:'/student/shortlists' };
 }
 
-function UniversityCard({ uni, onToggle }: { uni: RecommendedUniversity; onToggle: () => void }) {
+function UniversityCard({ uni, onToggle, saving }: { saving:boolean; uni: RecommendedUniversity; onToggle: () => void }) {
   return (
     <div className="flex flex-col rounded-xl border border-border/60 bg-card p-4 shadow-sm">
       {uni.imageUrl && <img src={uni.imageUrl} alt={`${uni.name} image`} loading="lazy" className="mb-3 h-32 w-full rounded-lg bg-muted object-contain" onError={(event) => { event.currentTarget.hidden = true; }} />}
@@ -61,7 +63,7 @@ function UniversityCard({ uni, onToggle }: { uni: RecommendedUniversity; onToggl
         </div>
         <button
           type="button"
-          onClick={onToggle}
+          disabled={saving} onClick={onToggle}
           aria-label={uni.saved ? `Remove ${uni.name} from saved` : `Save ${uni.name}`}
           className={`inline-flex shrink-0 items-center gap-1 rounded-lg border px-2.5 py-1.5 text-xs font-semibold ${
             uni.saved ? 'border-rose-200 bg-rose-50 text-rose-600' : 'border-border hover:bg-muted'
@@ -124,21 +126,24 @@ export function StudentDashboard() {
       documents: assigned?.activated ? requiredDocumentProgress(assigned.checklists) + "%" : docRes.count || 0,
       applications: appRes.count || 0,
     });
-  }, [user]);
+  }, [user?.id]);
 
   useEffect(() => {
     if (!user) return;
-    getMyRecommendations()
+    screenRead("recommendations", user.id, getMyRecommendations)
       .then(setRec)
       .catch((e) => setRecError(e instanceof Error ? e.message : 'Could not load your recommendations'));
     loadCounts().catch(() => {});
-  }, [user, loadCounts]);
+  }, [user?.id, loadCounts]);
 
+  const [saving,setSaving]=useState(false);
   const toggleSave = async (uni: RecommendedUniversity) => {
     if (!user) return;
     const next = !uni.saved;
     const flip = (value: boolean) =>
       setRec((r) => r && { ...r, universities: r.universities.map((u) => (u.id === uni.id ? { ...u, saved: value } : u)) });
+    if(saving) return;
+    setSaving(true);
     flip(next);
     try {
       const { error } = next
@@ -150,7 +155,7 @@ export function StudentDashboard() {
     } catch {
       flip(!next);
       toast({ title: 'Could not update your saved universities', variant: 'destructive' });
-    }
+    } finally { setSaving(false); }
   };
 
   const step = counts?.step;
@@ -212,7 +217,7 @@ export function StudentDashboard() {
             {[0, 1, 2].map((i) => <div key={i} className="h-44 animate-pulse rounded-xl bg-muted" />)}
           </div>
         )}
-        {recError && <p className="rounded-xl border border-dashed p-6 text-center text-sm text-muted-foreground">{recError}</p>}
+        {recError && <LoadFailure message={recError}/>}
         {rec && unis.length === 0 && (
           <div className="rounded-xl border border-dashed p-6 text-center">
             <GraduationCap className="mx-auto h-8 w-8 text-muted-foreground" />
@@ -236,7 +241,7 @@ export function StudentDashboard() {
         {unis.length > 0 && (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {unis.map((u) => (
-              <UniversityCard key={u.id} uni={u} onToggle={() => toggleSave(u)} />
+              <UniversityCard saving={saving} key={u.id} uni={u} onToggle={() => toggleSave(u)} />
             ))}
           </div>
         )}

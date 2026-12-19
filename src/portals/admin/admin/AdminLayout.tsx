@@ -1,3 +1,4 @@
+import { ScreenState, LoadFailure } from "@shared/ScreenState";
 import { ReleaseBadge, ReleaseGate } from "@shared/ReleaseUI";
 import { NavLink, Outlet } from "react-router-dom";
 import {
@@ -38,7 +39,7 @@ import { api } from "@admin/lib/api";
 import { useAuth } from "@admin/context/AuthContext";
 import { displayName, initials, isConvertedStudent, openLeadNeedsOwner } from "@admin/lib/utils";
 import { Button } from "@admin/components/ui/Button";
-import { useAdminStore } from "@admin/lib/store";
+import { useAdminStore, refreshStore } from "@admin/lib/store";
 import NotificationBell from "@admin/components/NotificationBell";
 import AlertCenter from "@shared/components/AlertCenter";
 import { useCaseUnread } from "@shared/lib/useCaseUnread";
@@ -261,13 +262,13 @@ export default function AdminLayout() {
         <div className="p-4 pt-14 md:p-8 md:pt-8">
         {store.error && (
           <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-            {store.error}
+            <LoadFailure message={store.error} retry={()=>void refreshStore()}/>
           </div>
         )}
         {store.temporaryCoverage?.map(row=><div key={row.id} className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
           Temporary casework access · {row.branch_name} · Ends {new Date(row.ends_at).toLocaleString()}
         </div>)}
-        <ReleaseGate portal={user?.role as import("@shared/releaseStatus").Portal}><Outlet /></ReleaseGate>
+        <ReleaseGate portal={user?.role as import("@shared/releaseStatus").Portal}><ScreenState><Outlet /></ScreenState></ReleaseGate>
         </div>
       </main>
     </div>

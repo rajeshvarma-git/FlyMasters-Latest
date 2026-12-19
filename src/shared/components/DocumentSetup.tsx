@@ -1,3 +1,4 @@
+import { getAccessToken } from "@shared/lib/authClient";
 import { FormEvent, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { CheckCircle2, ClipboardList, EyeOff, Search, Users } from "lucide-react";
 
@@ -48,7 +49,7 @@ type SetupResponse = {
 };
 
 async function request<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
-  const token = sessionStorage.getItem("fm_token") || "";
+  const token = getAccessToken();
   const res = await fetch(`/api${path}`, {
     method: init?.method || "GET",
     cache: "no-store",
@@ -192,7 +193,7 @@ export default function DocumentSetup({ title = "Documents setup", backSlot }: {
   useEffect(() => {
     void load();
     // Another admin or counsellor may add one meanwhile.
-    const poll = window.setInterval(() => void load(true), 30000);
+    const poll = window.setInterval(() => { if (!document.hidden) void load(true); }, 30000);
     return () => window.clearInterval(poll);
   }, [load]);
 
@@ -272,6 +273,8 @@ export default function DocumentSetup({ title = "Documents setup", backSlot }: {
   };
 
   const patch = async (row: DocRow, change: Partial<DocRow> & { student_ids?: string[] }, done: string) => {
+    if (busy) return;
+    setBusy(true);
     setError("");
     setNotice("");
     try {
@@ -281,7 +284,7 @@ export default function DocumentSetup({ title = "Documents setup", backSlot }: {
       await load(true);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not update the document.");
-    }
+    } finally { setBusy(false); }
   };
 
   const rows = (data?.documents || []).filter((row) =>
@@ -487,15 +490,13 @@ export default function DocumentSetup({ title = "Documents setup", backSlot }: {
                     <p className="mt-1 text-xs text-slate-500">Other students outside your list are on this document too; they stay as they are.</p>
                   ) : null}
                   <div className="mt-2 flex gap-2">
-                    <button
-                      type="button"
-                      disabled={!editPicked.length}
+                    <button type="button" disabled={busy || !editPicked.length}
                       className="rounded-lg bg-sky-600 px-3 py-1 text-xs font-semibold text-white hover:bg-sky-700 disabled:opacity-50"
                       onClick={() => void patch(row, { student_ids: editPicked }, `Students updated for "${row.document_type}".`)}
                     >
                       Save students
                     </button>
-                    <button type="button" className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-white" onClick={() => setEditingId("")}>
+                    <button disabled={busy} type="button" className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-white" onClick={() => setEditingId("")}>
                       Cancel
                     </button>
                   </div>
@@ -512,7 +513,7 @@ export default function DocumentSetup({ title = "Documents setup", backSlot }: {
               {row.can_edit ? (
                 <>
                   {row.audience === "students" ? (
-                    <button
+                    <button disabled={busy}
                       type="button"
                       className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
                       onClick={() => {
@@ -523,14 +524,14 @@ export default function DocumentSetup({ title = "Documents setup", backSlot }: {
                       Edit students
                     </button>
                   ) : null}
-                  <button
+                  <button disabled={busy}
                     type="button"
                     className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
                     onClick={() => void patch(row, { is_active: row.is_active === false }, row.is_active === false ? `"${row.document_type}" is now asked of students.` : `"${row.document_type}" is no longer asked.`)}
                   >
                     {row.is_active === false ? "Ask students" : "Stop asking"}
                   </button>
-                  {!row.library && <button
+                  {!row.library && <button disabled={busy}
                     type="button"
                     className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
                     onClick={() => void patch(row, { staff_only: !row.staff_only }, row.staff_only ? `"${row.document_type}" is visible to students again.` : `"${row.document_type}" is now staff only.`)}

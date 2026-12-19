@@ -1,6 +1,8 @@
+import { LoadFailure, ScreenLoading } from "@shared/ScreenState";
 import { useEffect, useState } from "react";
 import { api, type Referral } from "@partner/lib/api";
 export default function Referrals() {
+  const [failed,setFailed]=useState(false);
   const [rows, setRows] = useState<Referral[]>([]);
   const [statusVisible, setStatusVisible] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -8,16 +10,19 @@ export default function Referrals() {
   useEffect(() => {
     const load = () => api<{ referrals: Referral[]; statusVisible: boolean }>("/referrals")
       .then((d) => {
+        setFailed(false);
         setRows(d.referrals);
         setStatusVisible(d.statusVisible);
       })
+      .catch(()=>setFailed(true))
       .finally(() => setLoading(false));
     void load();
     const timer = window.setInterval(() => { if (document.visibilityState === "visible") void load().catch(() => undefined); }, 30000);
     return () => window.clearInterval(timer);
   }, []);
 
-  if (loading) return <p className="text-sm text-slate-500">Loading…</p>;
+  if (loading) return <ScreenLoading/>;
+  if (failed) return <LoadFailure message="Could not load referrals."/>;
 
   return (
     <div>

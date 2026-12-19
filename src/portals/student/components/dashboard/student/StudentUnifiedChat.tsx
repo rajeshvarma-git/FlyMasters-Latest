@@ -177,6 +177,7 @@ function StudentUnifiedChatInner({ embedded }: { embedded: boolean }) {
   useEffect(() => {
     if (!counselorConv?.id && !telecallerConv?.id && !whatsappVerified) return;
     const poll = window.setInterval(() => {
+      if (document.hidden) return;
       refreshAll().catch((error) => {
         console.error('Team chat poll failed:', error);
       });

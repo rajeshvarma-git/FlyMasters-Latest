@@ -36,7 +36,7 @@ Test names refer to files in [tests](../../tests). Revision links are indexed in
 | S24 | Shared updates / performance | Partial | d17fde5 and 4dd1a1d · local timings in tracker [no writes in sampled refreshes](evidence.md#dashboard-read-safety) | Separate server write, refresh, session renewal and mobile render |
 | S25 | Account privacy and deletion | Review | deletion.db and deleteAudit.db | Retention decision, files, dependencies and recovery in disposable environment |
 | S26 | Responsive student layout | Review | StudentCaseChat.tsx and StudentDashboard.tsx. [Public mobile check only, authenticated student layout pending](evidence.md#production-audit) | Narrow widths, keyboard, navigation, accessibility and scroll |
-| S27 | Full regression / integration / browser tests | Partial | 962 automated checks and 38/38 isolated desktop checks [cb68cc7](browser-qa-cb68cc7.md). [Live 21 passed, 1 failed, 164 blocked](evidence.md#production-audit) | Provider, visible browser, device, migration and failure evidence on one build |
+| S27 | Full regression / integration / browser tests | Partial | [R4 local 980/980](evidence.md#r4-local-checks), earlier 962 automated checks and 38/38 isolated desktop checks [cb68cc7](browser-qa-cb68cc7.md). [Live 21 passed, 1 failed, 164 blocked](evidence.md#production-audit) | Provider, visible browser, device, migration and failure evidence on one build |
 | S28 | Review and release | Hold | Release policy in baseline | Review exact candidate, approve, rehearse rollback, obtain deployment authority |
 
 ## Acceptance scenarios

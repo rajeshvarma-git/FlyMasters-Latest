@@ -101,10 +101,10 @@ test("a web build keeps quiet when nothing is configured, because same-origin is
   assert.deepEqual(said, []);
 });
 
-test("the token goes to localStorage on a device and sessionStorage in a browser", () => {
+test("the web and device token stores survive opening a sibling tab", () => {
   const win = { sessionStorage: { name: "session" }, localStorage: { name: "local" } };
   assert.equal(storageFor(true, win).name, "local", "sessionStorage is emptied when the WebView is reclaimed");
-  assert.equal(storageFor(false, win).name, "session", "a staff token should not outlive the tab on a shared machine");
+  assert.equal(storageFor(false, win).name, "local", "same-origin tabs must share the staff session");
 });
 
 test("every portal's API client goes through the shared base", () => {

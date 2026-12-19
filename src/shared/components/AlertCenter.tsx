@@ -74,7 +74,7 @@ function playTone(name: string) {
 
 export default function AlertCenter({
   fetchJson,
-  pollMs = 20000,
+  pollMs = 30000,
 }: {
   /** the portal's own api helper, so this component carries no auth logic */
   fetchJson: <T>(path: string, options?: { method?: string; body?: unknown }) => Promise<T>;
@@ -88,6 +88,7 @@ export default function AlertCenter({
   const seen = useRef<Set<string>>(new Set());
 
   const poll = useCallback(async () => {
+    if (document.hidden) return;
     try {
       const request = ++version.current;
       const data = await fetchJson<{ alerts: Alert[] }>("/alerts/feed");

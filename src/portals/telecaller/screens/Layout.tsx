@@ -1,3 +1,5 @@
+import { MobileMenu } from "@shared/MobileMenu";
+import { ScreenState, LoadFailure } from "@shared/ScreenState";
 import { ReleaseBadge, ReleaseGate } from "@shared/ReleaseUI";
 import { NavLink, Outlet } from "react-router-dom";
 import { useEffect, useState } from "react";
@@ -6,7 +8,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@telecaller/context/AuthContext";
 import { displayName, initials, isConvertedStudent } from "@telecaller/lib/utils";
-import { useStore } from "@telecaller/lib/store";
+import { useStore, refreshStore } from "@telecaller/lib/store";
 import AlertCenter from "@shared/components/AlertCenter";
 import { useCaseUnread } from "@shared/lib/useCaseUnread";
 import { api } from "@telecaller/lib/api";
@@ -90,9 +92,14 @@ export default function Layout() {
     );
   };
 
-  return (
-    <div className="min-h-screen bg-slate-50 md:flex">
-      {/* Left sidebar replaces the old top header; same pattern as the counselor portal. */}
+  const [phone, setPhone] = useState(()=>window.matchMedia("(max-width: 767px)").matches);
+  useEffect(()=>{
+    const media=window.matchMedia("(max-width: 767px)");
+    const sync=()=>setPhone(media.matches);
+    media.addEventListener("change",sync);
+    return ()=>media.removeEventListener("change",sync);
+  },[]);
+  const sidebar=(
       <aside className="hidden w-60 shrink-0 flex-col bg-navy-950 md:sticky md:top-0 md:flex md:h-screen">
         <div className="flex items-center gap-3 px-4 py-4">
           <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-sky-500 text-white">
@@ -119,15 +126,20 @@ export default function Layout() {
           </button>
         </div>
       </aside>
+  );
+  return (
+    <div className="min-h-screen bg-slate-50 md:flex">
+      {/* Left sidebar replaces the old top header; same pattern as the counselor portal. */}
+      {phone ? <MobileMenu>{sidebar}</MobileMenu> : sidebar}
 
       <main className="min-w-0 flex-1 px-4 py-5 pb-20 md:pb-5">
         <div className="mx-auto max-w-5xl">
           {store.error && (
             <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-              {store.error}
+              <LoadFailure message={store.error} retry={()=>void refreshStore()}/>
             </div>
           )}
-          <ReleaseGate portal="telecaller"><Outlet /></ReleaseGate>
+          <ReleaseGate portal="telecaller"><ScreenState><Outlet /></ScreenState></ReleaseGate>
         </div>
       </main>
 

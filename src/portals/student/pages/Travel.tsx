@@ -6,7 +6,8 @@ import { Button } from '@student/components/ui/button';
 import { Card, CardContent } from '@student/components/ui/card';
 import { Badge } from '@student/components/ui/badge';
 import { Phone, MessageCircle, MapPin, Calendar, CheckCircle2, Star, Image as ImageIcon } from 'lucide-react';
-import * as Icons from 'lucide-react';
+import { Plane, Hotel, Car, Bus, Ship, Train, Globe, Compass, Camera, Mountain, Palmtree, Ticket, Luggage, Shield, CreditCard, Briefcase, Backpack, Map, FileText, Users, Headphones } from 'lucide-react';
+const travelIcons = new globalThis.Map(Object.entries({ Plane, Hotel, Car, Bus, Ship, Train, Globe, Compass, Camera, Mountain, Palmtree, Ticket, Luggage, Shield, CreditCard, Briefcase, Backpack, Map, FileText, Users, Headphones, Phone, MessageCircle, MapPin, Calendar, CheckCircle2, Star }));
 import SEOHead from '@student/components/SEOHead';
 import { motion } from 'framer-motion';
 import EnhancedBookingModal from '@student/components/travel/EnhancedBookingModal';
@@ -234,7 +235,7 @@ export default function Travel() {
           </motion.h2>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-16">
             {services?.map((service, index) => {
-              const Icon = service.icon_name ? Icons[service.icon_name as keyof typeof Icons] as React.ComponentType<{ className?: string }> : null;
+              const Icon = service.icon_name ? travelIcons.get(service.icon_name) ?? Plane : null;
               return (
                 <motion.div key={service.id} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }} transition={{ delay: index * 0.1 }}>

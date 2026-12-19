@@ -142,6 +142,7 @@ function StudentPrivateChatInner({ embedded }: { embedded: boolean }) {
       .subscribe();
 
     const poll = window.setInterval(() => {
+      if (document.hidden) return;
       fetchMessages(conversation.id).catch((error) => {
         console.error('Counselor chat poll failed:', error);
       });

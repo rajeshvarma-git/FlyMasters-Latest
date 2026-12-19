@@ -1,5 +1,8 @@
 # FlyMasters student journey
 
+**19 December 2026 · R4 development through 3e90c40.** Local regression 980/980, typecheck and web build passed. Student Android debug package built. Visible phone, cross-tab and live Android journeys pending. Release on hold. See [R4 evidence](delivery/evidence.md#r4-local-checks).
+
+
 - [ ] 19 December 2026 · F1–F3 and D1 · Verify partner name and permitted stage only, library activation, picker identity and the student journey after cleanup in both branches. Visible acceptance pending.
 
 - [ ] S1–S7 · Verify the simplified menus, legacy staff redirects, cold-lead alert removal, conversion names and currency display in both branches. [Status report](delivery/feature-status.md).

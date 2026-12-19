@@ -1,5 +1,8 @@
 # FlyMasters · Delivery record
 
+**19 December 2026 · R4 development through 3e90c40.** Local regression 980/980, typecheck and web build passed. Student Android debug package built. Visible phone, cross-tab and live Android journeys pending. Release on hold. See [R4 evidence](evidence.md#r4-local-checks).
+
+
 **19 December 2026 · F1–F3 and D1** · [Partner privacy, library activation, picker and legacy cleanup evidence](evidence.md). Visible acceptance remains pending.
 
 **19 December 2026 · S1–S7** · [Portal feature status](feature-status.md) records working features, known issues, Phase 2 scope and retired routes. Browser checks remain pending.

@@ -30,7 +30,7 @@ function useHr() {
   }, []);
   useEffect(() => {
     load();
-    const timer = setInterval(load, 30000);
+    const timer = setInterval(() => { if (!document.hidden) void load(); }, 30000);
     window.addEventListener("focus", load);
     return () => { clearInterval(timer); window.removeEventListener("focus", load); };
   }, [load]);

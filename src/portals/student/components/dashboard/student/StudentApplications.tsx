@@ -114,7 +114,7 @@ export function StudentApplications() {
     if (!user) return;
     void load();
     // The counselor moves applications forward while you are here.
-    const poll = window.setInterval(() => void load(true), 8000);
+    const poll = window.setInterval(() => { if (!document.hidden) void load(true); }, 30000);
     return () => window.clearInterval(poll);
   }, [user, load]);
 
