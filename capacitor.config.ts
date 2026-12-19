@@ -6,6 +6,10 @@ const config: CapacitorConfig = {
   appId: "com.flymasters.app",
   appName: "Fly Masters",
   webDir: "dist-student",
+  // Android 15+ edge-to-edge: inset the whole WebView once, including fixed chat headers.
+  android: { adjustMarginsForEdgeToEdge: "auto" },
+  ios: { contentInset: "always" },
+  plugins: { StatusBar: { overlaysWebView: false } },
   server: {
     // The app is served from the bundle; only a live-reload run points at a dev server.
     androidScheme: "https",
