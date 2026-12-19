@@ -129,7 +129,9 @@ function ShortcutButton({
 export function MobileAssistiveTouch() {
   const [open, setOpen] = useState(false);
   const [dragging, setDragging] = useState(false);
-  const [fabPos, setFabPos] = useState({ x: 16, y: 24 });
+  const [fabPos, setFabPos] = useState({ x: 10, y: 96 });
+  const [hidden,setHidden] = useState(false);
+  const fab = useRef<HTMLButtonElement>(null);
   const dragRef = useRef<{ startX: number; startY: number; origX: number; origY: number } | null>(null);
   const { user } = useAuth();
   const navigate = useNavigate();
@@ -171,7 +173,7 @@ export function MobileAssistiveTouch() {
       origX: fabPos.x,
       origY: fabPos.y,
     };
-    (e.target as HTMLElement).setPointerCapture(e.pointerId);
+    e.currentTarget.setPointerCapture(e.pointerId);
   };
 
   const onFabPointerMove = (e: React.PointerEvent) => {
@@ -187,13 +189,57 @@ export function MobileAssistiveTouch() {
   };
 
   const onFabPointerUp = (e: React.PointerEvent) => {
-    if (!dragging) setOpen((v) => !v);
+    if (!dragging && e.type !== "pointercancel") setOpen((v) => !v);
     setDragging(false);
     dragRef.current = null;
-    (e.target as HTMLElement).releasePointerCapture(e.pointerId);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
   };
 
-  if (location.pathname === '/auth') return null;
+  useEffect(() => {
+    const button = fab.current;
+    if (!button || open || dragging) return;
+    let timer = 0;
+    const check = () => {
+      if (dragRef.current) return;
+      if (document.activeElement?.matches("input,textarea,select,[contenteditable=true]")) {
+        setHidden(true);
+        return;
+      }
+      const rect = button.getBoundingClientRect();
+      if (!rect.width) return;
+      const controls = document.querySelectorAll("input,textarea,select,button,a[href],[role=button],[contenteditable=true]");
+      const blocked = Array.from(controls).some(control=>{
+        if (control === button) return false;
+        const r = control.getBoundingClientRect();
+        return r.width && r.height && r.left<rect.right+4 && r.right>rect.left-4 && r.top<rect.bottom+4 && r.bottom>rect.top-4;
+      });
+      setHidden(blocked);
+    };
+    const pause = () => {
+      if (dragRef.current) return;
+      setHidden(true);
+      window.clearTimeout(timer);
+      timer = window.setTimeout(check,250);
+    };
+    const observer = new MutationObserver(check);
+    observer.observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:["hidden","class","style"]});
+    const resize = new ResizeObserver(check);
+    resize.observe(document.body);
+    document.addEventListener("scroll",pause,true);
+    document.addEventListener("focusin",check);
+    document.addEventListener("focusout",pause);
+    window.addEventListener("resize",pause);
+    check();
+    return ()=>{
+      observer.disconnect(); resize.disconnect(); window.clearTimeout(timer);
+      document.removeEventListener("scroll",pause,true);
+      document.removeEventListener("focusin",check);
+      document.removeEventListener("focusout",pause);
+      window.removeEventListener("resize",pause);
+    };
+  },[location.pathname,open,dragging,fabPos]);
+
+  if (/^\/(?:auth|chat|student\/(?:messages|chat))(?:\/|$)/.test(location.pathname)) return null;
 
   return (
     <div className="md:hidden">
@@ -217,22 +263,23 @@ export function MobileAssistiveTouch() {
 
       <button
         type="button"
+        ref={fab}
         aria-label={open ? 'Close shortcuts' : 'Open shortcuts'}
         className={cn(
-          'assistive-fab fixed z-[101] w-[58px] h-[58px] rounded-full',
+          'assistive-fab fixed z-[101] w-[42px] h-[42px] rounded-full',
           'bg-white/90 backdrop-blur-md border border-black/10 shadow-lg',
           'flex items-center justify-center touch-none select-none',
           'active:scale-95 transition-transform',
           open && 'ring-2 ring-primary/40'
         )}
-        style={{ right: fabPos.x, bottom: fabPos.y }}
+        style={{ right: fabPos.x, bottom: fabPos.y, visibility:hidden && !open && !dragging ? "hidden" : undefined }}
         onPointerDown={onFabPointerDown}
         onPointerMove={onFabPointerMove}
         onPointerUp={onFabPointerUp}
         onPointerCancel={onFabPointerUp}
       >
-        <span className="assistive-fab-inner w-[46px] h-[46px] rounded-full border-[2.5px] border-neutral-400/80 flex items-center justify-center bg-neutral-100/80">
-          <span className="w-[34px] h-[34px] rounded-full border border-neutral-400/60" />
+        <span className="assistive-fab-inner w-[32px] h-[32px] rounded-full border-[2.5px] border-neutral-400/80 flex items-center justify-center bg-neutral-100/80">
+          <span className="w-[22px] h-[22px] rounded-full border border-neutral-400/60" />
         </span>
       </button>
     </div>
