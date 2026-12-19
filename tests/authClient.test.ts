@@ -178,3 +178,56 @@ test("the refresh token goes to the best store the platform has, and nothing is 
   assert.equal(pickRefreshStore(true, undefined), "browser-storage");
   assert.equal(pickRefreshStore(false, secure), "browser-storage", "the web has no keychain");
 });
+
+test("web tabs seed from latest login once and retain separate identities and refresh tokens", async t=>{
+  const held=new Set<string>();
+  const original=Object.getOwnPropertyDescriptor(globalThis,"navigator");
+  const oldListener=g.window.addEventListener;
+  const session=g.sessionStorage;
+  const shared=g.localStorage;
+  const tabs=[new MemoryStorage(),new MemoryStorage(),new MemoryStorage()];
+  const select=(i:number)=>{g.sessionStorage=g.window.sessionStorage=tabs[i];};
+  g.window.addEventListener=()=>{};
+  Object.defineProperty(globalThis,"navigator",{configurable:true,value:{locks:{
+    request:async (key:string,options:any,callback?:any)=>{
+      if (!callback) return options();
+      const available=!held.has(key);
+      held.add(key);
+      return callback(available?{}:null);
+    }
+  }}});
+  t.after(()=>{
+    if(original) Object.defineProperty(globalThis,"navigator",original);
+    else delete g.navigator;
+    g.window.addEventListener=oldListener;
+    g.sessionStorage=g.window.sessionStorage=session;
+    shared.clear();
+  });
+  shared.clear();
+  select(0);
+  await auth.startStaffTab();
+  auth.saveTokens({token:"admin",refreshToken:"admin-r",tabSeed:"admin-seed"});
+  stubFetch(({init})=>{
+    const body=JSON.parse(String(init.body));
+    if(!body.newTab) return reply(200,{ok:true});
+    return reply(200,{user:{role:body.refreshToken.split("-")[0]},token:body.refreshToken+"-access",
+      refreshToken:body.refreshToken+"-private",tabSeed:body.refreshToken+"-next"});
+  });
+  select(1);
+  await auth.startStaffTab();
+  assert.equal(auth.getAccessToken(),"admin-seed-access");
+  assert.equal(await auth.getRefreshToken(),"admin-seed-private");
+  auth.saveTokens({token:"caller",refreshToken:"caller-r",tabSeed:"caller-seed"});
+  select(0);
+  assert.equal(auth.getAccessToken(),"admin");
+  assert.equal(await auth.getRefreshToken(),"admin-r");
+  select(2);
+  await auth.startStaffTab();
+  assert.equal(auth.getAccessToken(),"caller-seed-access");
+  await auth.signOut();
+  assert.equal(auth.getAccessToken(),"");
+  select(1);
+  assert.equal(auth.getAccessToken(),"caller");
+  assert.equal(await auth.getRefreshToken(),"caller-r");
+  assert.equal(shared.getItem("fm_token"),null);
+});

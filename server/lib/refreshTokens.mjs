@@ -74,7 +74,7 @@ export async function revokeAllForUser(db, userId, reason) {
  * family before throwing, so a stolen token costs the thief and the victim the session rather than
  * silently granting the thief a rolling one.
  */
-export async function rotateRefreshToken(db, presented) {
+export async function rotateRefreshToken(db, presented, newTab = false) {
   const value = String(presented || "");
   if (!value) throw new RefreshRejected("No refresh token was given.");
   const hash = hashToken(value);
@@ -94,7 +94,9 @@ export async function rotateRefreshToken(db, presented) {
     const row = claimed.rows[0];
     if (row) {
       const next = await issueRefreshToken(tx, { userId: row.user_id, familyId: row.family_id });
-      return { ok: true, session: { ...next, userId: row.user_id } };
+      // Consume the seed and issue the independent tab family in the same transaction.
+      const tab = newTab ? await issueRefreshToken(tx, {userId:row.user_id}) : null;
+      return { ok: true, session: { ...next, userId: row.user_id, tab } };
     }
 
     // Nothing was claimed. Work out why, without telling the caller more than "sign in again".

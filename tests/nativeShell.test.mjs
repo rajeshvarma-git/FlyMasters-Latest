@@ -104,7 +104,7 @@ test("a web build keeps quiet when nothing is configured, because same-origin is
 test("the web and device token stores survive opening a sibling tab", () => {
   const win = { sessionStorage: { name: "session" }, localStorage: { name: "local" } };
   assert.equal(storageFor(true, win).name, "local", "sessionStorage is emptied when the WebView is reclaimed");
-  assert.equal(storageFor(false, win).name, "local", "same-origin tabs must share the staff session");
+  assert.equal(storageFor(false, win).name, "session", "web staff sessions belong to the tab");
 });
 
 test("every portal's API client goes through the shared base", () => {

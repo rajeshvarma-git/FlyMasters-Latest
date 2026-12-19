@@ -1,3 +1,4 @@
+import { isNative } from "./native";
 // Staying signed in: one access token, refreshed quietly, for every staff portal.
 //
 // The access token is fifteen minutes long and cannot be revoked, which is the point: its lifetime is
@@ -38,16 +39,29 @@ export function setRefreshToken(token: string | null): void {
 }
 
 /** Everything a sign-in or a refresh hands back. `refreshToken` is absent on an older server. */
-export type SignInTokens = { token: string; refreshToken?: string | null; expiresIn?: string };
+export type SignInTokens = { tabSeed?: string; token: string; refreshToken?: string | null; expiresIn?: string };
 
 /** Stores a fresh sign-in. Call this with the whole sign-in response, not just the access token. */
 export function saveTokens(data: SignInTokens): void {
+  if (data.tabSeed && !isNative()) {
+    const owner = crypto.randomUUID();
+    writeToken("fm_seed_owner", owner);
+    try { localStorage.setItem("fm_latest", JSON.stringify({owner, seed:data.tabSeed})); } catch {}
+  }
   setAccessToken(data.token || null);
   if (data.refreshToken !== undefined) setRefreshToken(data.refreshToken || null);
 }
 
 /** Clears the browser only. Use `signOut` to end the session on the server too. */
 export function clearTokens(): void {
+  const owner = readToken("fm_seed_owner");
+  if (owner && !isNative()) {
+    try {
+      if (JSON.parse(localStorage.getItem("fm_latest") || "{}").owner === owner)
+        localStorage.removeItem("fm_latest");
+    } catch {}
+    writeToken("fm_seed_owner",null);
+  }
   setAccessToken(null);
   setRefreshToken(null);
   writeToken(USER_KEY, null);
@@ -61,7 +75,7 @@ export async function refreshAccessToken(): Promise<string | null> {
   if (inFlight) return inFlight;
   const previous = getAccessToken();
   const rotate = async () => {
-    if (getAccessToken() !== previous) return getAccessToken() || null;
+    if (getAccessToken() !== previous) return null;
     const refreshToken = await getRefreshToken();
     if (!refreshToken) return null;
     try {
@@ -70,7 +84,7 @@ export async function refreshAccessToken(): Promise<string | null> {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refreshToken }),
       });
-      if (getAccessToken() !== previous) return getAccessToken() || null;
+      if (getAccessToken() !== previous) return null;
       if (!res.ok) {
         clearTokens();
         return null;
@@ -109,6 +123,8 @@ export async function fetchWithRefresh(url: string, init: RequestInit = {}): Pro
   const first = await fetch(url, { ...init, headers });
   if (first.status !== 401 || !hadAuth) return first;
 
+  const current = getAccessToken();
+  if (current && headers.Authorization !== "Bearer "+current) return first;
   const token = await refreshAccessToken();
   if (!token) return first;
   return fetch(url, { ...init, headers: { ...headers, Authorization: `Bearer ${token}` } });
@@ -132,4 +148,47 @@ export async function signOut(): Promise<void> {
     }
   }
   clearTokens();
+}
+
+// Only invoked before mounting a web staff portal. A duplicated tab may have
+// inherited sessionStorage, so reserve its id before trusting its credentials.
+export async function startStaffTab() {
+  if (isNative()) return;
+  try {
+    for (const key of [TOKEN_KEY,USER_KEY,REFRESH_KEY]) localStorage.removeItem(key);
+    const locks = navigator.locks;
+    if (!locks) return; // Never race another tab for a single-use seed.
+    const reserve = (id:string) => new Promise<boolean>((resolve,reject)=>{
+      void locks.request("fm-tab-"+id,{ifAvailable:true},async lock=>{
+        resolve(Boolean(lock));
+        if (lock) await new Promise<void>(release=>window.addEventListener("pagehide",()=>release(),{once:true}));
+      }).catch(reject);
+    });
+    const prior = sessionStorage.getItem("fm_tab");
+    if (prior && await reserve(prior)) return;
+    const id = crypto.randomUUID();
+    if (!await reserve(id)) return;
+    for (const key of [TOKEN_KEY,USER_KEY,REFRESH_KEY,"fm_seed_owner"]) sessionStorage.removeItem(key);
+    sessionStorage.setItem("fm_tab",id);
+    await locks.request("fm-tab-seed",async ()=>{
+      const raw = localStorage.getItem("fm_latest");
+      if (!raw) return;
+      const {seed,owner} = JSON.parse(raw);
+      if (!seed || !owner) return;
+      const res = await fetch(apiBase()+"/api/auth/refresh",{
+        method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({refreshToken:seed,newTab:true}),
+        signal:AbortSignal.timeout(10000)
+      });
+      if (!res.ok) {
+        if (res.status===401 && localStorage.getItem("fm_latest")===raw) localStorage.removeItem("fm_latest");
+        return;
+      }
+      const data = await res.json();
+      if (!data.tabSeed || !data.token || !data.refreshToken || !data.user || localStorage.getItem("fm_latest")!==raw) return;
+      localStorage.setItem("fm_latest",JSON.stringify({owner,seed:data.tabSeed}));
+      saveTokens({token:data.token,refreshToken:data.refreshToken});
+      writeToken(USER_KEY,JSON.stringify(data.user));
+    });
+  } catch { /* Offline or storage denied: use the normal login page. */ }
 }

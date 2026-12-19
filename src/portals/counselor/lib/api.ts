@@ -11,8 +11,8 @@ export function getToken() {
   return getAccessToken();
 }
 
-export function setAuth(token: string, user: unknown, refreshToken?: string | null) {
-  saveTokens({ token, refreshToken });
+export function setAuth(token: string, user: unknown, refreshToken?: string | null, tabSeed?: string) {
+  saveTokens({ token, refreshToken, tabSeed });
   writeToken(USER_KEY, JSON.stringify(user));
 }
 
