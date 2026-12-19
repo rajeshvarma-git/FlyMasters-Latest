@@ -684,7 +684,7 @@ async function recommendations(known, countries = destinations(known.country)) {
       deadline: "Deadline to be confirmed",
       languageReq: "Entry requirements to be confirmed",
       postStudyVisa: "Check official visa guidance for your nationality and course",
-      ranking: u.ranking ? `Ranked #${u.ranking}` : "University catalogue",
+      ranking: Number.isInteger(u.global_ranking) && u.global_ranking>0 ? `Ranked #${u.global_ranking}` : "University catalogue",
       website: u.website_url || undefined,
       imageUrl: u.campus_image_url || u.logo_url || null,
     }));
