@@ -33,6 +33,7 @@ function simulate(t, changes={}, fail=false) {
   t.mock.method(pool,"connect",async () => ({
     async query(sql,params) {
       calls.push(sql.trim().split(/\s+/)[0]);
+      if (sql.includes("FROM auth_users") || sql.includes("fm_mobile")) return {rows:[],rowCount:0};
       if (sql.includes("FOR UPDATE")) return {rows:[
         {table_name:"student_leads",id:"l",branch_id:"b",data:{...owned,preferences:{target_degree:"Masters"},...changes}},
         {table_name:"profiles",id:"p",data:{}},

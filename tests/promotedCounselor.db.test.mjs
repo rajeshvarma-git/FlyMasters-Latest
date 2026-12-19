@@ -43,7 +43,7 @@ async function run(h, { body = {}, params = {}, actor }) {
 const SUPER = { id: "boss", role: "super_admin", email: "boss@x.test", scope: { allBranches: true, branchIds: [] } };
 
 test("a telecaller made a counselor can open the portal and sees the student they converted once an admin assigns it", { skip }, async () => {
-  const created = await run(handler(core, "/api/users", "post"), { actor: SUPER, body: { email: "promo@x.test", password: "secret12", firstName: "Pro", lastName: "Moted", role: "telecaller", branchId: B1 } });
+  const created = await run(handler(core, "/api/users", "post"), { actor: SUPER, body: { email: "promo@x.test", password: "secret12", phone: "9000000002", firstName: "Pro", lastName: "Moted", role: "telecaller", branchId: B1 } });
   assert.equal(created.code, 200, JSON.stringify(created.body));
   const C = created.body.id;
   assert.match(C, /^user-/, "the setup should reproduce a non-UUID login id");
@@ -56,7 +56,7 @@ test("a telecaller made a counselor can open the portal and sees the student the
   await pool.query("INSERT INTO app_records (id, table_name, data, branch_id) VALUES ($1, 'student_leads', $2::jsonb, $3)", [leadId, JSON.stringify(data), B1]);
 
   const me = { id: C, role: "counselor", email: "promo@x.test", scope: { allBranches: false, branchIds: [B1] } };
-  const edit = await run(handler(counselor, "/api/counselor/profile", "put"), { actor: me, body: { firstName: "New", phone: "9000000002" } });
+  const edit = await run(handler(counselor, "/api/counselor/profile", "put"), { actor: me, body: { firstName: "New" } });
   assert.equal(edit.code, 200, JSON.stringify(edit.body));
   const profile = await run(handler(counselor, "/api/counselor/me", "get"), { actor: me });
   assert.equal(profile.body.user.id, C);

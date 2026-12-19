@@ -1,3 +1,4 @@
+let mobileSequence = 9100000000;
 // The sign-in, refresh and sign-out routes end to end, against a real PostgreSQL (milestone 1.3).
 //
 // refreshRotation.db.test.mjs covers the token library on its own. This covers what the API does with
@@ -77,7 +78,7 @@ async function staffMember(role = "counselor") {
   const email = `refresh.${seq}.${randomBytes(3).toString("hex")}@x.test`;
   const made = await run(h.createUser, {
     actor: SUPER,
-    body: { email, password: PASSWORD, firstName: "Asha", lastName: "Rao", phone: "9000000000", role, branchId: B1 },
+    body: { email, password: PASSWORD, firstName: "Asha", lastName: "Rao", phone: String(++mobileSequence), role, branchId: B1 },
   });
   assert.equal(made.code, 200, JSON.stringify(made.body));
   const signedIn = await run(h.signin, { body: { email, password: PASSWORD } });

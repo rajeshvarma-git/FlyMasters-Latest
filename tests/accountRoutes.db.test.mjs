@@ -1,3 +1,4 @@
+let mobileSequence = 9100000000;
 // Launch contract, account creation: the real route handlers against a real PostgreSQL.
 // POST /api/users, the public admin and telecaller sign-ups, and sign-in run exactly as in production; the
 // schema comes from the repo's own migrations, built in a throwaway schema that is dropped at the end.
@@ -83,7 +84,7 @@ async function whileFailing(match, fn) {
   try { return await fn(); } finally { pool.query = original; console.error = quiet; }
 }
 
-const person = (email, extra = {}) => ({ email, password: "secret12", firstName: "Asha", lastName: "Rao", phone: "9000000000", ...extra });
+const person = (email, extra = {}) => ({ email, password: "secret12", firstName: "Asha", lastName: "Rao", phone: String(++mobileSequence), ...extra });
 
 // ---- allowed creation ------------------------------------------------------------------------------------
 

@@ -243,19 +243,19 @@ test("setAccountBranches: an admin may be given no branches (no scoped role)", a
 
 test("createAccount: login, role and memberships are one transaction; a scoped role without a branch writes nothing", async () => {
   const pool = fakePool((text) => { if (text.startsWith("INSERT INTO user_roles")) return { rows: [{ user_id: "u1" }] }; });
-  await createAccount(pool, { id: "u1", email: "a@b.c", passwordHash: "h", role: "telecaller", branchIds: ["b1"] });
+  await createAccount(pool, { id: "u1", email: "a@b.test", passwordHash: "h", role: "telecaller", branchIds: ["b1"] });
   assert.deepEqual(pool.log, ["BEGIN", "INSERT INTO auth_users", "SELECT 1 FROM", "INSERT INTO user_roles", "DELETE FROM user_branches", "INSERT INTO user_branches", "COMMIT", "RELEASE"]);
   const empty = fakePool(() => ({ rows: [] }));
-  await assert.rejects(() => createAccount(empty, { id: "u2", email: "x@y.z", passwordHash: "h", role: "counselor", branchIds: [] }), (e) => e.status === 400);
+  await assert.rejects(() => createAccount(empty, { id: "u2", email: "x@y.test", passwordHash: "h", role: "counselor", branchIds: [] }), (e) => e.status === 400);
   assert.deepEqual(empty.log, [], "no connection was even opened");
 });
 
 test("createAccount: a role failure after the login insert rolls the login back; a duplicate email is a 400", async () => {
   const fail = fakePool((text) => { if (text.startsWith("INSERT INTO user_roles")) throw new Error("role write failed"); });
-  await assert.rejects(() => createAccount(fail, { id: "u1", email: "a@b.c", passwordHash: "h", role: "admin" }), /role write failed/);
+  await assert.rejects(() => createAccount(fail, { id: "u1", email: "a@b.test", passwordHash: "h", role: "admin" }), /role write failed/);
   assert.ok(fail.log.includes("ROLLBACK") && !fail.log.includes("COMMIT"));
   const dup = fakePool((text) => { if (text.startsWith("INSERT INTO auth_users")) throw Object.assign(new Error("dup"), { code: "23505" }); });
-  await assert.rejects(() => createAccount(dup, { id: "u1", email: "a@b.c", passwordHash: "h", role: "admin" }), (e) => e.status === 400);
+  await assert.rejects(() => createAccount(dup, { id: "u1", email: "a@b.test", passwordHash: "h", role: "admin" }), (e) => e.status === 400);
 });
 
 test("upsertUserRole never picks a branch: a new row without one has none", async () => {
@@ -340,10 +340,10 @@ test("F3: every writer refuses an account that does not exist, before writing an
 
 test("F4: self-registration creates account and role together, with no branch and no branch access", async () => {
   const pool = fakePool((text) => { if (text.startsWith("INSERT INTO user_roles")) return { rows: [{ user_id: "t1" }] }; });
-  await createAccount(pool, { id: "t1", email: "t@x.y", passwordHash: "h", role: "telecaller", allowUnassigned: true });
+  await createAccount(pool, { id: "t1", email: "t@x.test", passwordHash: "h", role: "telecaller", allowUnassigned: true });
   assert.deepEqual(pool.log, ["BEGIN", "INSERT INTO auth_users", "SELECT 1 FROM", "INSERT INTO user_roles", "DELETE FROM user_branches", "COMMIT", "RELEASE"]);
   const strict = fakePool(() => ({ rows: [] }));
-  await assert.rejects(() => createAccount(strict, { id: "t2", email: "x@y.z", passwordHash: "h", role: "telecaller" }), (e) => e.status === 400);
+  await assert.rejects(() => createAccount(strict, { id: "t2", email: "x@y.test", passwordHash: "h", role: "telecaller" }), (e) => e.status === 400);
 });
 
 test("F4: admin, telecaller and partner provisioning routes use the transactional writer", () => {

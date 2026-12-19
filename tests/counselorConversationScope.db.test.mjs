@@ -528,17 +528,20 @@ test("concurrent profile edits stay on the two authenticated accounts and partia
   await Promise.all(people.map(async (actor, i) => {
     const phone = "900000020" + i;
     const firstName = "Counselor" + i;
-    const saved = await run(h.profile, { actor, body: { phone, firstName, user_id: people[1-i].id } });
+    const original = (await run(h.me,{actor})).body.user.phone;
+    const denied = await run(h.profile, { actor, body: { phone, firstName, user_id: people[1-i].id } });
+    assert.equal(denied.code,403);
+    const saved = await run(h.profile, {actor,body:{firstName,user_id:people[1-i].id}});
     assert.equal(saved.code, 200, JSON.stringify(saved.body));
     const partial = await run(h.profile, { actor, body: { bio: "Updated" } });
     assert.equal(partial.code, 200);
     const me = (await run(h.me, { actor })).body.user;
     assert.equal(me.id, actor.id);
-    assert.equal(me.phone, phone);
+    assert.equal(me.phone, original);
     assert.equal(me.firstName, firstName);
     const { rows } = await pool.query("SELECT data FROM app_records WHERE table_name='profiles' AND data->>'user_id'=$1", [actor.id]);
     assert.equal(rows.length, 1);
-    assert.equal(rows[0].data.phone, phone);
+    assert.equal(rows[0].data.phone || "", original || "");
     assert.equal(rows[0].data.first_name, firstName);
   }));
   assert.deepEqual(await shared(), before);
