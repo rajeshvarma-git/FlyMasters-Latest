@@ -1,5 +1,12 @@
 # FlyMasters · Client walkthrough and training guide
 
+### Staff sign-in and student phone checks
+
+A fresh Chrome staff tab picks up the most recent staff login. To work side by side, open the staff sign-in page in a new tab and sign in with the next role. Existing tabs retain their own sessions. Signing out ends the current tab’s session. Use sign out everywhere to revoke refresh access for that account across devices. Shared computers still require separate browser profiles for different people.
+
+In advisor chat, give a future month and year or choose **Not decided**. General planning guidance needs counselor confirmation. Use **Show all** if your destinations have no catalogue entries. Opening an external university website uses a browser tab inside the Android app. Recheck costs once the counselor provides actual fee data.
+
+
 ### Sign-up and duplicate contacts · development preview
 
 ```mermaid

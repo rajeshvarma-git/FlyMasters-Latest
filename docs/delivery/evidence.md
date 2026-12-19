@@ -359,3 +359,23 @@ PostgreSQL first run 979/980 with OTP subprocess failure, repeated 980/980. Type
 **Regression history.** Initial runs exposed obsolete test schemas, shared fixture numbers, weak test passwords and stale counselor edit expectations. The telecaller SQL mirror needed the UUID representation of a staff login. A successful login must not exhaust the failure allowance. Focused rerun 44/44 and subsequent full run 983/983 passed. Two FormData type errors in the final UI checks were corrected. Final expanded PostgreSQL run passed 986/986, zero skipped, cancelled or failed. The run included the late mobile match and caller retention check. Typecheck and Vite build passed. The student OTP journey used a simulated Meta provider.
 
 **Release boundary.** Local synthetic tests only. Real OTP delivery, recovery email, authenticated browser walkthrough in each portal and production conflict counts remain pending. An ambiguous or email-only legacy match without a usable number needs staff review. Avoid assigning a lead by email alone. Check the live admin signup setting and allowed origins before rollout. No change to branch enforcement or client acceptance.
+
+## Tabs and mobile
+
+19 December 2026 · fix/student-atomic-intake from clean 527da1f (PR #49). User-reported phone results before this work include successful OTP, onboarding, dashboard, profile, catalogue, shortlist, messages and call request. These observations do not verify the replacement APK.
+
+| Item | Change | Next visible check |
+|---|---|---|
+| T1 | Working credentials in tab storage, latest seed rotated under Web Locks, independent refresh families | Sign in to Admin, Counselor and Telecaller side by side, refresh after expiry, sign out once and everywhere |
+| T2 | Counselor state explains expired session, wrong role and other errors | Distinguish offline Retry from Sign in again |
+| M1 | System bars and cutout handling on the student WebView | Check advisor header with keyboard open and closed |
+| M2 | Smaller movable shortcut, hidden during entry, scrolling, overlap and chat | Check Add, Save and form controls on narrow phones |
+| M3 | FAQ first, model guidance and bounded responses for process, costs and visa preparation | Compare Germany applications, cost breakdown and a personal case status question |
+| M4 | Only explicit global_ranking values receive the global label | Empty destination list offers Show all. Client catalogue still required |
+| M5 | Shared future-month validation, India time boundary, Not decided remains available | Reject past and current months and accept next month in chat and profile |
+| M6 | External university websites use Capacitor Browser on native and a new web tab otherwise | Check Back returns to Fly Masters and the prior screen |
+| M7 | Suppress empty costs until actual tuition is supplied | Confirm the dashboard contains no placeholder grid |
+
+The reported counselor refresh cause was not independently reproduced. No live model call, device run or production data change in this batch. Staff may need to sign in once when moving from the old browser-wide credentials. No new migration.
+
+**Local verification through a2ffbe5.** Full PostgreSQL suite 990/990, zero skipped or failed. Typecheck and web build passed. The tab storage simulation and PostgreSQL refresh-family checks passed. Android resource merging initially failed on a locked OneDrive build folder. Rebuilding with separate temporary Gradle output succeeded. Debug APK 6,961,340 bytes, v1/v2 signature verified, BrowserPlugin, Android inset setting and live API URL checked inside the package. The debug APK targets the existing live backend. New server behavior needs a reviewed backend release before phone acceptance.

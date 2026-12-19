@@ -1,5 +1,8 @@
 # FlyMasters student journey
 
+**19 December 2026 · Tabs and student mobile follow-up.** [T1–T2 and M1–M7](delivery/evidence.md#tabs-and-mobile) on development. Staff logins are independent per tab. Local a2ffbe5 passed 990/990, typecheck and build. Debug APK signature verified. Android retest, authenticated browser verification and client sign-off remain pending.
+
+
 **19 December 2026 · AUTH A1–A13 on development.** [Identity and access evidence](delivery/evidence.md#auth-validation) covers registration, contact ownership, sign-in limits and staff name visibility. Local PostgreSQL 986/986, typecheck and build passed at implementation 3f13dee. Browser verification, real delivery and client acceptance remain pending.
 
 

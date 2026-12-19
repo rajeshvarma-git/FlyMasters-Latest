@@ -1,5 +1,8 @@
 # FlyMasters — Handoff for a new Codex / AI session
 
+**19 December 2026 · Tabs and student mobile follow-up.** [T1–T2 and M1–M7](evidence.md#tabs-and-mobile) on development. Staff logins are independent per tab. Android retest, authenticated browser verification and client sign-off remain pending.
+
+
 **19 December 2026 · AUTH A1–A13 on development.** [Identity and access evidence](evidence.md#auth-validation) covers registration, contact ownership, sign-in limits and staff name visibility. Production verification and client acceptance remain pending. Production baseline is PR #48 at cb4cb21. Keep AUTH off main pending review.
 
 
