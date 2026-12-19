@@ -1,3 +1,4 @@
+import { futureIntake, intakeError } from "../../src/shared/intakeMonth.mjs";
 import { generalAdvice, confirmedAdvice } from "../lib/studyAdvice.mjs";
 import { normalizePhone } from "../../src/shared/identity.mjs";
 import { studentUpdatesEnabled } from "../lib/studentUpdates.mjs";
@@ -132,7 +133,7 @@ export function validateStep(key, value) {
     return ["Bachelors", "Masters", "PhD", "Diploma", "Certificate", "Other"].includes(level)
       ? { value: level } : { error: "Choose Bachelors, Masters, Diploma, PhD, Certificate, Other, or Not sure." };
   }
-  if (key === "intake" && !/\b20\d{2}\b/.test(t)) return { error: "Please include a year, such as September 2027, or say Not decided." };
+  if (key === "intake" && !futureIntake(t)) return {error:intakeError};
   if (key === "country") {
     const parts = t.split(/,|;|\band\b/i);
     return parts.every(isValidCountry)
@@ -1601,6 +1602,8 @@ const academicFields = [
 ];
 
 export async function saveStudentProfile(user, body) {
+  if (body?.preferred_intake && !futureIntake(body.preferred_intake))
+    throw Object.assign(new Error(intakeError),{status:400});
   const fields = [...academicFields, "first_name", "last_name", "phone", "country",
     "passport_number", "date_of_birth", "highest_qualification"];
   const submitted = body?.interested_countries;
