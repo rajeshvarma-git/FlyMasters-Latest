@@ -231,7 +231,7 @@ export async function signUpUser(input: {
   }
 
   const existing = await getPool().query("SELECT id FROM auth_users WHERE lower(email) = $1 LIMIT 1", [email]);
-  if (existing.rows[0]) return { error: "User already registered", status: 409 };
+  if (existing.rows[0]) return { error: "Could not create this account - try signing in", status: 409 };
 
   const user = {
     id: crypto.randomUUID(),
@@ -306,7 +306,7 @@ export async function signUpUser(input: {
     await client.query("COMMIT");
   } catch (error: any) {
     await client.query("ROLLBACK").catch(() => {});
-    if (String(error?.code) === "23505") return { error: "User already registered", status: 409 };
+    if (String(error?.code) === "23505") return { error: "Could not create this account - try signing in", status: 409 };
     throw error;
   } finally {
     client.release();
