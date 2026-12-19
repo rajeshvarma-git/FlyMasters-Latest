@@ -1,4 +1,4 @@
-import { normalizeEmail, validEmail } from "../../src/shared/identity.mjs";
+import { normalizeEmail, validEmail, normalizePhone } from "../../src/shared/identity.mjs";
 import { createHash, randomBytes } from "crypto";
 import { isEmailConfigured, sendVerificationEmail } from "./emailVerification";
 import { hashPassword, needsRehash, verifyPassword } from "./password";
@@ -204,6 +204,9 @@ export async function signUpUser(input: {
   await ensureSchema();
   const email = normalizeEmail(input.email);
   const password = String(input.password || "");
+  const supplied = input.user_metadata?.phone;
+  const phone = normalizePhone(supplied);
+  if (supplied && !phone) return {error:"Enter a valid mobile number.",status:400};
   const referralCode = String(input.referral_code || "").trim().slice(0, 40);
   const firstName = String(input.user_metadata?.first_name || "").trim();
   const lastName = String(input.user_metadata?.last_name || "").trim();
@@ -233,7 +236,7 @@ export async function signUpUser(input: {
     user_metadata: {
       first_name: firstName,
       last_name: lastName,
-      ...(input.user_metadata || {}),
+      ...(phone ? {phone} : {}),
     },
   };
 
@@ -243,9 +246,9 @@ export async function signUpUser(input: {
   const record = (table: string, data: { id: string } & Record<string, unknown>) => ({ table, data: { ...data, created_at: now, updated_at: now } });
   const leadId = crypto.randomUUID();
   const records = [
-    record("profiles", { id: crypto.randomUUID(), user_id: user.id, first_name: firstName, last_name: lastName, student_self_signup: true }),
+    record("profiles", { id: crypto.randomUUID(), user_id: user.id, first_name: firstName, last_name: lastName, phone, student_self_signup: true }),
     record("student_leads", {
-      id: leadId,
+      id: leadId, phone,
       user_id: user.id,
       email,
       first_name: firstName,
