@@ -1,3 +1,4 @@
+import { normalizeEmail, validEmail } from "../../src/shared/identity.mjs";
 // The first Super Admin.
 //
 // Nothing in the application or the migrations creates one: every account-creating route requires a
@@ -29,10 +30,10 @@ export async function bootstrapSuperAdmin(pool, {
   lastName = "",
   allowAdditional = false,
 } = {}) {
-  const address = String(email || "").trim().toLowerCase();
+  const address = normalizeEmail(email);
   const secret = String(password || "");
 
-  if (!address || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(address)) {
+  if (!validEmail(address)) {
     throw new AccountWriteError(400, "Give a valid email address for the first Super Admin.");
   }
   if (secret.length < MIN_PASSWORD) {

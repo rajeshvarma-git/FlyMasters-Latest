@@ -1,3 +1,4 @@
+import { identityInput } from "./lib/identityInput.mjs";
 import { requestTiming } from "./lib/requestTiming.mjs";
 /**
  * Fly Masters platform — single API process for every portal.
@@ -102,6 +103,7 @@ app.get("/api/version", async (_req, res) => {
 
 // The student handler claims only its own /__ paths, so it can run first.
 app.use(releaseGate);
+app.use(identityInput);
 app.use(studentRoutes);
 app.use(partnerRoutes);
 app.use(financeRoutes);

@@ -1,3 +1,4 @@
+import { normalizeEmail, validEmail } from "../../src/shared/identity.mjs";
 import { createHash, randomBytes } from "crypto";
 import { isEmailConfigured, sendVerificationEmail } from "./emailVerification";
 import { hashPassword, needsRehash, verifyPassword } from "./password";
@@ -23,9 +24,7 @@ export type AuthSession = {
   user: PublicUser;
 };
 
-function normalizeEmail(value: string) {
-  return String(value || "").trim().toLowerCase();
-}
+
 
 function emailLocalPart(value: string) {
   return normalizeEmail(value).split("@")[0].replace(/[^a-z0-9]/g, "");
@@ -208,7 +207,7 @@ export async function signUpUser(input: {
   const referralCode = String(input.referral_code || "").trim().slice(0, 40);
   const firstName = String(input.user_metadata?.first_name || "").trim();
   const lastName = String(input.user_metadata?.last_name || "").trim();
-  if (!email || !email.includes("@")) return { error: "Enter a valid email address.", status: 400 };
+  if (!validEmail(email)) return { error: "Enter a valid email address.", status: 400 };
   if (password.length < 6) return { error: "Password must be at least 6 characters.", status: 400 };
   if (!checkRateLimit(`signup:${email}`, 8)) {
     return { error: "Too many sign-up attempts. Try again in a few minutes.", status: 429 };
@@ -341,7 +340,7 @@ function siteUrl(fallbackHost?: string) {
 export async function requestPasswordReset(emailInput: string, fallbackHost?: string): Promise<{ ok?: boolean; error?: string; status?: number }> {
   await ensureSchema();
   const email = normalizeEmail(emailInput);
-  if (!email || !email.includes("@")) return { error: "Enter your email address.", status: 400 };
+  if (!validEmail(email)) return { error: "Enter your email address.", status: 400 };
   await ensureResetTable();
   if (!checkRateLimit(`reset:${email}`, 3)) {
     return { error: "A reset link was already requested. Check your inbox (and spam), or try again in a few minutes.", status: 429 };

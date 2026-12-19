@@ -1,3 +1,4 @@
+import { normalizeEmail, validEmail } from "../../src/shared/identity.mjs";
 // ACCESS-02D: the only code that writes who an account is.
 //
 // Role (user_roles), home branch (user_roles.branch_id) and memberships (user_branches) must
@@ -189,9 +190,10 @@ export async function setAccountBranches(pool, { userId, branchIds, assignedBy =
  * them containing spaces. It lives here, in the one writer every creation path goes through, so the
  * admin screens, both sign-up routes and the Super Admin bootstrap all get the same rule.
  */
-export const isUsableEmail = (value) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(String(value || "").trim());
+export const isUsableEmail = validEmail;
 
 export async function createAccount(pool, { id, email, passwordHash, metadata = {}, role, branchIds = [], assignedBy = null, allowUnassigned = false }) {
+  email = normalizeEmail(email);
   const ids = unique(branchIds);
   if (!isUsableEmail(email)) throw new AccountWriteError(400, "Give a valid email address.");
   if (needsBranch(role) && !ids.length && !allowUnassigned) throw new AccountWriteError(400, scopedMessage(role));
