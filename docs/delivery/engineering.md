@@ -1,5 +1,15 @@
 # Architecture and developer handoff
 
+### AUTH A1–A13 · development
+
+- Shared identity validation lives in src/shared/identity.mjs. Store mobile numbers in E.164 form for accounts. Meta transport and historical WhatsApp fields retain digits. Signup stores the allowed name and phone fields. Password rules apply to new credentials and resets. Existing login hashes remain usable.
+- Migration 017 adds auth_users.normalized_phone and its partial unique index. The backfill uses profile WhatsApp, profile phone, partner phone and metadata. Ambiguous historical candidates go to account_identity_conflicts for restricted review. Check the count before release. No automatic removal or reassignment. Migration 018 holds hashed attempt buckets with 15-minute expiry.
+- Lead creation serializes contact keys before checking active case records. Signup with one eligible match holds a pending reference on the server. Proof of the matching number links the login and case in the OTP transaction. If mobile is first supplied during verification, an untouched signup can be folded into an unambiguous staff lead after proof. Conflicting identity or assignment requires review. A changed number requires its own verification. Keep the previous identity until the transaction commits.
+- Sign-in, reset and MFA have separate identity and IP buckets. The send limits for student verification are five per mobile, ten per account and thirty per IP in fifteen minutes. Codes expire in five minutes, allow five guesses and cannot be reused.
+- Student profile reads restrict staff names to assigned IDs. No changes to branch enforcement. Helmet applies report-only CSP, HSTS, frame denial, nosniff and referrer controls. JSON over 20 MB returns 413. The deployment owner still controls ALLOWED_ORIGINS and ADMIN_SIGNUP_CODE.
+- Before release, review the migration conflict count and ambiguous legacy matches, verify permitted origins for the web and Capacitor clients, test actual OTP delivery and recovery and perform signed-in browser QA in both branches.
+
+
 **Browser QA boundary.** The [38-step run](browser-qa-cb68cc7.md) uses disposable PostgreSQL, separate identities and a local OTP fixture. Keep the runner local. Production observation requires a separate report. Review ordinary logout separately from deactivation. An existing access token still worked immediately after logout. The runner cites a configured 15-minute lifetime and did not time expiry.
 
 ## Start a new chat or engineering session

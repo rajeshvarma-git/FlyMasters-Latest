@@ -1,7 +1,10 @@
 # FlyMasters — Handoff for a new Codex / AI session
 
+**19 December 2026 · AUTH A1–A13 on development.** [Identity and access evidence](evidence.md#auth-validation) covers registration, contact ownership, sign-in limits and staff name visibility. Production verification and client acceptance remain pending. Production baseline is PR #48 at cb4cb21. Keep AUTH off main pending review.
+
+
 Read this first, then `AGENTS.md`, then `docs/delivery/README.md`.
-Updated 18 Dec 2026 (main = bc4c1cc + this docs merge).
+Historical baseline below was recorded 18 Dec 2026. See the AUTH note above for the current candidate.
 
 ## Repo, branches, deploy
 - Repo: `rajeshvarma-git/FlyMasters-Latest`.

@@ -1,5 +1,8 @@
 # FlyMasters student journey
 
+**19 December 2026 · AUTH A1–A13 on development.** [Identity and access evidence](delivery/evidence.md#auth-validation) covers registration, contact ownership, sign-in limits and staff name visibility. Local PostgreSQL 986/986, typecheck and build passed at implementation 3f13dee. Browser verification, real delivery and client acceptance remain pending.
+
+
 **19 December 2026 · R4 development through 3e90c40.** Local regression 980/980, typecheck and web build passed. Student Android debug package built. Visible phone, cross-tab and live Android journeys pending. Release on hold. See [R4 evidence](delivery/evidence.md#r4-local-checks).
 
 

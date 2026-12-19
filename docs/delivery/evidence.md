@@ -335,3 +335,27 @@ The first formal-transfer test process exited without an assertion. It passed in
 Static manifest dependency estimates exclude styles, images and deferred sections. Student size uses the landing page, requests use signed-in home. Largest JS chunk 218.02 kB. Requests counted in three-second synthetic jsdom runs, with stubbed responses. No production timing inference.
 
 PostgreSQL first run 979/980 with OTP subprocess failure, repeated 980/980. Typecheck and web build passed. After the final session cleanup change, 21/21 auth and native shell checks passed. Android debug APK 6,899,962 bytes, signature and API origin checked. Emulator acceleration unavailable. iOS configuration only. No client acceptance. Verify 360–414 px layouts, all list and detail recovery and saves, cross-tab logout and expiry, and Android login, signup, documents and chat before release. Staff sessions persist in browser local storage. Unsupported travel icons use a plane fallback.
+
+## AUTH validation
+
+19 December 2026 · fix/student-atomic-intake. Started clean at 1800a20, the R4 tree merged by PR #48 into cb4cb21. No deployment or Railway configuration changes. Candidate 3f13dee.
+
+| Item | Implementation | Local check |
+|---|---|---|
+| A1 fc0cf5e | Shared email format and normalization | Case variants, malformed and oversized addresses |
+| A2 74e158f | Mobile normalization | Indian national, trunk prefix, +91, spaces, international and invalid input |
+| A3 bcce049 | Account mobile uniqueness, additive migration 017 | Two conflicting synthetic accounts quarantined, cross-branch conflicts refused |
+| A4 8895fd4 | Serialize lead creation, restrict duplicate links and defer existing lead association | Contact match, proof before linking and branch ownership |
+| A5 1264e62 | Atomic phone binding, migration 018, throttling and expiry | Simulated provider, resend, wrong code, replay, changed number and rollback |
+| A6 0877000 | Protect identity fields and sync linked partner changes | Counselor edit restrictions and profile consistency |
+| A7 50d8653 | Account and contact fixtures | Isolated PostgreSQL, Hyderabad and Vizag |
+| A8 f74dd3a | Sign-in, recovery and MFA limits | Ninth failed sign-in returns 429. Real email recovery and MFA delivery pending |
+| A9 d7d4877 | New credential policy | Short, digits-only and email variants rejected |
+| A10 2af7e30 | Neutral student signup error | Duplicate email refused without role |
+| A11 502cf23 | Helmet, report-only CSP, 413 JSON | Local HTTP middleware with reduced test body limit |
+| A12 5c72afa | Patched dependency groups and removed unused xlsx | npm audit --omit=dev returned zero. Full audit returned 15 tooling findings, 1 critical Vite, 4 high and 10 moderate. Review separately before release |
+| A13 3f13dee | Assigned staff names only | Profile ownership regression. Verify names after assignment and reassignment in browser |
+
+**Regression history.** Initial runs exposed obsolete test schemas, shared fixture numbers, weak test passwords and stale counselor edit expectations. The telecaller SQL mirror needed the UUID representation of a staff login. A successful login must not exhaust the failure allowance. Focused rerun 44/44 and subsequent full run 983/983 passed. Two FormData type errors in the final UI checks were corrected. Final expanded PostgreSQL run passed 986/986, zero skipped, cancelled or failed. The run included the late mobile match and caller retention check. Typecheck and Vite build passed. The student OTP journey used a simulated Meta provider.
+
+**Release boundary.** Local synthetic tests only. Real OTP delivery, recovery email, authenticated browser walkthrough in each portal and production conflict counts remain pending. An ambiguous or email-only legacy match without a usable number needs staff review. Avoid assigning a lead by email alone. Check the live admin signup setting and allowed origins before rollout. No change to branch enforcement or client acceptance.
