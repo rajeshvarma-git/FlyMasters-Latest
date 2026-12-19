@@ -30,7 +30,11 @@ export default defineConfig(({ mode }) => {
         "/__db_health": { target: apiTarget, changeOrigin: true },
       },
     },
-    plugins: [react()],
+    plugins: [react(), ...(mode === "student-native" ? [{
+      name: "student-only-entry",
+      transformIndexHtml: { order: "pre" as const, handler: (html:string) =>
+        html.replace("/src/main.tsx", "/src/student-native.tsx") },
+    }] : [])],
     resolve: {
       alias: {
         "@": path.resolve(__dirname, "./src"),

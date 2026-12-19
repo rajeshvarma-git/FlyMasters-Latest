@@ -40,7 +40,12 @@ function MobileShell({ children }: { children: React.ReactNode }) {
 }
 
 function StudentAccess({ children }: { children: React.ReactNode }) {
-  const { user, loading, signOut } = useAuth();
+  const { user, loading, signOut, userRole, roleLoading } = useAuth();
+  const studentOnly = import.meta.env.MODE === "student-native";
+  useEffect(()=>{
+    if (studentOnly && user && !roleLoading && userRole && userRole !== "student") void signOut();
+  },[studentOnly,user,roleLoading,userRole,signOut]);
+  if (studentOnly && user && (roleLoading || userRole !== "student")) return <div role="status">Checking student access…</div>;
   const { pathname } = useLocation();
   if (loading) return <div role="status">Checking your session…</div>;
   if (!user || pathname === "/auth") return <>{children}</>;
