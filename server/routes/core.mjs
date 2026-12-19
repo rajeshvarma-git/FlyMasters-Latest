@@ -1,3 +1,4 @@
+import { personMatch, duplicateResponse } from "../lib/personMatch.mjs";
 import { reviewDocument } from "../lib/documentReview.mjs";
 import { checkDocumentName } from "../lib/documentName.mjs";
 import { staffRequirements } from "../lib/studentRequirements.mjs";
@@ -2908,8 +2909,11 @@ router.post("/api/telecaller/leads", telecallerAuth, async (req, res) => {
       updated_at: assignedAt,
     };
 
+    const conflict = await withTransaction(async client => {
+      const match = await personMatch(client, payload);
+      if (match) return duplicateResponse(match, req);
     if (isUuid(payload.id) && isUuid(studentId)) {
-      await pool.query(
+      await client.query(
         `INSERT INTO student_leads (
           id, user_id, email, phone, first_name, last_name, preferred_countries, field_of_interest,
           academic_score, lead_status, lead_stage, lead_source, assigned_telecaller_id, assigned_counselor_id, entity_type, status, notes
@@ -2919,9 +2923,11 @@ router.post("/api/telecaller/leads", telecallerAuth, async (req, res) => {
           payload.id, studentId, payload.email, payload.phone, payload.first_name, payload.last_name, countries,
           payload.field_of_interest, payload.academic_score, payload.lead_source, req.user.id, payload.notes,
         ],
-      ).catch(() => {});
+      );
     }
-    await jsonUpsert("student_leads", payload, { branchId: req.scope?.allBranches ? null : req.scope?.branchId });
+    await jsonUpsert("student_leads", payload, { client, branchId: req.scope?.allBranches ? null : req.scope?.branchId });
+    });
+    if (conflict) return res.status(409).json(conflict);
     res.json(payload);
   } catch (error) {
     res.status(500).json({ error: error.message || "Could not create the lead" });
@@ -3248,6 +3254,8 @@ router.post("/api/leads", auth, safely(async (req, res) => {
       telecallerId = payload.assigned_telecaller_id = plan.caller;
       await auditOn(client, req, "lead.preselect", "student_leads", payload.id, plan.pending);
     }
+    const match = await personMatch(client, payload);
+    if (match) return duplicateResponse(match, req);
     const branchId = payload.branch_id || (req.scope?.allBranches ? null : req.scope?.branchId);
     await client.query(
       `INSERT INTO student_leads (
@@ -3265,7 +3273,7 @@ router.post("/api/leads", auth, safely(async (req, res) => {
     );
     return jsonUpsert("student_leads", payload, { client, branchId });
   });
-  if (saved.error) return res.status(saved.status).json({ error: saved.error });
+  if (saved.error) return res.status(saved.status).json({ error: saved.error, link: saved.link });
   if (telecallerId) {
     await whatsapp.syncConversationForLead(payload);
   }

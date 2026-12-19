@@ -89,7 +89,11 @@ export async function api<T = unknown>(
   if (!res.ok) {
     // A revoked or expired session should not leave a dead token behind.
     if (res.status === 401) clearAuth();
-    throw new Error(apiErrorMessage(res.status, data));
+    const link = (data as {link?:string})?.link;
+    const error = new Error(apiErrorMessage(res.status, data));
+    if (res.status === 409 && link && /^\/telecaller\/leads\/[\w-]+$/.test(link))
+      throw Object.assign(error,{duplicate:link.slice("/telecaller".length)});
+    throw error;
   }
   return data as T;
 }

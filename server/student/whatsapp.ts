@@ -496,6 +496,17 @@ async function patchOtp(db: Pick<PoolClient, "query">, id: string, patch: Record
 }
 
 async function markVerified(client: PoolClient, user: PublicUser, phone: string, now: string) {
+  const account = (await client.query("SELECT user_metadata FROM auth_users WHERE id=$1 FOR UPDATE",[user.id])).rows[0];
+  const pending = account?.user_metadata?.pending_case;
+  if (pending) {
+    const linked = await client.query(`UPDATE app_records SET data=data||jsonb_build_object('user_id',$1::text)
+      WHERE id=$2 AND table_name='student_leads' AND coalesce(data->>'merged_into','')=''
+      AND fm_mobile(coalesce(nullif(data->>'whatsapp_number',''),data->>'phone'))=$3
+      AND NOT EXISTS(SELECT 1 FROM auth_users WHERE id=app_records.data->>'user_id')`,[user.id,pending,"+"+phone]);
+    if (!linked.rowCount) throw new Error("Contact changed. Ask staff to review the match.");
+    await client.query("UPDATE student_leads SET user_id=$1 WHERE id::text=$2",[user.id,pending]);
+    await client.query("UPDATE auth_users SET user_metadata=user_metadata-'pending_case'-'pending_mobile' WHERE id=$1",[user.id]);
+  }
   const { rows } = await client.query(
     `UPDATE app_records SET updated_at = now(), data = data || $2::jsonb
        || jsonb_build_object('phone', COALESCE(NULLIF(data->>'phone', ''), $3::text))

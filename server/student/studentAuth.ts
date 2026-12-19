@@ -1,3 +1,4 @@
+import { personMatch } from "../lib/personMatch.mjs";
 import { normalizeEmail, validEmail, normalizePhone } from "../../src/shared/identity.mjs";
 import { createHash, randomBytes } from "crypto";
 import { isEmailConfigured, sendVerificationEmail } from "./emailVerification";
@@ -281,7 +282,20 @@ export async function signUpUser(input: {
     // The role is a real row in the same transaction as the account: a signup can never
     // exist without one, and no legacy JSON role record is created.
     await upsertUserRole(client, { userId: user.id, role: "student" });
+    // Do not grant ownership of a pre-existing case on an unproved email match.
+    const match = await personMatch(client, {email,phone});
+    if (match) {
+      const contact = match.data.whatsapp_number || match.data.phone;
+      const expected = normalizePhone(contact) || normalizePhone("+"+contact);
+      if (!expected || (phone && expected !== phone) || match.data.entity_type === "student" ||
+          (await client.query("SELECT id FROM auth_users WHERE id=$1",[match.data.user_id])).rowCount) {
+        await client.query("ROLLBACK");
+        return {status:409,error:"Could not create this account - try signing in"};
+      }
+      await client.query("UPDATE auth_users SET user_metadata=user_metadata || jsonb_build_object('pending_case', $2::text,'pending_mobile',$3::text) WHERE id=$1",[user.id,match.id,expected]);
+    }
     for (const r of records) {
+      if (match && r.table === "student_leads") continue;
       await client.query("INSERT INTO app_records (id, table_name, data) VALUES ($1, $2, $3::jsonb)", [r.data.id, r.table, JSON.stringify(r.data)]);
     }
     await client.query("COMMIT");
