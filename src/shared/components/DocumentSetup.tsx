@@ -1,3 +1,4 @@
+import { getAccessToken } from "@shared/lib/authClient";
 import { FormEvent, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { CheckCircle2, ClipboardList, EyeOff, Search, Users } from "lucide-react";
 
@@ -48,7 +49,7 @@ type SetupResponse = {
 };
 
 async function request<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
-  const token = sessionStorage.getItem("fm_token") || "";
+  const token = getAccessToken();
   const res = await fetch(`/api${path}`, {
     method: init?.method || "GET",
     cache: "no-store",

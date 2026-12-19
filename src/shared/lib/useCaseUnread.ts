@@ -1,3 +1,4 @@
+import { getAccessToken } from "@shared/lib/authClient";
 import { useEffect, useState } from "react";
 
 /**
@@ -14,7 +15,7 @@ export function useCaseUnread(intervalMs = 30000) {
     const load = async () => {
       if (document.hidden) return;
       try {
-        const token = sessionStorage.getItem("fm_token") || "";
+        const token = getAccessToken();
         if (!token) return;
         const res = await fetch("/api/case/inbox", { cache: "no-store", headers: { Authorization: `Bearer ${token}` } });
         if (!res.ok) return;

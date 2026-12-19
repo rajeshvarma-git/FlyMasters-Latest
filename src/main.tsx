@@ -7,6 +7,16 @@ import { initNative } from "@shared/lib/native";
 // its splash screen up and the Android back button unhandled.
 void initNative();
 
+// Clear rendered staff data promptly on logout or account replacement in another tab.
+if (/^\/(admin|telecaller|counselor|partner)(\/|$)/.test(location.pathname)) {
+  window.addEventListener("storage", event => {
+    if ((event.key === "fm_token" && !event.newValue) || event.key === null ||
+        (event.key === "fm_user" && event.oldValue && event.oldValue !== event.newValue)) {
+      location.reload();
+    }
+  });
+}
+
 const container = document.getElementById("root");
 if (!container) throw new Error("#root is missing from index.html");
 const root = createRoot(container);

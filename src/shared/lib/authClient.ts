@@ -27,7 +27,7 @@ export const getAccessToken = (): string => readToken(TOKEN_KEY) || "";
 export const setAccessToken = (token: string | null): void => writeToken(TOKEN_KEY, token);
 
 export async function getRefreshToken(): Promise<string | null> {
-  if (refreshInMemory) return refreshInMemory;
+  if (refreshInMemory && typeof window === "undefined") return refreshInMemory;
   refreshInMemory = await readSecure(REFRESH_KEY);
   return refreshInMemory;
 }
@@ -59,7 +59,9 @@ export function clearTokens(): void {
  */
 export async function refreshAccessToken(): Promise<string | null> {
   if (inFlight) return inFlight;
-  inFlight = (async () => {
+  const previous = getAccessToken();
+  const rotate = async () => {
+    if (getAccessToken() !== previous) return getAccessToken() || null;
     const refreshToken = await getRefreshToken();
     if (!refreshToken) return null;
     try {
@@ -68,6 +70,7 @@ export async function refreshAccessToken(): Promise<string | null> {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ refreshToken }),
       });
+      if (getAccessToken() !== previous) return getAccessToken() || null;
       if (!res.ok) {
         clearTokens();
         return null;
@@ -84,7 +87,9 @@ export async function refreshAccessToken(): Promise<string | null> {
       // A network failure is not a dead session: keep the tokens and let the caller surface the error.
       return null;
     }
-  })();
+  };
+  inFlight = typeof navigator !== "undefined" && navigator.locks
+    ? navigator.locks.request("fm-staff-refresh", rotate).then(value=>value) : rotate();
   try {
     return await inFlight;
   } finally {
