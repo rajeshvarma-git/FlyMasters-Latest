@@ -1,3 +1,4 @@
+import { protectHttp } from "./lib/httpProtection.mjs";
 import { identityInput } from "./lib/identityInput.mjs";
 import { requestTiming } from "./lib/requestTiming.mjs";
 /**
@@ -20,7 +21,6 @@ import { requestTiming } from "./lib/requestTiming.mjs";
 import "./lib/asyncRoutes.mjs";
 import { releaseGate } from "./lib/releaseGate.mjs";
 import express from "express";
-import cors from "cors";
 import path from "path";
 import { existsSync } from "fs";
 
@@ -58,10 +58,7 @@ const ALLOWED_ORIGINS = String(process.env.ALLOWED_ORIGINS || "")
   .map((value) => value.trim())
   .filter(Boolean);
 
-app.use(cors(ALLOWED_ORIGINS.length ? { origin: ALLOWED_ORIGINS, credentials: true } : undefined));
-// Keep the raw bytes too: the WhatsApp webhook checks Meta's signature over
-// them, and once express.json has read the stream it cannot be read again.
-app.use(express.json({ limit: "20mb", verify: (req, _res, buf) => { req.rawBody = buf; } }));
+protectHttp(app, ALLOWED_ORIGINS);
 
 app.get("/api/health", async (_req, res) => {
   try {
