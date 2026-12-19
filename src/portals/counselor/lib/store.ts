@@ -195,11 +195,14 @@ export function getStore() {
   return cache;
 }
 
+let loadError = "";
 export async function refreshStore() {
   try {
     cache = await api<AppStore>("/state");
+    loadError = "";
     emit();
   } catch {
+    loadError = "Could not refresh counselor records.";
     emit();
   }
 }
@@ -352,6 +355,7 @@ export async function addShortlist(row: Omit<LocalShortlist, "id" | "created_at"
   try {
     await refreshStore();
   } catch {
+    loadError = "Could not refresh counselor records.";
     emit();
   }
 }
@@ -434,5 +438,5 @@ export function useLocalStore() {
       if (!listeners.size) { stopRefreshing?.(); stopRefreshing = undefined; }
     };
   }, []);
-  return data;
+  return {...data,loadError};
 }

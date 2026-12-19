@@ -1,3 +1,4 @@
+import { ScreenState, LoadFailure } from "@shared/ScreenState";
 import { ReleaseBadge, ReleaseGate } from "@shared/ReleaseUI";
 import { telecallingLeads } from "@counselor/lib/workload";
 import { NavLink, Outlet } from "react-router-dom";
@@ -24,7 +25,7 @@ import { useEffect, useState } from "react";
 import { useAuth } from "@counselor/context/AuthContext";
 import { displayName, initials } from "@counselor/lib/utils";
 import { Button } from "@counselor/components/ui/Button";
-import { useLocalStore } from "@counselor/lib/store";
+import { useLocalStore, refreshStore } from "@counselor/lib/store";
 import NotificationBell from "@counselor/counselor/NotificationBell";
 import AlertCenter from "@shared/components/AlertCenter";
 import { useCaseUnread } from "@shared/lib/useCaseUnread";
@@ -183,7 +184,8 @@ export default function CounselorLayout() {
           <NotificationBell />
           <AlertCenter fetchJson={api} />
         </div>
-        <ReleaseGate portal="counselor"><Outlet /></ReleaseGate>
+        {store.loadError && <LoadFailure message={store.loadError} retry={()=>void refreshStore()}/>}
+        <ReleaseGate portal="counselor"><ScreenState><Outlet /></ScreenState></ReleaseGate>
       </main>
     </div>
   );

@@ -1,3 +1,4 @@
+import { ScreenState, ScreenLoading, LoadFailure } from "@shared/ScreenState";
 import { lazy } from "react";
 import { ReleaseBadge, ReleaseGate } from "@shared/ReleaseUI";
 import { useEffect, useState } from "react";
@@ -31,7 +32,7 @@ export default function App() {
     return (
       <div className="flex min-h-screen items-center justify-center p-6">
         <div className="max-w-sm text-center">
-          <p className="text-sm text-red-700">{error}</p>
+          <LoadFailure message={error}/>
           <button
             className="mt-4 rounded-xl bg-navy-900 px-4 py-2 text-sm text-white"
             onClick={() => { void endSession().finally(() => { window.location.href = "/staff"; }); }}
@@ -44,7 +45,7 @@ export default function App() {
   }
 
   if (!profile) {
-    return <div className="flex min-h-screen items-center justify-center text-sm text-slate-500">Loading…</div>;
+    return <ScreenLoading/>;
   }
 
   const link = `${window.location.origin}${profile.referralLink}`;
@@ -110,12 +111,12 @@ export default function App() {
       </header>
 
       <main className="mx-auto max-w-5xl px-4 py-6">
-        <Routes>
+        <ScreenState><Routes>
           <Route path="/" element={<Navigate to="/referrals" replace />} />
           <Route path="/referrals" element={<Referrals />} />
           <Route path="/commissions" element={<ReleaseGate portal="partner"><Commissions /></ReleaseGate>} />
           <Route path="*" element={<Navigate to="/referrals" replace />} />
-        </Routes>
+        </Routes></ScreenState>
       </main>
     </div>
   );

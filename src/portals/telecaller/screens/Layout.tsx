@@ -1,3 +1,4 @@
+import { ScreenState, LoadFailure } from "@shared/ScreenState";
 import { ReleaseBadge, ReleaseGate } from "@shared/ReleaseUI";
 import { NavLink, Outlet } from "react-router-dom";
 import { useEffect, useState } from "react";
@@ -6,7 +7,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@telecaller/context/AuthContext";
 import { displayName, initials, isConvertedStudent } from "@telecaller/lib/utils";
-import { useStore } from "@telecaller/lib/store";
+import { useStore, refreshStore } from "@telecaller/lib/store";
 import AlertCenter from "@shared/components/AlertCenter";
 import { useCaseUnread } from "@shared/lib/useCaseUnread";
 import { api } from "@telecaller/lib/api";
@@ -124,10 +125,10 @@ export default function Layout() {
         <div className="mx-auto max-w-5xl">
           {store.error && (
             <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
-              {store.error}
+              <LoadFailure message={store.error} retry={()=>void refreshStore()}/>
             </div>
           )}
-          <ReleaseGate portal="telecaller"><Outlet /></ReleaseGate>
+          <ReleaseGate portal="telecaller"><ScreenState><Outlet /></ScreenState></ReleaseGate>
         </div>
       </main>
 
