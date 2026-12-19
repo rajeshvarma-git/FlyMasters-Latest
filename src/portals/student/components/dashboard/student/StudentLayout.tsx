@@ -1,3 +1,4 @@
+import { MobileMenu } from "@shared/MobileMenu";
 import { ScreenState, ScreenLoading, LoadFailure } from "@shared/ScreenState";
 import { lazy } from "react";
 import { ReleaseBadge, ReleaseGate } from "@shared/ReleaseUI";
@@ -89,6 +90,7 @@ export function StudentLayout() {
       <StudentSidebar />
       <StudentChatWidget unread={chatUnread} />
       <MobilePortalHeader
+        rightSlot={<MobileMenu><StudentSidebar /></MobileMenu>}
         title={header.title}
         subtitle={header.subtitle}
         showBack={header.showBack}

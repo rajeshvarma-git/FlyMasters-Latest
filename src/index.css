@@ -495,3 +495,21 @@ All colors MUST be HSL.
 .staff-shell *::-webkit-scrollbar-thumb {
   @apply rounded-full bg-slate-300;
 }
+
+/* Keep scroll and overflow inside phone layouts without changing desktop tables. */
+@media (max-width: 767px) {
+  main, main > *, .staff-shell, form, fieldset { min-width: 0; max-width: 100%; }
+  main :is(p, h1, h2, h3, dd, li) { overflow-wrap: anywhere; }
+  :is(main, .staff-shell) table { display:block; max-width:100%; overflow-x:auto; overscroll-behavior-x:contain; }
+  :is(main, .staff-shell) :has(> table) { max-width:100%; overflow-x:auto; min-width:0; }
+  :is(form, form .grid, fieldset.grid) { grid-template-columns: minmax(0,1fr) !important; }
+  form > *, form .grid > * { min-width:0; max-width:100%; grid-column:auto; }
+  :is(button, [role=button], nav a, aside a, [role=tab], select, input:not([type=hidden],[type=checkbox],[type=radio])) {
+    min-height:40px; min-width:40px;
+  }
+  :is(input,textarea,select) { font-size:16px; max-width:100%; }
+  :is(button,a)[aria-disabled=true], button:disabled { cursor:not-allowed; opacity:.65; }
+  dialog.mobile-menu { margin:0; padding:0; height:100dvh; max-height:100dvh; width:min(86vw,320px); border:0; }
+  dialog.mobile-menu::backdrop { background:rgb(15 23 42 / .45); }
+  dialog.mobile-menu aside { display:flex; width:100%; height:100%; overflow-y:auto; }
+}
