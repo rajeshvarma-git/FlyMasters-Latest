@@ -5670,11 +5670,20 @@ router.patch("/api/partners/:id", auth, async (req, res) => {
     }
     if (!fields.length) return res.status(400).json({ error: "Nothing to update." });
 
-    const { rows } = await pool.query(`UPDATE partners SET ${fields.join(", ")} WHERE id = $1 RETURNING *`, params);
+    const { rows } = await withTransaction(async db => {
+      const updated = await db.query(`UPDATE partners SET ${fields.join(", ")} WHERE id = $1 RETURNING *`, params);
+      const partner = updated.rows[0];
+      if (partner?.user_id && ("email" in req.body || "phone" in req.body)) {
+        await db.query("UPDATE auth_users SET email=coalesce($2,email),normalized_phone=$3 WHERE id=$1",
+          [partner.user_id,partner.email||null,partner.phone||null]);
+      }
+      return updated;
+    });
     if (!rows[0]) return res.status(404).json({ error: "Partner not found." });
     await audit(req, "partner.update", "partners", req.params.id, req.body);
     res.json({ partner: rows[0] });
   } catch (error) {
+    if (error.code==="23505") return res.status(409).json({error:"Email or mobile already registered."});
     res.status(500).json({ error: error.message || "Could not update partner" });
   }
 });

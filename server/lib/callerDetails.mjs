@@ -1,3 +1,5 @@
+import { personMatch } from "./personMatch.mjs";
+import { normalizePhone } from "../../src/shared/identity.mjs";
 import { withTransaction } from "./db.mjs";
 
 function fail(status, message) {
@@ -39,6 +41,11 @@ export async function saveCallerDetails(owned, input) {
         lead.lead_stage === "converted" || lead.assigned_telecaller_id !== owned.assigned_telecaller_id ||
         String(row.branch_id || "") !== String(owned.branch_id || "") || String(lead.user_id || "") !== (uid || "")) {
       fail(409, "This lead changed. Refresh before editing.");
+    }
+    if (fields.phone !== undefined && normalizePhone(fields.phone)!==normalizePhone(lead.phone)) {
+      if (lead.whatsapp_verified || (uid && (await client.query("SELECT 1 FROM auth_users WHERE id=$1",[uid])).rowCount))
+        fail(409,"Use the account verification flow to change this number.");
+      if (await personMatch(client,{phone:normalizePhone(fields.phone)},row.id)) fail(409,"Possible duplicate. Check the existing lead.");
     }
     const profiles = rows.filter(r => r.table_name === "profiles" && !r.data.merged_into);
     if (profiles.length > 1) fail(409, "Multiple profiles need review.");

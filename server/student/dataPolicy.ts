@@ -1,3 +1,4 @@
+import { normalizePhone } from "../../src/shared/identity.mjs";
 /**
  * Who may read and write what through the student portal's generic data API
  * (/__local_db and /__storage in httpApi.ts).
@@ -617,6 +618,16 @@ export function studentFieldError(mutation: Mutation, matching: any[]): string |
   }
   for (const row of incoming) {
     const existing = mutation.action === "update" ? matching : matching.filter((m) => String(m.id) === String(row.id));
+    if (["profiles","student_leads"].includes(mutation.table)) {
+      for (const key of ["phone","whatsapp_number"]) {
+        if (!(key in row)) continue;
+        if (existing.length && existing.every(old => (old[key] || "") === (row[key] || ""))) continue;
+        if (!existing.length && !row[key]) continue;
+        if (!normalizePhone(row[key]) || !existing.length ||
+            existing.some(old => normalizePhone(old[key]) !== normalizePhone(row[key])))
+          return "Verify a changed mobile number using WhatsApp.";
+      }
+    }
     if (["profiles", "student_leads"].includes(mutation.table) && "whatsapp_number" in row
         && existing.some((m) => m.whatsapp_verified && m.whatsapp_number !== row.whatsapp_number)) {
       return "Verify a changed WhatsApp number using the verification flow.";

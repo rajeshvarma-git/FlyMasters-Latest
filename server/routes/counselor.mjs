@@ -1,3 +1,4 @@
+import { normalizePhone } from "../../src/shared/identity.mjs";
 import { checkDocumentName } from "../lib/documentName.mjs";
 import { staffRequirements } from "../lib/studentRequirements.mjs";
 import { reviewDocument } from "../lib/documentReview.mjs";
@@ -676,13 +677,8 @@ router.put("/api/counselor/profile", counselorAuth, async (req, res) => {
   try {
     const firstName = req.body.firstName == null ? null : String(req.body.firstName);
     const lastName = req.body.lastName == null ? null : String(req.body.lastName);
-    let phone = req.body.phone == null ? "" : String(req.body.phone).trim();
-    phone = phone.replace(/\D/g, "");
-    if (phone.length === 12 && phone.startsWith("91")) phone = phone.slice(2);
-    if (phone.length === 11 && phone.startsWith("0")) phone = phone.slice(1);
-    if (req.body.phone !== undefined && (!phone || phone.length !== 10)) {
-      return res.status(400).json({ error: "Enter a 10-digit phone number" });
-    }
+    const phone = normalizePhone(req.body.phone);
+    if (req.body.phone && !phone) return res.status(400).json({error:"Enter a valid mobile number."});
     const bio = req.body.bio == null ? null : String(req.body.bio);
     const specs = req.body.specializations === undefined
       ? null
@@ -692,16 +688,19 @@ router.put("/api/counselor/profile", counselorAuth, async (req, res) => {
     const updated = await withTransaction(async client => {
       const profile = await portalProfile(client, req.user.id, true);
       if (!profile) return null;
+      if (req.body.phone !== undefined && normalizePhone(req.body.phone) !== normalizePhone(profile.phone))
+        return { identityDenied: true };
       const { rows } = await client.query(
         `UPDATE counselor_users
             SET first_name = COALESCE($2, first_name), last_name = COALESCE($3, last_name),
                 phone = COALESCE($4, phone), bio = COALESCE($5, bio),
                 specializations = COALESCE($6, specializations)
           WHERE id = $1 RETURNING id, email, first_name, last_name, phone, specializations`,
-        [profile.id, firstName, lastName, req.body.phone === undefined ? null : phone, bio, specs]);
+        [profile.id, firstName, lastName, null, bio, specs]);
       await publishCounselorProfile(client, req.user.id, rows[0]);
       return rows[0];
     });
+    if (updated?.identityDenied) return res.status(403).json({error:"Ask an administrator to change your phone."});
     if (!updated) return res.status(404).json({ error: "Account not found" });
     res.json({ user: publicUser({ ...updated, id: req.user.id }) });
   } catch (error) {

@@ -1,3 +1,4 @@
+import { normalizePhone } from "../../src/shared/identity.mjs";
 import { studentUpdatesEnabled } from "../lib/studentUpdates.mjs";
 import { rankFavorites, readRankedChoices } from "../lib/studentRanking.mjs";
 import { courseMatches, topSchools } from "../lib/studentMatches.mjs";
@@ -1618,6 +1619,10 @@ export async function saveStudentProfile(user, body) {
   const countries = [...new Map(submitted.map(c => [c.trim().toLowerCase(), c.trim()])).values()];
   const pick = keys => Object.fromEntries(keys.map(k => [k, body[k]]));
   return withStudentRecords(user.id, null, async (client, profile, lead) => {
+    const registered = (await client.query("SELECT normalized_phone FROM auth_users WHERE id=$1",[user.id])).rows[0]?.normalized_phone;
+    if (body.phone && (!normalizePhone(body.phone) || normalizePhone(body.phone)!==registered))
+      throw Object.assign(new Error("Verify the new mobile number with WhatsApp first."),{status:400});
+    body = {...body,phone:registered || profile?.phone || null};
     const previous = profile?.updated_at ?? null;
     const updated_at = new Date(Math.max(Date.now(), (Date.parse(previous) || 0) + 1)).toISOString();
     const common = { user_id: String(user.id), updated_at };
