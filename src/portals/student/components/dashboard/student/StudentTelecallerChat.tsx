@@ -91,6 +91,7 @@ function StudentTelecallerChatInner({ embedded }: { embedded: boolean }) {
   useEffect(() => {
     if (!conversation?.id) return;
     const poll = window.setInterval(() => {
+      if (document.hidden) return;
       fetchMessages(conversation.id).catch((error) => {
         console.error('Telecaller chat poll failed:', error);
       });

@@ -55,8 +55,9 @@ export function StudentNotificationsMenu({
   useEffect(() => {
     void load();
     const poll = window.setInterval(() => {
+      if (document.hidden) return;
       if (document.visibilityState === 'visible') void load();
-    }, 15000);
+    }, 30000);
     return () => window.clearInterval(poll);
   }, [load]);
 

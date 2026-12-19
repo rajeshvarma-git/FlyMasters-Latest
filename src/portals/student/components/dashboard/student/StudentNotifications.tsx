@@ -26,8 +26,9 @@ export function StudentNotifications() {
     if (!user) return;
     fetchNotifications();
     const poll = window.setInterval(() => {
+      if (document.hidden) return;
       void fetchNotifications(true);
-    }, 4000);
+    }, 30000);
     return () => window.clearInterval(poll);
   }, [user?.id]);
 

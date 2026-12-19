@@ -190,7 +190,7 @@ export default function WhatsAppChat() {
       }
     };
     void load();
-    const timer = window.setInterval(() => void load(), 5000);
+    const timer = window.setInterval(() => { if (!document.hidden) void load(); }, 30000);
     return () => {
       cancelled = true;
       window.clearInterval(timer);

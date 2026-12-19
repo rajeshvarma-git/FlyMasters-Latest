@@ -171,10 +171,11 @@ export default function CaseInbox({ title = "Student Chat" }: { title?: string }
 
   useEffect(() => {
     const poll = window.setInterval(() => {
+      if (document.hidden) return;
       if (document.visibilityState !== "visible") return;
       loadList().catch(() => {});
       if (selected) loadThread(selected).catch(() => {});
-    }, 6000);
+    }, 30000);
     return () => window.clearInterval(poll);
   }, [loadList, loadThread, selected]);
 

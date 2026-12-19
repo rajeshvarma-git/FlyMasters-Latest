@@ -192,7 +192,7 @@ export default function DocumentSetup({ title = "Documents setup", backSlot }: {
   useEffect(() => {
     void load();
     // Another admin or counsellor may add one meanwhile.
-    const poll = window.setInterval(() => void load(true), 30000);
+    const poll = window.setInterval(() => { if (!document.hidden) void load(true); }, 30000);
     return () => window.clearInterval(poll);
   }, [load]);
 

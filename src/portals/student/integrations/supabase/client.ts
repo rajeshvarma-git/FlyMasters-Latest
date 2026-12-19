@@ -1,3 +1,4 @@
+import { screenRead, forgetScreen } from "@shared/lib/screenReads";
 import { publicMediaPath, isPublicMediaPath } from '@shared/publicMedia';
 import { apiUrl } from '@student/lib/apiBase';
 import { isStudentPreview, mutatePreview, previewRows, studentPreviewSession } from '@student/lib/previewMode';
@@ -109,7 +110,15 @@ async function fetchJson(url: string, init?: RequestInit, timeoutMs = 15000) {
   throw lastError || new Error("Request failed");
 }
 
-async function loadAuth() {
+let sessionCheck: { token:string; result:Promise<{session:Session|null}> } | undefined;
+function loadAuth() {
+  const token=readBrowserSession()?.access_token || "";
+  if (sessionCheck?.token===token) return sessionCheck.result;
+  const result=readAuth().finally(()=>{ if (sessionCheck?.result===result) sessionCheck=undefined; });
+  sessionCheck={token,result};
+  return result;
+}
+async function readAuth() {
   if (isStudentPreview()) return { session: studentPreviewSession };
   const local = readBrowserSession();
   if (!local?.access_token) return { session: null };
@@ -144,6 +153,7 @@ function readBrowserSession(): Session | null {
 }
 
 function writeBrowserSession(session: Session | null) {
+  if (!session) ["profiles","user_roles","recommendations","student-inbox"].forEach(forgetScreen);
   if (isStudentPreview()) return;
   try {
     if (!session?.user) localStorage.removeItem(SESSION_KEY);
@@ -155,7 +165,10 @@ function writeBrowserSession(session: Session | null) {
 
 async function loadTable(table: string) {
   if (isStudentPreview()) return previewRows(table);
-  const payload = await fetchJson(`${apiUrl('/__local_db')}?table=${encodeURIComponent(table)}`);
+  const load = () => fetchJson(`${apiUrl('/__local_db')}?table=${encodeURIComponent(table)}`);
+  const owner = readBrowserSession()?.user?.id;
+  const payload = owner && ["profiles","user_roles"].includes(table)
+    ? await screenRead(table,owner,load) : await load();
   return Array.isArray(payload.rows) ? payload.rows : [];
 }
 
@@ -205,6 +218,7 @@ async function mutateDb(body: Record<string, any>) {
     },
     20000
   );
+  forgetScreen(body.table);
   notifyListeners();
   return payload;
 }
@@ -703,7 +717,7 @@ export const supabase = {
         return this;
       },
       subscribe() {
-        if (!active) { active = true; void poll(); timer = setInterval(() => void poll(), 15000); }
+        if (!active) { active = true; void poll(); timer = setInterval(() => { if (!document.hidden) void poll(); }, 30000); }
         return this;
       },
       unsubscribe() { active = false; if (timer) clearInterval(timer); },

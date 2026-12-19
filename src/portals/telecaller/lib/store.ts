@@ -132,7 +132,7 @@ function startPolling() {
   if (poll !== null) return;
   poll = window.setInterval(() => {
     if (document.visibilityState === "visible") void loader.shared();
-  }, 8000);
+  }, 30000);
 }
 
 function stopPolling() {
@@ -151,7 +151,7 @@ export function useStore() {
     };
     listeners.add(fn);
     startPolling();
-    void loader.shared();
+    if (cache === empty || lastError) void loader.shared();
     return () => {
       listeners.delete(fn);
       stopPolling();

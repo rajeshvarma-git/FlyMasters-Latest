@@ -113,7 +113,11 @@ export async function notifyStudent(input: {
   return id;
 }
 
-export async function loadStudentInbox(userId: string): Promise<StudentInboxItem[]> {
+import { screenRead, forgetScreen } from "@shared/lib/screenReads";
+export function loadStudentInbox(userId: string) {
+  return screenRead("student-inbox",userId,()=>readInbox(userId));
+}
+async function readInbox(userId: string): Promise<StudentInboxItem[]> {
   const [{ data: inbox }, { data: documentNotes }] = await Promise.all([
     supabase.from("notifications").select("*").eq("user_id", userId),
     supabase.from("document_notifications").select("*").eq("user_id", userId),
@@ -158,4 +162,5 @@ export async function markInboxRead(shownIds: string[]) {
     supabase.from("notifications").update({ is_read: true }).in("id", ids),
     supabase.from("document_notifications").update({ is_read: true }).in("id", ids),
   ]);
+  forgetScreen("student-inbox");
 }

@@ -45,7 +45,7 @@ export function StudentLayout() {
       }
     };
     void load();
-    const poll = window.setInterval(() => void load(), 10000);
+    const poll = window.setInterval(() => { if (!document.hidden) void load(); }, 30000);
     return () => window.clearInterval(poll);
   }, [user?.id]);
 
@@ -58,8 +58,9 @@ export function StudentLayout() {
         .catch(() => setChatUnread(0));
     void load();
     const poll = window.setInterval(() => {
+      if (document.hidden) return;
       if (document.visibilityState === 'visible') void load();
-    }, 10000);
+    }, 30000);
     return () => window.clearInterval(poll);
   }, [user?.id, location.pathname]);
 

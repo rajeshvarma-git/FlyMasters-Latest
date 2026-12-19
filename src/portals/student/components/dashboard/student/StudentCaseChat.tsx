@@ -149,9 +149,10 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
       .catch((error) => setLoadError(error instanceof Error ? error.message : 'Could not load your chat.'))
       .finally(() => setLoading(false));
     const poll = window.setInterval(() => {
+      if (document.hidden) return;
       if (document.visibilityState !== 'visible') return;
       load().catch(() => {});
-    }, 5000);
+    }, 30000);
     return () => window.clearInterval(poll);
   }, [load]);
 

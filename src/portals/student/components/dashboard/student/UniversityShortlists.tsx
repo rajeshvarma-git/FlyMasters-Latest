@@ -140,7 +140,7 @@ export function UniversityShortlists() {
     if (!user) return;
     void load();
     // Your counsellor may start or move an application while you are here.
-    const poll = window.setInterval(() => void load(), 20000);
+    const poll = window.setInterval(() => { if (!document.hidden) void load(); }, 30000);
     return () => window.clearInterval(poll);
   }, [user, load]);
 

@@ -12,6 +12,7 @@ export function useCaseUnread(intervalMs = 30000) {
   useEffect(() => {
     let alive = true;
     const load = async () => {
+      if (document.hidden) return;
       try {
         const token = sessionStorage.getItem("fm_token") || "";
         if (!token) return;

@@ -18,6 +18,7 @@ import {
 import { useAuth } from '@student/hooks/useAuth';
 import { supabase } from '@student/integrations/supabase/client';
 import { useToast } from '@student/hooks/use-toast';
+import { screenRead } from "@shared/lib/screenReads";
 import { getMyRecommendations, type MyRecommendations, type RecommendedUniversity } from '@student/lib/caseChatApi';
 import { studentDisplayName } from './studentIdentity';
 
@@ -124,15 +125,15 @@ export function StudentDashboard() {
       documents: assigned?.activated ? requiredDocumentProgress(assigned.checklists) + "%" : docRes.count || 0,
       applications: appRes.count || 0,
     });
-  }, [user]);
+  }, [user?.id]);
 
   useEffect(() => {
     if (!user) return;
-    getMyRecommendations()
+    screenRead("recommendations", user.id, getMyRecommendations)
       .then(setRec)
       .catch((e) => setRecError(e instanceof Error ? e.message : 'Could not load your recommendations'));
     loadCounts().catch(() => {});
-  }, [user, loadCounts]);
+  }, [user?.id, loadCounts]);
 
   const toggleSave = async (uni: RecommendedUniversity) => {
     if (!user) return;
