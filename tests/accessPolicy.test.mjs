@@ -141,9 +141,9 @@ test("HTTP: the same Admin may reset a Branch A student, and a missing account i
 
 test("HTTP: an Admin cannot create an Admin, a Branch Head cannot create anyone, and neither writes", async () => {
   await withWorld({}, async (w) => {
-    const a = await call(H.create, { id: "adminA", role: "admin" }, scoped(A), { id: "-", body: { email: "n@x.test", password: "abcdef", role: "admin", branchIds: [A] } });
+    const a = await call(H.create, { id: "adminA", role: "admin" }, scoped(A), { id: "-", body: { email: "n@x.test", password: "abcdef12", role: "admin", branchIds: [A] } });
     assert.equal(a.code, 403);
-    const b = await call(H.create, { id: "bh", role: "branch_head" }, scoped(A), { id: "-", body: { email: "n@x.test", password: "abcdef", role: "telecaller", branchIds: [A] } });
+    const b = await call(H.create, { id: "bh", role: "branch_head" }, scoped(A), { id: "-", body: { email: "n@x.test", password: "abcdef12", role: "telecaller", branchIds: [A] } });
     assert.equal(b.code, 403);
     assert.equal(b.body.code, "NEEDS_DELEGATION");
     assert.deepEqual(w.writes, []);

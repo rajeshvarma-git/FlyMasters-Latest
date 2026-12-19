@@ -166,6 +166,7 @@ export default function Queue() {
   const [showAddLead, setShowAddLead] = useState(false);
   const [addBusy, setAddBusy] = useState(false);
   const [addError, setAddError] = useState("");
+  const [duplicate,setDuplicate] = useState("");
 
   const open = useMemo(() => store.leads.filter((lead) => !isConvertedStudent(lead)), [store.leads]);
 
@@ -187,6 +188,7 @@ export default function Queue() {
     e.preventDefault();
     const formEl = e.currentTarget;
     const data = new FormData(e.currentTarget);
+    setDuplicate("");
     setAddBusy(true);
     setAddError("");
     try {
@@ -210,6 +212,7 @@ export default function Queue() {
       formEl.reset();
       navigate(`/leads/${created.id}`);
     } catch (err) {
+      if (err instanceof Error && "duplicate" in err) setDuplicate(String(err.duplicate));
       setAddError(err instanceof Error ? err.message : "Could not add the lead.");
     } finally {
       setAddBusy(false);
@@ -254,7 +257,7 @@ export default function Queue() {
             The lead is assigned to you immediately. Capture what you know now — you can fill in the rest after the first call.
           </p>
           {addError && (
-            <p className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">{addError}</p>
+            <p className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">{addError} {duplicate && <Link className="underline" to={duplicate}>Open existing lead</Link>}</p>
           )}
           <form onSubmit={(e) => void addLead(e)} className="grid gap-3 sm:grid-cols-2">
             <div>

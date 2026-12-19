@@ -9,6 +9,7 @@ function simulate(t, fail = false) {
   const client = {
     async query(sql, args) {
       calls.push(sql.trim().split(/\s+/)[0]);
+      if (sql.includes('SELECT normalized_phone')) return {rows:[{normalized_phone:null}]};
       if (sql.includes('FOR UPDATE')) return { rows: [
         { table_name: 'profiles', id: 'p', data: { user_id: 'u' } },
         { table_name: 'student_leads', id: 'l', data: { user_id: 'u', preferences: { referral: 'original' } } },

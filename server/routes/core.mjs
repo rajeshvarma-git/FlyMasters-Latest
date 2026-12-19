@@ -1,3 +1,5 @@
+import { strongPassword, passwordMessage } from "../../src/shared/identity.mjs";
+import { personMatch, duplicateResponse } from "../lib/personMatch.mjs";
 import { reviewDocument } from "../lib/documentReview.mjs";
 import { checkDocumentName } from "../lib/documentName.mjs";
 import { staffRequirements } from "../lib/studentRequirements.mjs";
@@ -1898,8 +1900,8 @@ router.post("/api/auth/signup", async (req, res) => {
     const firstName = String(req.body.firstName || "").trim();
     const lastName = String(req.body.lastName || "").trim();
     const phone = String(req.body.phone || "").trim();
-    if (!email || password.length < 6) {
-      return res.status(400).json({ error: "Email and a password of at least 6 characters are required." });
+    if (!email || !strongPassword(password,email)) {
+      return res.status(400).json({ error: "Email and a password of at least 8 characters, different from the email and not all digits are required." });
     }
     if (!firstName || !lastName) {
       return res.status(400).json({ error: "First name and last name are required." });
@@ -1913,7 +1915,7 @@ router.post("/api/auth/signup", async (req, res) => {
       id,
       email,
       passwordHash: hashPassword(password),
-      metadata: { first_name: firstName, last_name: lastName },
+      metadata: { first_name: firstName, last_name: lastName, phone },
       role: "admin",
     });
     try {
@@ -1951,8 +1953,8 @@ router.post("/api/auth/telecaller-signup", async (req, res) => {
     const firstName = String(req.body.firstName || "").trim();
     const lastName = String(req.body.lastName || "").trim();
     const phone = String(req.body.phone || "").trim();
-    if (!email || password.length < 6) {
-      return res.status(400).json({ error: "Email and a password of at least 6 characters are required." });
+    if (!email || !strongPassword(password,email)) {
+      return res.status(400).json({ error: "Email and a password of at least 8 characters, different from the email and not all digits are required." });
     }
     if (!firstName || !lastName) {
       return res.status(400).json({ error: "First name and last name are required." });
@@ -1968,7 +1970,7 @@ router.post("/api/auth/telecaller-signup", async (req, res) => {
       id,
       email,
       passwordHash: hashPassword(password),
-      metadata: { first_name: firstName, last_name: lastName },
+      metadata: { first_name: firstName, last_name: lastName, phone },
       role: "telecaller",
       allowUnassigned: true,
     });
@@ -2908,8 +2910,11 @@ router.post("/api/telecaller/leads", telecallerAuth, async (req, res) => {
       updated_at: assignedAt,
     };
 
+    const conflict = await withTransaction(async client => {
+      const match = await personMatch(client, payload);
+      if (match) return duplicateResponse(match, req);
     if (isUuid(payload.id) && isUuid(studentId)) {
-      await pool.query(
+      await client.query(
         `INSERT INTO student_leads (
           id, user_id, email, phone, first_name, last_name, preferred_countries, field_of_interest,
           academic_score, lead_status, lead_stage, lead_source, assigned_telecaller_id, assigned_counselor_id, entity_type, status, notes
@@ -2917,11 +2922,13 @@ router.post("/api/telecaller/leads", telecallerAuth, async (req, res) => {
         ON CONFLICT (id) DO NOTHING`,
         [
           payload.id, studentId, payload.email, payload.phone, payload.first_name, payload.last_name, countries,
-          payload.field_of_interest, payload.academic_score, payload.lead_source, req.user.id, payload.notes,
+          payload.field_of_interest, payload.academic_score, payload.lead_source, staffSqlKey(req.user.id), payload.notes,
         ],
-      ).catch(() => {});
+      );
     }
-    await jsonUpsert("student_leads", payload, { branchId: req.scope?.allBranches ? null : req.scope?.branchId });
+    await jsonUpsert("student_leads", payload, { client, branchId: req.scope?.allBranches ? null : req.scope?.branchId });
+    });
+    if (conflict) return res.status(409).json(conflict);
     res.json(payload);
   } catch (error) {
     res.status(500).json({ error: error.message || "Could not create the lead" });
@@ -3240,6 +3247,8 @@ router.post("/api/leads", auth, safely(async (req, res) => {
     updated_at: assignedAt,
   };
   const saved = await withTransaction(async client => {
+    const match = await personMatch(client, payload);
+    if (match) return duplicateResponse(match, req);
     if (exceptional) {
       const plan = await planOverride(client, req.user, telecallerId, req.body.counselorId, req.body.branchId);
       if (plan.error) return plan;
@@ -3265,7 +3274,7 @@ router.post("/api/leads", auth, safely(async (req, res) => {
     );
     return jsonUpsert("student_leads", payload, { client, branchId });
   });
-  if (saved.error) return res.status(saved.status).json({ error: saved.error });
+  if (saved.error) return res.status(saved.status).json({ error: saved.error, link: saved.link });
   if (telecallerId) {
     await whatsapp.syncConversationForLead(payload);
   }
@@ -3472,6 +3481,13 @@ router.patch("/api/leads/:id", auth, coverScope, async (req, res) => {
         patch.branch_id = counselorBranchIds[0];
       }
     }
+  }
+  if (patch.email !== undefined || patch.phone !== undefined) {
+    const match = await personMatch(pool,patch,current?.id || req.params.id);
+    if (match) return res.status(409).json(duplicateResponse(match,req));
+    if (current?.user_id && (await pool.query("SELECT 1 FROM auth_users WHERE id=$1",[current.user_id])).rowCount &&
+        ((patch.email!==undefined && patch.email!==current.email) || (patch.phone!==undefined && patch.phone!==current.phone)))
+      return res.status(409).json({error:"Use account verification to change login details."});
   }
   const updated = assigning && body.expectedState
     ? await saveCheckedAssignment(current, patch)
@@ -3807,10 +3823,12 @@ router.put("/api/users/:id/role", auth, async (req, res) => {
 
 router.put("/api/users/:id/password", auth, async (req, res) => {
   const password = String(req.body.password || "");
-  if (password.length < 6) return res.status(400).json({ error: "Password must be at least 6 characters." });
+  if (!strongPassword(password)) return res.status(400).json({error:passwordMessage});
   const target = await authorizeAccountAction(req, res, "staff.password.reset");
   if (!target) return;
   const role = target.role;
+  const login = await pool.query("SELECT email FROM auth_users WHERE id=$1",[req.params.id]);
+  if (!strongPassword(password,login.rows[0]?.email)) return res.status(400).json({error:passwordMessage});
   await pool.query("UPDATE auth_users SET password = $2 WHERE id = $1", [req.params.id, hashPassword(password)]);
   // A new password ends every sign-in that used the old one.
   await revokeAllForUser(pool, req.params.id, "password reset by admin").catch(() => null);
@@ -3832,7 +3850,7 @@ router.post("/api/users", auth, safely(async (req, res) => {
   const lastName = String(req.body.lastName || "").trim();
   const role = String(req.body.role || "student");
   const phone = String(req.body.phone || "");
-  if (!email || password.length < 6) return res.status(400).json({ error: "Email and a password of at least 6 characters are required." });
+  if (!email || !strongPassword(password,email)) return res.status(400).json({ error: "Email and a password of at least 8 characters, different from the email and not all digits are required." });
 
   // "partner" is absent on purpose: agents and freelancers never sign in.
   if (!ASSIGNABLE_ROLES.includes(role)) {
@@ -3888,7 +3906,7 @@ router.post("/api/users", auth, safely(async (req, res) => {
       id,
       email,
       passwordHash: hashPassword(password),
-      metadata: { first_name: firstName, last_name: lastName },
+      metadata: { first_name: firstName, last_name: lastName, phone },
       role,
       branchIds: requestedBranches,
       assignedBy: req.user.id,
@@ -5662,11 +5680,21 @@ router.patch("/api/partners/:id", auth, async (req, res) => {
     }
     if (!fields.length) return res.status(400).json({ error: "Nothing to update." });
 
-    const { rows } = await pool.query(`UPDATE partners SET ${fields.join(", ")} WHERE id = $1 RETURNING *`, params);
+    const savePartner = async db => {
+      const updated = await db.query(`UPDATE partners SET ${fields.join(", ")} WHERE id = $1 RETURNING *`, params);
+      const partner = updated.rows[0];
+      if (partner?.user_id && ("email" in req.body || "phone" in req.body)) {
+        await db.query("UPDATE auth_users SET email=coalesce($2,email),normalized_phone=$3 WHERE id=$1",
+          [partner.user_id,partner.email||null,partner.phone||null]);
+      }
+      return updated;
+    };
+    const { rows } = "email" in req.body || "phone" in req.body ? await withTransaction(savePartner) : await savePartner(pool);
     if (!rows[0]) return res.status(404).json({ error: "Partner not found." });
     await audit(req, "partner.update", "partners", req.params.id, req.body);
     res.json({ partner: rows[0] });
   } catch (error) {
+    if (error.code==="23505") return res.status(409).json({error:"Email or mobile already registered."});
     res.status(500).json({ error: error.message || "Could not update partner" });
   }
 });
@@ -5725,10 +5753,12 @@ router.put("/api/partners/:id/login", superAdminAuth, async (req, res) => {
     const email = String(req.body.email || partner.email || "").trim().toLowerCase();
     const password = String(req.body.password || "");
     if (!email) return res.status(400).json({ error: "An email is required to create the login." });
-    if (!partner.user_id && password.length < 6) {
-      return res.status(400).json({ error: "Set a password of at least 6 characters." });
+    if ((!partner.user_id || password) && !strongPassword(password,email)) {
+      return res.status(400).json({ error: "Set a password of at least 8 characters, different from the email and not all digits." });
     }
 
+    if (partner.user_id && email!==String(partner.email||"").trim().toLowerCase())
+      return res.status(400).json({error:"Change the account email through the partner profile first."});
     let userId = partner.user_id;
     if (!userId) {
       const existing = await pool.query("SELECT id FROM auth_users WHERE lower(email) = $1", [email]);
@@ -5738,11 +5768,11 @@ router.put("/api/partners/:id/login", superAdminAuth, async (req, res) => {
         id: userId,
         email,
         passwordHash: hashPassword(password),
-        metadata: { first_name: partner.full_name, last_name: "" },
+        metadata: { first_name: partner.full_name, last_name: "", phone: partner.phone },
         role: "partner",
         branchIds: partner.branch_id ? [partner.branch_id] : [],
       });
-    } else if (password.length >= 6) {
+    } else if (strongPassword(password,email)) {
       await pool.query("UPDATE auth_users SET password = $2 WHERE id = $1", [userId, hashPassword(password)]);
     }
 

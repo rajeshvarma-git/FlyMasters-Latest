@@ -1,5 +1,32 @@
 # FlyMasters · Client walkthrough and training guide
 
+### Sign-up and duplicate contacts · development preview
+
+```mermaid
+flowchart TD
+ A["Student signs up"] --> B{"Login already registered?"}
+ B -->|Yes| C["Try signing in"]
+ B -->|No| D{"Matching lead supplied?"}
+ D -->|No| E["Create the signup case"]
+ D -->|One eligible lead| F["Keep existing case private until mobile proof"]
+ D -->|Ambiguous or no usable number| G["Staff review required"]
+ E --> H["Verify the WhatsApp code in advisor chat"]
+ F --> H
+ H -->|Valid| M{"Mobile first provided in chat?"}
+ M -->|No| I["Continue onboarding on the linked case"]
+ M -->|Yes| N{"Safe match to an existing case?"}
+ N -->|No conflict| I
+ N -->|One matching staff lead| O["Keep the existing lead and assigned caller"]
+ O --> I
+ N -->|Conflicting contacts| G
+ H -->|Expired or incorrect| J["Retry or request a new code"]
+ J --> H
+ I --> K["Unlock the student portal when onboarding is complete"]
+```
+
+Use a separate email and mobile for each login. A shared family number needs staff review. If a possible duplicate appears during lead creation, check your assigned records before continuing. A record in another branch stays private. Request a new WhatsApp code if five minutes pass. Never ask a student to share their code.
+
+
 **19 December 2026 · Document setup and referrals.** The partner referral page shows names and permitted overall stages. Detailed application decisions, visa information and counselor notes stay private.
 
 **Development preview · S1–S7.** The [portal tables](feature-status.md) explain the only remaining Beta issue and list retired staff links. Phase 2 entries are omitted from navigation except Salary in the caller and counselor portals.

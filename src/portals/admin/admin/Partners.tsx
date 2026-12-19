@@ -1,3 +1,4 @@
+import { strongPassword, passwordMessage } from "@shared/identity.mjs";
 import { FormEvent, useEffect, useState } from "react";
 import { useAutoRefresh } from "@shared/hooks/useAutoRefresh";
 import { Handshake, KeyRound } from "lucide-react";
@@ -108,6 +109,7 @@ export default function Partners() {
     setDialogError("");
     setBusy(true);
     try {
+      if (!strongPassword(form.get("password"),String(form.get("email") || ""))) throw new Error(passwordMessage);
       await api(`/partners/${activating.id}/login`, {
         method: "PUT",
         body: {
@@ -315,7 +317,7 @@ export default function Partners() {
             </p>
             <form onSubmit={activate} className="space-y-3">
               <div><Label>Email</Label><Input name="email" type="email" defaultValue={activating.email || ""} required /></div>
-              <div><Label>Password</Label><Input name="password" type="password" minLength={6} required /></div>
+              <div><Label>Password</Label><Input name="password" type="password" minLength={8} required /></div>
               <label className="flex items-center gap-2 text-sm text-slate-700">
                 <input type="checkbox" name="canViewStatus" className="h-4 w-4" />
                 Show overall stage alongside each student name

@@ -1,3 +1,5 @@
+import { personMatch } from "../lib/personMatch.mjs";
+import { allowedAttempt, clientIp } from "../lib/authAttempts.mjs";
 import { requireStudentUpdates } from "../lib/studentUpdates.mjs";
 import { studentOtpPhone } from "../../src/shared/studentOtpPhone";
 import { createHash, createHmac, randomInt, randomUUID, timingSafeEqual } from "crypto";
@@ -15,7 +17,7 @@ import { resolveAccountIdentity } from "../lib/accountIdentity.mjs";
 import { scopeFor } from "../lib/accessScope.mjs";
 import { managerSeesConversation } from "../lib/scopeGuards.mjs";
 
-const CODE_TTL_MS = 10 * 60 * 1000;
+const CODE_TTL_MS = 5 * 60 * 1000;
 const MAX_VERIFY_ATTEMPTS = 5;
 const RESEND_COOLDOWN_MS = 60 * 1000;
 const DEFAULT_GRAPH_VERSION = "v21.0";
@@ -496,14 +498,48 @@ async function patchOtp(db: Pick<PoolClient, "query">, id: string, patch: Record
 }
 
 async function markVerified(client: PoolClient, user: PublicUser, phone: string, now: string) {
+  const account = (await client.query("SELECT user_metadata FROM auth_users WHERE id=$1 FOR UPDATE",[user.id])).rows[0];
+  let pending = account?.user_metadata?.pending_case;
+  // A site signup can first supply its mobile in chat, after the provisional
+  // lead has been created. Preserve the original staff case and its ownership.
+  if (!pending) {
+    const initial = (await client.query(`SELECT id,data FROM app_records WHERE table_name='student_leads'
+      AND data->>'user_id'=$1 AND coalesce(data->>'merged_into','')='' FOR UPDATE`,[user.id])).rows;
+    const draft = initial[0];
+    if (initial.length===1 && draft.data.lead_source==="student_site" && !draft.data.whatsapp_verified) {
+      const match = await personMatch(client,{phone:"+"+phone},draft.id);
+      // WhatsApp-only rows already have a conversation-aware merge after commit.
+      if (match?.ambiguous || (match?.data.user_id && match.data.user_id!==match.id)) {
+        if (match.ambiguous || match.data.entity_type==="student" || draft.data.entity_type!=="lead" ||
+            draft.data.assigned_telecaller_id || draft.data.assigned_counselor_id || draft.data.referral_code_submitted ||
+            (match.data.email && match.data.email.trim().toLowerCase()!==user.email.trim().toLowerCase()))
+          throw Object.assign(new Error("This number matches an existing case. Ask staff to review it."),{status:409});
+        pending = match.id;
+        await client.query(`UPDATE app_records SET data=(data-'user_id')||jsonb_build_object(
+          'merged_into',$2::text,'lead_status','merged','merged_at',$3::text) WHERE id=$1 AND table_name='student_leads'`,
+          [draft.id,pending,now]);
+        await client.query("UPDATE student_leads SET lead_status='merged' WHERE id::text=$1",[draft.id]);
+      }
+    }
+  }
+  if (pending) {
+    const linked = await client.query(`UPDATE app_records SET data=data||jsonb_build_object('user_id',$1::text)
+      || CASE WHEN $4::text<>'' AND coalesce(data->>'referral_code_submitted','')='' THEN jsonb_build_object('referral_code_submitted',$4::text) ELSE '{}'::jsonb END
+      WHERE id=$2 AND table_name='student_leads' AND coalesce(data->>'merged_into','')='' AND coalesce(data->>'entity_type','lead')='lead'
+      AND fm_mobile(coalesce(nullif(data->>'whatsapp_number',''),data->>'phone'))=$3
+      AND NOT EXISTS(SELECT 1 FROM auth_users WHERE id=app_records.data->>'user_id')`,[user.id,pending,"+"+phone,account.user_metadata.pending_referral || ""]);
+    if (!linked.rowCount) throw Object.assign(new Error("Contact changed. Ask staff to review the match."),{status:409});
+    await client.query("UPDATE student_leads SET user_id=$1 WHERE id::text=$2",[user.id,pending]);
+    await client.query("UPDATE auth_users SET user_metadata=user_metadata-'pending_case'-'pending_mobile'-'pending_referral' WHERE id=$1",[user.id]);
+  }
   const { rows } = await client.query(
     `UPDATE app_records SET updated_at = now(), data = data || $2::jsonb
-       || jsonb_build_object('phone', COALESCE(NULLIF(data->>'phone', ''), $3::text))
+       || jsonb_build_object('phone', $3::text)
        || CASE WHEN table_name = 'student_leads' THEN '{"is_otp_verified":true}'::jsonb ELSE '{}'::jsonb END
      WHERE table_name IN ('profiles', 'student_leads') AND data->>'user_id' = $1
        AND COALESCE(data->>'merged_into','') = ''
      RETURNING table_name, id, data`,
-    [user.id, JSON.stringify({ whatsapp_number: phone, whatsapp_verified: true, whatsapp_verified_at: now, updated_at: now }), formatDisplayPhone(phone)],
+    [user.id, JSON.stringify({ whatsapp_number: phone, whatsapp_verified: true, whatsapp_verified_at: now, updated_at: now }), "+"+phone],
   );
   if (!rows.length) throw new Error("No student record linked to this account.");
   return rows;
@@ -552,6 +588,17 @@ async function handleSendOtp(req: IncomingMessage, res: ServerResponse) {
     return;
   }
 
+  const account = (await getPool().query("SELECT normalized_phone,user_metadata->>'pending_mobile' AS pending FROM auth_users WHERE id=$1 AND EXISTS (SELECT 1 FROM user_roles WHERE user_id=$1 AND role='student')",[user.id])).rows[0];
+  const mobile = "+" + phone;
+  if (!account || (account.pending && account.pending !== mobile) ||
+      (account.normalized_phone && account.normalized_phone !== mobile && body.change_number !== true))
+    return sendJson(res, 400, {error:"Use your registered mobile or verify a change of number."});
+  if (!await allowedAttempt(getPool(),"otp-ip",clientIp(req),30) ||
+      !await allowedAttempt(getPool(),"otp-mobile",mobile,5) ||
+      !await allowedAttempt(getPool(),"otp-user",user.id,10))
+    return sendJson(res,429,{error:"Too many code requests. Try again in 15 minutes."});
+  if ((await getPool().query("SELECT 1 FROM auth_users WHERE normalized_phone=$1 AND id<>$2 UNION ALL SELECT 1 FROM account_identity_conflicts WHERE candidate=$1",[mobile,user.id])).rowCount)
+    return sendJson(res,409,{error:"This mobile number is already registered."});
   const code = generateCode();
   const id = randomUUID();
   const wait = await withOtp(user.id, phone, async (client, recent) => {
@@ -569,7 +616,7 @@ async function handleSendOtp(req: IncomingMessage, res: ServerResponse) {
       };
     }
     const record = {
-      id, phone_number: phone, user_id: user.id, code_hash: hashCode(phone, code),
+      id, prior_mobile:account.normalized_phone, phone_number: phone, user_id: user.id, code_hash: hashCode(phone, code),
       attempts: 0, status: "pending", verified_at: null, sent_at: null,
       created_at: new Date(now).toISOString(), updated_at: new Date(now).toISOString(),
       expires_at: new Date(now + CODE_TTL_MS).toISOString(),
@@ -636,6 +683,10 @@ async function handleVerifyOtp(req: IncomingMessage, res: ServerResponse) {
       return { status: 400, error: "Incorrect code. Try again." };
     }
     const now = new Date().toISOString();
+    const claimed = await client.query(`UPDATE auth_users SET normalized_phone=$2
+        WHERE id=$1 AND normalized_phone IS NOT DISTINCT FROM $3 AND
+        coalesce(user_metadata->>'pending_mobile',$2)=$2`,[user.id,"+"+phone,latest.prior_mobile ?? null]);
+    if (!claimed.rowCount) return {status:409,error:"Mobile changed. Request a new code."};
     await patchOtp(client, latest.id, { attempts, verified_at: now });
     return { records: await markVerified(client, user, phone, now) };
   });
@@ -1437,6 +1488,7 @@ export async function handleWhatsAppRequest(req: IncomingMessage, res: ServerRes
 
     sendJson(res, 404, { error: "Unknown WhatsApp route." });
   } catch (error: any) {
+    if (error.constraint === "auth_mobile_unique") return sendJson(res,409,{error:"This mobile number is already registered."});
     sendJson(res, error.status || 500, { error: error.message || "WhatsApp request failed." });
   }
 }

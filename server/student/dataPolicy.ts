@@ -1,3 +1,4 @@
+import { normalizePhone } from "../../src/shared/identity.mjs";
 /**
  * Who may read and write what through the student portal's generic data API
  * (/__local_db and /__storage in httpApi.ts).
@@ -104,8 +105,8 @@ export async function viewerFromRequest(req: { headers?: Record<string, any>; ur
   noteWarnings(access.identity);
   const [leads] = await Promise.all([
     pool.query(
-      "SELECT id FROM app_records WHERE table_name = 'student_leads' AND (data->>'user_id' = $1 OR ($2 <> '' AND lower(data->>'email') = $2))",
-      [userId, email],
+      "SELECT id FROM app_records WHERE table_name = 'student_leads' AND data->>'user_id' = $1 AND coalesce(data->>'merged_into','')=''",
+      [userId],
     ).catch(() => ({ rows: [] as any[] })),
   ]);
   const role: string = access.identity.role;
@@ -281,6 +282,7 @@ export function ownsRow(viewer: Viewer, row: any) {
     const value = row[field];
     if (value != null && value !== "" && viewer.keys.has(String(value))) return true;
   }
+  if (viewer.role === "student" && row.user_id) return false;
   if (viewer.email) {
     for (const field of OWNER_EMAIL_FIELDS) {
       if (String(row[field] || "").trim().toLowerCase() === viewer.email) return true;
@@ -455,7 +457,7 @@ export async function visibleRows(viewer: Viewer | null, table: string, rows: an
   if (!OWNED.has(table)) return null;
   let mine = rows.filter((row) => ownsRow(viewer, row));
   if (table === "student_leads") {
-    return mine.map(({ pending_counselor, counselor_override, converted_by_super_admin_id, ...student }) => student);
+    return mine.filter(row => viewer.keys.has(String(row.id)) || String(row.user_id)===viewer.userId).map(({ pending_counselor, counselor_override, converted_by_super_admin_id, ...student }) => student);
   }
   if (DOCUMENT_TYPE_TABLES.has(table)) mine = await withoutStaffOnlyDocuments(viewer, mine);
   if (["documents", "document_requests", "document_versions"].includes(table)) {
@@ -468,7 +470,11 @@ export async function visibleRows(viewer: Viewer | null, table: string, rows: an
     .filter(row => row.is_visible_to_student !== false && row.status !== "enrolled" && row.event_type !== "note")
     .map(({ notes, ...event }) => event);
   if (table === "profiles") {
-    const others = await staffNameRows(rows.filter((row) => !ownsRow(viewer, row)));
+    mine = mine.filter(row => String(row.user_id) === String(viewer.userId));
+    const lead = await studentLead(viewer);
+    const assigned = new Set([lead.assigned_counselor_id,lead.assigned_telecaller_id].filter(Boolean).map(String));
+    const others = (await staffNameRows(rows.filter((row) => assigned.has(String(row.user_id)) && !ownsRow(viewer,row))))
+      .map(({user_id,first_name,last_name,full_name}) => ({user_id,first_name,last_name,full_name}));
     return [...mine, ...others];
   }
   return mine;
@@ -617,6 +623,16 @@ export function studentFieldError(mutation: Mutation, matching: any[]): string |
   }
   for (const row of incoming) {
     const existing = mutation.action === "update" ? matching : matching.filter((m) => String(m.id) === String(row.id));
+    if (["profiles","student_leads"].includes(mutation.table)) {
+      for (const key of ["phone","whatsapp_number"]) {
+        if (!(key in row)) continue;
+        if (existing.length && existing.every(old => (old[key] || "") === (row[key] || ""))) continue;
+        if (!existing.length && !row[key]) continue;
+        if (!normalizePhone(row[key]) || !existing.length ||
+            existing.some(old => normalizePhone(old[key]) !== normalizePhone(row[key])))
+          return "Verify a changed mobile number using WhatsApp.";
+      }
+    }
     if (["profiles", "student_leads"].includes(mutation.table) && "whatsapp_number" in row
         && existing.some((m) => m.whatsapp_verified && m.whatsapp_number !== row.whatsapp_number)) {
       return "Verify a changed WhatsApp number using the verification flow.";
