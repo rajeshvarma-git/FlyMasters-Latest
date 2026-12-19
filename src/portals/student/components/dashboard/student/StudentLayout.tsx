@@ -1,3 +1,4 @@
+import { lazy } from "react";
 import { ReleaseBadge, ReleaseGate } from "@shared/ReleaseUI";
 import { useEffect, useState } from 'react';
 import { useAuth } from '@student/hooks/useAuth';
@@ -5,18 +6,18 @@ import { Navigate, Routes, Route, useLocation, useNavigate } from 'react-router-
 import { User } from 'lucide-react';
 import { ensureStudentCounselorLink } from '@student/lib/ensureStudentCounselorLink';
 import { loadStudentInbox } from '@student/lib/studentInbox';
-import { StudentSidebar } from './StudentSidebar';
-import { StudentTopBar } from './StudentTopBar';
-import { StudentChatWidget } from './StudentChatWidget';
+const StudentSidebar = lazy(() => import("./StudentSidebar").then(module => ({ default: module.StudentSidebar })));
+const StudentTopBar = lazy(() => import("./StudentTopBar").then(module => ({ default: module.StudentTopBar })));
+const StudentChatWidget = lazy(() => import("./StudentChatWidget").then(module => ({ default: module.StudentChatWidget })));
 import { getMyCaseUnread } from '@student/lib/caseChatApi';
-import { StudentContent } from './StudentContent';
-import { StudentProfileForm } from './StudentProfileForm';
-import { UniversityShortlists } from './UniversityShortlists';
-import { StudentApplications } from './StudentApplications';
-import { StudentUniversities } from './StudentUniversities';
-import { StudentDocuments } from './StudentDocuments';
-import { StudentMessages } from './StudentMessages';
-import { StudentNotifications } from './StudentNotifications';
+const StudentContent = lazy(() => import("./StudentContent").then(module => ({ default: module.StudentContent })));
+const StudentProfileForm = lazy(() => import("./StudentProfileForm").then(module => ({ default: module.StudentProfileForm })));
+const UniversityShortlists = lazy(() => import("./UniversityShortlists").then(module => ({ default: module.UniversityShortlists })));
+const StudentApplications = lazy(() => import("./StudentApplications").then(module => ({ default: module.StudentApplications })));
+const StudentUniversities = lazy(() => import("./StudentUniversities").then(module => ({ default: module.StudentUniversities })));
+const StudentDocuments = lazy(() => import("./StudentDocuments").then(module => ({ default: module.StudentDocuments })));
+const StudentMessages = lazy(() => import("./StudentMessages").then(module => ({ default: module.StudentMessages })));
+const StudentNotifications = lazy(() => import("./StudentNotifications").then(module => ({ default: module.StudentNotifications })));
 import { MobilePortalHeader } from '@student/components/mobile/MobilePortalHeader';
 import { getStudentHeaderTitle } from '@student/components/mobile/StudentMobileNav';
 

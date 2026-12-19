@@ -1,16 +1,17 @@
+import { lazy } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "@telecaller/context/AuthContext";
 import { ErrorBoundary } from "@telecaller/components/ErrorBoundary";
 import { RequireTelecaller } from "@telecaller/components/RequireTelecaller";
 import RedirectToStaffSignIn from "@shared/RedirectToStaffSignIn";
-import SignUp from "@telecaller/pages/SignUp";
+const SignUp = lazy(() => import("@telecaller/pages/SignUp"));
 import NotFound from "@telecaller/pages/NotFound";
 import Layout from "@telecaller/screens/Layout";
-import Queue from "@telecaller/screens/Queue";
-import LeadWorkspace from "@telecaller/screens/LeadWorkspace";
-import Converted from "@telecaller/screens/Converted";
-import CaseInbox from "@shared/components/CaseInbox";
-import WhatsAppChat from "@telecaller/screens/WhatsAppChat";
+const Queue = lazy(() => import("@telecaller/screens/Queue"));
+const LeadWorkspace = lazy(() => import("@telecaller/screens/LeadWorkspace"));
+const Converted = lazy(() => import("@telecaller/screens/Converted"));
+const CaseInbox = lazy(() => import("@shared/components/CaseInbox"));
+const WhatsAppChat = lazy(() => import("@telecaller/screens/WhatsAppChat"));
 import {
   TelecallerAttendance, TelecallerLeave, TelecallerNotifications, TelecallerProfile, TelecallerSalary,
 } from "@telecaller/screens/MyWork";

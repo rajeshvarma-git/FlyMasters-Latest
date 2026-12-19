@@ -1,11 +1,12 @@
+import { lazy } from "react";
 import { ReleaseBadge, ReleaseGate } from "@shared/ReleaseUI";
 import { useEffect, useState } from "react";
 import { Route, Routes, NavLink, Navigate } from "react-router-dom";
 import { Handshake, Users, Receipt, LogOut } from "lucide-react";
 import { api, type PartnerProfile } from "@partner/lib/api";
 import { endSession } from "@shared/lib/session";
-import Referrals from "@partner/screens/Referrals";
-import Commissions from "@partner/screens/Commissions";
+const Referrals = lazy(() => import("@partner/screens/Referrals"));
+const Commissions = lazy(() => import("@partner/screens/Commissions"));
 
 import { useCopy } from "@shared/hooks/useCopy";
 /**

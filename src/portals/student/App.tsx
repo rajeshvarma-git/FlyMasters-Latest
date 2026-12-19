@@ -1,10 +1,11 @@
+import { lazy } from "react";
 import React, { useEffect } from 'react';
 import { Toaster } from "@student/components/ui/toaster";
 import { Toaster as Sonner } from "@student/components/ui/sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Routes, Route, useLocation } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
-import { VerifiedStudentCaseChat } from "@student/components/dashboard/student/StudentCaseChat";
+const VerifiedStudentCaseChat = lazy(() => import("@student/components/dashboard/student/StudentCaseChat").then(module => ({ default: module.VerifiedStudentCaseChat })));
 import { WhatsAppVerificationGate } from "@student/components/whatsapp/WhatsAppVerificationGate";
 import { AuthProvider, useAuth } from "@student/hooks/useAuth";
 import { PWAInstallPrompt } from "@student/components/PWAInstallPrompt";
@@ -12,15 +13,15 @@ import { OfflineIndicator } from "@student/components/OfflineIndicator";
 import { MobileHeader } from "@student/components/MobileHeader";
 import { MobileAssistiveTouch } from "@student/components/mobile/MobileAssistiveTouch";
 import { isPortalRoute } from "@student/hooks/useRouteContext";
-import Index from "./pages/Index";
-import Auth from "./pages/Auth";
-import Chat from "./pages/Chat";
-import Universities from "./pages/Universities";
-import Dashboard from "./pages/Dashboard";
+const Index = lazy(() => import("./pages/Index"));
+const Auth = lazy(() => import("./pages/Auth"));
+const Chat = lazy(() => import("./pages/Chat"));
+const Universities = lazy(() => import("./pages/Universities"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
 import NotFound from "./pages/NotFound";
-import CountryDetail from "./pages/CountryDetail";
-import Travel from "./pages/Travel";
-import ServiceDetail from "./pages/ServiceDetail";
+const CountryDetail = lazy(() => import("./pages/CountryDetail"));
+const Travel = lazy(() => import("./pages/Travel"));
+const ServiceDetail = lazy(() => import("./pages/ServiceDetail"));
 
 const queryClient = new QueryClient();
 

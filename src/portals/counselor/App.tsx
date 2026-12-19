@@ -1,21 +1,22 @@
+import { lazy } from "react";
 import { Component, useEffect, useState, type ReactElement, type ReactNode } from "react";
 import RedirectToStaffSignIn from "@shared/RedirectToStaffSignIn";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { askServerAboutHr, type HrState } from "@counselor/lib/hr";
 import { AuthProvider } from "@counselor/context/AuthContext";
 import { RequireAuth } from "@counselor/components/RequireAuth";
-import Auth from "@counselor/pages/Auth";
+const Auth = lazy(() => import("@counselor/pages/Auth"));
 import NotFound from "@counselor/pages/NotFound";
 import CounselorLayout from "@counselor/counselor/CounselorLayout";
-import CounselorHome from "@counselor/counselor/CounselorHome";
-import MyLeads from "@counselor/counselor/MyLeads";
-import MyStudents from "@counselor/counselor/MyStudents";
-import Shortlists from "@counselor/counselor/Shortlists";
-import CaseInbox from "@shared/components/CaseInbox";
+const CounselorHome = lazy(() => import("@counselor/counselor/CounselorHome"));
+const MyLeads = lazy(() => import("@counselor/counselor/MyLeads"));
+const MyStudents = lazy(() => import("@counselor/counselor/MyStudents"));
+const Shortlists = lazy(() => import("@counselor/counselor/Shortlists"));
+const CaseInbox = lazy(() => import("@shared/components/CaseInbox"));
 import { WhatsAppLeadsChat, WhatsAppStudentsChat } from "@counselor/counselor/WhatsAppChat";
-import Documents from "@counselor/counselor/Documents";
-import DocumentsSetup from "@counselor/counselor/DocumentsSetup";
-import Applications from "@counselor/counselor/Applications";
+const Documents = lazy(() => import("@counselor/counselor/Documents"));
+const DocumentsSetup = lazy(() => import("@counselor/counselor/DocumentsSetup"));
+const Applications = lazy(() => import("@counselor/counselor/Applications"));
 import {
   AttendancePage,
   CounselorProfile,
@@ -23,7 +24,7 @@ import {
   NotificationsPage,
   SalaryPage,
 } from "@counselor/counselor/AccountPages";
-import StudentChecklist from "@counselor/counselor/StudentChecklist";
+const StudentChecklist = lazy(() => import("@counselor/counselor/StudentChecklist"));
 
 class ErrorBoundary extends Component<{ children: ReactNode }, { error: string }> {
   state = { error: "" };
