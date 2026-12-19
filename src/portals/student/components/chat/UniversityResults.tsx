@@ -1,3 +1,4 @@
+import { universityLink } from "@student/lib/universityBrowser";
 import React from 'react';
 import { Card, CardContent } from '@student/components/ui/card';
 import { UniversityRecommendation } from '@student/hooks/useChat';
@@ -35,7 +36,7 @@ const UniversityResults: React.FC<UniversityResultsProps> = ({ universities }) =
               </div>
               {uni.website && uni.website !== '#' && (
                 <a
-                  href={uni.website}
+                  onClick={universityLink} href={uni.website}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-primary hover:text-primary-foreground transition-colors p-1"

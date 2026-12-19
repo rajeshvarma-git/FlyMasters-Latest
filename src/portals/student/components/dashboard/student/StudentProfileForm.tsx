@@ -1,3 +1,4 @@
+import { futureIntake, intakeError } from "@shared/intakeMonth.mjs";
 import { format, parseISO } from 'date-fns';
 import { apiUrl } from '@student/lib/apiBase';
 import { useState, useEffect } from 'react';
@@ -159,6 +160,10 @@ export function StudentProfileForm() {
       return;
     }
 
+    if (formData.preferred_intake && !futureIntake(formData.preferred_intake)) {
+      toast({title:"Check your intake",description:intakeError,variant:"destructive"});
+      return;
+    }
     setSaving(true);
 
     try {
@@ -551,7 +556,7 @@ export function StudentProfileForm() {
             <Label htmlFor="highest_qualification">Highest completed qualification</Label>
             <Input id="highest_qualification" value={formData.highest_qualification} onChange={(e) => setFormData({ ...formData, highest_qualification: e.target.value })} placeholder="For example BTech" />
             <Label htmlFor="preferred_intake">Preferred intake</Label>
-            <Input id="preferred_intake" value={formData.preferred_intake} onChange={(e) => setFormData({ ...formData, preferred_intake: e.target.value })} placeholder="For example September 2027" />
+            <Input id="preferred_intake" value={formData.preferred_intake} onChange={(e) => setFormData({ ...formData, preferred_intake: e.target.value })} placeholder="Future month and year, or Not decided" />
             <Label htmlFor="degree_level">Degree you want to study next *</Label>
             <Select value={formData.degree_level} onValueChange={(value) => setFormData({ ...formData, degree_level: value })}>
               <SelectTrigger>

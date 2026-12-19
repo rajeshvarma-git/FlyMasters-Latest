@@ -199,3 +199,18 @@ test("a deleted account cannot refresh", { skip }, async () => {
   const r = await run(h.refresh, { body: { refreshToken: signin.refreshToken } });
   assert.equal(r.code, 401, JSON.stringify(r.body));
 });
+
+test("a seeded tab rotates independently and signout-everywhere revokes both", {skip}, async()=>{
+  const {signin,id,email}=await staffMember();
+  const fork=await run(h.refresh,{body:{refreshToken:signin.tabSeed,newTab:true}});
+  assert.equal(fork.code,200);
+  assert.ok(fork.body.tabSeed && fork.body.tabSeed!==signin.tabSeed);
+  const sibling=await run(h.refresh,{body:{refreshToken:fork.body.tabSeed,newTab:true}});
+  assert.equal(sibling.code,200);
+  await run(h.signout,{body:{refreshToken:fork.body.refreshToken}});
+  for(const refreshToken of [signin.refreshToken,sibling.body.refreshToken]){
+    assert.equal((await run(h.refresh,{body:{refreshToken}})).code,200);
+  }
+  await run(h.signoutEverywhere,{actor:{id,email,role:"counselor",scope:{allBranches:false,branchIds:[B1]}}});
+  assert.equal((await run(h.refresh,{body:{refreshToken:sibling.body.tabSeed,newTab:true}})).code,401);
+});

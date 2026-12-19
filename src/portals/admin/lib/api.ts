@@ -13,8 +13,8 @@ export function getToken() {
  * Stores a sign-in. `refreshToken` comes from the same response and is what keeps the person signed in
  * once the fifteen-minute access token runs out, so pass the whole response, not just the token.
  */
-export function setAuth(token: string, user: unknown, refreshToken?: string | null) {
-  saveTokens({ token, refreshToken });
+export function setAuth(token: string, user: unknown, refreshToken?: string | null, tabSeed?: string) {
+  saveTokens({ token, refreshToken, tabSeed });
   writeToken(USER_KEY, JSON.stringify(user));
 }
 

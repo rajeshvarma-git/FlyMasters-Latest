@@ -11,8 +11,8 @@ export function getToken() {
   return getAccessToken();
 }
 
-export function setAuth(token: string, user: unknown, refreshToken?: string | null) {
-  saveTokens({ token, refreshToken });
+export function setAuth(token: string, user: unknown, refreshToken?: string | null, tabSeed?: string) {
+  saveTokens({ token, refreshToken, tabSeed });
   writeToken(USER_KEY, JSON.stringify(user));
 }
 
@@ -95,6 +95,13 @@ export async function api<T = unknown>(path: string, options: { method?: string;
     }
   }
   if (!res.ok) {
+    if (path === "/state" && (res.status === 401 || res.status === 403)) {
+      const role = readStoredUser<{role?:string}>()?.role;
+      const reason = res.status === 401 ? "Your counselor session expired." :
+        role && role !== "counselor" ? "Signed in as " + role.replaceAll("_"," ") + " in another tab." :
+        "This login cannot access counselor records.";
+      throw new Error(reason + " Sign in again.");
+    }
     const message = data.error;
     if (message) throw new Error(message);
     if (res.status === 404 || res.status === 405 || /<html[\s>]/i.test(raw)) {

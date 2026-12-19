@@ -13,7 +13,7 @@ Test names refer to files in [tests](../../tests). Revision links are indexed in
 | S01 | Confirm source baseline | Baseline | cfd1a3a · original workbook | Re-pin candidate before release |
 | S02 | WhatsApp verification first | Partial | [AUTH ownership checks](evidence.md#auth-validation) and 4c93048 · studentOtpFlow.db | Real code, signed receipt, one verification |
 | S03 | New signup opens chat | Built | [AUTH duplicate matching](evidence.md#auth-validation), 2cfe593 and 4c93048 · studentChatVerification | Confirm every signup door, deep link and return |
-| S04 | Completed / intended study separation | Built | 0cd5e31 · studentIntake | Compare BTech and Masters after staff handoff |
+| S04 | Completed / intended study separation | Built | [Future intake](evidence.md#tabs-and-mobile) ·  0cd5e31 · studentIntake | Compare BTech and Masters after staff handoff |
 | S05 | Question order and intake | Built | studentIntake | Check order and intake on mobile |
 | S06 | Summary confirmation and edits | Built | 4c93048, studentOtpFlow.db, stale confirmation rejected | Repeat on mobile and in two visible tabs |
 | S07 | Resume and profile synchronization | Partial | 2cfe593 · studentOtpFlow.db | Resume each question and compare web with WhatsApp |
@@ -35,7 +35,7 @@ Test names refer to files in [tests](../../tests). Revision links are indexed in
 | S23 | Home next-action rules | Review | StudentDashboard.tsx | One valid next action after every state, no locked upload prompt |
 | S24 | Shared updates / performance | Partial | d17fde5 and 4dd1a1d · local timings in tracker [no writes in sampled refreshes](evidence.md#dashboard-read-safety) | Separate server write, refresh, session renewal and mobile render |
 | S25 | Account privacy and deletion | Review | deletion.db and deleteAudit.db | Retention decision, files, dependencies and recovery in disposable environment |
-| S26 | Responsive student layout | Review | StudentCaseChat.tsx and StudentDashboard.tsx. [Public mobile check only, authenticated student layout pending](evidence.md#production-audit) | Narrow widths, keyboard, navigation, accessibility and scroll |
+| S26 | Responsive student layout | Review | [Phone follow-up](evidence.md#tabs-and-mobile) ·  StudentCaseChat.tsx and StudentDashboard.tsx. [Public mobile check only, authenticated student layout pending](evidence.md#production-audit) | Narrow widths, keyboard, navigation, accessibility and scroll |
 | S27 | Full regression / integration / browser tests | Partial | [R4 local 980/980](evidence.md#r4-local-checks), earlier 962 automated checks and 38/38 isolated desktop checks [cb68cc7](browser-qa-cb68cc7.md). [Live 21 passed, 1 failed, 164 blocked](evidence.md#production-audit) | Provider, visible browser, device, migration and failure evidence on one build |
 | S28 | Review and release | Hold | Release policy in baseline | Review exact candidate, approve, rehearse rollback, obtain deployment authority |
 

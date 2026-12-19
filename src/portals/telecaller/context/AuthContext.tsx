@@ -56,24 +56,24 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       loading,
       signIn: async (email, password) => {
-        const data = await api<{ token: string; refreshToken?: string | null; user: AppUser }>("/auth/signin", {
+        const data = await api<{ token: string; refreshToken?: string | null; tabSeed?: string; user: AppUser }>("/auth/signin", {
           method: "POST",
           auth: false,
           body: { email, password },
         });
         // The API lets admins sign in too. This site does not.
         if (data.user.role !== "telecaller") throw new Error(WRONG_PORTAL);
-        setAuth(data.token, data.user, data.refreshToken);
+        setAuth(data.token, data.user, data.refreshToken, data.tabSeed);
         setUser(data.user);
         await refreshStore();
       },
       signUp: async ({ email, password, firstName, lastName, phone, code }) => {
-        const data = await api<{ token: string; refreshToken?: string | null; user: AppUser }>("/auth/telecaller-signup", {
+        const data = await api<{ token: string; refreshToken?: string | null; tabSeed?: string; user: AppUser }>("/auth/telecaller-signup", {
           method: "POST",
           auth: false,
           body: { email, password, firstName, lastName, phone, code },
         });
-        setAuth(data.token, data.user, data.refreshToken);
+        setAuth(data.token, data.user, data.refreshToken, data.tabSeed);
         setUser(data.user);
         await refreshStore();
       },

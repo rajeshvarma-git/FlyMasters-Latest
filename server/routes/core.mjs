@@ -2191,7 +2191,7 @@ async function accountForRefresh(userId) {
 router.post("/api/auth/refresh", async (req, res) => {
   let rotated;
   try {
-    rotated = await rotateRefreshToken(pool, req.body?.refreshToken);
+    rotated = await rotateRefreshToken(pool, req.body?.refreshToken, req.body?.newTab === true);
   } catch (error) {
     if (error instanceof RefreshRejected) return res.status(error.status).json({ error: error.message, code: error.code });
     return res.status(500).json({ error: "Could not refresh the session" });
@@ -2207,7 +2207,8 @@ router.post("/api/auth/refresh", async (req, res) => {
     res.json({
       token: signUser(account.user),
       expiresIn: ACCESS_TOKEN_TTL,
-      refreshToken: rotated.token,
+      refreshToken: rotated.tab?.token || rotated.token,
+      ...(rotated.tab ? {tabSeed:rotated.token} : {}),
       refreshExpiresAt: rotated.expiresAt.toISOString(),
       user: account.user,
     });

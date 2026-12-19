@@ -89,10 +89,14 @@ export function signUser(user, { expiresIn = ACCESS_TOKEN_TTL } = {}) {
  */
 export async function issueSession(user, db = pool) {
   const refresh = await issueRefreshToken(db, { userId: user.id });
+  // A separate, single-use browser seed. Signing out its owner retires the seed too.
+  const seed = user.role === "student" ? null :
+    await issueRefreshToken(db, { userId:user.id, familyId:refresh.familyId });
   return {
     token: signUser(user),
     expiresIn: ACCESS_TOKEN_TTL,
     refreshToken: refresh.token,
+    ...(seed ? {tabSeed:seed.token} : {}),
     refreshExpiresAt: refresh.expiresAt.toISOString(),
   };
 }

@@ -59,23 +59,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       loading,
       signIn: async (email, password) => {
-        const data = await api<{ token?: string; refreshToken?: string | null; user?: AppUser; mfaRequired?: boolean; challengeId?: string; masked?: string }>("/auth/signin", {
+        const data = await api<{ token?: string; refreshToken?: string | null; tabSeed?: string; user?: AppUser; mfaRequired?: boolean; challengeId?: string; masked?: string }>("/auth/signin", {
           method: "POST",
           auth: false,
           body: { email, password },
         });
         if (data.mfaRequired && data.challengeId) return { challengeId: data.challengeId, masked: data.masked || "" };
-        setAuth(data.token as string, data.user as AppUser, data.refreshToken);
+        setAuth(data.token as string, data.user as AppUser, data.refreshToken, data.tabSeed);
         setUser(data.user as AppUser);
         await refreshStore();
       },
       completeMfa: async (challengeId, code) => {
-        const data = await api<{ token: string; refreshToken?: string | null; user: AppUser }>("/auth/mfa/verify", {
+        const data = await api<{ token: string; refreshToken?: string | null; tabSeed?: string; user: AppUser }>("/auth/mfa/verify", {
           method: "POST",
           auth: false,
           body: { challengeId, code },
         });
-        setAuth(data.token, data.user, data.refreshToken);
+        setAuth(data.token, data.user, data.refreshToken, data.tabSeed);
         setUser(data.user);
         await refreshStore();
       },
@@ -84,12 +84,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
       signUp: async (input) => {
         if (!strongPassword(input.password,input.email)) throw new Error("Password must be at least 8 characters, not just digits or your email");
-        const data = await api<{ token: string; refreshToken?: string | null; user: AppUser }>("/auth/signup", {
+        const data = await api<{ token: string; refreshToken?: string | null; tabSeed?: string; user: AppUser }>("/auth/signup", {
           method: "POST",
           auth: false,
           body: input,
         });
-        setAuth(data.token, data.user, data.refreshToken);
+        setAuth(data.token, data.user, data.refreshToken, data.tabSeed);
         setUser(data.user);
         await refreshStore();
       },

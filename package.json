@@ -22,6 +22,7 @@
   },
   "dependencies": {
     "@capacitor/app": "^7.1.2",
+    "@capacitor/browser": "^7.0.5",
     "@capacitor/core": "^7.4.3",
     "@capacitor/keyboard": "^7.0.5",
     "@capacitor/splash-screen": "^7.0.2",

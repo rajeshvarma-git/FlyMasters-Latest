@@ -1,3 +1,4 @@
+import { universityLink } from "@student/lib/universityBrowser";
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@student/hooks/useAuth';
@@ -26,6 +27,7 @@ interface University {
   city: string | null;
   website_url: string | null;
   ranking: number | null;
+  global_ranking?: number | null;
   is_active: boolean;
   university_type: string | null;
   description: string | null;
@@ -265,7 +267,9 @@ export function StudentUniversities() {
               {universities.length === 0 ? 'No Universities Yet' : 'No Universities Found'}
             </h3>
             <p className="text-muted-foreground">
-              {preferredCountries.length === 0
+              {selectedCountry === 'profile' && !universities.some(u=>matchesAnyCountry(u.country,preferredCountries))
+                ? 'Catalogue being added for these countries: ' + preferredCountries.join(', ')
+                : preferredCountries.length === 0
                 ? 'Add interested countries on My Profile to see matching universities.'
                 : universities.length === 0
                 ? 'No universities have been added for your destinations yet. Your counselor will add them from the admin portal.'
@@ -284,7 +288,7 @@ export function StudentUniversities() {
                     setSelectedCountry('');
                   }}
                 >
-                  Show all catalog
+                  Show all
                 </Button>
               )}
             </div>
@@ -318,8 +322,8 @@ export function StudentUniversities() {
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    {university.ranking ? (
-                      <Badge variant="secondary">#{university.ranking} Global Ranking</Badge>
+                    {Number.isInteger(university.global_ranking) && Number(university.global_ranking)>0 ? (
+                      <Badge variant="secondary">#{university.global_ranking} Global Ranking</Badge>
                     ) : null}
                     {university.university_type ? (
                       <Badge variant="outline">{university.university_type}</Badge>
@@ -355,7 +359,7 @@ export function StudentUniversities() {
                     </Button>
                     {university.website_url ? (
                       <Button variant="ghost" size="sm" asChild>
-                        <a href={university.website_url} target="_blank" rel="noopener noreferrer">
+                        <a onClick={universityLink} href={university.website_url} target="_blank" rel="noopener noreferrer">
                           <ExternalLink className="w-4 h-4" />
                         </a>
                       </Button>
@@ -383,7 +387,7 @@ export function StudentUniversities() {
                 <UniversityInfoView universityId={viewing.id} />
               </section>
               {viewing.website_url && /^https?:\/\//i.test(viewing.website_url) ? (
-                <a href={viewing.website_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-primary underline">
+                <a onClick={universityLink} href={viewing.website_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-primary underline">
                   <ExternalLink className="w-4 h-4" /> University website
                 </a>
               ) : null}

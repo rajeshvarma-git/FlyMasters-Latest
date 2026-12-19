@@ -1,5 +1,12 @@
 # Architecture and developer handoff
 
+### Staff tab isolation and student mobile follow-up
+
+A web staff sign-in stores working credentials in sessionStorage and a distinct, single-use seed in localStorage. The seed belongs to the original sign-in family. Web Locks serialize seed exchange. PostgreSQL rotation issues a separate refresh family to the new tab, which never receives a sibling’s working refresh credential. Clearing one tab removes the seed only if that tab owns the latest sign-in. Server revocation still controls refresh, with existing JWT expiry. Without Web Locks, sign in per tab. The native student session store is unchanged.
+
+The Android WebView uses Capacitor system insets. Student links retain normal web anchors and open HTTP(S) university websites in Capacitor Browser on native. The advisor uses approved material first, general guidance for study planning and staff escalation for unresolved questions. A shared month validator uses India’s calendar boundary. Catalogue sort order is distinct from global_ranking.
+
+
 ### AUTH A1–A13 · development
 
 - Shared identity validation lives in src/shared/identity.mjs. Store mobile numbers in E.164 form for accounts. Meta transport and historical WhatsApp fields retain digits. Signup stores the allowed name and phone fields. Password rules apply to new credentials and resets. Existing login hashes remain usable.

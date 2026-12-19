@@ -1,3 +1,4 @@
+import { universityLink } from "@student/lib/universityBrowser";
 import { LoadFailure } from "@shared/ScreenState";
 import { statusInfo } from '@shared/applicationJourney';
 import { fetchAssignedChecklists, requiredDocumentProgress } from '@student/lib/crmApi';
@@ -89,7 +90,7 @@ function UniversityCard({ uni, onToggle, saving }: { saving:boolean; uni: Recomm
       <div className="mt-auto flex items-center justify-between pt-3 text-xs">
         <span className="rounded-full bg-muted px-2 py-0.5 text-muted-foreground">{uni.ranking}</span>
         {uni.website && (
-          <a href={uni.website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 font-medium text-primary hover:underline">
+          <a onClick={universityLink} href={uni.website} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 font-medium text-primary hover:underline">
             Website <ExternalLink className="h-3 w-3" />
           </a>
         )}
@@ -247,18 +248,15 @@ export function StudentDashboard() {
         )}
       </section>
 
-      <section className="rounded-xl border border-border/60 bg-card p-4 sm:p-5">
-        <h2 className="font-semibold">Study costs</h2>
-        <p className="mt-1 text-sm text-muted-foreground">Confirm these costs for your selected course and city before applying.</p>
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-          {['Course tuition', 'City living and housing', 'Application and visa fees', 'Health insurance', 'Travel', 'Scholarships'].map((label) => (
-            <div key={label} className="rounded-lg bg-muted/50 p-3 text-sm">
-              <p className="font-medium">{label}</p><p className="mt-1 text-xs text-muted-foreground">Awaiting verified details</p>
-            </div>
+      {unis.some(uni=>/\d/.test(uni.tuitionFee || "")) && (
+        <section className="rounded-xl border border-border/60 bg-card p-4 sm:p-5">
+          <h2 className="font-semibold">Study costs</h2>
+          {unis.filter(uni=>/\d/.test(uni.tuitionFee || "")).map(uni=>(
+            <p key={uni.id} className="mt-2 text-sm">{uni.name} · Tuition {uni.tuitionFee}</p>
           ))}
-        </div>
-        <Link to="/student/messages" className="mt-3 inline-flex text-sm font-medium text-primary hover:underline">Ask your advisor for a cost breakdown</Link>
-      </section>
+          <Link to="/student/messages" className="mt-3 inline-flex text-sm font-medium text-primary hover:underline">Ask your advisor for a cost breakdown</Link>
+        </section>
+      )}
 
       {/* 3. One next step */}
       {step ? (

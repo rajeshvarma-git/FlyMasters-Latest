@@ -184,7 +184,12 @@ export default function CounselorLayout() {
           <NotificationBell />
           <AlertCenter fetchJson={api} />
         </div>
-        {store.loadError && <LoadFailure message={store.loadError} retry={()=>void refreshStore()}/>}
+        {store.loadError && (store.loadError.endsWith("Sign in again.") ?
+          <div role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-amber-950">
+            <p>{store.loadError}</p>
+            <button type="button" className="mt-2 min-h-10 rounded bg-slate-900 px-4 text-white"
+              onClick={async()=>{await signOut(false); window.location.assign("/staff");}}>Sign in again</button>
+          </div> : <LoadFailure message={store.loadError} retry={()=>void refreshStore()}/>)}
         <ReleaseGate portal="counselor"><ScreenState><Outlet /></ScreenState></ReleaseGate>
       </main>
     </div>
