@@ -1,3 +1,5 @@
+import {duplicateResponse} from "../server/lib/personMatch.mjs";
+import { strongPassword } from "../src/shared/identity.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import pg from "pg";
@@ -40,4 +42,21 @@ test("Hyderabad and Vizag share one identity namespace and attempt limits",{skip
       await db.query("ROLLBACK TO conflict");
     }
   } finally { await db.query("ROLLBACK"); await db.end(); }
+});
+
+test("new password policy checks length, digits and email case variants",()=>{
+  for(const value of ["short","123456789"," EXAMPLE@QA.TEST "]) assert.equal(strongPassword(value,"example@qa.test"),false);
+  assert.equal(strongPassword("Good sample 42"),true);
+});
+
+test("duplicate links respect scope and current caller ownership",()=>{
+  const lead={id:"lead1",branch_id:"HYD",data:{assigned_telecaller_id:"caller"}};
+  const req={scope:{branchIds:["VIZ"]},user:{id:"admin",role:"admin"}};
+  assert.equal(duplicateResponse(lead,req).link,undefined);
+  req.scope.branchIds.push("HYD");
+  assert.equal(duplicateResponse(lead,req).link,"/admin/leads/lead1");
+  req.user={role:"telecaller",id:"former"};
+  assert.equal(duplicateResponse(lead,req).link,undefined);
+  req.user.id="caller";
+  assert.equal(duplicateResponse(lead,req).link,"/telecaller/leads/lead1");
 });

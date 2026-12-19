@@ -39,3 +39,10 @@ test('student portal: named-student documents reach only those students, and nev
  const seen=(await visibleRows(viewer,'document_checklists',rows)) as any[];
  assert.deepEqual(seen.map((r)=>r.id).sort(),['a','d']);
 });
+
+test("a matching email cannot grant a student another login's identity",async()=>{
+  const other={id:"lead-other",user_id:"another",email:viewer.email};
+  assert.deepEqual(await visibleRows(viewer,"student_leads",[other]),[]);
+  assert.deepEqual(await visibleRows(viewer,"profiles",[{...other,phone:"private"}]),[]);
+  assert.ok(studentFieldError({action:"update",table:"profiles",payload:{phone:"+919123456789"}},[{phone:"+919123456788"}]));
+});

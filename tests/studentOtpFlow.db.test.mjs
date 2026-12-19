@@ -38,6 +38,7 @@ test(
           },
         }),
       );
+      app.use((await import("../server/lib/identityInput.mjs")).identityInput);
       for (const file of ["student", "cases", "core", "partner", "config"])
         app.use((await import("../server/routes/" + file + ".mjs")).default);
       server = app.listen(0, "127.0.0.1");
@@ -428,17 +429,18 @@ test(
       }
       if (!n) {
         const phone_number = "+14165550123";
+        await call(wa + "send-otp", {phone_number}, 400);
         missingId = true;
-        await call(wa + "send-otp", { phone_number }, 502);
+        await call(wa + "send-otp", { phone_number, change_number:true }, 502);
         await call(wa + "verify-otp", { phone_number, code }, 400);
         missingId = false;
-        const send = () => call(wa + "send-otp", { phone_number }, null);
+        const send = () => call(wa + "send-otp", { phone_number, change_number:true }, null);
         assert.deepEqual((await Promise.all([send(), send()])).sort(), [200, 429]);
         assert.equal(sends, 8);
         await receipt("mock-8", "failed");
         assert.equal(await delivery("mock-8"), "failed");
         await call(wa + "verify-otp", { phone_number, code }, 400);
-        await call(wa + "send-otp", { phone_number });
+        await call(wa + "send-otp", { phone_number, change_number:true });
         // A failed lead write must roll back both the profile update and code consumption.
         await pool.query(`ALTER TABLE app_records ADD CONSTRAINT reject_lead_update
           CHECK (table_name <> 'student_leads' OR data->>'whatsapp_number' <> '14165550123')`);
@@ -447,7 +449,7 @@ test(
         await pool.query("ALTER TABLE app_records DROP CONSTRAINT reject_lead_update");
         const verify = () => call(wa + "verify-otp", { phone_number, code }, null);
         assert.deepEqual((await Promise.all([verify(), verify()])).sort(), [200, 400]);
-        const other = { phone_number: "+14165550124" };
+        const other = { phone_number: "+14165550124", change_number:true };
         await call(wa + "send-otp", other);
         for (let i = 0; i < 5; i++) await call(wa + "verify-otp", { ...other, code: "000000" }, 400);
         await call(wa + "verify-otp", { ...other, code }, 429);
@@ -455,6 +457,36 @@ test(
           "UPDATE app_records SET data=data || jsonb_build_object('expires_at',now()-interval '1 minute') WHERE table_name='whatsapp_verifications' AND data->>'wa_message_id'='mock-10'",
         );
         assert.match((await call(wa + "verify-otp", { ...other, code }, 400)).error, /expired/);
+      }
+      if (!n) {
+        const password = "local-test-password";
+        for (const email of ["a@b","bad email@test.in"])
+          await call("/__auth",{action:"signup",email,password},400);
+        const email = "existing-contact@example.test";
+        const id = randomUUID();
+        const phone_number = "+919900009991";
+        await pool.query("INSERT INTO app_records (id,table_name,data) VALUES ($1,'student_leads',$2)",[id,{id,email,phone:phone_number,entity_type:"lead"}]);
+        const registration = await call("/__auth",{action:"signup",email,password});
+        token = registration.session.access_token;
+        assert.equal(registration.session.user.user_metadata.pending_mobile,undefined);
+        await call(wa+"send-otp",{phone_number:"+919900009992",change_number:true},400);
+        assert.equal((await pool.query("SELECT 1 FROM app_records WHERE id=$1 AND data->>'user_id'=$2",[id,registration.session.user.id])).rowCount,0);
+        const challenge = await call(wa+"send-otp",{phone_number});
+        assert.equal(challenge.expires_in_seconds,300);
+        await call(wa+"verify-otp",{phone_number,code});
+        const cases = await pool.query("SELECT id FROM app_records WHERE table_name='student_leads' AND data->>'user_id'=$1",[registration.session.user.id]);
+        assert.deepEqual(cases.rows,[{id}]);
+        await call("/__auth",{action:"signup",email:"another@example.test",password,user_metadata:{phone:"09900009991"}},409);
+        const laterId = randomUUID();
+        const laterPhone = "+919900009993";
+        await pool.query("INSERT INTO app_records (id,table_name,data) VALUES ($1,'student_leads',$2)",[laterId,{id:laterId,user_id:randomUUID(),phone:laterPhone,entity_type:"lead",assigned_telecaller_id:"caller"}]);
+        const late = await call("/__auth",{action:"signup",email:"late@example.test",password});
+        token = late.session.access_token;
+        await call(wa+"send-otp",{phone_number:laterPhone});
+        await call(wa+"verify-otp",{phone_number:laterPhone,code});
+        const linked = await pool.query("SELECT id,data->>'assigned_telecaller_id' AS caller FROM app_records WHERE table_name='student_leads' AND data->>'user_id'=$1",[late.session.user.id]);
+        assert.deepEqual(linked.rows,[{id:laterId,caller:"caller"}]);
+        for(let i=0;i<9;i++) await call("/__auth",{action:"signin",email,password:"wrong"},i===8?429:401);
       }
       if (n)
         for (const [path, values] of Object.entries(times)) {
