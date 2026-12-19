@@ -32,10 +32,11 @@ function emailLocalPart(value: string) {
 }
 
 function publicUser(row: any): PublicUser {
+  const {pending_case, pending_mobile, ...safe} = row.user_metadata || {};
   return {
     id: String(row.id),
     email: String(row.email || ""),
-    user_metadata: row.user_metadata || {},
+    user_metadata: safe,
   };
 }
 

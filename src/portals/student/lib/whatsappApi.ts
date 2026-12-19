@@ -97,10 +97,10 @@ export function getWhatsAppVerificationStatus() {
   return whatsappFetch<WhatsAppVerificationStatus>('/api/whatsapp/verification-status');
 }
 
-export function sendWhatsAppOtp(phone: string) {
+export function sendWhatsAppOtp(phone: string, change_number = false) {
   return whatsappFetch<{ ok: boolean; phone_number: string; expires_in_seconds: number }>(
     '/api/whatsapp/send-otp',
-    { method: 'POST', body: JSON.stringify({ phone_number: phone }) }
+    { method: 'POST', body: JSON.stringify({ phone_number: phone, change_number }) }
   );
 }
 

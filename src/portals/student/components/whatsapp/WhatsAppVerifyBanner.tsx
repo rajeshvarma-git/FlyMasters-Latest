@@ -52,7 +52,7 @@ export function WhatsAppVerifyBanner({ onVerified, checkKey }: { onVerified?: ()
     setStep('sending');
     setMessage('');
     try {
-      await sendWhatsAppOtp(number);
+      await sendWhatsAppOtp(number, true);
       setStep('otp');
       setMessage('Code sent to your WhatsApp.');
       startWait(60);
