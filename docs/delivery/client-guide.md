@@ -2,15 +2,6 @@
 
 **19 December 2026 · Document setup and referrals.** The partner referral page shows names and permitted overall stages. Detailed application decisions, visa information and counselor notes stay private.
 
-```mermaid
-flowchart LR
-  L[Library - not asked] -->|Ask students| A[Active setup item]
-  A -->|Eligible audience| U[Unified student list]
-  C[Activated country checklist] --> U
-  U --> M[Mandatory items count for progress and submission]
-  A -->|Stop asking| L
-```
-
 **Development preview · S1–S7.** The [portal tables](feature-status.md) explain the only remaining Beta issue and list retired staff links. Phase 2 entries are omitted from navigation except Salary in the caller and counselor portals.
 
 ```mermaid
@@ -127,37 +118,36 @@ flowchart TD
 
 **Application demonstration.** Ananya can rank three universities without creating an application. Start one accepted choice twice and check for one application and one start event. This remains a training target for application testing.
 
-### 3A. Stage 10 · Who unlocks documents?
+### 3A. Documents from setup to university submission
 
 ```mermaid
 flowchart TD
- A["Super Admin publishes UK Masters"] --> B{"Does the student match?"}
- B -->|Canada or UK Bachelors| C["This checklist stays unavailable"]
- B -->|UK Masters| D["Assigned counselor activates this version for Ananya"]
- D --> E["Student sees Passport, Transcripts and IELTS"]
- E --> F["Uploads, replacement and deletion stay locked"]
- F --> G["Counselor authorizes the required types"]
- G --> H["Student can upload permitted files"]
- H -->|Permission revoked| I["Lock those uploads again and keep existing files"]
+  L["Library item · not asked"] -->|Ask students| S["Active setup item"]
+  S -->|Eligible students only| U["One list per student and country"]
+  P["Super Admin publishes a version"] --> A["Counselor activates matching country and degree"]
+  A --> U
+  R["Counselor requests one document"] --> U
+  F["Staff-only files"] --> X["Private staff view · excluded from progress"]
+  U --> G{"Upload allowed for this item?"}
+  G -->|Locked| C["Counselor enables selected or all permitted files"]
+  C --> D["Student uploads a file"]
+  G -->|Enabled or directly requested| D
+  D --> V{"File type and size valid?"}
+  V -->|No| B["Explain the problem and select a valid file"]
+  B --> D
+  V -->|Yes| W{"Counselor reviews this version"}
+  W -->|Reject| J["Show reason and one alert"]
+  J --> K["Replace file and retain earlier version"]
+  K --> G
+  W -->|Approve| T["Update progress for Student, Counselor and Admin"]
+  U -->|Permitted waiver| Y["Admin or Super Admin records reason and audit entry"]
+  Y --> T
+  T --> H{"Active country checklist and all mandatory requirements satisfied?"}
+  H -->|No| O["Block submission and list missing items"]
+  H -->|Yes| Z["Authorized staff may record university submission"]
 ```
 
-**Demonstrate the three steps separately.** Publish, activate, then authorize. Start with a student who has no other requests. Enable Transcripts alone and check that Passport and IELTS remain locked. Individual requests and documents addressed to a named student work separately. Staff-only documents stay private. Publishing a revision or retiring the template preserves the student's existing version and history.
-
-### 3B. Stage 10 · Return, replace and approve
-
-```mermaid
-flowchart TD
- A["Student uploads Transcripts"] --> B{"Allowed format and size?"}
- B -->|No| C["Show the student what to correct"]
- C --> A
- B -->|Yes| D["Assigned counselor previews the file"]
- D --> E{"Review decision"}
- E -->|Reject| F["Enter a reason and send one student alert"]
- F --> G["Student replaces the file and the previous version is kept"]
- G --> B
- E -->|Approve| H["Send one approval alert and update progress"]
- H --> I["Student, Counselor and Admin compare the same status"]
-```
+**Training notes.** Publishing alone never activates a checklist or enables uploads. A named document or individual request can authorize its own upload. Revocation preserves existing files. Stop asking removes the setup requirement only. Another source can still require the same document. Optional items do not block submission. An approved file reusable across countries appears as already available. Revisions preserve the version the student started with.
 
 **T09 demonstration in Hyderabad and Vizag**
 
@@ -258,7 +248,7 @@ Compare a referred student, a direct signup and a manually entered lead. Keep th
 | Joined signup and advisor | Local simulated verification, resume and access checks | Real code, signed receipt, mobile refresh and referral |
 | Staff handoff | Six isolated handoffs across Hyderabad and Vizag | Scoped browser walkthrough, exceptional path and retry behavior |
 | Preferences and applications | Ranking, consent, ownership and retry checks | Staff and student agreement through actual submission |
-| Documents and tracking | R1 verified in isolated Hyderabad and Vizag tests | T09 visible walkthrough of sections 3A and 3B, including inbox and progress |
+| Documents and tracking | R1 verified in isolated Hyderabad and Vizag tests | T09 visible walkthrough of section 3A, including inbox and progress |
 | Branch management | Membership, search, transfer and coverage tested through APIs | Visible controls, inbox links, expiry and audit review |
 
 For each demonstration record the tested version, date, roles, outcome, exception, evidence link and named approver. Use [the acceptance register](requirements.md) for the actual decision. The development record contains no final client acceptance.

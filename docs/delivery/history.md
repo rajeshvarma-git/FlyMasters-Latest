@@ -1,12 +1,10 @@
 # Change history
 
-Through [b02361f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b02361f67110ee8820b7af6d7c868d48490dbfce) · compared with [main 6a6eac0](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/6a6eac0adb06b1117fe15a7b0cf46342d1427db4) · 356 commits · 44 distinct PR numbers in commit titles.
+Through [3e90c40](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3e90c40223c0bd53c69a6435054c1b78af70a094) · compared with [main fec2316](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fec23167dab52f3715cebc7ab320532854f47023) · 367 commits · 46 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
 [Live development history](https://github.com/rajeshvarma-git/FlyMasters-Latest/commits/fix/student-atomic-intake/) · [Pull requests](https://github.com/rajeshvarma-git/FlyMasters-Latest/pulls?q=is%3Apr) · [Release evidence](README.md)
-
-The next commit, D1, includes this generated index. See the [cleanup evidence](evidence.md) for removed lines and bundle measurements.
 
 ## Activity by month
 
@@ -15,7 +13,7 @@ The next commit, D1, includes this generated index. See the [cleanup evidence](e
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 119 | 8 |
+| 2026-12 | 130 | 8 |
 
 ## Areas changed
 
@@ -23,24 +21,35 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 195 |
-| tests | 151 |
-| src/portals/admin | 104 |
-| docs | 86 |
-| Other and shared files | 82 |
-| src/portals/student | 58 |
-| src/portals/counselor | 48 |
+| server | 196 |
+| tests | 153 |
+| src/portals/admin | 107 |
+| Other and shared files | 88 |
+| docs | 87 |
+| src/portals/student | 65 |
+| src/portals/counselor | 51 |
 | scripts | 37 |
-| src/portals/telecaller | 25 |
-| src/portals/partner | 12 |
+| src/portals/telecaller | 29 |
+| src/portals/partner | 14 |
 
 ## 2026-12
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
-| 2026-12-19 | [b02361f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b02361f67110ee8820b7af6d7c868d48490dbfce) |  | dev | F3 - group scoped picker entries by portal identity and retain lead aliases |
-| 2026-12-19 | [8f60c84](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/8f60c84ea1778125eb472b7685742df0a901f9b7) |  | dev | F2 - distinguish unasked catalogue rows and activate through existing setup controls |
-| 2026-12-19 | [77202d7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/77202d78c6512399cb676d2e9e2bec9b97d29553) |  | dev | F1 - limit partner referrals to names and permitted overall stages |
+| 2026-12-19 | [3e90c40](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3e90c40223c0bd53c69a6435054c1b78af70a094) |  | dev | P7 - package student-only Capacitor entry and sync Android project |
+| 2026-12-19 | [c23f84f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c23f84f6d11213d297565e66fe3a634ed033abb2) |  | dev | P6 - route staff navigation to canonical portal entry points |
+| 2026-12-19 | [96ffd14](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/96ffd143084338db87b0d5b3e5b85ce466fbaf66) |  | dev | P5 - share staff sessions across tabs and serialize refresh token rotation |
+| 2026-12-19 | [b05254a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b05254a5d8eac889db394c06d4ad83edffc837a4) |  | dev | P4 - constrain mobile tables and forms, size touch targets and expose caller drawer |
+| 2026-12-19 | [7b28a8f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7b28a8f4f08cfaf9d3a95a04318e519b50f08ae0) |  | dev | P3 - add shared screen loading and recovery states and guard document and favorite saves |
+| 2026-12-19 | [6c76206](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/6c7620661fed9356279b5216af4e386a569bc3bf) |  | dev | P2 - share student reads, reuse initial caller state and pause background polling |
+| 2026-12-19 | [a518940](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a5189409079a06ba93b951e8c1ef06d0e0099ed4) |  | dev | P1 - split portal routes and defer lower homepage sections |
+| 2026-12-19 | [fec2316](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fec23167dab52f3715cebc7ab320532854f47023) | [#47](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/47) | shared | Merge pull request #47 from rajeshvarma-git/fix/student-atomic-intake |
+| 2026-12-19 | [4e21a15](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4e21a158b73c645e6e5d9c659dd335acc29ca3ed) |  | shared | Security: never create demo accounts in production; remove any left from an empty-database start |
+| 2026-12-19 | [a9b47f7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a9b47f78feee847e2ed553d32feeee65a137bcd6) | [#46](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/46) | shared | Merge pull request #46 from rajeshvarma-git/fix/student-atomic-intake |
+| 2026-12-19 | [834eac5](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/834eac52038d14af132eb3d5f56c94b4fbad7d46) |  | shared | D1 - remove unreachable legacy portal trees and retain shared student APIs |
+| 2026-12-19 | [b02361f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b02361f67110ee8820b7af6d7c868d48490dbfce) |  | shared | F3 - group scoped picker entries by portal identity and retain lead aliases |
+| 2026-12-19 | [8f60c84](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/8f60c84ea1778125eb472b7685742df0a901f9b7) |  | shared | F2 - distinguish unasked catalogue rows and activate through existing setup controls |
+| 2026-12-19 | [77202d7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/77202d78c6512399cb676d2e9e2bec9b97d29553) |  | shared | F1 - limit partner referrals to names and permitted overall stages |
 | 2026-12-19 | [6a6eac0](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/6a6eac0adb06b1117fe15a7b0cf46342d1427db4) | [#45](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/45) | shared | Merge pull request #45 from rajeshvarma-git/fix/student-atomic-intake |
 | 2026-12-19 | [4dca8a9](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4dca8a995ba9e6c7f4719351c7b1779a9d3f9ce7) |  | shared | S7 - generate concise role tables and one retired route list with verification evidence |
 | 2026-12-19 | [369aa58](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/369aa58c33a746b28baaa7f0c11979a0a5273d0d) |  | shared | S6 - preserve explicit budget text and suppress ambiguous amounts |

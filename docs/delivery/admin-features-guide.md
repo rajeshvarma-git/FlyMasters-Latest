@@ -291,6 +291,9 @@ Communication, templates, chat oversight and automation. See [conversation and e
 
 ## Status tracker
 
+**19 December 2026 · R4 development through 3e90c40.** Local regression 980/980, typecheck and web build passed. Student Android debug package built. Visible phone, cross-tab and live Android journeys pending. Release on hold. See [R4 evidence](evidence.md#r4-local-checks).
+
+
 **19 December 2026 · F1–F3 and D1** · See [verification evidence](evidence.md) for the cleanup and remaining browser checks.
 
 **19 December 2026 · S1–S7 · 369aa58** supersedes the earlier badge rules. [Current classifications](feature-status.md) use Beta only for a specific known issue. Menu and routing checks are automated. Visible QA and client approval remain pending.
