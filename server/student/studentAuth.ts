@@ -275,8 +275,8 @@ export async function signUpUser(input: {
   try {
     await client.query("BEGIN");
     await client.query(
-      "INSERT INTO auth_users (id, email, password, user_metadata) VALUES ($1, $2, $3, $4::jsonb)",
-      [user.id, user.email, user.password, JSON.stringify(user.user_metadata)]
+      "INSERT INTO auth_users (id, email, password, user_metadata, normalized_phone) VALUES ($1, $2, $3, $4::jsonb,$5)",
+      [user.id, user.email, user.password, JSON.stringify(user.user_metadata),phone]
     );
     // The role is a real row in the same transaction as the account: a signup can never
     // exist without one, and no legacy JSON role record is created.

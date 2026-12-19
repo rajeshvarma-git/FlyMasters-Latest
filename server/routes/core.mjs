@@ -1913,7 +1913,7 @@ router.post("/api/auth/signup", async (req, res) => {
       id,
       email,
       passwordHash: hashPassword(password),
-      metadata: { first_name: firstName, last_name: lastName },
+      metadata: { first_name: firstName, last_name: lastName, phone },
       role: "admin",
     });
     try {
@@ -1968,7 +1968,7 @@ router.post("/api/auth/telecaller-signup", async (req, res) => {
       id,
       email,
       passwordHash: hashPassword(password),
-      metadata: { first_name: firstName, last_name: lastName },
+      metadata: { first_name: firstName, last_name: lastName, phone },
       role: "telecaller",
       allowUnassigned: true,
     });
@@ -3888,7 +3888,7 @@ router.post("/api/users", auth, safely(async (req, res) => {
       id,
       email,
       passwordHash: hashPassword(password),
-      metadata: { first_name: firstName, last_name: lastName },
+      metadata: { first_name: firstName, last_name: lastName, phone },
       role,
       branchIds: requestedBranches,
       assignedBy: req.user.id,
@@ -5738,7 +5738,7 @@ router.put("/api/partners/:id/login", superAdminAuth, async (req, res) => {
         id: userId,
         email,
         passwordHash: hashPassword(password),
-        metadata: { first_name: partner.full_name, last_name: "" },
+        metadata: { first_name: partner.full_name, last_name: "", phone: partner.phone },
         role: "partner",
         branchIds: partner.branch_id ? [partner.branch_id] : [],
       });
