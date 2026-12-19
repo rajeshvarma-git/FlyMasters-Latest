@@ -1,3 +1,4 @@
+import { allowedAttempt, clientIp, creditSuccess } from "../lib/authAttempts.mjs";
 import { isPublicMediaPath, allowedPublicMediaType } from "../../src/shared/publicMedia";
 import type { IncomingMessage, ServerResponse } from "http";
 import {
@@ -226,6 +227,16 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
 
     if (url === "/__auth" && req.method === "POST") {
       const body = JSON.parse((await readBody(req)) || "{}");
+      if (["signin","reset_request","reset_confirm","mfa_verify","mfa_resend"].includes(body.action)) {
+        const identifier = body.action.startsWith("mfa_") ? body.challengeId :
+          body.action==="reset_confirm" ? body.reset_token : body.email;
+        const identity = String(identifier || "").trim().toLowerCase();
+        if (!await allowedAttempt(getPool(),body.action+"-ip",clientIp(req),30) ||
+            !await allowedAttempt(getPool(),body.action,identity,8)) {
+          sendJson(res,429,{error:"Too many attempts. Try again in 15 minutes."});
+          return;
+        }
+      }
       if (body.action === "signin") {
         const result = await signInUser(body.email, body.password, sendWhatsAppOtpTemplate);
         const email = String(body.email || "").trim().toLowerCase();
@@ -237,6 +248,10 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
               [userId, action, JSON.stringify(detail), ip],
             )
             .catch(() => null);
+        if (!result.error) {
+          await creditSuccess(getPool(),"signin-ip",clientIp(req));
+          await creditSuccess(getPool(),"signin",email);
+        }
         if (result.error) await log("auth.signin_failed", null, { email, reason: result.error });
         else if (result.mfa) await log("auth.code_sent", null, { email, to: result.mfa.masked });
         else if (result.session) await log("auth.signin", result.session.user.id, { email, withCode: false });
@@ -268,7 +283,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
         const result = await signUpUser({
           email: body.email,
           password: body.password,
-          user_metadata: body.user_metadata || body.data || {},
+          user_metadata: {...(body.user_metadata || body.data || {}),phone:body.phone ?? body.user_metadata?.phone ?? body.data?.phone},
           referral_code: body.referral_code,
         });
         if (result.error) {

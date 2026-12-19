@@ -12,3 +12,8 @@ export async function allowedAttempt(db, scope, identity, max = 8) {
 export function clientIp(req) {
   return req.ip || req.socket?.remoteAddress || "unknown";
 }
+
+export async function creditSuccess(db, scope, identity) {
+  const key = createHash("sha256").update(scope + ":" + identity).digest("hex");
+  await db.query("UPDATE auth_attempts SET attempts=greatest(0,attempts-1) WHERE bucket=$1",[key]);
+}
