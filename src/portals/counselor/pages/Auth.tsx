@@ -1,3 +1,4 @@
+import { strongPassword } from "@shared/identity.mjs";
 import { FormEvent, useEffect, useState } from "react";
 import WhatsAppCodeStep, { type WhatsAppChallenge } from "@shared/components/WhatsAppCodeStep";
 import { useNavigate } from "react-router-dom";
@@ -55,7 +56,7 @@ export default function Auth() {
     setBusy(true);
     try {
       if (!email.trim()) throw new Error("Enter your email address.");
-      if (password.length < 6) throw new Error("Password must be at least 6 characters.");
+      if (!strongPassword(password,email)) throw new Error("Password must be at least 8 characters, not just digits or your email.");
       await requestVerificationCode();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not send verification code");
@@ -252,7 +253,7 @@ export default function Auth() {
                     type="password"
                     required
                     autoComplete="new-password"
-                    minLength={6}
+                    minLength={8}
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     className="pl-10"

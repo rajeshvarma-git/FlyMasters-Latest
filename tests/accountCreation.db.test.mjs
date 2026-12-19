@@ -36,7 +36,7 @@ test.before(async () => {
   await pool.query(`
     CREATE TABLE branches (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), name text, code text UNIQUE NOT NULL);
     INSERT INTO branches (name, code) VALUES ('Hyderabad','HYD');
-    CREATE TABLE auth_users (id text PRIMARY KEY, email text UNIQUE, password text, user_metadata jsonb DEFAULT '{}', created_at timestamptz DEFAULT now());
+    CREATE TABLE auth_users (normalized_phone text UNIQUE,id text PRIMARY KEY, email text UNIQUE, password text, user_metadata jsonb DEFAULT '{}', created_at timestamptz DEFAULT now());
     CREATE TABLE user_roles (user_id text PRIMARY KEY, role text NOT NULL DEFAULT 'student', branch_id uuid REFERENCES branches(id), is_active boolean NOT NULL DEFAULT true, assigned_by text, created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now());
     CREATE TABLE user_branches (user_id text NOT NULL, branch_id uuid NOT NULL REFERENCES branches(id) ON DELETE CASCADE, assigned_by text, created_at timestamptz DEFAULT now(), PRIMARY KEY (user_id, branch_id));
     CREATE TABLE app_records (id text PRIMARY KEY, table_name text NOT NULL, data jsonb NOT NULL DEFAULT '{}', created_at timestamptz DEFAULT now(), updated_at timestamptz DEFAULT now());`);

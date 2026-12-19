@@ -14,3 +14,9 @@ export function normalizePhone(input) {
   if (/^\+?91[6-9]\d{9}$/.test(value)) return "+" + value.replace(/^\+/, "");
   return !value.startsWith("+91") && /^\+[1-9]\d{10,14}$/.test(value) ? value : null;
 }
+
+export const passwordMessage = "Use at least 8 characters, not just digits or your email.";
+export function strongPassword(value,email="") {
+  return typeof value==="string" && value.trim().length>=8 && !/^\d+$/.test(value.trim())
+    && normalizeEmail(value)!==normalizeEmail(email);
+}

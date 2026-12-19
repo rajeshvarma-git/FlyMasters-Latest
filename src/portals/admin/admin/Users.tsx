@@ -1,3 +1,4 @@
+import { strongPassword, passwordMessage } from "@shared/identity.mjs";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { ChevronDown, Users } from "lucide-react";
 import { api } from "@admin/lib/api";
@@ -147,6 +148,7 @@ export default function UsersPage() {
     }
     setBusy(true);
     try {
+      if (!strongPassword(data.get("password"),String(data.get("email") || ""))) throw new Error(passwordMessage);
       await api("/users", {
         method: "POST",
         body: {
@@ -218,8 +220,9 @@ export default function UsersPage() {
   };
 
   const resetPassword = async (id: string) => {
-    const password = window.prompt("New password (min 6 characters)");
+    const password = window.prompt("New password (min 8 characters, not just digits or your email)");
     if (!password) return;
+    if (!strongPassword(password,store.users.find(u => u.id===id)?.email)) return window.alert(passwordMessage);
     try {
       await api(`/users/${id}/password`, { method: "PUT", body: { password } });
       window.alert("Password updated.");
@@ -247,7 +250,7 @@ export default function UsersPage() {
           <div><Label>First name</Label><Input name="firstName" required /></div>
           <div><Label>Last name</Label><Input name="lastName" required /></div>
           <div><Label>Email</Label><Input name="email" type="email" required /></div>
-          <div><Label>Password</Label><Input name="password" type="password" minLength={6} required /></div>
+          <div><Label>Password</Label><Input name="password" type="password" minLength={8} required /></div>
           <div><Label>Phone</Label><Input name="phone" /></div>
           <div>
             <Label>Role</Label>

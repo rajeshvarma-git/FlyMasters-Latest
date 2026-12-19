@@ -1,3 +1,4 @@
+import { strongPassword } from "@shared/identity.mjs";
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { AppUser } from "@admin/lib/types";
 import { api, endSession, readStoredUser, setAuth } from "@admin/lib/api";
@@ -82,7 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         await api("/auth/mfa/resend", { method: "POST", auth: false, body: { challengeId } });
       },
       signUp: async (input) => {
-        if (input.password.length < 6) throw new Error("Password must be at least 6 characters");
+        if (!strongPassword(input.password,input.email)) throw new Error("Password must be at least 8 characters, not just digits or your email");
         const data = await api<{ token: string; refreshToken?: string | null; user: AppUser }>("/auth/signup", {
           method: "POST",
           auth: false,

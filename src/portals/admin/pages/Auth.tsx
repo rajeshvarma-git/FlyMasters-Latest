@@ -1,3 +1,4 @@
+import { strongPassword } from "@shared/identity.mjs";
 import { FormEvent, useEffect, useState } from "react";
 import WhatsAppCodeStep, { type WhatsAppChallenge } from "@shared/components/WhatsAppCodeStep";
 import { Link, useLocation, useNavigate } from "react-router-dom";
@@ -55,8 +56,8 @@ export default function Auth() {
     setError("");
 
     if (mode === "signup") {
-      if (password.length < 6) {
-        setError("Password must be at least 6 characters.");
+      if (!strongPassword(password,email)) {
+        setError("Password must be at least 8 characters, not just digits or your email.");
         return;
       }
       if (password !== confirmPassword) {
@@ -197,8 +198,8 @@ export default function Auth() {
               type="password"
               required
               autoComplete={mode === "login" ? "current-password" : "new-password"}
-              minLength={6}
-              placeholder={mode === "signup" ? "At least 6 characters" : ""}
+              minLength={mode === "signup" ? 8 : undefined}
+              placeholder={mode === "signup" ? "At least 8 characters, not just digits or your email" : ""}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
             />
@@ -211,7 +212,7 @@ export default function Auth() {
                 type="password"
                 required
                 autoComplete="new-password"
-                minLength={6}
+                minLength={8}
                 placeholder="Re-enter password"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}

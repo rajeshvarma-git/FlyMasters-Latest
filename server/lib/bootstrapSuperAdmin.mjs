@@ -1,3 +1,4 @@
+import { strongPassword, passwordMessage } from "../../src/shared/identity.mjs";
 import { normalizeEmail, validEmail } from "../../src/shared/identity.mjs";
 // The first Super Admin.
 //
@@ -36,7 +37,7 @@ export async function bootstrapSuperAdmin(pool, {
   if (!validEmail(address)) {
     throw new AccountWriteError(400, "Give a valid email address for the first Super Admin.");
   }
-  if (secret.length < MIN_PASSWORD) {
+  if (secret.length < MIN_PASSWORD || !strongPassword(secret,address)) {
     throw new AccountWriteError(400, `The password must be at least ${MIN_PASSWORD} characters.`);
   }
 

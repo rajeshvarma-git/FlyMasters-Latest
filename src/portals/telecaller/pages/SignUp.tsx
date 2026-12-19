@@ -1,3 +1,4 @@
+import { strongPassword, passwordMessage } from "@shared/identity.mjs";
 import { FormEvent, useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { PhoneCall } from "lucide-react";
@@ -27,6 +28,7 @@ export default function SignUp() {
     setBusy(true);
     setError("");
     try {
+      if (!strongPassword(password,email)) throw new Error(passwordMessage);
       await signUp({
         email: email.trim(),
         password,
@@ -99,7 +101,7 @@ export default function SignUp() {
               <Input
                 type="password"
                 required
-                minLength={6}
+                minLength={8}
                 autoComplete="new-password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}

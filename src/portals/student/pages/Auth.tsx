@@ -1,3 +1,4 @@
+import { strongPassword } from "@shared/identity.mjs";
 import { useState, useEffect, useRef } from 'react';
 import WhatsAppCodeStep, { type WhatsAppChallenge } from "@shared/components/WhatsAppCodeStep";
 import { useAuth } from '@student/hooks/useAuth';
@@ -136,8 +137,8 @@ const Auth = () => {
     const firstName = String(formData.get('firstName') || '').trim();
     const lastName = String(formData.get('lastName') || '').trim();
 
-    if (password.length < 6) {
-      setError('Password must be at least 6 characters');
+    if (!strongPassword(password,email)) {
+      setError('Password must be at least 8 characters, not just digits or your email');
       setIsLoading(false);
       return;
     }
@@ -190,8 +191,8 @@ const Auth = () => {
       return;
     }
 
-    if (newPassword.length < 6) {
-      setError('Password must be at least 6 characters');
+    if (!strongPassword(newPassword)) {
+      setError('Password must be at least 8 characters, not just digits or your email');
       setIsLoading(false);
       return;
     }
@@ -264,7 +265,7 @@ const Auth = () => {
                       type="password"
                       placeholder="Enter new password"
                       className="pl-10"
-                      minLength={6}
+                      minLength={8}
                       required
                     />
                   </div>
@@ -280,7 +281,7 @@ const Auth = () => {
                       type="password"
                       placeholder="Confirm new password"
                       className="pl-10"
-                      minLength={6}
+                      minLength={8}
                       required
                     />
                   </div>
@@ -503,7 +504,7 @@ const Auth = () => {
                         type="password"
                         placeholder="Create a password"
                         className="pl-10"
-                        minLength={6}
+                        minLength={8}
                         required
                       />
                     </div>

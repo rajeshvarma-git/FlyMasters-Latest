@@ -1,3 +1,4 @@
+import { strongPassword, passwordMessage } from "../../src/shared/identity.mjs";
 import { personMatch } from "../lib/personMatch.mjs";
 import { normalizeEmail, validEmail, normalizePhone } from "../../src/shared/identity.mjs";
 import { createHash, randomBytes } from "crypto";
@@ -32,7 +33,7 @@ function emailLocalPart(value: string) {
 }
 
 function publicUser(row: any): PublicUser {
-  const {pending_case, pending_mobile, ...safe} = row.user_metadata || {};
+  const {pending_case, pending_mobile, pending_referral, ...safe} = row.user_metadata || {};
   return {
     id: String(row.id),
     email: String(row.email || ""),
@@ -64,6 +65,7 @@ async function findAuthUser(emailInput: string) {
   );
   const exact = result.rows.find((row) => String(row.email || "").toLowerCase() === email);
   if (exact) return { user: exact, ambiguous: false };
+  if (email.includes("@")) return { user:null, ambiguous:false };
   const localMatches = result.rows.filter((row) => emailLocalPart(row.email) === local);
   if (localMatches.length === 1) return { user: localMatches[0], ambiguous: false };
   if (localMatches.length > 1) return { user: null, ambiguous: true };
@@ -213,7 +215,7 @@ export async function signUpUser(input: {
   const firstName = String(input.user_metadata?.first_name || "").trim();
   const lastName = String(input.user_metadata?.last_name || "").trim();
   if (!validEmail(email)) return { error: "Enter a valid email address.", status: 400 };
-  if (password.length < 6) return { error: "Password must be at least 6 characters.", status: 400 };
+  if (!strongPassword(password,email)) return { error: passwordMessage, status: 400 };
   if (!checkRateLimit(`signup:${email}`, 8)) {
     return { error: "Too many sign-up attempts. Try again in a few minutes.", status: 429 };
   }
@@ -247,6 +249,7 @@ export async function signUpUser(input: {
   const now = new Date().toISOString();
   const record = (table: string, data: { id: string } & Record<string, unknown>) => ({ table, data: { ...data, created_at: now, updated_at: now } });
   const leadId = crypto.randomUUID();
+  let linkedLater = false;
   const records = [
     record("profiles", { id: crypto.randomUUID(), user_id: user.id, first_name: firstName, last_name: lastName, phone, student_self_signup: true }),
     record("student_leads", {
@@ -286,14 +289,15 @@ export async function signUpUser(input: {
     // Do not grant ownership of a pre-existing case on an unproved email match.
     const match = await personMatch(client, {email,phone});
     if (match) {
+      linkedLater = true;
       const contact = match.data.whatsapp_number || match.data.phone;
       const expected = normalizePhone(contact) || normalizePhone("+"+contact);
-      if (!expected || (phone && expected !== phone) || match.data.entity_type === "student" ||
+      if (match.ambiguous || !expected || (phone && expected !== phone) || match.data.entity_type === "student" ||
           (await client.query("SELECT id FROM auth_users WHERE id=$1",[match.data.user_id])).rowCount) {
         await client.query("ROLLBACK");
         return {status:409,error:"Could not create this account - try signing in"};
       }
-      await client.query("UPDATE auth_users SET user_metadata=user_metadata || jsonb_build_object('pending_case', $2::text,'pending_mobile',$3::text) WHERE id=$1",[user.id,match.id,expected]);
+      await client.query("UPDATE auth_users SET user_metadata=user_metadata || jsonb_build_object('pending_case', $2::text,'pending_mobile',$3::text,'pending_referral',$4::text) WHERE id=$1",[user.id,match.id,expected,referralCode.toUpperCase()]);
     }
     for (const r of records) {
       if (match && r.table === "student_leads") continue;
@@ -316,7 +320,7 @@ export async function signUpUser(input: {
   // referral_code_submitted (above), and recoverPendingReferrals() in server/lib/partners.mjs
   // attributes whatever is still marked. Run it after an outage, or from
   // POST /api/referrals/recover.
-  if (referralCode) {
+  if (referralCode && !linkedLater) {
     try {
       await attachReferral(leadId, referralCode, { source: "signup" });
     } catch (error) {
@@ -398,7 +402,7 @@ export async function requestPasswordReset(emailInput: string, fallbackHost?: st
 export async function resetPasswordWithToken(token: string, password: string): Promise<{ ok?: boolean; error?: string; status?: number }> {
   await ensureSchema();
   await ensureResetTable();
-  if (!password || password.length < 6) return { error: "Password must be at least 6 characters.", status: 400 };
+  if (!password || !strongPassword(password)) return { error: passwordMessage, status: 400 };
   const hash = sha256(String(token || ""));
   const client = await getPool().connect();
   try {
@@ -413,6 +417,11 @@ export async function resetPasswordWithToken(token: string, password: string): P
     if (!rows[0]) {
       await client.query("ROLLBACK");
       return { error: "This reset link has expired or was already used. Ask for a new one.", status: 400 };
+    }
+    const target = await client.query("SELECT email FROM auth_users WHERE id=$1",[rows[0].user_id]);
+    if (!strongPassword(password,target.rows[0]?.email)) {
+      await client.query("ROLLBACK");
+      return {error:passwordMessage,status:400};
     }
     await client.query("UPDATE auth_users SET password = $1 WHERE id = $2", [hashPassword(password), rows[0].user_id]);
     await client.query("DELETE FROM auth_sessions WHERE user_id = $1", [rows[0].user_id]);
@@ -431,7 +440,8 @@ export async function resetPasswordWithToken(token: string, password: string): P
 export async function updatePasswordForToken(token: string, password: string) {
   const session = await getSessionByToken(token);
   if (!session) return { error: "Please sign in again.", status: 401 };
-  if (!password || password.length < 6) return { error: "Password must be at least 6 characters.", status: 400 };
+  if (!password || !strongPassword(password)) return { error: passwordMessage, status: 400 };
+  if (!strongPassword(password,session.user.email)) return {error:passwordMessage,status:400};
   await getPool().query("UPDATE auth_users SET password = $1 WHERE id = $2", [hashPassword(password), session.user.id]);
   // Changing the password signs out every OTHER device, keeping this one.
   await getPool().query("DELETE FROM auth_sessions WHERE user_id = $1 AND token <> $2", [session.user.id, String(token)]);
