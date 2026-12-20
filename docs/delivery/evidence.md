@@ -379,3 +379,14 @@ PostgreSQL first run 979/980 with OTP subprocess failure, repeated 980/980. Type
 The reported counselor refresh cause was not independently reproduced. No live model call, device run or production data change in this batch. Staff may need to sign in once when moving from the old browser-wide credentials. No new migration.
 
 **Local verification through a2ffbe5.** Full PostgreSQL suite 990/990, zero skipped or failed. Typecheck and web build passed. The tab storage simulation and PostgreSQL refresh-family checks passed. Android resource merging initially failed on a locked OneDrive build folder. Rebuilding with separate temporary Gradle output succeeded. Debug APK 6,961,340 bytes, v1/v2 signature verified, BrowserPlugin, Android inset setting and live API URL checked inside the package. The debug APK targets the existing live backend. New server behavior needs a reviewed backend release before phone acceptance.
+
+## Counselor and chat fixes
+
+20 December 2026 · fix/student-atomic-intake, clean start 581eff4 after PR #50. Local implementation a755c25, development only.
+
+- C1 e34d37d replaced Object.groupBy and aligned the CI job with Docker Node 20. The state error response stays generic. Logs omit request data, raw messages, SQL and stacks.
+- C2 e13f2d5 covers consecutive handoffs, the Germany process question and a short acknowledgement. The chat checks for a reply even when a previous question has been routed.
+- C3 e8cc9df retains only one open callback per student within 24 hours, preserves transport retry IDs and suppresses a second staff notification. The integration test checks the unchanged alert snapshot, merged repeat and renewed request after expiry.
+- C4 de0fbf1 changes the Admin badge for counselors holding calling work. C5 a755c25 explains how the advisor prioritizes active content, gives planning guidance and routes questions.
+
+Node 20.20.2, disposable PostgreSQL and simulated WhatsApp. Full suite 990/990 with zero failures, skips or cancellations. Typecheck and Vite production build passed. No database migration. GitHub-hosted CI, live model replies, browser labels and post-release verification remain separate checks. Recheck the counselor dashboard in both branches, then ask two consecutive questions and request the same call twice. Production and client acceptance pending.

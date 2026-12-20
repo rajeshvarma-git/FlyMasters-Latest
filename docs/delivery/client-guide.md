@@ -1,5 +1,21 @@
 # FlyMasters · Client walkthrough and training guide
 
+### Counselor calls and advisor chat
+
+In **Admin → Telecallers**, “Counselor · can call” identifies a counselor handling calling work. Their counseling role is unchanged. The advisor prioritizes active articles, offers general study guidance and acknowledges questions that need staff. Requesting another call during the next 24 hours keeps the original request open. The window starts at the first request.
+
+```mermaid
+flowchart TD
+ A[Student message] --> B{Call request after onboarding?}
+ B -->|No| C{Can the advisor answer?}
+ C -->|Yes| D[Reply in chat]
+ C -->|No| E[Acknowledge handoff in chat]
+ B -->|Yes| F{Open request under 24 hours old?}
+ F -->|Yes| G[Confirm existing request without a second staff alert]
+ F -->|No| H[Open request and notify staff]
+```
+
+
 ### Staff sign-in and student phone checks
 
 A fresh Chrome staff tab picks up the most recent staff login. To work side by side, open the staff sign-in page in a new tab and sign in with the next role. Existing tabs retain their own sessions. Signing out ends the current tab’s session. Use sign out everywhere to revoke refresh access for that account across devices. Shared computers still require separate browser profiles for different people.

@@ -1,5 +1,10 @@
 # Architecture and developer handoff
 
+### Counselor and chat compatibility fixes
+
+The CI test job uses Node 20 to match Docker. Counselor state groups merged record data into null-prototype buckets and logs only an error category and constrained diagnostic code. App and WhatsApp reply paths check for advisor output. Callback classification uses a PostgreSQL transaction and advisory lock per student, falling back to the conversation for unlinked WhatsApp users. Case messages retain their source IDs for retries. Merged repeats reference the original via callback_request_id and are omitted from the visible request list. The original creation time sets a rolling 24-hour window. The next request expires older open markers. No schema migration or new background task.
+
+
 ### Staff tab isolation and student mobile follow-up
 
 A web staff sign-in stores working credentials in sessionStorage and a distinct, single-use seed in localStorage. The seed belongs to the original sign-in family. Web Locks serialize seed exchange. PostgreSQL rotation issues a separate refresh family to the new tab, which never receives a sibling’s working refresh credential. Clearing one tab removes the seed only if that tab owns the latest sign-in. Server revocation still controls refresh, with existing JWT expiry. Without Web Locks, sign in per tab. The native student session store is unchanged.

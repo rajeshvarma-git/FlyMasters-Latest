@@ -1,5 +1,8 @@
 # FlyMasters student journey
 
+**20 December 2026 · FIX-C1–C5 · Development only.** [Node 20 and chat regression evidence](delivery/evidence.md#counselor-and-chat-fixes). Retest counselor state, consecutive questions, one open callback within 24 hours and Admin labels after review. Browser and client acceptance pending.
+
+
 **20 December 2026 · All 12 stages reviewed at [b93be96](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b93be96277261b3ca1aa46e5c9be4b4eb0ba5d57).** Both branches pointed to this revision before the tracker edit. The older handoff note about keeping AUTH off main is stale. Branch parity does not establish deployment.
 
 - [x] Local PostgreSQL 16.12 · The documented two-worker run and a separate serial run each passed 990/990 with zero skips. Typecheck and web build passed. GitHub returned no push or pull request runs for this SHA.

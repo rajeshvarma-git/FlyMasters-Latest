@@ -1,6 +1,6 @@
 # Change history
 
-Through [a2ffbe5](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a2ffbe56a2b670052eec3339e7a5a7e529129405) · compared with [main 527da1f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/527da1f1e65596bcbe68314c857e027497984d57) · 393 commits · 48 distinct PR numbers in commit titles.
+Through [a755c25](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a755c25037c0eebe3eca5e91214eef4bca1621ba) · compared with [main b93be96](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b93be96277261b3ca1aa46e5c9be4b4eb0ba5d57) · 401 commits · 49 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 156 | 9 |
+| 2026-12 | 164 | 9 |
 
 ## Areas changed
 
@@ -21,12 +21,12 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 211 |
-| tests | 160 |
-| src/portals/admin | 109 |
-| Other and shared files | 96 |
-| docs | 89 |
-| src/portals/student | 72 |
+| server | 214 |
+| tests | 162 |
+| src/portals/admin | 111 |
+| Other and shared files | 97 |
+| docs | 91 |
+| src/portals/student | 73 |
 | src/portals/counselor | 54 |
 | scripts | 37 |
 | src/portals/telecaller | 32 |
@@ -36,15 +36,23 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
-| 2026-12-20 | [a2ffbe5](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a2ffbe56a2b670052eec3339e7a5a7e529129405) |  | dev | M7 - omit empty study cost cards until tuition values exist |
-| 2026-12-20 | [157f706](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/157f7063586e6014bc04c4dc42e54113e549c49b) |  | dev | M6 - open external university links in Capacitor Browser on devices |
-| 2026-12-20 | [10fa3a7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/10fa3a74d503266c3dde3ebc98afac7d4aaa9097) |  | dev | M5 - validate future intake months in advisor chat and profile saves |
-| 2026-12-20 | [e5a9296](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e5a92968321d620fa5c55cde0a7bbaf6a04672c4) |  | dev | M4 - distinguish verified global rank from catalogue order and clarify destination gaps |
-| 2026-12-20 | [b3ff832](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b3ff8328e02d5968666e63d98c4ff0ad504756be) |  | dev | M3 - prioritize FAQ and support general study planning with counselor confirmation |
-| 2026-12-20 | [1ef1e77](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/1ef1e776d8b0ef8617608dc98fdceb25e070feca) |  | dev | M2 - keep the draggable shortcut clear of typing, scrolling, controls and chat |
-| 2026-12-20 | [a2ce462](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a2ce462f08ba4686529c5027ea67a672250ad263) |  | dev | M1 - inset the student WebView around system bars and display cutouts |
-| 2026-12-20 | [d89eca8](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/d89eca8152ea2fdde94f54542b33ca88d95d9454) |  | dev | T2 - explain counselor refresh failures and offer session recovery |
-| 2026-12-20 | [9b9b8a6](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/9b9b8a612219ed3af47285db370e25d248ed437c) |  | dev | T1 - isolate web staff sessions and rotate the latest sign-in seed under a browser lock |
+| 2026-12-20 | [a755c25](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a755c25037c0eebe3eca5e91214eef4bca1621ba) |  | dev | FIX-C5 - explain FAQ priority, general advice and staff handoff in Admin |
+| 2026-12-20 | [de0fbf1](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/de0fbf1f99641c3ffec09cff3466c6b80407c27a) |  | dev | FIX-C4 - identify counselors handling calls in the Admin telecaller list |
+| 2026-12-20 | [e8cc9df](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e8cc9dfdc1ef2efb1209b230dfefb27badd55745) |  | dev | FIX-C3 - merge repeated callback requests per student across channels for 24 hours |
+| 2026-12-20 | [e13f2d5](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e13f2d511ad71876d2ffbaba2a4e9bde395457c7) |  | dev | FIX-C2 - answer Germany process questions and prevent silent student turns |
+| 2026-12-20 | [e34d37d](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e34d37d8e581bf54d00aefc3d36eec17e14cc83c) |  | dev | FIX-C1 - group counselor state on Node 20, sanitize diagnostics and match CI to Docker |
+| 2026-12-20 | [581eff4](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/581eff433f9858df916005808af93e1e82c1ac11) |  | dev | Record document access and tracking evidence from the 990-test student review |
+| 2026-12-20 | [b93be96](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b93be96277261b3ca1aa46e5c9be4b4eb0ba5d57) | [#50](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/50) | shared | Merge pull request #50 from rajeshvarma-git/fix/student-atomic-intake |
+| 2026-12-20 | [dd34bf1](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/dd34bf134738463b6506581b33a0173aea745714) |  | shared | docs - record tab and mobile validation and device retest boundaries |
+| 2026-12-20 | [a2ffbe5](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a2ffbe56a2b670052eec3339e7a5a7e529129405) |  | shared | M7 - omit empty study cost cards until tuition values exist |
+| 2026-12-20 | [157f706](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/157f7063586e6014bc04c4dc42e54113e549c49b) |  | shared | M6 - open external university links in Capacitor Browser on devices |
+| 2026-12-20 | [10fa3a7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/10fa3a74d503266c3dde3ebc98afac7d4aaa9097) |  | shared | M5 - validate future intake months in advisor chat and profile saves |
+| 2026-12-20 | [e5a9296](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e5a92968321d620fa5c55cde0a7bbaf6a04672c4) |  | shared | M4 - distinguish verified global rank from catalogue order and clarify destination gaps |
+| 2026-12-20 | [b3ff832](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b3ff8328e02d5968666e63d98c4ff0ad504756be) |  | shared | M3 - prioritize FAQ and support general study planning with counselor confirmation |
+| 2026-12-20 | [1ef1e77](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/1ef1e776d8b0ef8617608dc98fdceb25e070feca) |  | shared | M2 - keep the draggable shortcut clear of typing, scrolling, controls and chat |
+| 2026-12-20 | [a2ce462](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a2ce462f08ba4686529c5027ea67a672250ad263) |  | shared | M1 - inset the student WebView around system bars and display cutouts |
+| 2026-12-20 | [d89eca8](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/d89eca8152ea2fdde94f54542b33ca88d95d9454) |  | shared | T2 - explain counselor refresh failures and offer session recovery |
+| 2026-12-20 | [9b9b8a6](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/9b9b8a612219ed3af47285db370e25d248ed437c) |  | shared | T1 - isolate web staff sessions and rotate the latest sign-in seed under a browser lock |
 | 2026-12-19 | [527da1f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/527da1f1e65596bcbe68314c857e027497984d57) | [#49](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/49) | shared | Merge pull request #49 from rajeshvarma-git/fix/student-atomic-intake |
 | 2026-12-19 | [198ba97](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/198ba9795e27d447b8926fe0281d45b7ad1c35c4) |  | shared | docs - record AUTH A1-A13 verification and contact matching workflow |
 | 2026-12-19 | [3f13dee](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3f13dee14a68c1befe2ce04a3e643e224bcd153a) |  | shared | A13 - restrict staff visibility to assigned names and preserve ownership after OTP matching |
