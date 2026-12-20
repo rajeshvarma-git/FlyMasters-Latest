@@ -20,8 +20,10 @@ test("conversion preserves the international number, records the caller and wait
   assert.equal(updated.converted_by_telecaller_id,"caller");
   assert.equal(updated.assigned_counselor_id,null);
   assert.equal(updated.status,"unassigned");
-  assert.equal(client.writes.length,3);
+  // Lead update, alert close, then lead notice close (HIST8).
+  assert.equal(client.writes.length,4);
   assert.deepEqual(client.writes[2], [lead.id]);
+  assert.deepEqual(client.writes[3], [lead.id, null]);
   const retry = db(updated);
   assert.equal((await convertOwnedLead(retry,lead)).already,true);
   assert.equal(retry.writes.length,0);

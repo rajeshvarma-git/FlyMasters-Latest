@@ -53,7 +53,7 @@ export default function HandoffActions({ lead, disabled }: { lead: Lead; disable
       const body = direct ? expected : action === "assign"
         ? { assigned_counselor_id: choice, expectedState: "student", expectedCounselorId: null }
         : { ...expected, pendingCounselorId: action === "cancel" ? null : choice, assigned_telecaller_id: selectedCaller };
-      if (direct) await convertWithDegree(target_degree => api(`/leads/${encodeURIComponent(lead.id)}/convert`, {method:"POST",body:{...expected,target_degree}}));
+      if (direct) await convertWithDegree(lead.id, target_degree => api(`/leads/${encodeURIComponent(lead.id)}/convert`, {method:"POST",body:{...expected,target_degree}}));
       else await api(`/leads/${encodeURIComponent(lead.id)}`, {method:"PATCH",body});
       setChoice("");
       setCaller("");

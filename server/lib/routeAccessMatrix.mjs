@@ -75,6 +75,7 @@ const ADMINISH = ["admin", "super_admin", "branch_head", "accountant"];
 // permitted caller, a forbidden caller (nothing written) and the unrestricted callers.
 export const TESTED_ROUTES = {
   "GET /api/case/inbox": "tests/adminScopeFollowup.test.mjs",
+  "GET /api/lead-activity/:id": "tests/leadAssignmentAuthz.db.test.mjs",
   "GET /api/case/lead/:leadId/preferences": "tests/staffPreferences.db.test.mjs",
   "GET /api/case/lead/:leadId": "tests/adminScopeFollowup.test.mjs",
   "POST /api/case/lead/:leadId/messages": "tests/adminScopeFollowup.test.mjs",

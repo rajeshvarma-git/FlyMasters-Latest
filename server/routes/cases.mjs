@@ -1905,7 +1905,7 @@ export async function notifyStaffAboutStudent(studentUserId, lead, { title, mess
 }
 
 // Keep merged client IDs for transport retries, but show one actionable request.
-const visibleTurn = m => m.callback_status !== "merged";
+const visibleTurn = m => m.callback_status !== "merged" && !["otp","internal","staff_note"].includes(m.kind);
 const isCallRequest = text => /^(?:please\s+)?call\s+me(?:\s+about\s+my\s+study\s+plans)?[.!?]*$/i.test(text.trim());
 
 // The first request owns the 24-hour window. Later taps never extend it.
@@ -2192,7 +2192,8 @@ router.get("/api/case/me/shortlist-details", anySession, requireStudent, async (
     const [programRows, universityRows] = await Promise.all([
       pool.query(
         `SELECT id, data FROM catalog_records WHERE table_name = 'university_programs'
-           AND (id = ANY($1::text[]) OR data->>'university_id' = ANY($1::text[]) OR lower(data->>'university_name') = ANY($2::text[]))`,
+           AND id = ANY(ARRAY(SELECT id FROM catalog_search WHERE id = ANY($1::text[])
+             OR university_id = ANY($1::text[]) OR lower(university_name) = ANY($2::text[])))`,
         [ids, names],
       ),
       pool.query(
@@ -2575,8 +2576,13 @@ router.post("/api/case/lead/:leadId/messages", anySession, requireStaff, branchS
       return res.status(403).json({ error: "This student has been converted, so the chat now belongs to the counselor and admin." });
     }
     const conversation = await conversationFor(lead.user_id || null, lead.id);
-    const senderRole = staffSenderRole(req.user.role);
-    const sourceId = caseMessageSourceId(senderRole, req.user.id, req.body?.client_message_id);
+    const accountRole = staffSenderRole(req.user.role);
+    const actingAsCaller = accountRole === "counselor" && lead.entity_type !== "student" &&
+      lead.lead_status !== "converted" && lead.assigned_telecaller_id &&
+      (await counselorAliases(req.user)).has(String(lead.assigned_telecaller_id));
+    const senderRole = actingAsCaller ? "telecaller" : accountRole;
+    // Retry identity is account-scoped even if a handoff changes the acting role.
+    const sourceId = caseMessageSourceId(accountRole, req.user.id, req.body?.client_message_id);
     const existing = sourceId && (await rawMessages(conversation.id)).find((m) => m.source_id === sourceId);
     if (existing) {
       if (existing.body !== text) return res.status(409).json({ error: "This retry id was already used for a different message." });

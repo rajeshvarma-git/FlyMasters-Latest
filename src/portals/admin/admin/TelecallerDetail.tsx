@@ -1,3 +1,4 @@
+import {actorWork} from "@admin/lib/actorActivity";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, CheckCircle2, MessageCircle, MessageSquare, PhoneCall, Trash2 } from "lucide-react";
@@ -43,33 +44,6 @@ function whenLabel(value?: string | null) {
  * Call notes are appended to the lead as `[date] outcome — what was said`.
  * Chat messages live in telecaller_conversations / telecaller_messages.
  */
-interface CallEntry {
-  lead: Lead;
-  stamp: string;
-  text: string;
-  sortKey: string;
-}
-
-function parseCalls(lead: Lead): CallEntry[] {
-  if (!lead.notes) return [];
-  return lead.notes
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => {
-      const match = line.match(/^\[(.+?)\]\s*(.*)$/);
-      const stamp = match ? match[1] : "";
-      const text = match ? match[2] : line;
-      const parsed = stamp ? new Date(stamp) : null;
-      return {
-        lead,
-        stamp: stamp || "Undated",
-        text,
-        sortKey: parsed && !Number.isNaN(parsed.getTime()) ? parsed.toISOString() : "",
-      };
-    });
-}
-
 function waitLabel(lead: Lead) {
   const today = new Date().toISOString().slice(0, 10);
   if (lead.next_follow_up_date) {
@@ -109,17 +83,8 @@ export default function TelecallerDetail() {
   const open = mine
     .filter((lead) => !isConvertedStudent(lead))
     .sort((a, b) => (waitLabel(b).late ? 1 : 0) - (waitLabel(a).late ? 1 : 0));
-  const converted = mine
-    .filter((lead) => isConvertedStudent(lead))
-    .sort((a, b) => String(b.conversion_date || "").localeCompare(String(a.conversion_date || "")));
-
-  const calls = useMemo(
-    () =>
-      mine
-        .flatMap(parseCalls)
-        .sort((a, b) => b.sortKey.localeCompare(a.sortKey)),
-    [mine],
-  );
+  const work=useMemo(()=>actorWork(store.leads,telecaller),[store.leads,telecaller]);
+  const {calls,converted}=work;
 
   const chatThreads = useMemo(() => {
     if (!telecaller) return [];
@@ -254,7 +219,7 @@ export default function TelecallerDetail() {
               {telecaller.email} · {telecaller.phone || "No phone"}
             </p>
             <p className="mt-3 text-xs text-slate-400">
-              {mine.length} lead{mine.length === 1 ? "" : "s"} handled · {converted.length} converted ·{" "}
+              {work.handled} lead{work.handled === 1 ? "" : "s"} handled · {converted.length} converted ·{" "}
               {calls.length} call{calls.length === 1 ? "" : "s"} logged
             </p>
           </div>
@@ -373,7 +338,7 @@ export default function TelecallerDetail() {
                         {lead.phone || "No phone"} · {(lead.preferred_countries || []).join(", ") || "No country"}
                       </p>
                       <p className={`mt-1 text-xs ${wait.late ? "font-semibold text-rose-600" : "text-slate-400"}`}>
-                        {wait.text} · {parseCalls(lead).length} call{parseCalls(lead).length === 1 ? "" : "s"} logged
+                        {wait.text} · {calls.filter(c=>c.lead.id===lead.id).length} call{calls.filter(c=>c.lead.id===lead.id).length === 1 ? "" : "s"} logged
                         · Click to open chat
                       </p>
                     </button>

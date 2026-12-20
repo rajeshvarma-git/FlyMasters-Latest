@@ -316,7 +316,9 @@ Development preview · Super Admin → Universities → Catalogue imports
 ~~~mermaid
 flowchart TD
   A[Choose source and files] --> B[Inspect each sheet and confirm columns]
-  B --> C[Preview each file by country]
+  B --> K[Confirm missing country and any borrowed headers]
+  K --> C[Preview each file by country]
+  C --> S[Skip unsuitable file and keep its audit rows]
   C --> D{Do all rows reconcile?}
   D -->|No| E[Review conflicts and rejected rows in CSV]
   E --> B
@@ -328,7 +330,25 @@ flowchart TD
 ~~~
 
 1. Select the source and confirm its priority. Use folder selection to retain relative paths. If choosing files individually, omit the Nexus Skipped folder yourself.
-2. Check all sheet mappings, including programme name and level. A matching saved template suggests columns for the next file. Inspect blank and missing-header sheets before continuing.
+2. Check all sheet mappings, including programme name and level. For a sheet without a country column, select the suggested country or enter the correct ISO code. Confirm a matching header from another sheet only after checking column order. Equal width alone cannot prove the fields match. With no suitable header, keep the rows rejected. A matching saved template suggests columns for the next file. Inspect blank and missing-header sheets before continuing.
 3. Compare each file total and country subtotal with new + updated + unchanged + conflict + rejected. Exact repeats count as unchanged. Export the full CSV for row numbers and reasons. Unknown countries appear as ??.
-4. Leave retirement off when a country spans several files. Only select retirement for an authoritative complete country replacement and preview again. Approval applies one file atomically. An older preview must be refreshed after another approval.
+4. Use Skip file in preview for summary files, broken exports and single-sheet files without a reliable header. A skipped file stays in the audit history and needs a new upload to process again. Skip Masterdata.xlsx because it includes Deleted Universities. Leave retirement off when a country spans several files. Only select retirement for an authoritative complete country replacement and preview again. Approval applies one file atomically. An older preview must be refreshed after another approval.
 5. Inspect source rows, compare a known saved university and check that only dated QS rankings appear to students when enabled. A rollback restores previous versions. Undo later imports first.
+
+## Who handled this student?
+
+Open Timeline on a lead or student. Filter by event type to find a call or conversion. The most recent event appears first.
+
+```mermaid
+flowchart TD
+  A[Caller records work] --> B[Conversion records the person who converted]
+  B --> C[Counselor assignment or transfer]
+  C --> D[Current owner sees complete timeline]
+  C --> E[Former caller sees own calling entries and read-only student summary and case chat within branch scope]
+  B --> F[Admin counts credit by actor, independent of current owner]
+  A --> I[Chat shows Telecaller while calling]
+  I --> J[After conversion the assigned counselor replies as Counselor]
+  J --> K[Earlier messages keep their sender role and count in the student profile]
+  B --> G[Close calling alerts and mark linked staff notices read]
+  B --> H[Counselor caller retains credit and read-only history in Leads to call → Converted by me]
+```

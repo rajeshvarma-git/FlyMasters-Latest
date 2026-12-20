@@ -1,6 +1,6 @@
 # Change history
 
-Through [231f2e9](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/231f2e97b63fb2a3cbc264c2198dfb0b4cc420fb) · compared with [main b93be96](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b93be96277261b3ca1aa46e5c9be4b4eb0ba5d57) · 408 commits · 49 distinct PR numbers in commit titles.
+Through [0af3317](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/0af33174207f2854b529c610ac5438920cda0d36) · compared with [main 5134ed3](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/5134ed370f5d8625096a33d2ace709ad528c87d1) · 416 commits · 49 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 171 | 9 |
+| 2026-12 | 179 | 9 |
 
 ## Areas changed
 
@@ -21,34 +21,42 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 218 |
-| tests | 164 |
-| src/portals/admin | 112 |
-| Other and shared files | 98 |
-| docs | 92 |
+| server | 222 |
+| tests | 168 |
+| src/portals/admin | 115 |
+| Other and shared files | 101 |
+| docs | 96 |
 | src/portals/student | 74 |
-| src/portals/counselor | 54 |
-| scripts | 38 |
-| src/portals/telecaller | 32 |
+| src/portals/counselor | 57 |
+| scripts | 39 |
+| src/portals/telecaller | 34 |
 | src/portals/partner | 14 |
 
 ## 2026-12
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
-| 2026-12-20 | [231f2e9](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/231f2e97b63fb2a3cbc264c2198dfb0b4cc420fb) |  | dev | CAT6 - exercise source formats, reconciliation, atomic failure, rollback and 100k apply |
-| 2026-12-20 | [93d9540](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/93d9540a3df342bede76ff2ff265b6155fc1a86f) |  | dev | CAT5 - resolve legacy shortlist ids and switch all catalogue readers after parity checks |
-| 2026-12-20 | [3e5f8b9](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3e5f8b95905cab80efa2739b7368d27e0f6efaa8) |  | dev | CAT4 - add Super Admin mapping, country previews, CSV audit, approvals and rollback |
-| 2026-12-20 | [502cc7b](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/502cc7b4d0027ec074029804eae7776c61d89eb3) |  | dev | CAT3 - stage streamed files, confirm templates and apply versioned country diffs atomically |
-| 2026-12-20 | [2c6ba15](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/2c6ba15451420e9c30c5cdb2d8a92caf0be946cd) |  | dev | CAT2 - parse inventory layouts and preserve sheet coordinates, repeated headers and date warnings |
-| 2026-12-20 | [a0498f7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a0498f7df71020dc2af4befdf53b40ce3978600a) |  | dev | CAT1 - add catalogue, source provenance, mapping and undo tables |
-| 2026-12-20 | [7ab5592](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7ab5592874e691934f767db00bcf951968ed0001) |  | dev | docs - record C1 through C5 Node 20 verification and follow-up checks |
-| 2026-12-20 | [a755c25](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a755c25037c0eebe3eca5e91214eef4bca1621ba) |  | dev | FIX-C5 - explain FAQ priority, general advice and staff handoff in Admin |
-| 2026-12-20 | [de0fbf1](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/de0fbf1f99641c3ffec09cff3466c6b80407c27a) |  | dev | FIX-C4 - identify counselors handling calls in the Admin telecaller list |
-| 2026-12-20 | [e8cc9df](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e8cc9dfdc1ef2efb1209b230dfefb27badd55745) |  | dev | FIX-C3 - merge repeated callback requests per student across channels for 24 hours |
-| 2026-12-20 | [e13f2d5](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e13f2d511ad71876d2ffbaba2a4e9bde395457c7) |  | dev | FIX-C2 - answer Germany process questions and prevent silent student turns |
-| 2026-12-20 | [e34d37d](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e34d37d8e581bf54d00aefc3d36eec17e14cc83c) |  | dev | FIX-C1 - group counselor state on Node 20, sanitize diagnostics and match CI to Docker |
-| 2026-12-20 | [581eff4](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/581eff433f9858df916005808af93e1e82c1ac11) |  | dev | Record document access and tracking evidence from the 990-test student review |
+| 2026-12-20 | [0af3317](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/0af33174207f2854b529c610ac5438920cda0d36) |  | dev | HIST10-HIST11 - preserve case sender roles and count visible messages across handoffs |
+| 2026-12-20 | [3906637](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/39066374c31600437f262ea8a32b4d7dac9a502b) |  | dev | docs - record HIST7-HIST9 workflow and transfer checks |
+| 2026-12-20 | [fa326f3](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fa326f37e4799413ab85569f248aca8403cd6b10) |  | dev | HIST7-HIST9 - retain counselor conversions and retire obsolete calling alerts and notices |
+| 2026-12-20 | [f929322](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/f9293225e4a0452c9fd36f9b032472fafcefc20b) |  | dev | docs - record HIST1-HIST6 workflow, permissions and QA results |
+| 2026-12-20 | [de21b39](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/de21b398d2e4ffdd679e233112ce6b07292f5507) |  | dev | HIST1-HIST6 - preserve actor history, read-only caller access and staff credit across handoffs |
+| 2026-12-20 | [6dbcd30](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/6dbcd30bd0f66d03a484b0299b97236fbdb965ea) |  | dev | docs - track CAT7 timings, workbook exceptions and pending reconciliation |
+| 2026-12-20 | [4ab48dd](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4ab48dd29ac859c865b529077ae06ed97b836a02) |  | dev | CAT7 - index catalogue reads and require review of missing headers, countries and rejected files |
+| 2026-12-20 | [0669d17](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/0669d179d0b24af15af225343b8e3ca9ade42ccb) |  | shared | docs - record CAT1–CAT6 workflow, verification and remaining dataset checks |
+| 2026-12-20 | [231f2e9](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/231f2e97b63fb2a3cbc264c2198dfb0b4cc420fb) |  | shared | CAT6 - exercise source formats, reconciliation, atomic failure, rollback and 100k apply |
+| 2026-12-20 | [93d9540](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/93d9540a3df342bede76ff2ff265b6155fc1a86f) |  | shared | CAT5 - resolve legacy shortlist ids and switch all catalogue readers after parity checks |
+| 2026-12-20 | [3e5f8b9](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3e5f8b95905cab80efa2739b7368d27e0f6efaa8) |  | shared | CAT4 - add Super Admin mapping, country previews, CSV audit, approvals and rollback |
+| 2026-12-20 | [502cc7b](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/502cc7b4d0027ec074029804eae7776c61d89eb3) |  | shared | CAT3 - stage streamed files, confirm templates and apply versioned country diffs atomically |
+| 2026-12-20 | [2c6ba15](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/2c6ba15451420e9c30c5cdb2d8a92caf0be946cd) |  | shared | CAT2 - parse inventory layouts and preserve sheet coordinates, repeated headers and date warnings |
+| 2026-12-20 | [a0498f7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a0498f7df71020dc2af4befdf53b40ce3978600a) |  | shared | CAT1 - add catalogue, source provenance, mapping and undo tables |
+| 2026-12-20 | [7ab5592](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7ab5592874e691934f767db00bcf951968ed0001) |  | shared | docs - record C1 through C5 Node 20 verification and follow-up checks |
+| 2026-12-20 | [a755c25](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a755c25037c0eebe3eca5e91214eef4bca1621ba) |  | shared | FIX-C5 - explain FAQ priority, general advice and staff handoff in Admin |
+| 2026-12-20 | [de0fbf1](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/de0fbf1f99641c3ffec09cff3466c6b80407c27a) |  | shared | FIX-C4 - identify counselors handling calls in the Admin telecaller list |
+| 2026-12-20 | [e8cc9df](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e8cc9dfdc1ef2efb1209b230dfefb27badd55745) |  | shared | FIX-C3 - merge repeated callback requests per student across channels for 24 hours |
+| 2026-12-20 | [e13f2d5](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e13f2d511ad71876d2ffbaba2a4e9bde395457c7) |  | shared | FIX-C2 - answer Germany process questions and prevent silent student turns |
+| 2026-12-20 | [e34d37d](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e34d37d8e581bf54d00aefc3d36eec17e14cc83c) |  | shared | FIX-C1 - group counselor state on Node 20, sanitize diagnostics and match CI to Docker |
+| 2026-12-20 | [581eff4](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/581eff433f9858df916005808af93e1e82c1ac11) |  | shared | Record document access and tracking evidence from the 990-test student review |
 | 2026-12-20 | [b93be96](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b93be96277261b3ca1aa46e5c9be4b4eb0ba5d57) | [#50](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/50) | shared | Merge pull request #50 from rajeshvarma-git/fix/student-atomic-intake |
 | 2026-12-20 | [dd34bf1](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/dd34bf134738463b6506581b33a0173aea745714) |  | shared | docs - record tab and mobile validation and device retest boundaries |
 | 2026-12-20 | [a2ffbe5](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a2ffbe56a2b670052eec3339e7a5a7e529129405) |  | shared | M7 - omit empty study cost cards until tuition values exist |

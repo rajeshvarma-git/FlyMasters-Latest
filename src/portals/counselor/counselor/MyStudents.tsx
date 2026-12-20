@@ -1,3 +1,4 @@
+import { LeadTimeline } from "@shared/LeadTimeline";
 import { AcademicDetails } from "@shared/AcademicDetails";
 import { RankedChoices } from "@shared/RankedChoices";
 import { api } from "@counselor/lib/api";
@@ -86,12 +87,7 @@ export default function MyStudents() {
   const selectedShortlists = selected
     ? store.shortlists.filter((item) => ownsList(selected, item))
     : [];
-  const selectedMessages = selected
-    ? store.messages.filter((message) => {
-        const conversation = store.conversations.find((item) => item.id === message.conversation_id);
-        return conversation?.student_id === selected.user_id;
-      })
-    : [];
+
 
   const openChat = async (studentId: string) => {
     if (!user) return;
@@ -327,6 +323,7 @@ export default function MyStudents() {
 
 
             <AcademicDetails onSaved={refreshStore} key={selected.id} leadId={selected.id} request={api} />
+            <LeadTimeline key={selected.id} leadId={selected.id}/>
             <RankedChoices leadId={selected.id} request={api} />
             {/* What the telecaller learned before the handover. The counselor taking the student on is
                 the person who most needs it, and until now it was visible only to an admin. Only this
@@ -355,7 +352,7 @@ export default function MyStudents() {
               </Card>
               <Card className="p-4 text-center">
                 <MessageCircle className="mx-auto mb-1 h-5 w-5 text-sky-500" />
-                <p className="text-2xl font-bold">{selectedMessages.length}</p>
+                <p className="text-2xl font-bold">{selected.case_message_count ?? 0}</p>
                 <p className="text-xs text-slate-500">Messages</p>
               </Card>
             </div>

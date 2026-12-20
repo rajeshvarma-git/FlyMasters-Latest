@@ -4,8 +4,11 @@ import {readFile} from "node:fs/promises";
 import {Readable} from "node:stream";
 import ExcelJS from "exceljs";
 import pg from "pg";
+import JSZip from "jszip";
 import {parseFile,mapRow,rankings,countryCode} from "../server/lib/catalog/parser.mjs";
-import {upload,stage,confirm,preview,transaction} from "../server/lib/catalog/pipeline.mjs";
+import {catalogReads} from "../server/lib/catalog/reads.mjs";
+import {suggestCountry} from "../server/lib/catalog/parser.mjs";
+import {skip,upload,stage,confirm,preview,transaction} from "../server/lib/catalog/pipeline.mjs";
 import {apply,rollback,alias} from "../server/lib/catalog/apply.mjs";
 import {catalogKeys,parseCatalogCsv} from "../server/lib/csvImport.mjs";
 import {courseMatches} from "../server/lib/studentMatches.mjs";
@@ -53,7 +56,32 @@ test("catalogue parity, country and file tallies, repeat headers, stale previews
  try{
   await db.query("CREATE SCHEMA "+schema+";SET search_path="+schema);
   await db.query("CREATE TABLE app_records(id text PRIMARY KEY,table_name text,data jsonb,branch_id uuid,created_at timestamptz,updated_at timestamptz)");
-  for(const m of ["019_catalog","020_catalog_reads"]) await db.query(await readFile(new URL("../server/migrations/"+m+".sql",import.meta.url),"utf8"));
+  for(const m of ["019_catalog","020_catalog_reads","021_catalog_search"]) await db.query(await readFile(new URL("../server/migrations/"+m+".sql",import.meta.url),"utf8"));
+  const api=catalogReads(db);
+  assert.deepEqual(["USA","UK","AUS","oz","Canada","NZ","IR","FR","HUN","Germany","Italy"].map(c=>suggestCountry(c+"/Courses.xlsx")),
+    ["US","GB","AU","AU","CA","NZ","IE","FR","HU","DE","IT"]);
+  const book=new ExcelJS.Workbook();
+  book.addWorksheet("Commerce").addRow(["University","Name","Degree"]);
+  book.addWorksheet("InformationSystem").addRow(["Example","Systems","Masters"]);
+  const zip=await JSZip.loadAsync(await book.xlsx.writeBuffer());
+  const xml=await zip.file("xl/workbook.xml").async("string");
+  zip.file("xl/workbook.xml",xml.replace('name="Commerce"','name="History"'));
+  const workbook=await zip.generateAsync({type:"nodebuffer"});
+  const id=await transaction(db,c=>upload(c,Readable.from([workbook]),{file:"UK Commerce.xlsx",dataset:"Courses K",actor:"fixture"}));
+  const [donor]=await stage(db,id);
+  assert.equal(donor.sheet,"History");
+  const choices={[donor.signature]:donor.mapping};
+  await assert.rejects(confirm(db,id,choices),/Choose a country/);
+  await confirm(db,id,choices,{country:"GB"});
+  assert.equal((await preview(db,id)).statuses.rejected,1);
+  await confirm(db,id,choices,{country:"GB",reuse:{InformationSystem:donor.signature}});
+  assert.equal((await preview(db,id)).countries.GB.new,1);
+  assert.equal((await api.catalogCountries()).length,0);
+  await confirm(db,id,choices,{country:"GB"});
+  await preview(db,id);
+  await assert.rejects(apply(db,id,{approve:true}));
+  await skip(db,id);
+  assert.equal((await db.query("SELECT status FROM catalog_imports WHERE id=$1",[id])).rows[0].status,"skipped");
   const header="Country,University,Program Name,Degree,Fee,University Ranking,Ranking Year";
   const row="UK,Example University,Computing,Masters,GBP 100,QS #21,2025";
   const fallback=header+"\n"+row;
@@ -68,11 +96,15 @@ test("catalogue parity, country and file tallies, repeat headers, stale previews
    assert.equal(report.total,lines.length);assert.equal(report.file,file);
    return {id,report,sheet};
   }
+  assert.equal((await api.catalogCountries())[0].program_count,1);
   const first=await prepare("a.csv",[row,header,row,row.replace("GBP 100","GBP 120"),"CA,Example University,Biology,Bachelors,100,,"]);
   assert.deepEqual(first.report.statuses,{new:1,updated:1,unchanged:1,conflict:1,rejected:1});
   assert.equal(first.report.countries.GB.total,3);
   assert.equal(first.report.countries["??"].rejected,1);
   const approve={approve:true};
+  const mixed=await prepare("summary.csv",[header,row]);
+  await skip(db,mixed.id);
+  await assert.rejects(apply(db,mixed.id,approve));
   const otherLevel=await prepare("different-level.csv",[row.replace("Masters","Bachelors")]);
   assert.equal(otherLevel.report.statuses.new,1);
   assert.equal((await db.query("SELECT * FROM catalog_programs")).rowCount,0);
@@ -121,7 +153,10 @@ test("catalogue parity, country and file tallies, repeat headers, stale previews
   await assert.rejects(apply(db,complete.id,approve));
   await apply(db,complete.id,{approve:true,retire:["GB"]});
   assert.equal((await active()).length,2);
+  assert.equal((await api.catalogUniversities("UK"))[0].program_count,1);
   await rollback(db,complete.id);
+  assert.equal((await api.catalogUniversities("UK"))[0].program_count,2);
+  assert.equal((await api.searchUniversityPrograms({country:"UK",q:"computing"})).rows.length,1);
   assert.equal((await active()).length,3);
  }finally{
   await db.query("DROP SCHEMA "+schema+" CASCADE");

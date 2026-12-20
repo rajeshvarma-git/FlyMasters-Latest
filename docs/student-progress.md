@@ -1,5 +1,14 @@
 # FlyMasters student journey
 
+**20 December 2026 · HIST10–11 · 0af3317.** Case chat, student records and staff history — acting roles and Messages totals built and tested locally in both branches. Browser verification and client approval pending. [Evidence](delivery/evidence.md#case-message-roles)
+
+**20 December 2026 · HIST7–9 · fa326f3.** Counselor conversion archive and rate, calling alerts and notification cleanup built and tested locally. Browser and client checks pending. [Evidence](delivery/evidence.md#conversion-archive)
+
+**20 December 2026 · HIST1–6 · de21b39.** Leads, Students, Telecallers and Counselors — actor timelines, caller archive, conversion credit and case chat totals built and tested locally. Browser verification and client approval pending. [Evidence](delivery/evidence.md#lead-history)
+
+
+**20 December 2026 · CAT7 · Development 4ab48dd.** [Local read benchmarks and workbook checks](delivery/evidence.md#cat7). Pending full 707-file reconciliation on a local copy, visible browser verification and client approval. Hold production imports.
+
 **20 December 2026 · Catalogue v2 · Development 231f2e9.** [Local import evidence](delivery/evidence.md#catalogue-v2). Before release, reconcile the three source datasets on a local copy, then check search, QS year, recommendations and saved IDs in Student, Counselor and Admin. Browser and client acceptance pending.
 
 **20 December 2026 · FIX-C1–C5 · Development only.** [Node 20 and chat regression evidence](delivery/evidence.md#counselor-and-chat-fixes). Retest counselor state, consecutive questions, one open callback within 24 hours and Admin labels after review. Browser and client acceptance pending.

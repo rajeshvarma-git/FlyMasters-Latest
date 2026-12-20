@@ -56,7 +56,27 @@ export async function convertOwnedLead(client, snapshot, { directActor = null, t
   // Close only the old calling tasks, including snoozed ones. Counselor
   // assignment notifications are created after this transaction commits.
   await client.query(`UPDATE alert_queue SET read_at = now()
-    WHERE entity_type = 'student_leads' AND entity_id = $1 AND read_at IS NULL
-      AND alert_type IN ('lead_assigned', 'lead_transferred', 'hot_lead_update')`, [id]);
+    WHERE read_at IS NULL AND (
+      (entity_type = 'student_leads' AND entity_id = $1
+        AND alert_type IN ('lead_assigned', 'lead_transferred', 'hot_lead_update'))
+      OR (entity_type='staff_reminder' AND alert_type='call_due' AND starts_with(entity_id,$1||':'))
+    )`, [id]);
+  await closeLeadNotices(client,id);
   return { before, updated: { ...before, ...patch } };
+}
+
+export async function closeLeadNotices(client,id,recipient=null) {
+  // Match the exact lead, never the generic /leads link or a student's display name.
+  // Close both copies before new counselor assignment notices are written.
+  await client.query(`WITH closed AS (
+    UPDATE app_records n SET data=n.data || '{"is_read":true}'::jsonb
+    WHERE n.table_name='notifications'
+      AND (n.data->>'lead_id'=$1 OR n.data->'additional_data'->>'lead_id'=$1 OR split_part(n.data->>'action_url','?',1)
+        IN ('/leads/'||$1,'/telecaller/leads/'||$1,'/students/'||$1,'/counselor/students/'||$1))
+      AND ($2::text IS NULL OR n.data->>'user_id'=$2)
+      AND EXISTS (SELECT 1 FROM user_roles r WHERE r.user_id=n.data->>'user_id'
+        AND r.role IN ('telecaller','counselor'))
+    RETURNING n.id,n.data->>'user_id' AS recipient
+  ) UPDATE notifications n SET is_read=true FROM closed c
+    WHERE n.id::text=c.id AND n.user_id::text=c.recipient AND n.is_read IS DISTINCT FROM true`,[id,recipient]);
 }

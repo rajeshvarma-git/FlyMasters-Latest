@@ -20,6 +20,8 @@ import { AlarmClock, X } from "lucide-react";
 type Alert = {
   id: string;
   alert_type: string;
+  entity_id?: string;
+  entity_type?: string;
   title: string;
   body: string;
   link: string;
@@ -111,7 +113,21 @@ export default function AlertCenter({
   useEffect(() => {
     void poll();
     const timer = setInterval(poll, pollMs);
-    return () => clearInterval(timer);
+    const converted = (event: Event) => {
+      const id = (event as CustomEvent<string>).detail;
+      version.current++;
+      setQueue(rows => rows.filter(row => !(
+        (row.entity_type === "student_leads" && row.entity_id === id &&
+          ["hot_lead_update","lead_assigned","lead_transferred"].includes(row.alert_type)) ||
+        (row.alert_type === "call_due" && row.entity_id?.startsWith(id + ":"))
+      )));
+      void poll();
+    };
+    window.addEventListener("fm:converted", converted);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("fm:converted", converted);
+    };
   }, [poll, pollMs]);
 
   // Non-urgent toasts fade on their own; urgent ones wait to be dismissed, so

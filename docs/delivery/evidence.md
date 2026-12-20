@@ -409,3 +409,48 @@ Node 20 with disposable PostgreSQL passed 1,063/1,063 with zero skips. The full 
 scripts/catalog-benchmark.mjs applied 100,000 synthetic new programmes across 500 universities in 25.89 s and 41.09 s during development. Timings exclude upload, parsing and preview. Both preceded the final legacy degree check. An additional timing run was blocked by the approval service usage limit.
 
 Pending before release — run all three datasets on a local copy and reconcile each file and country with the inventory. The historical 220,188 rows and 186,940 unique programmes are reference figures. The new key includes degree level, so investigate differences before approval. Test large XLSX memory use, browser uploads, student search, counselor shortlists, aliases and undo with real layouts. No client acceptance recorded.
+
+## CAT7
+
+20 December 2026 · Clean development base 0669d17, same tree as main 5134ed3. Implementation 4ab48dd. No merge, deployment or production writes.
+
+Node 20 and isolated PostgreSQL passed 1,070/1,070 with zero skips. The full run began during implementation. A separate focused run after the last query and skip changes passed 235/235 including catalogue, student flow and Super Admin permissions. Typecheck and Vite build passed.
+
+The first direct aggregation took 353.7 ms and missed the target. Migration 021 now maintains transactional school totals. scripts/catalog-reads-benchmark.mjs seeded 190,000 synthetic programmes and 1,700 schools with legacy ID mappings before applying migration 021. The local read limits include filtering, counting and returning a page. They exclude HTTP and rendering.
+
+| Read | Local time | Limit |
+| --- | ---: | ---: |
+| Countries | 6.9 ms | 300 ms |
+| Universities in USA | 18.0 ms | 300 ms |
+| Selected university programmes | 14.9 ms | 300 ms |
+| Country-wide programme page | 157.1 ms | 300 ms |
+
+The separate 100,000-programme synthetic apply transaction took 6.93 seconds. Temporary PostgreSQL servers stopped after testing.
+
+Read-only local source checks opened all 10 Humanities workbooks and 90 sheets. The History name survived. UK Commerce has 626 rows across three headerless sheets with possible 29-column donors. A trial mapping accepted 626 structurally. Confirm field alignment before approving. Two USA combined files each have one headerless sheet with 493 rows and no same-workbook donor. Supply corrected headers or skip. The UK joint file has 1,735 unmapped rows and Unique-Universities has 66. Masterdata includes 121 headerless rows plus 4,338 structurally mappable rows, including 318 on Deleted Universities. A reviewer can skip mixed previews to avoid applying those rows.
+
+Pending — rerun all 707 files on a local copy, compare counts and timings, verify Super Admin previews and the student and staff screens in a browser, then obtain owner approval before any production import.
+
+## Lead history
+
+20 December 2026 · HIST1–6 · de21b39. Started clean on fix/student-atomic-intake at 6dbcd30 against main 5134ed3. Admin, Counselor and Telecaller now share the lead timeline. Migration 022 adds event storage and historical backfill. Calls and conversions follow the actor across reassignment. Staff detail includes case chat counts and last message time.
+
+Local Node 20 / disposable PostgreSQL. Full run 1,073/1,074, with the new route missing from the branch audit. After correction, route and staff-credit checks passed 13/13 and focused database suites passed 90/90. Cases include telecaller, counselor calling and Super Admin conversion followed by reassignment, former caller permissions, history backfill and rollback. Typecheck and build passed. Final malformed-country-list guard syntax checked separately. No second full run.
+
+Next verify all three portals in a visible browser, compare historical conversion names and case counts with authorized records, and check older notes lacking actor metadata. Browser QA, production reconciliation and client approval pending. No merge or deployment.
+
+## Conversion archive
+
+20 December 2026 · HIST7–9 · fa326f3. Clean start f929322 on fix/student-atomic-intake, main baseline 5134ed3. Counselor Leads to call shows unique caller conversions within current branch scope via the read-only timeline and case chat. Dashboard rate divides these conversions by distinct converted plus current open calling leads. Receiving a student gives no conversion credit.
+
+Conversion closes hot, assignment and call-due alerts, including snoozed tasks. The converting tab clears its banner immediately. Linked caller and counselor notifications are marked read before new assignments. Handoff closes linked former staff notices. Generic historic links with no lead key cannot safely be matched.
+
+Local Node 20, isolated PostgreSQL and workload tests passed 96/96 including Hyderabad and Vizag, conversion by three roles, read-only access and unrelated notice preservation. Typecheck and build passed. Full regression, visible browser and client acceptance pending. Next check a live banner during conversion and the archive after transfer in a test browser. No deployment.
+
+## Case message roles
+
+20 December 2026 · HIST10–11 · 0af3317. Clean development start 3906637 on fix/student-atomic-intake against main 5134ed3. Case messages and activity, counselor profile totals, student and staff chat. Migration 023 tested on synthetic history only. No production writes or delivery.
+
+Node 20 and isolated PostgreSQL. 110/110 focused checks passed. Expanded history-only rerun passed 6/6 (32 unrelated tests filtered). Hyderabad and Vizag cases checked 29 visible messages, retries through conversion, old and new roles, student and staff responses, Admin totals, manager access, telecaller sends, wrong-branch and unauthorized role denials. Historical migration preserved post-conversion and unrelated senders. Typecheck and build passed.
+
+Pending full regression, visible browser verification and client approval. After authorized rollout, compare an existing dual-role thread with the profile and Admin totals, inspect any unattributed messages and verify the old caller retains only the permitted archive. No merge or deployment in this batch.

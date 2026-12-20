@@ -1,0 +1,146 @@
+export function catalogReads(pool){
+  function catalogFilters({ q = "", country = "", university = "", degree = "", course = "" } = {}) {
+    const clauses = [];
+    const params = [];
+    let index = 1;
+
+    const exact = [
+      ["country", country],
+      ["university_name", university],
+      ["degree", degree],
+      ["course", course],
+    ];
+    for (const [field, value] of exact) {
+      const text = String(value || "").trim();
+      if (!text) continue;
+      clauses.push(`lower(${field}) = lower($${index})`);
+      params.push(text);
+      index += 1;
+    }
+
+    const needle = String(q || "").trim().toLowerCase();
+    if (needle) {
+      clauses.push(`(
+        university_name ILIKE $${index} OR
+        program_name ILIKE $${index} OR
+        country ILIKE $${index} OR
+        course ILIKE $${index} OR
+        specialization ILIKE $${index} OR
+        location ILIKE $${index}
+      )`);
+      params.push(`%${needle}%`);
+      index += 1;
+    }
+
+    const where = clauses.length ? `AND ${clauses.join(" AND ")}` : "";
+    return { where, params };
+  }
+
+  async function searchUniversityPrograms({
+    q = "",
+    country = "",
+    university = "",
+    degree = "",
+    course = "",
+    limit = 100,
+    offset = 0,
+  } = {}) {
+    const safeLimit = Math.min(Math.max(Number(limit) || 100, 1), 500);
+    const safeOffset = Math.max(Number(offset) || 0, 0);
+    const { where, params } = catalogFilters({ q, country, university, degree, course });
+    const listParams = [...params, safeLimit, safeOffset];
+    const limitIndex = params.length + 1;
+    const offsetIndex = params.length + 2;
+
+    const onlyCountry=![q,university,degree,course].some(v=>String(v||"").trim());
+    const [rowsResult, countResult] = await Promise.all([
+      pool.query(
+        `SELECT id
+         FROM catalog_search
+         WHERE true
+         ${where}
+         ORDER BY lower(course), lower(specialization), lower(program_name),id
+         LIMIT $${limitIndex} OFFSET $${offsetIndex}`,
+        listParams,
+      ),
+      pool.query(
+        onlyCountry ? `SELECT coalesce(sum(n),0)::int AS count FROM catalog_school_totals WHERE true ${where}` :
+        `SELECT COUNT(*)::int AS count
+         FROM catalog_search
+         WHERE true
+         ${where}`,
+        params,
+      ),
+    ]);
+    const ids=rowsResult.rows.map(row=>row.id);
+    const details=ids.length ? (await pool.query("SELECT id,data FROM catalog_records WHERE table_name='university_programs' AND id=ANY($1::text[])",[ids])).rows : [];
+    const byId=new Map(details.map(row=>[row.id,row]));
+    return {
+      rows: ids.map(id=>byId.get(id)).filter(Boolean).map((row) => {
+        const data = row.data && typeof row.data === "object" ? row.data : {};
+        return { ...data, id: data.id || row.id };
+      }),
+      total: Number(countResult.rows[0]?.count || 0),
+      limit: safeLimit,
+      offset: safeOffset,
+    };
+  }
+
+  async function catalogCountries() {
+    const result = await pool.query(
+      `SELECT
+         country AS name,
+         COUNT(DISTINCT university_name)::int AS university_count,
+         SUM(n)::int AS program_count
+       FROM catalog_school_totals
+       WHERE coalesce(country, '') <> ''
+       GROUP BY country
+       ORDER BY lower(country)`,
+    );
+    return result.rows.map((row) => ({
+      name: row.name || "Unknown",
+      university_count: Number(row.university_count || 0),
+      program_count: Number(row.program_count || 0),
+    }));
+  }
+
+  async function catalogUniversities(country) {
+    const result = await pool.query(
+      `SELECT
+         university_name AS name,
+         MAX(university_id) AS university_id,
+         MAX(location) AS location,
+         SUM(n)::int AS program_count
+       FROM catalog_school_totals
+       WHERE lower(country) = lower($1)
+       GROUP BY university_name
+       ORDER BY lower(university_name)`,
+      [country],
+    );
+    return result.rows.map((row) => ({
+      name: row.name || "Unknown",
+      university_id: row.university_id || null,
+      location: row.location || "",
+      program_count: Number(row.program_count || 0),
+    }));
+  }
+
+  async function catalogDegrees(country, university) {
+    const result = await pool.query(
+      `SELECT
+         coalesce(nullif(degree, ''), 'Other') AS name,
+         COUNT(*)::int AS program_count
+       FROM catalog_search
+       WHERE lower(country) = lower($1)
+         AND lower(university_name) = lower($2)
+       GROUP BY coalesce(nullif(degree, ''), 'Other')
+       ORDER BY lower(coalesce(nullif(degree, ''), 'Other'))`,
+      [country, university],
+    );
+    return result.rows.map((row) => ({
+      name: row.name || "Other",
+      program_count: Number(row.program_count || 0),
+    }));
+  }
+  return {searchUniversityPrograms,catalogCountries,catalogUniversities,catalogDegrees};
+}

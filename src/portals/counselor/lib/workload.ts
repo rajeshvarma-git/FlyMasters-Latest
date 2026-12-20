@@ -43,8 +43,13 @@ export function telecallingLeads<T extends LeadLike>(leads: T[], userId?: string
 }
 
 /** Of the leads this person telecalled, how many they converted (0-100). */
-export function telecallingConversionRate(leads: LeadLike[], userId?: string | null): number {
+export function telecallingConversionRate(leads: LeadLike[], userId?: string | null, conversions?: {id:string}[]): number {
   if (!userId) return 0;
+  if (conversions) {
+    const converted = new Set(conversions.map(row => row.id));
+    const total = new Set([...converted, ...telecallingLeads(leads, userId).map(row => row.id)]);
+    return total.size ? Math.round(100 * converted.size / total.size) : 0;
+  }
   const called = leads.filter((lead) => lead.assigned_telecaller_id === userId || lead.converted_by_telecaller_id === userId);
   if (!called.length) return 0;
   return Math.round((called.filter((lead) => isConvertedStudent(lead)).length / called.length) * 100);

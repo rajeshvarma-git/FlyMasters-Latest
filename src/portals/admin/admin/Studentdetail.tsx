@@ -1,3 +1,4 @@
+import { LeadTimeline } from "@shared/LeadTimeline";
 import { useAuth as useAcademicRole } from "@admin/context/AuthContext";
 import { AcademicDetails } from "@shared/AcademicDetails";
 import { RankedChoices } from "@shared/RankedChoices";
@@ -1984,8 +1985,8 @@ interface ChecklistResponse {
 }
 
 const SILENT_DAYS = 7;
-type Tab = "overview" | "checklist" | "documents" | "applications" | "shortlists" | "chat" | "telecaller" | "ai";
-const TAB_KEYS: Tab[] = ["overview", "checklist", "documents", "applications", "shortlists", "chat", "telecaller", "ai"];
+type Tab = "timeline" | "overview" | "checklist" | "documents" | "applications" | "shortlists" | "chat" | "telecaller" | "ai";
+const TAB_KEYS: Tab[] = ["timeline","overview", "checklist", "documents", "applications", "shortlists", "chat", "telecaller", "ai"];
 
 function parseTab(value: string | null): Tab {
   if (value && TAB_KEYS.includes(value as Tab)) return value as Tab;
@@ -2191,6 +2192,7 @@ export default function StudentDetail() {
 
   const tabs: Array<{ key: Tab; label: string; count: number | null; icon: typeof User }> = [
     { key: "overview", label: "Overview", count: null, icon: User },
+    { key: "timeline", label: "Timeline", count: null, icon: User },
     // CRM 2.6.2 — the versioned country checklist, the status bar and the
     // counsellor's next-step note all live here.
     { key: "checklist", label: "Checklist & status", count: null, icon: ClipboardCheck },
@@ -2211,7 +2213,7 @@ export default function StudentDetail() {
         : student.converted_by_super_admin_id ? "Direct Super Admin conversion" : "No telecaller recorded",
       Boolean(originalCaller),
     ],
-    ["Converted to student", convertedIsExact ? whenLabel(convertedAt) : "Converted (date not recorded)", true],
+    ["Converted to student", [convertedIsExact ? whenLabel(convertedAt) : "Date not recorded", "Converted by "+(student.convertedByName||"Unknown actor")].join(" · "), true],
     [
       "Counselor assigned",
       student.assigned_counselor_id
@@ -2352,6 +2354,7 @@ export default function StudentDetail() {
       </div>
 
       <div className="mt-4">
+        {tab==="timeline"&&<LeadTimeline key={student.id} leadId={student.id} inline/>}
         {tab === "overview" && (
           <div className="grid gap-4 lg:grid-cols-2">
             <Card className="p-5">
@@ -2395,8 +2398,8 @@ export default function StudentDetail() {
                 <dt className="text-slate-500">Field</dt>
                 <dd className="font-medium">{student.field_of_interest || "—"}</dd>
 
-                <dt className="text-slate-500">Telecaller</dt>
-                <dd className="font-medium">{telecallerLabel(store.telecallers, student.assigned_telecaller_id)}</dd>
+                <dt className="text-slate-500">Converted by</dt>
+                <dd className="font-medium">{student.convertedByName || telecallerLabel(store.telecallers, originalCaller)}</dd>
                 <dt className="text-slate-500">Counselor</dt>
                 <dd className="font-medium">
                   {counselor ? (

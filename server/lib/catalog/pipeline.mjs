@@ -1,6 +1,6 @@
 import {createHash} from "node:crypto";
 import {Readable} from "node:stream";
-import {parseFile,mapRow,fields,universityKey} from "./parser.mjs";
+import {parseFile,mapRow,fields,countryCode,suggestCountry} from "./parser.mjs";
 
 export const reject = message => { throw Object.assign(new Error(message),{status:409}); };
 export async function transaction(pool,work){
@@ -65,11 +65,11 @@ export async function stage(pool,id){
     });
     await flush();
     for(const s of sheets) if(saved.has(s.signature)){s.mapping=saved.get(s.signature);s.template=true;}
-    await db.query("UPDATE catalog_imports SET sheets=$2,status='mapping' WHERE id=$1",[id,JSON.stringify(sheets)]);
+    await db.query("UPDATE catalog_imports SET sheets=$2,options=$3,status='mapping' WHERE id=$1",[id,JSON.stringify(sheets),{...job.options,suggestion:suggestCountry(job.file_name)}]);
     return sheets;
   });
 }
-export async function confirm(pool,id,choices){
+export async function confirm(pool,id,choices,{country,reuse={}}={}){
   return transaction(pool,async db=>{
     const {job}=await lock(db,id,["mapping","confirmed","preview"]);
     const mapping={};
@@ -81,7 +81,17 @@ export async function confirm(pool,id,choices){
       mapping[s.signature]=list;
       await db.query(`INSERT INTO catalog_templates VALUES($1,$2) ON CONFLICT(signature) DO UPDATE SET mapping=excluded.mapping`,[s.signature,JSON.stringify(list)]);
     }
-    await db.query("UPDATE catalog_imports SET mapping=$2,status='confirmed',counts='{}' WHERE id=$1",[id,mapping]);
+    const borrowed=Object.create(null);
+    for(const s of job.sheets.filter(s=>s.status==="no header")){
+      if(!Object.hasOwn(reuse,s.sheet)||!reuse[s.sheet])continue;
+      const donor=job.sheets.find(d=>d.signature===reuse[s.sheet]&&d.headers.length===s.width);
+      if(!donor)reject("Choose a header with the same number of columns.");
+      borrowed[s.sheet]=donor.signature;
+    }
+    const selected=countryCode(country??job.options.country);
+    if(Object.values(mapping).some(m=>!m.includes("country"))&&!selected)
+      reject("Choose a country for sheets without a country column.");
+    await db.query("UPDATE catalog_imports SET mapping=$2,options=$3,status='confirmed',counts='{}' WHERE id=$1",[id,mapping,{...job.options,country:selected,reuse:borrowed,retire:[]}]);
   });
 }
 export async function preview(pool,id,retire=[]){
@@ -93,12 +103,19 @@ export async function preview(pool,id,retire=[]){
       WHERE k.original<>k.canonical AND p.active`)).rows.map(p=>[JSON.stringify([p.canonical,p.normalized,p.level]),p.id]));
     const aliases=new Map((await db.query("SELECT * FROM catalog_university_aliases")).rows.map(a=>[a.country_code+"|"+a.normalized,a.university_id]));
     for(const sheet of job.sheets){
-      const meta={...sheet,mapping:job.mapping[sheet.signature]};
+      const donor=job.sheets.find(d=>d.signature&&d.signature===job.options.reuse?.[sheet.sheet]);
+      const meta={...sheet,headers:donor?.headers||sheet.headers,mapping:job.mapping[donor?.signature||sheet.signature]};
+      if(meta.mapping&&!meta.mapping.includes("country")&&!countryCode(job.options.country))reject("Choose a country and confirm columns first.");
       let last=0;
       for(;;){
         const {rows}=await db.query(`SELECT row_no,raw,reasons FROM catalog_source_rows WHERE import_id=$1 AND sheet=$2 AND row_no>$3 ORDER BY row_no LIMIT 1000`,[id,sheet.sheet,last]);
         if(!rows.length) break;
-        const batch=rows.map(r=>({n:r.row_no,...mapRow(r.raw,meta,job,aliases,r.reasons.filter(x=>/^(Excel date|unclosed quote|no header|values beyond)/.test(x)))}));
+        const batch=rows.map(r=>{
+          const flags=r.reasons.filter(x=>/^(Excel date|unclosed quote)/.test(x));
+          if(!meta.mapping)flags.push("no header detected");
+          if(r.raw.slice(meta.headers.length).some(Boolean))flags.push("values beyond header");
+          return {n:r.row_no,...mapRow(r.raw,meta,job,aliases,flags)};
+        });
         for(const r of batch) if(r.mapped){
           const m=r.mapped;
           r.pid=redirected.get(JSON.stringify([m.university_id,m.normalized,m.level]))||r.pid;
@@ -154,6 +171,12 @@ export async function preview(pool,id,retire=[]){
       (SELECT 1 FROM catalog_source_rows s WHERE s.import_id=$1 AND s.program_id=p.id) GROUP BY 1`,[id,retire,job.priority])).rows) counts.retire[r.country_code]=r.n;
     await db.query("UPDATE catalog_imports SET revision=$2,counts=$3,options=$4,status='preview' WHERE id=$1",[id,revision,counts,{...job.options,retire}]);
     return counts;
+  });
+}
+export async function skip(pool,id){
+  return transaction(pool,async db=>{
+    await lock(db,id,["preview"]);
+    await db.query("UPDATE catalog_imports SET status='skipped' WHERE id=$1",[id]);
   });
 }
 export {lock};

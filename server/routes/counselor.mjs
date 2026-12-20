@@ -1,8 +1,10 @@
+import {catalogReads} from "../lib/catalog/reads.mjs";
 import { normalizePhone } from "../../src/shared/identity.mjs";
 import { checkDocumentName } from "../lib/documentName.mjs";
 import { staffRequirements } from "../lib/studentRequirements.mjs";
 import { reviewDocument } from "../lib/documentReview.mjs";
-import { callingHistory } from "../lib/callingHistory.mjs";
+import { caseCounts } from "../lib/leadActivity.mjs";
+import { callingHistory, convertedByMe } from "../lib/callingHistory.mjs";
 /**
  * Counselor API.
  *
@@ -26,7 +28,7 @@ import express from "express";
 import { staffSqlKey as sqlCounselorKey } from "../lib/staffSqlKey.mjs";
 export { sqlCounselorKey };
 import { syncConversationFromLead } from "../lib/whatsappStore.mjs";
-import { pool, jsonTable, jsonUpsert, withTransaction } from "../lib/db.mjs";
+import { pool, jsonTable, jsonUpsert, withTransaction, activityActor } from "../lib/db.mjs";
 import { counselorHrEnabled, hrOff } from "../lib/hrSwitch.mjs";
 import { documentAppliesToStudent, staffOnlyDocumentTypes, studentForTargeting } from "../lib/documentTargeting.mjs";
 import { saveCounselorApplication } from "../lib/applicationWrites.mjs";
@@ -741,7 +743,7 @@ async function counselorState(req, res) {
   const threads = pool.query("SELECT * FROM private_conversations WHERE counselor_id=$1 AND student_id::text=ANY($2) ORDER BY last_message_at DESC NULLS LAST",[sqlId,keys]);
   const ids = threads.then(result => result.rows.map(c => String(c.id)));
   const hrRows = (...args) => counselorHrEnabled() ? pool.query(...args) : { rows: [] };
-  const [shared, conversations, messages, notifications, documents, shortlists, leave, attendance, salary, extra, history] = await Promise.all([
+  const [shared, conversations, messages, notifications, documents, shortlists, leave, attendance, salary, extra, history, conversions, counts] = await Promise.all([
     ids.then(list => loadSharedChat(id, mineSet, list)),
     threads,
     ids.then(list => pool.query("SELECT * FROM private_messages WHERE conversation_id=ANY($1::uuid[]) ORDER BY created_at", [list])),
@@ -755,7 +757,7 @@ async function counselorState(req, res) {
       [sqlId],
     ),
     hrRows("SELECT * FROM counselor_salary_records WHERE counselor_id = $1 ORDER BY year DESC, month DESC", [sqlId]),
-    identity.rows.find(r => r.staff), callingHistory(req),
+    identity.rows.find(r => r.staff), callingHistory(req), convertedByMe(req), caseCounts([...mineSet.leadIds]),
   ]);
 
   // Only this counselor's assigned students — and their records — leave the server.
@@ -776,13 +778,28 @@ async function counselorState(req, res) {
     return mergeById(sqlOnly, shared.messages).filter((m) => allowed.has(String(m.conversation_id)));
   })());
 
+  const studentsByThread = new Map(mergedConversations.map(c => [String(c.id), String(c.student_id)]));
+  const legacy = new Map();
+  for (const message of mergedMessages) {
+    const key = studentsByThread.get(String(message.conversation_id));
+    if (!key) continue;
+    if (!legacy.has(key)) legacy.set(key, []);
+    legacy.get(key).push("private_messages:" + message.id);
+  }
+  const countedLeads = mergedLeads.map(lead => {
+    const thread = counts.get(String(lead.id));
+    const keys = new Set([lead.id,lead.user_id].filter(Boolean).map(String));
+    const extra = [...keys].flatMap(key => legacy.get(key) || []).filter(id => !thread?.imports.has(id));
+    return {...lead, case_message_count:(thread?.total ?? 0) + extra.length};
+  });
+
   // Chat delivery is owned by the message writer. Replaying private messages
   // here used to generate a second alert and could revive a dismissed one.
   const jsonNotifications = shared.notifications;
   const jsonDocNotifications = shared.docNotifications;
   res.json({
-    callingHistory: history,
-    leads: mergedLeads,
+    callingHistory: history, convertedByMe: conversions,
+    leads: countedLeads,
     conversations: mergedConversations,
     messages: mergedMessages,
     notifications: sortNotifications(mergeById(
@@ -876,9 +893,21 @@ router.patch("/api/counselor/leads/:id", counselorAuth, async (req, res) => {
 
   const sets = Object.keys(patch).map((key, index) => `${key} = $${index + 2}`);
   const values = Object.values(patch);
-  await pool.query(`UPDATE student_leads SET ${sets.join(", ")} WHERE id = $1`, [req.params.id, ...values]).catch(() => {});
-  const updated = { ...current, ...patch, id: current.id || req.params.id };
-  await jsonUpsert("student_leads", updated);
+  const updated=await withTransaction(async client=>{
+    await activityActor(client,req);
+    const sql=isUuid(req.params.id)?(await client.query("SELECT * FROM student_leads WHERE id=$1 FOR UPDATE",[req.params.id])).rows[0]:null;
+    const row=(await client.query("SELECT data,branch_id FROM app_records WHERE table_name='student_leads' AND id=$1 FOR UPDATE",[req.params.id])).rows[0];
+    const live=row?.data||sql;
+    if(!live || (row||sql).branch_id!==current.branch_id ||
+      (live.assigned_counselor_id||null)!==(current.assigned_counselor_id||null) ||
+      (live.assigned_telecaller_id||null)!==(current.assigned_telecaller_id||null) ||
+      live.entity_type!==current.entity_type || live.lead_status!==current.lead_status)return null;
+    if(sql)await client.query("UPDATE student_leads SET "+sets.join(", ")+" WHERE id=$1",[req.params.id,...values]);
+    const next={...live,...patch,id:req.params.id};
+    await jsonUpsert("student_leads",next,{client,branchId:current.branch_id});
+    return next;
+  });
+  if(!updated)return res.status(409).json({error:"Assignment changed. Refresh first."});
   await syncConversationFromLead(pool, updated).catch(() => {});
   res.json({ ok: true });
 });
@@ -1160,7 +1189,7 @@ router.post("/api/counselor/messages", counselorAuth, async (req, res) => {
   const now = new Date().toISOString();
   const jsonConversations = await jsonTable("private_conversations");
   const sharedConversation = jsonConversations.find((row) => String(row.id) === conversationId);
-  const senderId = sharedConversation?.counselor_id || req.user.id;
+  const senderId = req.user.id;
   const row = {
     id: crypto.randomUUID(),
     conversation_id: conversationId,
@@ -1172,7 +1201,7 @@ router.post("/api/counselor/messages", counselorAuth, async (req, res) => {
     updated_at: now,
   };
 
-  await jsonUpsert("private_messages", row);
+  await jsonUpsert("private_messages", {...row,sender_role:"counselor"});
   if (sharedConversation) {
     await jsonUpsert("private_conversations", {
       ...sharedConversation,
@@ -1270,144 +1299,7 @@ router.post("/api/counselor/conversations/:id/read", counselorAuth, async (req, 
   res.json({ ok: true });
 });
 
-function catalogFilters({ q = "", country = "", university = "", degree = "", course = "" } = {}) {
-  const clauses = [];
-  const params = ["university_programs"];
-  let index = 2;
-
-  const exact = [
-    ["country", country],
-    ["university_name", university],
-    ["degree", degree],
-    ["course", course],
-  ];
-  for (const [field, value] of exact) {
-    const text = String(value || "").trim();
-    if (!text) continue;
-    clauses.push(`lower(data->>'${field}') = lower($${index})`);
-    params.push(text);
-    index += 1;
-  }
-
-  const needle = String(q || "").trim().toLowerCase();
-  if (needle) {
-    clauses.push(`(
-      lower(data->>'university_name') LIKE $${index} OR
-      lower(data->>'program_name') LIKE $${index} OR
-      lower(data->>'country') LIKE $${index} OR
-      lower(data->>'course') LIKE $${index} OR
-      lower(data->>'specialization') LIKE $${index} OR
-      lower(data->>'location') LIKE $${index}
-    )`);
-    params.push(`%${needle}%`);
-    index += 1;
-  }
-
-  const where = clauses.length ? `AND ${clauses.join(" AND ")}` : "";
-  return { where, params, nextIndex: index };
-}
-
-async function searchUniversityPrograms({
-  q = "",
-  country = "",
-  university = "",
-  degree = "",
-  course = "",
-  limit = 100,
-  offset = 0,
-} = {}) {
-  const safeLimit = Math.min(Math.max(Number(limit) || 100, 1), 500);
-  const safeOffset = Math.max(Number(offset) || 0, 0);
-  const { where, params } = catalogFilters({ q, country, university, degree, course });
-  const listParams = [...params, safeLimit, safeOffset];
-  const limitIndex = params.length + 1;
-  const offsetIndex = params.length + 2;
-
-  const [rowsResult, countResult] = await Promise.all([
-    pool.query(
-      `SELECT id, data
-       FROM catalog_records
-       WHERE table_name = $1
-       ${where}
-       ORDER BY lower(data->>'course'), lower(data->>'specialization'), lower(data->>'program_name')
-       LIMIT $${limitIndex} OFFSET $${offsetIndex}`,
-      listParams,
-    ),
-    pool.query(
-      `SELECT COUNT(*)::int AS count
-       FROM catalog_records
-       WHERE table_name = $1
-       ${where}`,
-      params,
-    ),
-  ]);
-  return {
-    rows: rowsResult.rows.map((row) => {
-      const data = row.data && typeof row.data === "object" ? row.data : {};
-      return { ...data, id: data.id || row.id };
-    }),
-    total: Number(countResult.rows[0]?.count || 0),
-    limit: safeLimit,
-    offset: safeOffset,
-  };
-}
-
-async function catalogCountries() {
-  const result = await pool.query(
-    `SELECT
-       data->>'country' AS name,
-       COUNT(DISTINCT data->>'university_name')::int AS university_count,
-       COUNT(*)::int AS program_count
-     FROM catalog_records
-     WHERE table_name = $1 AND coalesce(data->>'country', '') <> ''
-     GROUP BY data->>'country'
-     ORDER BY lower(data->>'country')`,
-    ["university_programs"],
-  );
-  return result.rows.map((row) => ({
-    name: row.name || "Unknown",
-    university_count: Number(row.university_count || 0),
-    program_count: Number(row.program_count || 0),
-  }));
-}
-
-async function catalogUniversities(country) {
-  const result = await pool.query(
-    `SELECT
-       data->>'university_name' AS name,
-       MAX(data->>'location') AS location,
-       COUNT(*)::int AS program_count
-     FROM catalog_records
-     WHERE table_name = $1 AND lower(data->>'country') = lower($2)
-     GROUP BY data->>'university_name'
-     ORDER BY lower(data->>'university_name')`,
-    ["university_programs", country],
-  );
-  return result.rows.map((row) => ({
-    name: row.name || "Unknown",
-    location: row.location || "",
-    program_count: Number(row.program_count || 0),
-  }));
-}
-
-async function catalogDegrees(country, university) {
-  const result = await pool.query(
-    `SELECT
-       coalesce(nullif(data->>'degree', ''), 'Other') AS name,
-       COUNT(*)::int AS program_count
-     FROM catalog_records
-     WHERE table_name = $1
-       AND lower(data->>'country') = lower($2)
-       AND lower(data->>'university_name') = lower($3)
-     GROUP BY coalesce(nullif(data->>'degree', ''), 'Other')
-     ORDER BY lower(coalesce(nullif(data->>'degree', ''), 'Other'))`,
-    ["university_programs", country, university],
-  );
-  return result.rows.map((row) => ({
-    name: row.name || "Other",
-    program_count: Number(row.program_count || 0),
-  }));
-}
+const {searchUniversityPrograms,catalogCountries,catalogUniversities,catalogDegrees}=catalogReads(pool);
 
 function checklistApplies(item, student) {
   // One rule for every checklist (see lib/documentTargeting.mjs): named
@@ -1577,7 +1469,7 @@ router.post("/api/counselor/students/:id/document-requests", counselorAuth, asyn
       );
       if (existing) {
         const refreshed = { ...existing, updated_at: now };
-        await jsonUpsert("document_requests", refreshed);
+        await jsonUpsert("document_requests", {...refreshed,requested_by:req.user.id,requested_at:now});
         created.push(refreshed);
         continue;
       }

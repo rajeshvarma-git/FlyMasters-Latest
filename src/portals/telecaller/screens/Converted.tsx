@@ -1,3 +1,4 @@
+import { LeadTimeline } from "@shared/LeadTimeline";
 import { CallingHistory } from "../../../shared/CallingHistory";
 import { CheckCircle2 } from "lucide-react";
 import { useStore } from "@telecaller/lib/store";
@@ -40,7 +41,7 @@ export default function Converted() {
                 </p>
               )}
             </div>
-            <Badge value="converted" />
+            <Badge value="converted" /><div className="w-full"><LeadTimeline leadId={lead.id}/></div>
           </div>
         ))}
         {converted.length === 0 && (

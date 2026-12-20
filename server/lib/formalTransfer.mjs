@@ -1,3 +1,5 @@
+import { closeLeadNotices } from "./studentConversion.mjs";
+import {activityActor} from "./db.mjs";
 import { randomUUID } from "node:crypto";
 import { jsonUpsert } from "./db.mjs";
 import { auditOn } from "./auth.mjs";
@@ -95,10 +97,12 @@ export async function moveFormal(db,req,row,from) {
     if(sql) await db.query(`UPDATE student_leads SET branch_id=$2,assigned_counselor_id=$3,assigned_telecaller_id=$4,
       assigned_counselor_at=$5,assigned_telecaller_at=$6,status='assigned' WHERE id=$1`,
       [id,row.destination,staffSqlKey(patch.assigned_counselor_id),staffSqlKey(patch.assigned_telecaller_id),patch.assigned_counselor_at,patch.assigned_telecaller_at]);
+    await activityActor(db,req);
     await jsonUpsert("student_leads",{...lead,...patch},{client:db,branchId:row.destination});
     if(sql?.referred_by_partner_id) await db.query("UPDATE app_records SET referred_by_partner_id=COALESCE(referred_by_partner_id,$2) WHERE id=$1",[id,sql.referred_by_partner_id]);
     await linked(db,lead,row,student);
     if(!student) await recordCallingEvent(db,lead,row.from_id,"Transferred",{reason:"Branch transfer",receiver:row.to_name});
+    await closeLeadNotices(db,id,row.from_id);
     await db.query("UPDATE alert_queue SET read_at=now() WHERE entity_type='student_leads' AND entity_id=$1 AND read_at IS NULL AND user_id=$2",[id,row.from_id]);
     const closed=await db.query(`UPDATE case_access SET state=CASE WHEN state='approved' THEN 'revoked' ELSE 'denied' END
       WHERE lead=$1 AND state IN ('approved','pending') RETURNING id,state`,[id]);

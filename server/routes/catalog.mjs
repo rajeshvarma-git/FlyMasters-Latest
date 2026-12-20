@@ -4,7 +4,7 @@ import {pipeline} from "node:stream/promises";
 import {once} from "node:events";
 import {pool} from "../lib/db.mjs";
 import {superAdminAuth} from "../lib/auth.mjs";
-import {upload,stage,confirm,preview,reject,transaction} from "../lib/catalog/pipeline.mjs";
+import {upload,stage,skip,confirm,preview,reject,transaction} from "../lib/catalog/pipeline.mjs";
 import {apply,rollback,alias} from "../lib/catalog/apply.mjs";
 import {fields} from "../lib/catalog/parser.mjs";
 
@@ -68,7 +68,8 @@ router.get("/imports/:id",superAdminAuth,handle(async req=>{
   if(!job) reject("Unknown import.");
   return job;
 }));
-router.post("/imports/:id/confirm",superAdminAuth,handle(req=>confirm(pool,req.params.id,req.body.mapping)));
+router.post("/imports/:id/confirm",superAdminAuth,handle(req=>confirm(pool,req.params.id,req.body.mapping,req.body)));
+router.post("/imports/:id/skip",superAdminAuth,handle(req=>skip(pool,req.params.id)));
 router.post("/imports/:id/preview",superAdminAuth,handle(req=>preview(pool,req.params.id,req.body.retire)));
 router.post("/imports/:id/apply",superAdminAuth,handle(req=>apply(pool,req.params.id,req.body)));
 router.post("/imports/:id/rollback",superAdminAuth,handle(req=>rollback(pool,req.params.id)));

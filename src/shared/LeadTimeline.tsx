@@ -1,0 +1,60 @@
+import {useEffect,useState} from "react";
+import {apiBase} from "./lib/apiBase";
+import {fetchWithRefresh,getAccessToken} from "./lib/authClient";
+
+type Event={id:string;kind:string;actor_name:string;actor_role:string;occurred_at:string;detail:Record<string,string>};
+type RecordView={events:Event[];former:boolean;profile:{name:string;stage:string;countries?:string[];degree?:string;field?:string};
+ chat:Array<{id:string;sender_role:string;created_at:string;message:string}>};
+const when=(stamp:string)=>new Date(stamp).toLocaleString("en-IN");
+function describe({detail:d}:Event){
+ if(d.from||d.to||d.field)return [d.field?.replaceAll("_"," "), (d.fromName||d.from||"None")+" → "+(d.toName||d.to||"None")].filter(Boolean).join(" · ");
+ return [d.text,d.document,d.value,d.channel,d.outcome,d.note].filter(Boolean).join(" · ");
+}
+export function LeadTimeline({leadId,inline=false}:{leadId:string;inline?:boolean}){
+ const [open,setOpen]=useState(inline);
+ const [record,setRecord]=useState<RecordView>();
+ const [error,setError]=useState("");
+ const [type,setType]=useState("");
+ const [tab,setTab]=useState("Timeline");
+ const [refresh,setRefresh]=useState(0);
+ useEffect(()=>{
+   if(!open)return;
+   const controller=new AbortController();
+   setError("");setRecord(undefined);
+   void fetchWithRefresh(apiBase()+"/api/lead-activity/"+encodeURIComponent(leadId),{
+     headers:{Authorization:"Bearer "+getAccessToken()},signal:controller.signal,cache:"no-store"
+   }).then(async response=>{
+     if(!response.ok)throw Error(response.status===404?"Timeline unavailable.":"Could not load this history.");
+     const result=await response.json();
+     if(!controller.signal.aborted)setRecord(result);
+   }).catch(e=>{if(!controller.signal.aborted)setError(e.message);});
+   return ()=>controller.abort();
+ },[open,leadId,refresh]);
+ const events=record?.events.filter(e=>!type||e.kind===type)||[];
+ return <section className="my-3 min-w-0 rounded-lg border bg-white p-3 text-left text-sm text-slate-800">
+   <div className="flex flex-wrap items-center gap-3">
+    {(!inline||open)&&["Timeline","Profile summary","Chat thread"].map(name=><button key={name} type="button"
+      className="min-h-10 px-2 font-semibold aria-pressed:border-b-2 aria-pressed:border-sky-700" aria-pressed={open&&tab===name}
+      onClick={()=>{setTab(name);setOpen(true);}}>{name}</button>)}
+    {open&&<button type="button" onClick={()=>setRefresh(n=>n+1)}>Refresh</button>}
+    {open&&!inline&&<button type="button" onClick={()=>setOpen(false)}>Close</button>}
+   </div>
+   {open&&(error?<p role="alert">{error}</p>:!record?<p>Loading history…</p>:<>
+    {record.former&&<p className="py-2">Read only · Your own activity and the student conversation</p>}
+    {tab==="Timeline"&&<>
+      <label>Event type <select className="my-2 rounded border p-2" value={type} onChange={e=>setType(e.target.value)}>
+        <option value="">All events</option>
+        {[...new Set(record.events.map(e=>e.kind))].map(k=><option key={k}>{k}</option>)}
+      </select></label>
+      {!events.length&&<p>No recorded activity.</p>}
+      <ol className="max-h-96 divide-y overflow-auto">{events.map(e=><li key={e.id} className="break-words py-3">
+        <strong>{e.actor_name}</strong> · {e.actor_role} · {e.kind}
+        <p>{describe(e)}</p><time className="text-xs text-slate-600">{when(e.occurred_at)}</time>
+      </li>)}</ol>
+    </>}
+    {tab==="Profile summary"&&<p className="py-3">{[record.profile.name,record.profile.stage,record.profile.degree,record.profile.field,record.profile.countries?.join(", ")].filter(Boolean).join(" · ")}</p>}
+    {tab==="Chat thread"&&<ol className="max-h-96 divide-y overflow-auto">{!record.chat.length&&<li>No case messages.</li>}
+      {record.chat.map(m=><li key={m.id} className="break-words py-2"><strong>{m.sender_role}</strong> · {when(m.created_at)}<p>{m.message}</p></li>)}</ol>}
+   </>)}
+ </section>;
+}

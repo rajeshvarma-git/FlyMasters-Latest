@@ -211,3 +211,21 @@ Development 231f2e9 · Additive migrations 019 and 020. Catalogue data is shared
 - Default precedence is Nexus 30, Courses K 20, Courses-Data 10. Higher priority wins. For equal priority a later approved file can update the earlier one. Within one file the first sheet in SQL name order and then row number wins. Losers remain available. Preview checks existing typed records and legacy programme hashes with matching level.
 - catalog_settings serializes revisions. Apply rechecks the preview and retirement selection inside a transaction. catalog_changes stores before-images for reverse-order undo. Retirement marks rows inactive. catalog_legacy_ids, catalog_school_keys, catalog_resolved_ids and catalog_records preserve old references and expose unmatched legacy records while transitioning. No bulk country delete.
 - Under /api/catalog, GET and POST /imports list and upload. GET /imports/:id shows a job. POST /imports/:id/confirm, /preview, /apply and /rollback advance or undo it. GET /imports/:id/rows supports format=csv. GET /programs/:id/sources and GET /universities support investigation. POST /aliases and /ranking-visibility manage alternate names and QS visibility.
+
+## CAT7 catalogue reads and file review
+
+Development 4ab48dd. Migration 021 backfills catalog_program_counts and keeps per-school totals synchronized with statement triggers in the same transaction as the original writes. catalog_school_totals resolves aliases and includes unmatched app_records. catalog_search joins typed programme and university columns for filtering, matching and pagination. The shared Admin and Counselor reader fetches full catalogue JSON for page IDs only. The country, school and level indexes supplement the name and course trigram indexes where pg_trgm is available.
+
+POST /api/catalog/imports/:id/confirm accepts country and a reuse map from sheet name to a matching header signature within this workbook. Suggestions are separate from confirmed selections. Missing country columns require a selection. Rejected rows stay traceable. ExcelJS retries protected History names against an in-memory workbook copy and restores the original source name. POST /api/catalog/imports/:id/skip moves a preview to skipped without modifying catalogue rows. Fully rejected previews cannot be applied.
+
+## Lead history
+
+Migration 022 creates lead_activity. Record triggers and explicit review writes run in the business transaction. Actor context is transaction-local. Source keys distinguish historical receipts from repeated imports. Backfill draws on calling_history, audit_log and lead notes. Preserve unknown attribution rather than assigning it to the new owner. Legacy role and time may use available account and record metadata when snapshots are absent.
+
+GET /api/lead-activity/:id checks branch and ownership. Former callers on converted records get personal calling history, a limited summary and student-facing case messages. No edit or send permission follows from historical participation. Admin aggregates by actor identity and associates case messages by lead or unambiguous student link.
+
+### Case sender identity and counts
+
+The staff send handler derives the acting role from live lead status and caller aliases. The account identity still scopes retry keys across conversion. Migration 023 preserves the original role when correcting existing counselor messages with calling evidence. It also aligns linked case activity and captures the acting role for new dual-role sends. Uncertain historical messages retain their existing label.
+
+Counselor state aggregates case_message_count over assigned lead IDs using the same case links as Admin and Timeline. Only legacy private messages absent from the case source IDs are added. Merged callbacks, internal notes and OTP records are excluded. The aggregate adds no case message bodies to the profile response.

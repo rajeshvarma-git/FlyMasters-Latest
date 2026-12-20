@@ -1,3 +1,4 @@
+import {actorWork,studentChat} from "@admin/lib/actorActivity";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { format } from "date-fns";
@@ -17,33 +18,6 @@ import type { DocumentRow, Lead } from "@admin/lib/types";
 
 const SILENT_DAYS = 7;
 type Tab = "students" | "leads" | "conversations" | "lead_chats" | "whatsapp" | "calls" | "documents";
-
-interface CallEntry {
-  lead: Lead;
-  stamp: string;
-  text: string;
-  sortKey: string;
-}
-
-function parseCalls(lead: Lead): CallEntry[] {
-  if (!lead.notes) return [];
-  return lead.notes
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => {
-      const match = line.match(/^\[(.+?)\]\s*(.*)$/);
-      const stamp = match ? match[1] : "";
-      const text = match ? match[2] : line;
-      const parsed = stamp ? new Date(stamp) : null;
-      return {
-        lead,
-        stamp: stamp || "Undated",
-        text,
-        sortKey: parsed && !Number.isNaN(parsed.getTime()) ? parsed.toISOString() : "",
-      };
-    });
-}
 
 function waitLabel(lead: Lead) {
   if (!lead.last_contact_date) {
@@ -137,10 +111,8 @@ export default function CounselorDetail() {
     [counselor, store.leads],
   );
 
-  const calls = useMemo(
-    () => assigned.flatMap(parseCalls).sort((a, b) => b.sortKey.localeCompare(a.sortKey)),
-    [assigned],
-  );
+  const work=useMemo(()=>actorWork(store.leads,counselor),[store.leads,counselor]);
+  const {calls}=work;
 
   const leadChatThreads = useMemo(() => {
     if (!counselor) return [];
@@ -184,9 +156,7 @@ export default function CounselorDetail() {
   const messagesFor = (student: Lead) => {
     const threads = store.conversations.filter((row) => studentOwns(student, row.student_id));
     const ids = new Set(threads.map((row) => row.id));
-    return store.messages
-      .filter((msg) => ids.has(msg.conversation_id))
-      .sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")));
+    return studentChat(student,store.messages.filter(msg=>ids.has(msg.conversation_id)));
   };
 
   const lastMessageAt = (student: Lead) => {
@@ -391,7 +361,7 @@ export default function CounselorDetail() {
               {counselor.created_at ? `Joined ${format(new Date(counselor.created_at), "PP")} · ` : ""}
               {students.length} student{students.length === 1 ? "" : "s"} · {leads.length} lead
               {leads.length === 1 ? "" : "s"} · {withMessages.length} student chat
-              {withMessages.length === 1 ? "" : "s"} · {calls.length} call{calls.length === 1 ? "" : "s"} logged
+              {withMessages.length === 1 ? "" : "s"} · {calls.length} call{calls.length === 1 ? "" : "s"} logged · {work.handled} handled · {work.converted.length} converted
             </p>
             {counselor.bio && <p className="mt-3 text-sm text-slate-600">{counselor.bio}</p>}
           </div>
@@ -534,7 +504,7 @@ export default function CounselorDetail() {
                             {displayName(student.first_name, student.last_name, student.email)}
                           </p>
                           <p className="text-xs text-slate-500">
-                            {student.email} · Converted by {telecallerLabel(store.telecallers, student.assigned_telecaller_id)}
+                            {student.email} · Converted by {student.convertedByName || telecallerLabel(store.telecallers, student.converted_by_super_admin_id || student.converted_by_telecaller_id)}
                           </p>
                         </td>
                         <td className="px-4 py-3">
@@ -589,7 +559,7 @@ export default function CounselorDetail() {
               <Card className="overflow-hidden">
               {leads.map((lead) => {
                 const wait = waitLabel(lead);
-                const callCount = parseCalls(lead).length;
+                const callCount = calls.filter(c=>c.lead.id===lead.id).length;
                 const chatCount = leadChatThreads.find((row) => row.lead?.id === lead.id)?.msgs.length ?? 0;
                 return (
                   <div
@@ -635,12 +605,12 @@ export default function CounselorDetail() {
         {tab === "calls" &&
           (calls.length === 0 ? (
             <Card className="p-8 text-center text-sm text-slate-500">
-              No calls logged yet for assigned leads. Call notes appear when a telecaller logs a call.
+              No calls logged by this counselor.
             </Card>
           ) : (
             <>
               <Card className="mb-4 border-sky-100 bg-sky-50 p-4 text-xs text-slate-700">
-                Phone call notes logged for this counselor&apos;s assigned leads, newest first.
+                Calls logged by this counselor, newest first.
               </Card>
               <Card className="overflow-hidden">
                 {calls.map((entry, index) => (
@@ -654,7 +624,7 @@ export default function CounselorDetail() {
                       </p>
                       <p className="mt-0.5 text-sm text-slate-600">{entry.text}</p>
                       <p className="mt-1 text-xs text-slate-400">
-                        Telecaller: {telecallerLabel(store.telecallers, entry.lead.assigned_telecaller_id)}
+                        Logged by {entry.actor}
                       </p>
                     </Link>
                     <span className="shrink-0 text-xs text-slate-400">{entry.stamp}</span>

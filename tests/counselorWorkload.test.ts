@@ -91,3 +91,10 @@ test("the Super Admin's picker offers everyone: other branches and suspended peo
   ] as any[];
   assert.deepEqual(telecallerChoices(people, { branch_id: "ameerpet" }, { superAdmin: true }).map((r) => r.id), ["t-a", "t-k", "t-off"]);
 });
+
+test("actor conversions count once after handoff and never credit the receiving counselor", () => {
+  const history = [{id:"converted"}, {id:"converted"}];
+  assert.equal(telecallingConversionRate([], ME, history), 100);
+  assert.equal(telecallingConversionRate([{id:"open",assigned_telecaller_id:ME,lead_status:"hot"}], ME, history), 50);
+  assert.equal(telecallingConversionRate(leads, ME, []), 0);
+});

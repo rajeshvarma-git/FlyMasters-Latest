@@ -21,6 +21,7 @@ export async function apply(pool,id,approval){
     const {job,revision}=await lock(db,id,["preview"]);
     if(job.revision!==revision || !approval?.approve || approval.approve!==true ||
         JSON.stringify(approval.retire||[])!==JSON.stringify(job.options.retire)) reject("Review the latest preview and confirm the exact retirement selection.");
+    if(job.counts.total===(job.counts.statuses.rejected||0))reject("No usable rows. Skip the file or correct the mapping.");
     const priority=job.priority;
     await db.query(`CREATE TEMP TABLE winners ON COMMIT DROP AS
       SELECT s.program_id AS pid,s.mapped AS m,s.mapped->>'university_id' AS uid,s.file,s.sheet,s.row_no,s.fingerprint
