@@ -346,4 +346,6 @@ flowchart TD
   C --> D[Current owner sees complete timeline]
   C --> E[Former caller sees own calling entries and read-only student summary and case chat within branch scope]
   B --> F[Admin counts credit by actor, independent of current owner]
+  B --> G[Close calling alerts and mark linked staff notices read]
+  B --> H[Counselor caller retains credit and read-only history in Leads to call → Converted by me]
 ```

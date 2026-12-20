@@ -19,7 +19,7 @@ Test names refer to files in [tests](../../tests). Revision links are indexed in
 | S07 | Resume and profile synchronization | Partial | 2cfe593 · studentOtpFlow.db | Resume each question and compare web with WhatsApp |
 | S08 | Transactional answer / profile saves | Built | f4804e9 · Staff academic edits, stale-save protection and audit. c20a3a3, studentAtomic and studentOtpFlow.db | Verify real disconnect recovery and conflict UI on staging |
 | S09 | Reconcile historical mixed fields | Partial | studentHandoff | Dry run historic ambiguous records without guessing a degree |
-| S10 | Staff displays and edit permissions | Partial | c20a3a3, caller and student edits in both branches [counselor profile isolation and rollback](evidence.md#dashboard-read-safety) | Caller edits, former caller write denial, [read-only conversion history](evidence.md#lead-history) and staff refresh |
+| S10 | Staff displays and edit permissions | Partial | c20a3a3, caller and student edits in both branches [counselor profile isolation and rollback](evidence.md#dashboard-read-safety) | Caller edits, former caller write denial, [read-only conversion history](evidence.md#lead-history) and [caller credit and alerts](evidence.md#conversion-archive) and staff refresh |
 | S11 | Multi-country and unknown answers | Partial | studentIntake · destination parsing | UK and Canada synchronized locally. Verify custom choices through document targeting |
 | S12 | International phone verification | Partial | b372cb5 · simulated verification | Short international formats and provider delivery |
 | S13 | Referral persistence / dashboards | Partial | b574b7c · referralAttribution.db | Compare referred and manually entered sources through conversion |

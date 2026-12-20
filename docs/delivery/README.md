@@ -1,5 +1,7 @@
 # FlyMasters · Delivery record
 
+**20 December 2026 · HIST7–9 · fa326f3.** Counselor conversion archive and rate, calling alerts and notification cleanup built and tested locally. Browser and client checks pending. [Evidence](evidence.md#conversion-archive)
+
 **20 December 2026 · HIST1–6 · de21b39.** Leads, Students, Telecallers and Counselors — actor timelines, caller archive, conversion credit and case chat totals built and tested locally. Browser verification and client approval pending. [Evidence](evidence.md#lead-history)
 
 

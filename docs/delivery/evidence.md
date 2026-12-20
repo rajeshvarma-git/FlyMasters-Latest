@@ -438,3 +438,11 @@ Pending — rerun all 707 files on a local copy, compare counts and timings, ver
 Local Node 20 / disposable PostgreSQL. Full run 1,073/1,074, with the new route missing from the branch audit. After correction, route and staff-credit checks passed 13/13 and focused database suites passed 90/90. Cases include telecaller, counselor calling and Super Admin conversion followed by reassignment, former caller permissions, history backfill and rollback. Typecheck and build passed. Final malformed-country-list guard syntax checked separately. No second full run.
 
 Next verify all three portals in a visible browser, compare historical conversion names and case counts with authorized records, and check older notes lacking actor metadata. Browser QA, production reconciliation and client approval pending. No merge or deployment.
+
+## Conversion archive
+
+20 December 2026 · HIST7–9 · fa326f3. Clean start f929322 on fix/student-atomic-intake, main baseline 5134ed3. Counselor Leads to call shows unique caller conversions within current branch scope via the read-only timeline and case chat. Dashboard rate divides these conversions by distinct converted plus current open calling leads. Receiving a student gives no conversion credit.
+
+Conversion closes hot, assignment and call-due alerts, including snoozed tasks. The converting tab clears its banner immediately. Linked caller and counselor notifications are marked read before new assignments. Handoff closes linked former staff notices. Generic historic links with no lead key cannot safely be matched.
+
+Local Node 20, isolated PostgreSQL and workload tests passed 96/96 including Hyderabad and Vizag, conversion by three roles, read-only access and unrelated notice preservation. Typecheck and build passed. Full regression, visible browser and client acceptance pending. Next check a live banner during conversion and the archive after transfer in a test browser. No deployment.

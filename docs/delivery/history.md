@@ -1,6 +1,6 @@
 # Change history
 
-Through [de21b39](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/de21b398d2e4ffdd679e233112ce6b07292f5507) · compared with [main 5134ed3](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/5134ed370f5d8625096a33d2ace709ad528c87d1) · 412 commits · 49 distinct PR numbers in commit titles.
+Through [fa326f3](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fa326f37e4799413ab85569f248aca8403cd6b10) · compared with [main 5134ed3](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/5134ed370f5d8625096a33d2ace709ad528c87d1) · 414 commits · 49 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 175 | 9 |
+| 2026-12 | 177 | 9 |
 
 ## Areas changed
 
@@ -21,21 +21,23 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 220 |
-| tests | 166 |
-| src/portals/admin | 114 |
-| Other and shared files | 100 |
-| docs | 94 |
+| server | 221 |
+| tests | 167 |
+| src/portals/admin | 115 |
+| Other and shared files | 101 |
+| docs | 95 |
 | src/portals/student | 74 |
-| src/portals/counselor | 55 |
+| src/portals/counselor | 56 |
 | scripts | 39 |
-| src/portals/telecaller | 33 |
+| src/portals/telecaller | 34 |
 | src/portals/partner | 14 |
 
 ## 2026-12
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
+| 2026-12-20 | [fa326f3](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fa326f37e4799413ab85569f248aca8403cd6b10) |  | dev | HIST7-HIST9 - retain counselor conversions and retire obsolete calling alerts and notices |
+| 2026-12-20 | [f929322](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/f9293225e4a0452c9fd36f9b032472fafcefc20b) |  | dev | docs - record HIST1-HIST6 workflow, permissions and QA results |
 | 2026-12-20 | [de21b39](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/de21b398d2e4ffdd679e233112ce6b07292f5507) |  | dev | HIST1-HIST6 - preserve actor history, read-only caller access and staff credit across handoffs |
 | 2026-12-20 | [6dbcd30](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/6dbcd30bd0f66d03a484b0299b97236fbdb965ea) |  | dev | docs - track CAT7 timings, workbook exceptions and pending reconciliation |
 | 2026-12-20 | [4ab48dd](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4ab48dd29ac859c865b529077ae06ed97b836a02) |  | dev | CAT7 - index catalogue reads and require review of missing headers, countries and rejected files |
