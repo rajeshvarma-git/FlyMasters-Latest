@@ -1,3 +1,4 @@
+import { documentSummary } from "@shared/documentSummary.mjs";
 import { useState, useEffect } from 'react';
 import { useAuth } from '@student/hooks/useAuth';
 import { supabase } from '@student/integrations/supabase/client';
@@ -84,6 +85,8 @@ export function StudentDocuments() {
   const { user } = useAuth();
   const { toast } = useToast();
   const [documents, setDocuments] = useState<Document[]>([]);
+  const [versions,setVersions] = useState<(Document & {document_id:string;reviewed_at?:string})[]>([]);
+  const [uploadErrorText,setUploadErrorText] = useState("");
   const [checklist, setChecklist] = useState<DocumentChecklist[]>([]);
   const [requests, setRequests] = useState<DocumentRequest[]>([]);
   const [loading, setLoading] = useState(true);
@@ -130,7 +133,7 @@ export function StudentDocuments() {
       if (data.activated) {
         // Feed the existing checklist UI the same shape it already expects.
         setChecklist(
-          (data.checklists.flatMap((list) => list.items) as unknown as DocumentChecklist[]),
+          (documentSummary(data.checklists.flatMap((list) => list.items)) as unknown as DocumentChecklist[]),
         );
       }
       return data;
@@ -199,6 +202,8 @@ export function StudentDocuments() {
 
       if (error) throw error;
 
+      const previous = await supabase.from('document_versions').select('*').eq('user_id',user.id).order('created_at',{ascending:false});
+      setVersions((previous.data || []) as any);
       const rows = (Array.isArray(data) ? data : [])
         .filter((doc) => doc && typeof doc === 'object' && doc.archived !== true);
       // Loading a page must not reject documents or write review decisions.
@@ -321,8 +326,10 @@ export function StudentDocuments() {
     const maxSize = maxSizeMb * 1024 * 1024;
     const allowedTypes = checklistItem?.allowed_file_types || requestItem?.allowed_file_types || ['pdf', 'jpg', 'jpeg', 'png'];
 
+    setUploadErrorText("");
     // Validate file
     if (file.size > maxSize) {
+      setUploadErrorText(`Maximum file size for ${documentType} is ${maxSize/1048576} MB.`);
       toast({
         title: 'File too large',
         description: `Maximum file size is ${maxSize / 1024 / 1024}MB`,
@@ -333,6 +340,7 @@ export function StudentDocuments() {
 
     const fileExt = file.name.split('.').pop()?.toLowerCase();
     if (!fileExt || !allowedTypes.some(type => type.toLowerCase().replace(/^\./, '').replace(/^jpeg$/, 'jpg') === fileExt.replace(/^jpeg$/, 'jpg'))) {
+      setUploadErrorText(`Choose a ${allowedTypes.join(', ')} file for ${documentType}.`);
       toast({
         title: 'Invalid file type',
         description: `Allowed types: ${allowedTypes.join(', ')}`,
@@ -437,6 +445,7 @@ export function StudentDocuments() {
       await fetchAllData(true);
     } catch (error: any) {
       const message = String(error?.message || 'Upload failed');
+      setUploadErrorText(message);
       toast({
         title: 'Upload failed',
         description: message.includes('reach') || message.includes('timed out')
@@ -578,7 +587,7 @@ export function StudentDocuments() {
       .filter((doc) => doc.status !== 'rejected' && requiredTypes.has(doc.document_type))
       .map((doc) => doc.document_type)
   );
-  const submittedCount = submittedTypes.size;
+  const submittedCount = assigned.length ? shownChecklist.filter(item => item.is_required && ["accepted","not_required"].includes(item.status || "")).length : submittedTypes.size;
   const rejectedCount = documents.filter((doc) => doc.status === 'rejected' && !submittedTypes.has(doc.document_type)).length;
   const totalRequired = shownChecklist.filter((item) => item.is_required).length + (assigned.length ? 0 : requests.filter((req) => req.is_mandatory).length);
   const remainingCount = Math.max(totalRequired - submittedCount, 0);
@@ -603,6 +612,7 @@ export function StudentDocuments() {
 
   return (
     <div className="space-y-4 md:space-y-6 min-w-0 max-w-full">
+      {uploadErrorText && <p role="alert" className="rounded bg-red-50 p-3 text-red-800">{uploadErrorText}</p>}
       {/* Header — desktop only; mobile uses MobilePortalHeader */}
       <div className="hidden md:flex items-center gap-3">
         <div className="w-10 h-10 rounded-full bg-gradient-primary flex items-center justify-center shrink-0">
@@ -651,12 +661,12 @@ export function StudentDocuments() {
 
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4 text-center">
             <div>
-              <div className="text-2xl font-bold text-primary">{totalRequired || documents.length}</div>
+              <div className="text-2xl font-bold text-primary">{totalRequired}</div>
               <div className="text-xs text-muted-foreground">Required</div>
             </div>
             <div>
               <div className="text-2xl font-bold text-success">{submittedCount}</div>
-              <div className="text-xs text-muted-foreground">Submitted</div>
+              <div className="text-xs text-muted-foreground">{assigned.length ? 'Approved or waived' : 'Submitted'}</div>
             </div>
             <div>
               <div className="text-2xl font-bold text-warning">{remainingCount}</div>
@@ -782,7 +792,7 @@ export function StudentDocuments() {
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h4 className="font-medium text-sm md:text-base break-words">{item.document_type}</h4>
-                      {item.country && <Badge variant="outline">{item.country} · {assigned.find(l=>l.country===item.country)?.progress}%</Badge>}
+                      {item.country && <Badge variant="outline">{item.country}</Badge>}
                       {item.status === "not_required" && <Badge>{item.already_available ? "Already available" : "Not required"}</Badge>}
                       {item.is_required && (
                         <Badge variant="outline" className="text-xs bg-destructive/10 text-destructive border-destructive/20 shrink-0">
@@ -836,6 +846,14 @@ export function StudentDocuments() {
                       </div>
                     )}
 
+                    {uploadedDoc && versions.some(v=>v.document_id===uploadedDoc.id) && <details className="my-2 text-sm">
+                      <summary>Earlier versions</summary>
+                      {versions.filter(v=>v.document_id===uploadedDoc.id).map(v=><div key={v.id} className="py-2">
+                        <button className="underline" onClick={()=>downloadFile(v)}>{v.file_name}</button> · {v.status}
+                        <p>{v.admin_comments}</p>
+                        <p>Uploaded {new Date(v.created_at).toLocaleString()}{v.reviewed_at && " · Reviewed "+new Date(v.reviewed_at).toLocaleString()}</p>
+                      </div>)}
+                    </details>}
                     {uploading === item.document_type && uploadProgress[item.document_type] !== undefined && (
                       <div className="mt-3">
                         <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">

@@ -144,6 +144,9 @@ test("R2 Hyderabad and Vizag application lifecycle, consent, serialized starts, 
       await assert.rejects(submit(),/Resume/);
       assert.equal((await toggle(false)).code,200);
       assert.equal((await current()).required,beforeAsk.required);
+      await add("elsewhere","document_requests",{student_id:"student",countries:["Canada"],document_type:"Canada only",is_mandatory:true,status:"pending"});
+      await add("mixed","document_requests",{student_id:"student",countries:["Canada","UK"],mandatory_countries:["Canada"],document_type:"Mixed scope",is_mandatory:true,status:"pending"});
+      await add("optional","document_requests",{student_id:"student",countries:["UK"],document_type:"Optional UK",is_mandatory:false,status:"pending"});
       const submitted = branch === branches[0].id ? (await submit()).application : await (async () => {
         assert.equal((await adminChange("super_admin","submitted_to_university")).code,200);
         return (await list("applications"))[0];

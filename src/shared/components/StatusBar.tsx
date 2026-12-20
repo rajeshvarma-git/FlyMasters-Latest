@@ -30,6 +30,7 @@ export type Progress = {
   student_id: string;
   name?: string;
   application?: Track;
+  applications?: {name:string;label:string}[];
   visa?: Track;
   next_step?: Track;
   next_step_note?: string;
@@ -116,6 +117,7 @@ export default function StatusBar({ progress, compact = false }: { progress: Pro
   if (compact) {
     return (
       <div className="flex flex-wrap items-center gap-2">
+        {progress.applications?.map((a,i)=><StatusChip key={i} label={a.name+" · "+a.label} color="sky"/>)}
         {progress.application?.current && <StatusChip label={progress.application.current.label} color={progress.application.current.color} />}
         {progress.next_step?.current && <StatusChip label={progress.next_step.current.label} color={progress.next_step.current.color} />}
       </div>
@@ -124,6 +126,7 @@ export default function StatusBar({ progress, compact = false }: { progress: Pro
 
   return (
     <div className="space-y-5 rounded-2xl border border-slate-100 bg-white p-5 shadow-card">
+      {progress.applications?.map((a,i)=><div key={i} className="flex flex-wrap items-center gap-2"><strong>{a.name}</strong><StatusChip label={a.label} color="sky"/></div>)}
       {progress.application && <TrackBar title="Application" track={progress.application} />}
 
       {progress.documents?.length ? (

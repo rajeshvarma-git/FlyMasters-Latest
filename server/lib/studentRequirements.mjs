@@ -1,3 +1,4 @@
+import { documentSummary } from "../../src/shared/documentSummary.mjs";
 import { uploadDecision } from "./documentUploadAuthorization.mjs";
 import { documentAppliesToStudent, documentCountries, normalizeCountry, staffOnlyDocumentTypes, studentForTargeting } from "./documentTargeting.mjs";
 
@@ -70,10 +71,13 @@ export async function requirements(db, lead, lock = false) {
       const file = records.rows.find(r=>r.table_name==="documents" && !r.data.archived &&
         key(r.data.document_type)===key(row.document_type));
       const approved = file?.stored && file.data.status==="approved" && file.data.reviewed_by && file.data.reviewed_at && ["counselor","admin"].includes(file.data.reviewed_via);
+      const mandatory = request && Array.isArray(row.mandatory_countries)
+        ? row.mandatory_countries.some(c=>key(c)==="all" || key(normalizeCountry(c))===key(country))
+        : (request ? row.is_mandatory : row.is_required)!==false;
       add(list,{id:"extra-"+row.id, extra:true, sources:[row.id], name:row.document_type,document_master_id:row.master,
         description:row.description || "",accepted_formats:row.allowed_file_types || ["pdf","jpg","png"],
         max_size_mb:row.max_file_size_mb || 20, named, request_id:request ? row.id : null,
-        requirement:(request ? row.is_mandatory : row.is_required)!==false ? "mandatory" : "optional",
+        requirement:mandatory ? "mandatory" : "optional",
         document_record_id:file?.id, status_code:approved ? "accepted" : file?.data.status==="rejected" ? "resubmit" : file ? "uploaded" : "pending",
         rejection_reason:file?.data.status==="rejected" ? file.data.admin_comments : ""});
     }
@@ -98,7 +102,7 @@ export async function requirements(db, lead, lock = false) {
 
 export async function staffRequirements(db,student) {
   const {lists,enabled,records} = await requirements(db,student);
-  const items = lists.flatMap(list=>list.items.map(item=>{
+  const items = documentSummary(lists.flatMap(list=>list.items.map(item=>{
     const file = records.find(r=>r.id===item.document_record_id);
     const request = records.find(r=>r.id===item.request_id);
     return {country:list.country,document_type:item.name,description:item.description,is_required:item.requirement==="mandatory",
@@ -107,8 +111,9 @@ export async function staffRequirements(db,student) {
       waived:item.status_code==="not_required" && !item.satisfied_by_item_id,
       document_id:item.document_record_id,file_name:file?.data.file_name,admin_comments:file?.data.admin_comments,
       uploaded_at:file?.created_at,request_id:item.request_id,request_sent:Boolean(request),request_sent_at:request?.created_at};
-  }));
-  const required_total=lists.reduce((n,l)=>n+l.required,0), required_approved=lists.reduce((n,l)=>n+l.done,0);
+  })));
+  const required = items.filter(i=>i.is_required);
+  const required_total=required.length, required_approved=required.filter(i=>i.status==="approved").length;
   return {student_id:student.user_id||student.id,country_documents_enabled:enabled,items,required_total,required_approved,
     countries:lists.map(l=>l.country),degree:studentForTargeting(student).degree,
     country_progress:lists.map(l=>l.country+" "+l.progress+"%").join(" · "),

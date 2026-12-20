@@ -122,6 +122,10 @@ for (const branch of ["Hyderabad", "Vizag"]) {
       assert.equal((await run(h.activate, { actor: counselor, params: wrong, body: template })).code, 400);
       assert.equal((await ok(h.student, { role: "student", id: wrong.user_id })).activated, false);
     }
+    const outside = await make("Canada","Masters");
+    await save("applications",{id:randomUUID(),user_id:outside.user_id,country:"UK",status:"in_progress"});
+    assert.ok((await ok(h.staff,counselor,outside)).eligible.some(t=>t.family_id===template.family_id));
+    await ok(h.activate,counselor,outside,template);
     const lead = await make("United Kingdom", "Masters");
     const student = { role: "student", id: lead.user_id, email: lead.user_id + "@example.test" };
     const viewer = { ...student, userId: student.id, keys: new Set([student.id, lead.id]), admin: false };
@@ -197,6 +201,11 @@ for (const branch of ["Hyderabad", "Vizag"]) {
     assert.equal(await count("document_notifications"), 0);
     assert.equal(await policy.canUseFile(viewer, doc.file_path, "write"), false);
     assert.equal(await count("document_versions"), 1);
+    const version=(await pool.query("SELECT id,data FROM app_records WHERE table_name='document_versions' AND data->>'document_id'=$1",[doc.id])).rows[0];
+    assert.equal(version.data.admin_comments,"Missing page");
+    await ok(h.file,other,version);
+    assert.equal((await run(h.file,{actor:counselor,params:version})).code,403);
+    assert.equal((await run(h.file,{actor:asC(other.id,scopeOf(away)),params:version})).code,403);
     for (const actor of [admin, other]) assert.equal((await ok(h.staff, actor, lead)).checklists[0].progress, 33);
     await auth.setDocumentUploadAuthorization(lead, { enabled: false }, other.id);
     assert.ok(await gate());

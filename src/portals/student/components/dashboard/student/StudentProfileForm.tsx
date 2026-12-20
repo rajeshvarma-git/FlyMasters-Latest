@@ -510,19 +510,19 @@ export function StudentProfileForm() {
             <p className="text-xs text-muted-foreground mb-2">Tap to select. Blue means selected. Nepal is available here.</p>
             <div className="flex flex-wrap gap-2 mt-2">
               {STUDY_COUNTRIES.map((country) => (
-                <Badge
+                <Button type="button" aria-pressed={selectedCountries.includes(country)}
                   key={country}
                   variant={selectedCountries.includes(country) ? "default" : "outline"}
                   className="cursor-pointer"
                   onClick={() => toggleCountry(country)}
                 >
                   {country}
-                </Badge>
+                </Button>
               ))}
               {selectedCountries
                 .filter((country) => !STUDY_COUNTRIES.includes(country))
                 .map((country) => (
-                  <Badge
+                  <Button type="button" aria-pressed={selectedCountries.includes(country)}
                     key={country}
                     variant="default"
                     className="cursor-pointer"
@@ -530,7 +530,7 @@ export function StudentProfileForm() {
                   >
                     {country}
                     <X className="w-3 h-3 ml-1" />
-                  </Badge>
+                  </Button>
                 ))}
             </div>
             <div className="flex gap-2 mt-3">

@@ -86,13 +86,19 @@ export function catalogReads(pool){
     };
   }
 
+  // Schools without program rows can still be recommended at university level.
+  const directory = `(SELECT * FROM catalog_school_totals UNION ALL
+    SELECT data->>'country',data->>'name',id,coalesce(data->>'city',data->>'location'),0::bigint
+    FROM catalog_records WHERE table_name='universities' AND data->>'is_active' IS DISTINCT FROM 'false'
+      AND trim(data->>'name')<>'') directory`;
+
   async function catalogCountries() {
     const result = await pool.query(
       `SELECT
          country AS name,
          COUNT(DISTINCT university_name)::int AS university_count,
          SUM(n)::int AS program_count
-       FROM catalog_school_totals
+       FROM ${directory}
        WHERE coalesce(country, '') <> ''
        GROUP BY country
        ORDER BY lower(country)`,
@@ -108,10 +114,10 @@ export function catalogReads(pool){
     const result = await pool.query(
       `SELECT
          university_name AS name,
-         MAX(university_id) AS university_id,
+         coalesce(MAX(university_id) FILTER (WHERE n=0),MAX(university_id)) AS university_id,
          MAX(location) AS location,
          SUM(n)::int AS program_count
-       FROM catalog_school_totals
+       FROM ${directory}
        WHERE lower(country) = lower($1)
        GROUP BY university_name
        ORDER BY lower(university_name)`,

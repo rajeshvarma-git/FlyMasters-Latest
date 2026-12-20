@@ -1,3 +1,4 @@
+import { documentSummary } from "../../../shared/documentSummary.mjs";
 import { apiUrl } from '@student/lib/apiBase';
 
 /**
@@ -87,7 +88,7 @@ export function fetchAssignedChecklists() {
 }
 
 export function requiredDocumentProgress(lists: AssignedChecklist[]) {
-  const items = lists.flatMap(list => list.items).filter(item => item.is_required);
+  const items = documentSummary(lists.flatMap(list => list.items)).filter(item => item.is_required);
   const done = items.filter(item => ['accepted', 'not_required'].includes(item.status)).length;
   return items.length ? Math.round(100 * done / items.length) : 0;
 }

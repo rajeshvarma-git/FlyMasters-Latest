@@ -630,7 +630,7 @@ async function loadSharedChat(counselorId, mine, sqlThreads) {
     )
     SELECT * FROM threads UNION ALL
     SELECT id, table_name, data, created_at FROM app_records
-    WHERE (table_name IN ('documents','applications') AND data->>'user_id'=ANY($1))
+    WHERE (table_name IN ('documents','document_versions','applications') AND data->>'user_id'=ANY($1))
        OR (table_name IN ('university_shortlists','application_status_updates') AND data->>'student_id'=ANY($1))
        OR (table_name='university_shortlists' AND lower(trim(data->>'student_email'))=ANY($2))
        OR (table_name IN ('notifications','document_notifications') AND data->>'user_id'=$3)
@@ -647,7 +647,9 @@ async function loadSharedChat(counselorId, mine, sqlThreads) {
     notifications: byType.notifications || [], docNotifications: byType.document_notifications || [],
     conversations: conversations.map((row) => asConversation(row, counselorId)),
     messages: messages.map((row) => asMessage(row, counselorId)),
-    documents: documents.map(asDocument),
+    documents: documents.map(doc=>({...asDocument(doc),versions:(byType.document_versions||[])
+      .filter(v=>v.document_id===doc.id && v.user_id===doc.user_id)
+      .map(v=>({id:v.id,file_name:v.file_name,status:v.status,admin_comments:v.admin_comments,reviewed_at:v.reviewed_at,created_at:v.created_at}))})),
     shortlists: shortlists.map((row) => asShortlist(row, counselorId)),
     applications: applications.map(asApplication),
     application_events: events.filter((row) => row.application_id),
@@ -786,6 +788,11 @@ async function counselorState(req, res) {
     if (!legacy.has(key)) legacy.set(key, []);
     legacy.get(key).push("private_messages:" + message.id);
   }
+  const coverage = await pool.query(`SELECT i.document_record_id AS id,array_agg(DISTINCT c.country) countries
+    FROM student_checklists c JOIN student_checklist_items i ON i.student_checklist_id=c.id
+    WHERE c.is_active AND c.student_id=ANY($1::text[]) AND i.document_record_id IS NOT NULL
+    GROUP BY i.document_record_id`,[[...mineSet.leadIds]]);
+  const countries = new Map(coverage.rows.map(r=>[r.id,r.countries]));
   const countedLeads = mergedLeads.map(lead => {
     const thread = counts.get(String(lead.id));
     const keys = new Set([lead.id,lead.user_id].filter(Boolean).map(String));
@@ -818,7 +825,7 @@ async function counselorState(req, res) {
     documents: mergeById(
       documents.rows.map(asDocument),
       shared.documents,
-    ).filter((d) => ownsStudent(d.user_id)),
+    ).filter((d) => ownsStudent(d.user_id)).map(d=>({...d,countries:countries.get(d.id) || d.countries || []})),
     shortlists: mergeById(
       shortlists.rows.map((row) => asShortlist(row, id)),
       shared.shortlists,
@@ -1056,7 +1063,14 @@ router.patch("/api/counselor/documents/:id", counselorAuth, async (req, res) => 
 });
 
 router.get("/api/counselor/documents/:id/file", counselorAuth, async (req, res) => {
-  const { found, allowed } = await ownedDocument(req.user.id, req.params.id, req.scope);
+  let { found, allowed } = await ownedDocument(req.user.id, req.params.id, req.scope);
+  if (!found) {
+    const version=(await pool.query("SELECT data FROM app_records WHERE table_name='document_versions' AND id=$1",[req.params.id])).rows[0]?.data;
+    if (version?.document_id) {
+      const current=await ownedDocument(req.user.id,version.document_id,req.scope);
+      if (current.found?.user_id===version.user_id) {found=version;allowed=current.allowed;}
+    }
+  }
   if (!found?.file_path) return res.status(404).json({ error: "File not found" });
   if (!allowed) return res.status(403).json({ error: "This student is not assigned to you." });
   const file = await pool.query("SELECT data_url FROM app_storage WHERE path = $1", [found.file_path]);
@@ -1447,6 +1461,7 @@ router.post("/api/counselor/students/:id/document-requests", counselorAuth, asyn
     const now = new Date().toISOString();
     const created = [];
     const skipped = [];
+    const {items:applicable} = await staffRequirements(pool,student);
 
     for (const documentType of requestedTypes) {
       const checklistItem = checklistItems.find(
@@ -1474,13 +1489,16 @@ router.post("/api/counselor/students/:id/document-requests", counselorAuth, asyn
         continue;
       }
 
+      const requirement=applicable.find(item=>item.document_type.trim().toLowerCase()===documentType.trim().toLowerCase());
       const payload = {
         id: crypto.randomUUID(),
         student_id: studentUserId,
+        countries:requirement?.country?.split(", ") || [],
+        mandatory_countries:requirement?.mandatory_countries,
         requested_by: req.user.id,
         document_type: checklistItem?.document_type || documentType,
         description: checklistItem?.description || "",
-        is_mandatory: checklistItem?.is_required !== false,
+        is_mandatory: requirement?.is_required ?? (checklistItem?.is_required !== false),
         max_file_size_mb: checklistItem?.max_file_size_mb || 20,
         allowed_file_types: checklistItem?.allowed_file_types || ["pdf", "jpg", "jpeg", "png"],
         status: "pending",

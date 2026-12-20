@@ -77,6 +77,11 @@ test("catalogue parity, country and file tallies, repeat headers, stale previews
   await confirm(db,id,choices,{country:"GB",reuse:{InformationSystem:donor.signature}});
   assert.equal((await preview(db,id)).countries.GB.new,1);
   assert.equal((await api.catalogCountries()).length,0);
+  await db.query("BEGIN");
+  await db.query("INSERT INTO app_records(table_name,id,data) VALUES('universities','qa-no-program',$1)",[{name:"Sample University",country:"Nepal",is_active:true}]);
+  assert.equal((await api.catalogCountries())[0].name,"Nepal");
+  assert.equal((await api.catalogUniversities("Nepal"))[0].program_count,0);
+  await db.query("ROLLBACK");
   await confirm(db,id,choices,{country:"GB"});
   await preview(db,id);
   await assert.rejects(apply(db,id,{approve:true}));

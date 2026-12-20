@@ -59,6 +59,8 @@ export interface LocalNotification {
 }
 
 export interface LocalDocument {
+  countries?: string[];
+  versions?: Pick<LocalDocument,"id"|"file_name"|"status"|"reviewed_at"|"admin_comments"|"created_at">[];
   id: string;
   user_id: string;
   document_type: string;
