@@ -1,3 +1,4 @@
+import {checkDelivery} from "../lib/erasure.mjs";
 import { requireStudentUpdates } from "../lib/studentUpdates.mjs";
 import crypto, { randomBytes, scryptSync, timingSafeEqual } from "crypto";
 import { sendWhatsAppOutreach } from "./waSend.mjs";
@@ -457,6 +458,7 @@ export function createWhatsAppService(deps) {
 
   async function sendViaMeta({ to, text, templateName, templateParams }) {
     const token = config.accessToken;
+    await checkDelivery(to);
     const phoneNumberId = config.phoneNumberId;
     if (!token || !phoneNumberId) {
       throw new Error("WhatsApp API is not configured. Set WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID.");

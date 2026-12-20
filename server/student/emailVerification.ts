@@ -1,3 +1,4 @@
+import {checkDelivery} from "../lib/erasure.mjs";
 import { createHash, randomInt } from "crypto";
 import dns from "dns";
 import nodemailer from "nodemailer";
@@ -240,6 +241,7 @@ async function sendViaGmailSmtp(input: { to: string; subject: string; text: stri
 }
 
 export async function sendVerificationEmail(input: { to: string; subject: string; text: string; html: string }) {
+  await checkDelivery(input.to,getPool());
   const provider = getEmailProvider();
   if (provider === "resend") {
     await sendViaResend(input);

@@ -11,16 +11,3 @@ export async function storeLogin(db:Pool,email:string,password:string,env:NodeJS
     [ok?"store.review.signin":"store.review.denied"]);
   return ok;
 }
-
-export async function requestErasure(db:Pool,userId:string){
-  const client=await db.connect();
-  try {
-    await client.query("BEGIN");
-    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))",["erasure:"+userId]);
-    await client.query(`INSERT INTO audit_log(actor_id,actor_role,action,entity,entity_id,detail)
-      SELECT $1,'student','student.erasure_requested','auth_users',$1,'{}'
-      WHERE NOT EXISTS (SELECT 1 FROM audit_log WHERE entity_id=$1 AND action='student.erasure_requested')`,[userId]);
-    await client.query("COMMIT");
-  } catch(error) { await client.query("ROLLBACK"); throw error; }
-  finally {client.release();}
-}

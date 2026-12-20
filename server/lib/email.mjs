@@ -1,3 +1,4 @@
+import {checkDelivery} from "../lib/erasure.mjs";
 import nodemailer from "nodemailer";
 
 const GMAIL_USER = String(process.env.GMAIL_USER || "").trim();
@@ -24,6 +25,7 @@ export function isEmailConfigured() {
 }
 
 export async function sendVerificationEmail(to, code) {
+  await checkDelivery(to);
   const subject = "Your Fly Masters verification code";
   const text = [
     "Hello,",

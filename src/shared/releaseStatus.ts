@@ -66,6 +66,7 @@ group(managers,`
 group(managers,"/checklist-builder|Country checklists|Build and version country requirements.","live","")
 group(managers,"/automation|Automation|Configure event-based communication.","live","")
 group(["super_admin"],`
+/deletion-requests|Deletion requests|Review deadlines and approve permanent student erasure.
 /controls|Controls and activity|Manage protected switches and inspect audits.
 `)
 group(["counselor"],`

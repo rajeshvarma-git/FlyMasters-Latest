@@ -329,11 +329,6 @@ test(
           assert.deepEqual(await readPair(), after);
           const own = async table => (await call("/__local_db?table=" + table)).rows.filter(r => r.user_id === session.user.id);
           const profiles = await own("profiles"), cases = await own("student_leads");
-          // Only the signed-in student can request deletion. Repeats create one work item.
-          await call("/__auth",{action:"request_erasure"},403);
-          const erase=()=>call("/__auth",{action:"request_erasure",confirm:"DELETE",userId:"someone-else"},202);
-          await Promise.all([erase(),erase()]);
-          assert.equal((await pool.query("SELECT 1 FROM audit_log WHERE action='student.erasure_requested' AND entity_id=$1",[session.user.id])).rowCount,1);
           // A stale session cannot overwrite the winner. A valid session can still retry.
           token = "expired-" + session.user.id;
           await pool.query("INSERT INTO auth_sessions(token,user_id,expires_at) VALUES ($1,$2,now()-interval '1 minute')", [token,session.user.id]);

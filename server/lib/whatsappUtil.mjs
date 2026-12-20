@@ -1,3 +1,4 @@
+import {checkDelivery} from "../lib/erasure.mjs";
 import crypto from "crypto";
 
 const OTP_EXPIRY_MINUTES = 10;
@@ -92,6 +93,7 @@ export function validateWhatsAppSendPhone(value) {
 }
 
 async function graphRequest(path, body, phoneNumberId) {
+  await checkDelivery(body?.to);
   const cfg = getWhatsAppConfig();
   const senderPhoneId = String(phoneNumberId || cfg.phoneNumberId || "").trim();
   if (!cfg.accessToken || !senderPhoneId) {
