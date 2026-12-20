@@ -1326,7 +1326,7 @@ async function searchUniversityPrograms({
   const [rowsResult, countResult] = await Promise.all([
     pool.query(
       `SELECT id, data
-       FROM app_records
+       FROM catalog_records
        WHERE table_name = $1
        ${where}
        ORDER BY lower(data->>'course'), lower(data->>'specialization'), lower(data->>'program_name')
@@ -1335,7 +1335,7 @@ async function searchUniversityPrograms({
     ),
     pool.query(
       `SELECT COUNT(*)::int AS count
-       FROM app_records
+       FROM catalog_records
        WHERE table_name = $1
        ${where}`,
       params,
@@ -1358,7 +1358,7 @@ async function catalogCountries() {
        data->>'country' AS name,
        COUNT(DISTINCT data->>'university_name')::int AS university_count,
        COUNT(*)::int AS program_count
-     FROM app_records
+     FROM catalog_records
      WHERE table_name = $1 AND coalesce(data->>'country', '') <> ''
      GROUP BY data->>'country'
      ORDER BY lower(data->>'country')`,
@@ -1377,7 +1377,7 @@ async function catalogUniversities(country) {
        data->>'university_name' AS name,
        MAX(data->>'location') AS location,
        COUNT(*)::int AS program_count
-     FROM app_records
+     FROM catalog_records
      WHERE table_name = $1 AND lower(data->>'country') = lower($2)
      GROUP BY data->>'university_name'
      ORDER BY lower(data->>'university_name')`,
@@ -1395,7 +1395,7 @@ async function catalogDegrees(country, university) {
     `SELECT
        coalesce(nullif(data->>'degree', ''), 'Other') AS name,
        COUNT(*)::int AS program_count
-     FROM app_records
+     FROM catalog_records
      WHERE table_name = $1
        AND lower(data->>'country') = lower($2)
        AND lower(data->>'university_name') = lower($3)

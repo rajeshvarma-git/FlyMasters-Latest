@@ -15,7 +15,7 @@ export async function courseMatches(db, schools, known, sameCountry = (a, b) => 
     WITH candidates AS (
       SELECT DISTINCT data->>'university_id' AS school, nullif(trim(data->>'country'),'') AS country,
         concat_ws(' · ', nullif(trim(data->>'degree'),''), coalesce(nullif(trim(data->>'course'),''), nullif(trim(data->>'program_name'),'')), nullif(trim(data->>'specialization'),'')) AS title
-      FROM app_records
+      FROM catalog_records
       WHERE table_name = 'university_programs'
         AND data->>'university_id' = ANY($1::text[])
         AND coalesce(data->>'is_active','true') = 'true'

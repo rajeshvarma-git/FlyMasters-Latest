@@ -106,7 +106,8 @@ export async function jsonTable(tableName, { limit = null, scope = null } = {}) 
     where += ` AND branch_id = ANY($${params.length}::uuid[])`;
   }
 
-  let sql = `SELECT id, data, branch_id, created_at FROM app_records ${where} ORDER BY created_at DESC`;
+  const source = ["universities","university_programs"].includes(tableName) ? "catalog_records" : "app_records";
+  let sql = `SELECT id, data, branch_id, created_at FROM ${source} ${where} ORDER BY created_at DESC`;
   if (limit) {
     params.push(limit);
     sql += ` LIMIT $${params.length}`;

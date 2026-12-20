@@ -26,7 +26,7 @@ export async function apply(pool,id,approval){
       SELECT s.program_id AS pid,s.mapped AS m,s.mapped->>'university_id' AS uid,s.file,s.sheet,s.row_no,s.fingerprint
       FROM catalog_source_rows s LEFT JOIN catalog_programs p ON p.id=s.program_id
       WHERE s.import_id=$1 AND (s.status IN ('new','updated') OR
-        (s.status='unchanged' AND p.priority<$2 AND NOT ('duplicate in file'=ANY(s.reasons))))`,[id,priority]);
+        (s.status='unchanged' AND (p.id IS NULL OR p.priority<$2) AND NOT ('duplicate in file'=ANY(s.reasons))))`,[id,priority]);
     await db.query("CREATE UNIQUE INDEX ON winners(pid)");
     await db.query("ANALYZE winners");
     await db.query(`CREATE TEMP TABLE schools ON COMMIT DROP AS
@@ -34,7 +34,7 @@ export async function apply(pool,id,approval){
     await snapshot(db,"universities","id IN (SELECT uid FROM schools) AND priority<=$2",[id,priority]);
     await db.query(upsert("universities",`SELECT uid,m->>'country_code',m->>'country',m->>'university',m->>'university_key',
       regexp_replace(m->>'university_key','[^a-z0-9]+','-','g')||'-'||right(uid,8),m->>'city',m->>'website',m->>'type',true,$2,$1,now()
-      FROM schools`)+` WHERE catalog_universities.priority<=excluded.priority AND catalog_universities.normalized=excluded.normalized`,[id,priority]);
+      FROM schools WHERE NOT EXISTS (SELECT 1 FROM catalog_universities u WHERE u.id=uid AND u.normalized<>m->>'university_key')`)+` WHERE catalog_universities.priority<=excluded.priority AND catalog_universities.normalized=excluded.normalized`,[id,priority]);
     await snapshot(db,"programs","id IN (SELECT pid FROM winners)",[id]);
     const attrs=specs.programs.cols.split(" ").slice(1,-9);
     const columns=attrs.map(c=>c==="intakes"?"ARRAY(SELECT jsonb_array_elements_text(m->'intakes'))":
@@ -52,6 +52,14 @@ export async function apply(pool,id,approval){
       await snapshot(db,"programs",where,args);
       await db.query("UPDATE catalog_programs t SET active=false,import_id=$1,updated_at=now() WHERE "+where,args);
     }
+    await db.query(`INSERT INTO catalog_legacy_ids(old_id,current_id,import_id)
+      SELECT old_id,min(current_id),$1 FROM (
+        SELECT m#>>'{legacy,universityId}' old_id,uid current_id FROM winners
+        UNION ALL SELECT m#>>'{legacy,programId}',pid FROM winners
+        WHERE NOT EXISTS (SELECT 1 FROM app_records l WHERE l.table_name='university_programs'
+          AND l.id=m#>>'{legacy,programId}' AND lower(trim(coalesce(l.data->>'degree','')))<>m->>'level')
+      ) refs WHERE old_id IS NOT NULL GROUP BY old_id HAVING count(DISTINCT current_id)=1
+      ON CONFLICT(old_id) DO NOTHING`,[id]);
     await db.query("UPDATE catalog_settings SET revision=revision+1");
     await db.query("UPDATE catalog_imports SET status='applied',applied_at=clock_timestamp() WHERE id=$1",[id]);
     return job.counts;
@@ -81,6 +89,9 @@ export async function alias(pool,target,name){
     const key=universityKey(name);
     if(!dest || !key || key===dest.normalized) reject("Choose a different university name in the same country.");
     const old=(await db.query("SELECT id FROM catalog_universities WHERE normalized=$1 AND country_code=$2 AND active",[key,dest.country_code])).rows[0];
+    if((await db.query(`SELECT 1 FROM catalog_university_aliases
+        WHERE (country_code=$1 AND normalized=$2) OR university_id=$3 LIMIT 1`,[dest.country_code,dest.normalized,old?.id])).rowCount)
+      reject("Merge into a primary university only. Resolve existing aliases first.");
     if(old){
       if((await db.query(`SELECT 1 FROM catalog_programs a JOIN catalog_programs b USING(normalized,level)
           WHERE a.university_id=$1 AND b.university_id=$2 AND a.active AND b.active LIMIT 1`,[target,old.id])).rowCount)

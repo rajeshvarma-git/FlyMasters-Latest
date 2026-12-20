@@ -685,7 +685,7 @@ async function recommendations(known, countries = destinations(known.country)) {
       deadline: "Deadline to be confirmed",
       languageReq: "Entry requirements to be confirmed",
       postStudyVisa: "Check official visa guidance for your nationality and course",
-      ranking: Number.isInteger(u.global_ranking) && u.global_ranking>0 ? `Ranked #${u.global_ranking}` : "University catalogue",
+      ranking: Number.isInteger(u.global_ranking) && u.global_ranking>0 && u.ranking_source==="QS" && u.ranking_year ? `QS ${u.ranking_year} #${u.global_ranking}` : "University catalogue",
       website: u.website_url || undefined,
       imageUrl: u.campus_image_url || u.logo_url || null,
     }));
@@ -2186,15 +2186,17 @@ router.get("/api/case/me/shortlist-details", anySession, requireStudent, async (
     if (!mine.length) return res.json({ details: {} });
 
     const ids = [...new Set(mine.map((row) => String(row.university_id || "")).filter(Boolean))];
+    const resolved = new Map((await pool.query("SELECT old_id,current_id FROM catalog_resolved_ids WHERE old_id=ANY($1::text[])",[ids])).rows.map(r=>[r.old_id,r.current_id]));
+    ids.push(...resolved.values());
     const names = [...new Set(mine.map((row) => lowered(row.university_name)).filter(Boolean))];
     const [programRows, universityRows] = await Promise.all([
       pool.query(
-        `SELECT id, data FROM app_records WHERE table_name = 'university_programs'
+        `SELECT id, data FROM catalog_records WHERE table_name = 'university_programs'
            AND (id = ANY($1::text[]) OR data->>'university_id' = ANY($1::text[]) OR lower(data->>'university_name') = ANY($2::text[]))`,
         [ids, names],
       ),
       pool.query(
-        `SELECT id, data FROM app_records WHERE table_name = 'universities'
+        `SELECT id, data FROM catalog_records WHERE table_name = 'universities'
            AND (id = ANY($1::text[]) OR lower(data->>'name') = ANY($2::text[]))`,
         [ids, names],
       ),
@@ -2204,14 +2206,15 @@ router.get("/api/case/me/shortlist-details", anySession, requireStudent, async (
 
     const details = {};
     for (const row of mine) {
-      const byId = programs.find((program) => String(program.id) === String(row.university_id || ""));
+      const resolvedId=resolved.get(row.university_id)||row.university_id;
+      const byId = programs.find((program) => String(program.id) === String(resolvedId || ""));
       const course = lowered(row.course_name);
       const byName = !byId
         ? programs.find((program) => lowered(program.university_name) === lowered(row.university_name)
             && lowered(program.program_name) && (course === lowered(program.program_name) || course.startsWith(lowered(program.program_name))))
         : null;
       const program = byId || byName || null;
-      const university = universities.find((u) => String(u.id) === String(program?.university_id || row.university_id || ""))
+      const university = universities.find((u) => String(u.id) === String(program?.university_id || resolvedId || ""))
         || universities.find((u) => lowered(u.name) === lowered(row.university_name))
         || null;
       const universityId = String(university?.id || program?.university_id || "");

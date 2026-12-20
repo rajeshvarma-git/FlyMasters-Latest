@@ -32,7 +32,7 @@ const TABLE = "university_profiles";
 /** The catalogue university behind an id, or null when there is none. */
 export async function baseUniversity(id) {
   if (!UNIVERSITY_ID.test(String(id || ""))) return null;
-  const record = await pool.query("SELECT data FROM app_records WHERE table_name = 'universities' AND id = $1", [id]);
+  const record = await pool.query("SELECT data FROM catalog_records WHERE table_name = 'universities' AND id = coalesce((SELECT current_id FROM catalog_resolved_ids WHERE old_id=$1 LIMIT 1),$1)", [id]);
   const data = record.rows[0]?.data;
   if (data && data.is_active !== false) {
     return { id, name: data.name || "", country: data.country || "", city: data.city || "", website_url: data.website_url || "" };
@@ -41,7 +41,7 @@ export async function baseUniversity(id) {
   const programs = await pool.query(
     `SELECT MAX(data->>'university_name') AS name, MAX(data->>'country') AS country, MAX(data->>'city') AS city,
             MAX(data->>'website_url') AS website_url
-       FROM app_records WHERE table_name = 'university_programs' AND data->>'university_id' = $1`,
+       FROM catalog_records WHERE table_name = 'university_programs' AND data->>'university_id' = $1`,
     [id],
   );
   const row = programs.rows[0];

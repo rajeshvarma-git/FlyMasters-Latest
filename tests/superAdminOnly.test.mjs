@@ -1,3 +1,4 @@
+import catalog from "../server/routes/catalog.mjs";
 // Launch contract rules 6 and 7: company-wide data is changed by Super Admin only.
 // The real route guards run here: the role check in front of each handler.
 
@@ -11,8 +12,7 @@ import comms from "../server/routes/comms.mjs";
 
 // [router, method, path] of every route that must be Super Admin only.
 const SUPER_ADMIN_ONLY = [
-  [core, "post", "/api/universities/import-csv"],
-  [core, "delete", "/api/universities/catalog"],
+  ...catalog.stack.filter(l=>l.route).map(l=>[catalog,Object.keys(l.route.methods)[0],l.route.path]),
   [core, "patch", "/api/universities/:id"],
   [core, "delete", "/api/universities/:id"],
   [config, "post", "/api/config/documents"],

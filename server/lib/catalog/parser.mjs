@@ -1,3 +1,4 @@
+import {catalogKeys} from "../csvImport.mjs";
 import {createHash} from "node:crypto";
 import {createInterface} from "node:readline";
 import ExcelJS from "exceljs";
@@ -160,5 +161,6 @@ export function mapRow(raw,meta,job,aliases=new Map(),flags=[]){
     intakes:obj.intakes?.split(/[,;\n|]+/).map(x=>x.trim()).filter(Boolean)||[],fee_amount:amount?.[1]||null,fee_currency:currency,
     rankings:rankings(obj.ranking,obj.ranking_year)};
   const fingerprint=digest(Object.keys(mapped).sort().filter(k=>!["serial","source_sheet","university"].includes(k)).map(k=>[k,mapped[k]]));
+  mapped.legacy=catalogKeys({country:mapped.country,university_name:university,program_name:name});
   return {code,pid,mapped,fingerprint,reasons};
 }

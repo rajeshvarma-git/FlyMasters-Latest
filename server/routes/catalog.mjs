@@ -9,7 +9,7 @@ import {apply,rollback,alias} from "../lib/catalog/apply.mjs";
 import {fields} from "../lib/catalog/parser.mjs";
 
 const router=express.Router();
-router.use(...superAdminAuth);
+
 const handle=fn=>async(req,res)=>{
   try {
     const value=await fn(req,res);
@@ -39,7 +39,7 @@ export async function drainQueue(){
   }catch{ console.error("[catalog] queue unavailable"); }
   finally{running=false;}
 }
-router.post("/imports",handle(async req=>{
+router.post("/imports",superAdminAuth,handle(async req=>{
   const dataset=String(req.query.dataset||"").trim();
   if(!dataset) reject("Choose the source dataset.");
   const id=await transaction(pool,async db=>{
@@ -58,34 +58,34 @@ router.post("/imports",handle(async req=>{
   void drainQueue();
   return {id};
 }));
-router.get("/imports",handle(async()=>{
+router.get("/imports",superAdminAuth,handle(async()=>{
   void drainQueue();
   const jobs=await pool.query("SELECT id,file_name,dataset,status,created_at,applied_at,counts,priority FROM catalog_imports ORDER BY created_at DESC");
   return {jobs:jobs.rows,fields,showQS:(await pool.query("SELECT show_qs FROM catalog_settings")).rows[0].show_qs};
 }));
-router.get("/imports/:id",handle(async req=>{
+router.get("/imports/:id",superAdminAuth,handle(async req=>{
   const job=(await pool.query("SELECT * FROM catalog_imports WHERE id=$1",[req.params.id])).rows[0];
   if(!job) reject("Unknown import.");
   return job;
 }));
-router.post("/imports/:id/confirm",handle(req=>confirm(pool,req.params.id,req.body.mapping)));
-router.post("/imports/:id/preview",handle(req=>preview(pool,req.params.id,req.body.retire)));
-router.post("/imports/:id/apply",handle(req=>apply(pool,req.params.id,req.body)));
-router.post("/imports/:id/rollback",handle(req=>rollback(pool,req.params.id)));
-router.post("/aliases",handle(req=>alias(pool,req.body.target,req.body.name)));
-router.post("/ranking-visibility",handle(async req=>{
+router.post("/imports/:id/confirm",superAdminAuth,handle(req=>confirm(pool,req.params.id,req.body.mapping)));
+router.post("/imports/:id/preview",superAdminAuth,handle(req=>preview(pool,req.params.id,req.body.retire)));
+router.post("/imports/:id/apply",superAdminAuth,handle(req=>apply(pool,req.params.id,req.body)));
+router.post("/imports/:id/rollback",superAdminAuth,handle(req=>rollback(pool,req.params.id)));
+router.post("/aliases",superAdminAuth,handle(req=>alias(pool,req.body.target,req.body.name)));
+router.post("/ranking-visibility",superAdminAuth,handle(async req=>{
   if(typeof req.body.showQS!=="boolean") reject("Set QS visibility.");
   await pool.query("UPDATE catalog_settings SET show_qs=$1",[req.body.showQS]);
 }));
-router.get("/universities",handle(async req=>(await pool.query(`SELECT id,country,name FROM catalog_universities WHERE active AND name ILIKE $1 ORDER BY name LIMIT 100`,["%"+String(req.query.q||"")+"%"])).rows));
-router.get("/programs/:id/sources",handle(async req=>(await pool.query(`SELECT file,sheet,row_no,s.status,reasons,raw,mapped,i.dataset,i.status AS batch_status
+router.get("/universities",superAdminAuth,handle(async req=>(await pool.query(`SELECT id,country,name FROM catalog_universities WHERE active AND name ILIKE $1 ORDER BY name LIMIT 100`,["%"+String(req.query.q||"")+"%"])).rows));
+router.get("/programs/:id/sources",superAdminAuth,handle(async req=>(await pool.query(`SELECT file,sheet,row_no,s.status,reasons,raw,mapped,i.dataset,i.status AS batch_status
  FROM catalog_source_rows s JOIN catalog_imports i ON s.import_id=i.id WHERE program_id=$1 ORDER BY i.created_at DESC`,[req.params.id])).rows));
 const quote=value=>{
   let s=String(value??"");
   if(/^[\s]*[=+@-]/.test(s)) s="'"+s;
   return '"'+s.replaceAll('"','""')+'"';
 };
-router.get("/imports/:id/rows",handle(async(req,res)=>{
+router.get("/imports/:id/rows",superAdminAuth,handle(async(req,res)=>{
   const csv=req.query.format==="csv";
   const filter=["conflict","rejected","new","updated","unchanged"].includes(req.query.status)?req.query.status:null;
   if(csv){

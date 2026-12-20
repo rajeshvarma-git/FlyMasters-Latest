@@ -28,6 +28,8 @@ interface University {
   website_url: string | null;
   ranking: number | null;
   global_ranking?: number | null;
+  ranking_source?: string;
+  ranking_year?: number;
   is_active: boolean;
   university_type: string | null;
   description: string | null;
@@ -322,8 +324,8 @@ export function StudentUniversities() {
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    {Number.isInteger(university.global_ranking) && Number(university.global_ranking)>0 ? (
-                      <Badge variant="secondary">#{university.global_ranking} Global Ranking</Badge>
+                    {Number.isInteger(university.global_ranking) && Number(university.global_ranking)>0 && university.ranking_year && university.ranking_source==="QS" ? (
+                      <Badge variant="secondary">QS {university.ranking_year} · #{university.global_ranking}</Badge>
                     ) : null}
                     {university.university_type ? (
                       <Badge variant="outline">{university.university_type}</Badge>
