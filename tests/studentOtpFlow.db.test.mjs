@@ -432,6 +432,21 @@ test(
           const history = await call("/api/case/me");
           assert.equal(history.messages.filter(m => m.body === callback.message).length, 1);
           assert.equal(history.conversation_id, thread.conversation_id);
+          const alerts = async () => (await pool.query("SELECT id,data->>'title' AS title FROM app_records WHERE table_name='notifications' AND (data->'additional_data'->>'conversation_id'=$1 OR data->'additional_data'->>'student_id'=$2) ORDER BY id",[thread.conversation_id,session.user.id])).rows;
+          const firstAlerts = await alerts();
+          const repeat = await call("/api/case/me/messages",{message:"call me",client_message_id:"callback-request-002"});
+          assert.match(repeat.messages.at(-1).body,/already open/);
+          assert.deepEqual(await alerts(),firstAlerts);
+          assert.equal(repeat.messages.filter(m=>m.sender_role==="student").length,0);
+          assert.equal((await call("/api/case/me")).messages.filter(m=>m.body==="call me").length,0);
+          const requests = async () => (await pool.query("SELECT id, data FROM app_records WHERE table_name='case_messages' AND data->>'conversation_id'=$1 AND data->>'callback_status'='open'",[thread.conversation_id])).rows;
+          const open = await requests();
+          assert.equal(open.length,1);
+          await pool.query("UPDATE app_records SET created_at=now()-interval '25 hours' WHERE id=$1",[open[0].id]);
+          const later = await call("/api/case/me/messages",{...callback,client_message_id:"callback-request-003"});
+          assert.doesNotMatch(later.messages.at(-1).body,/already open/);
+          assert.equal((await requests()).length,1);
+          assert.notEqual((await requests())[0].id,open[0].id);
         }
       }
       if (!n) {

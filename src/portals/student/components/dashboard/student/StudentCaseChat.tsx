@@ -223,8 +223,9 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
     );
   }
 
-  const lastStudentMessage = [...messages].reverse().find(m => m.sender_role === 'student');
-  const requested = lastStudentMessage?.body === CALL_REQUEST && !lastStudentMessage.local_status;
+  const requested = messages.some(m => m.sender_role === 'student' && !m.local_status &&
+    /^(?:please )?call me(?: about my study plans)?[.!?]*$/i.test(m.body.trim()) &&
+    Date.parse(m.created_at) > Date.now() - 24 * 60 * 60 * 1000);
   const lastRecIndex = messages.map((m) => m.kind).lastIndexOf('recommendations');
 
   const body = (

@@ -1259,7 +1259,7 @@ async function processWhatsAppInbound({ phone: rawPhone, contactName, body, sour
   const conversation = await conversationFor(userId || null, lead.id, { phone });
   const fresh = conversation.flow_version !== 2;
   const before = new Set((await rawMessages(conversation.id)).map((m) => m.id));
-  await addMessage(conversation, {
+  const inbound = await addMessage(conversation, {
     senderRole: "student",
     senderId: userId || null,
     body: text,
@@ -1277,12 +1277,15 @@ async function processWhatsAppInbound({ phone: rawPhone, contactName, body, sour
     })(),
   });
 
-  void notifyStaffOfChat(conversation, lead, text);
-
   // A brand-new conversation's reply is the intake greeting and first question.
   const { owner, conversation: thread } = await prepareThread(userId || null, lead, { phone });
   // (With a person already assigned there is no intake, so the message is handled normally.)
-  if (!fresh || owner.role !== "ai") await handleStudentMessage(thread, userId || null, lead, owner, text);
+  if (thread.intake_complete && isCallRequest(text)) {
+    await acknowledgeCall(thread, lead, owner, inbound);
+  } else {
+    void notifyStaffOfChat(thread, lead, text);
+    if (!fresh || owner.role !== "ai") await handleStudentMessage(thread, userId || null, lead, owner, text);
+  }
 
   // They are back inside the 24-hour window: first anything we held while they were away, then the reply.
   await releaseWaiting(thread);
@@ -1698,7 +1701,7 @@ router.get("/api/case/me", anySession, requireStudent, advisorTurn(async (req, r
       can_reply: !telecallerLocked(req, lead),
       owner,
       ...studentIntakeState(conversation),
-      messages: (await rawMessages(conversation.id)).map((m) => publicMessage(m)),
+      messages: (await rawMessages(conversation.id)).filter(visibleTurn).map((m) => publicMessage(m)),
     });
   } catch (error) {
     console.error("[case] load failed:", error);
@@ -1838,7 +1841,7 @@ async function handleStudentMessage(conversation, studentUserId, lead, owner, te
     return;
   }
   // A greeting gets a short hello (on WhatsApp silence looks broken);
-  // "ok" / "thanks" need nothing, so no reply.
+  // Acknowledgements get a short response below.
   if (GREETING.test(text)) {
     const who = owner.role === "ai"
       ? "Ask me about universities, visas, documents or fees"
@@ -1899,6 +1902,52 @@ export async function notifyStaffAboutStudent(studentUserId, lead, { title, mess
       additional_data: { student_id: studentUserId, lead_id: lead?.id || null, ...(notificationKey ? { event_key: notificationKey } : {}) }, created_at: now });
   }
   return { queuedForAdmin, targets };
+}
+
+// Keep merged client IDs for transport retries, but show one actionable request.
+const visibleTurn = m => m.callback_status !== "merged";
+const isCallRequest = text => /^(?:please\s+)?call\s+me(?:\s+about\s+my\s+study\s+plans)?[.!?]*$/i.test(text.trim());
+
+// The first request owns the 24-hour window. Later taps never extend it.
+// Use the same student key on WhatsApp and web, even on separate workers.
+async function acknowledgeCall(conversation, lead, owner, message) {
+  const student = conversation.student_user_id || message.sender_id;
+  const key = String(student || conversation.id);
+  const request = await withTransaction(async client => {
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))", ["callback:"+key]);
+    const saved = await client.query("SELECT data->>'callback_status' AS status FROM app_records WHERE table_name='case_messages' AND id=$1",[message.id]);
+    if (saved.rows[0]?.status) return { retry:true,status:saved.rows[0].status };
+    await client.query(`UPDATE app_records SET data=data||'{"callback_status":"expired"}'::jsonb
+      WHERE table_name='case_messages' AND data->>'callback_status'='open'
+        AND (data->>'conversation_id'=$1 OR data->>'sender_id'=$2)
+        AND created_at <= now() - interval '24 hours'`,[conversation.id,student || null]);
+    const {rows} = await client.query(`
+      SELECT id, data FROM app_records WHERE table_name='case_messages'
+        AND (data->>'conversation_id'=$1 OR data->>'sender_id'=$2)
+        AND data->>'sender_role'='student' AND id<>$3
+        AND created_at > now() - interval '24 hours'
+        AND data->>'callback_status'='open'
+      ORDER BY created_at ASC`,[conversation.id,student || null,message.id]);
+    const previous = rows[0];
+    const id = previous?.id || message.id;
+    await jsonUpsert("case_messages", {id:message.id,callback_request_id:id,
+      callback_status:previous ? "merged" : "open"}, {client,preserveBranch:true});
+    return {id,merged:Boolean(previous)};
+  });
+  if (request.retry) { message.callback_status=request.status; return; }
+  message.callback_status = request.merged ? "merged" : "open";
+  if (!request.merged) {
+    if (owner.role === "ai") {
+      await notifyStaffAboutStudent(student, lead, {
+        title: "Student requested a call", message: (lead?.name || "Student") + " requested a call about study plans.",
+        notificationKey: "callback:" + request.id,
+      });
+    } else await notifyStaffOfChat(conversation, lead, message.body);
+  }
+  await aiSay(conversation, request.merged
+    ? "Your call request is already open. You can keep asking questions here."
+    : "Your call request is in this chat. You can keep asking questions here.",
+    {sourceId:"callback-reply:"+message.id});
 }
 
 /**
@@ -2261,7 +2310,7 @@ router.post("/api/case/me/messages", anySession, requireStudent, advisorTurn(asy
     const existing = sourceId && (await rawMessages(conversation.id)).find((m) => m.source_id === sourceId);
     if (existing) {
       if (existing.body !== text) return res.status(409).json({ error: "This retry id was already used for a different message." });
-      return res.json({ owner, ...studentIntakeState(conversation), messages: [publicMessage(existing)] });
+      return res.json({ owner, ...studentIntakeState(conversation), messages: visibleTurn(existing) ? [publicMessage(existing)] : [] });
     }
     if (!conversation.intake_complete && (!sourceId || req.body.expected_field === undefined)) {
       return res.status(400).json({ error: "Reload the advisor chat to answer the current question." });
@@ -2275,14 +2324,8 @@ router.post("/api/case/me/messages", anySession, requireStudent, advisorTurn(asy
     }
     const before = new Set((await rawMessages(conversation.id)).map((m) => m.id));
     const message = await addMessage(conversation, { senderRole: "student", senderId: req.user.id, body: text, sourceId });
-    if (conversation.intake_complete && text === "Please call me about my study plans.") {
-      if (owner.role === "ai") {
-        await notifyStaffAboutStudent(req.user.id, lead, {
-          title: "Student requested a call", message: (lead?.name || "Student") + " requested a call about study plans.",
-          notificationKey: "callback:" + message.id,
-        });
-      } else await notifyStaffOfChat(conversation, lead, text);
-      await aiSay(conversation, "Your call request is in this chat. You can keep asking questions here.");
+    if (conversation.intake_complete && isCallRequest(text)) {
+      await acknowledgeCall(conversation, lead, owner, message);
     } else {
       void notifyStaffOfChat(conversation, lead, text);
       await handleStudentMessage(conversation, req.user.id, lead, owner, text);
@@ -2290,7 +2333,7 @@ router.post("/api/case/me/messages", anySession, requireStudent, advisorTurn(asy
     await patchConversation(conversation, { student_last_read_at: new Date().toISOString() });
     const newMessages = await ensureReply(conversation, owner, before);
     await deliverToWhatsApp(conversation, newMessages);
-    const created = [message, ...newMessages.filter((m) => m.id !== message.id)].map((m) => publicMessage(m));
+    const created = [message, ...newMessages.filter((m) => m.id !== message.id)].filter(visibleTurn).map((m) => publicMessage(m));
     res.json({ owner, ...studentIntakeState(conversation), messages: created });
   } catch (error) {
     console.error("[case] send failed:", error);
@@ -2339,6 +2382,7 @@ router.get("/api/case/inbox", anySession, requireStaff, branchScope, async (req,
     const msgs = await rowsWhere("case_messages", "conversation_id", convs.map((c) => c.id));
     const byConv = new Map();
     for (const m of msgs) {
+      if (!visibleTurn(m)) continue;
       const list = byConv.get(String(m.conversation_id)) || [];
       list.push(m);
       byConv.set(String(m.conversation_id), list);
@@ -2499,6 +2543,7 @@ router.get("/api/case/lead/:leadId", anySession, requireStaff, branchScope, asyn
         return out;
       })(),
       messages: [...(await rawMessages(conversation.id)), ...sideMessages]
+        .filter(visibleTurn)
         .sort((a, b) => sentAt(a).localeCompare(sentAt(b)) || String(a.seq || 0).localeCompare(String(b.seq || 0)))
         .map((m) => publicMessage(m, { staff: true })),
     });
