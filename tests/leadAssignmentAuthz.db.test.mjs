@@ -815,3 +815,18 @@ for (const office of ["Hyderabad","Vizag"]) test("HIST10-11 "+office+" acting ro
  const sent=await call([send],{actor:{id:tc,role:"telecaller",scope:actor.scope},params:{leadId:other},body:{message:"Hello"}});
  assert.equal(sent.body.message.sender_role,"telecaller");
 });
+
+test("JOURNEY-1 staff directories respect branch, combined access and Super Admin",{skip},async()=>{
+ const a=await staff("counselor",A), b=await staff("counselor",B);
+ const ta=await staff("telecaller",A), tb=await staff("telecaller",B);
+ for(const [actor,expected] of [[adminOf(A),[a,ta]],[{...adminOf(B),role:"branch_head"},[b,tb]],
+   [{...adminOf(A),scope:{allBranches:false,branchIds:[A,B]}},[a,b,ta,tb]],[SUPER,[a,b,ta,tb]]]){
+   const result=await call([lastFor("/api/state","get")],{actor});
+   assert.equal(result.code,200);
+   for(const id of [a,b,ta,tb]){
+     assert.equal(result.body.users.some(row=>row.id===id),expected.includes(id));
+     assert.equal(result.body.telecallers.some(row=>row.id===id),expected.includes(id));
+     if(id===a||id===b) assert.equal(result.body.counselors.some(row=>row.auth_user_id===id),expected.includes(id));
+   }
+ }
+});

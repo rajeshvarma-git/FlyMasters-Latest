@@ -2990,6 +2990,15 @@ router.get("/api/state", auth, coverScope, async (req, res) => {
   try {
     const started = Date.now();
     const state = {...await loadState(req.scope)};
+    // Apply effective memberships before exposing staff or dual-role picker rows.
+    // Keep the shared cache intact for other scopes and Super Admin.
+    if (!req.scope.allBranches && req.user.role !== "super_admin") {
+      const branches = new Set(req.scope.branchIds.map(String));
+      const visible = person => person.branch_ids?.some(id => branches.has(String(id)));
+      state.users = state.users.filter(person => person.role === "student" || visible(person));
+      state.counselors = state.counselors.filter(visible);
+      state.telecallers = state.telecallers.filter(visible);
+    }
     if (req.coverage) {
       const permanent = await loadState(req.permanentScope);
       for (const key of ["leave","attendance","salary"]) state[key]=permanent[key];

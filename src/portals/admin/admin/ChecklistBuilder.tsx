@@ -106,11 +106,7 @@ export default function ChecklistBuilder() {
     }
   };
 
-  const saveItems = async () => {
-    if (!selected) return;
-    setBusy(true); setError("");
-    try {
-      await api(`/config/checklists/version/${selected.id}/items`, {
+  const persistItems = (id:string) => api(`/config/checklists/version/${id}/items`, {
         method: "PUT",
         body: {
           items: Object.entries(draft)
@@ -118,6 +114,12 @@ export default function ChecklistBuilder() {
             .map(([document_master_id, requirement], index) => ({ document_master_id, requirement, display_order: index })),
         },
       });
+
+  const saveItems = async () => {
+    if (!selected) return;
+    setBusy(true); setError("");
+    try {
+      await persistItems(selected.id);
       await openVersion(selected);
       setNotice("Draft saved.");
     } catch (err) {
@@ -131,6 +133,7 @@ export default function ChecklistBuilder() {
     if (!selected) return;
     setBusy(true); setError("");
     try {
+      await persistItems(selected.id);
       await api(`/config/checklists/version/${selected.id}/publish`, { method: "POST", body: {} });
       await loadFamilies();
       await open(selected);

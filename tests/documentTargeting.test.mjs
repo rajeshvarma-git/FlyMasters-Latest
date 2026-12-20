@@ -46,3 +46,15 @@ test("staff-only and inactive documents are never asked of a student", () => {
   assert.equal(documentAppliesToStudent(doc({ staff_only: true }), canada("a"), { includeStaffOnly: true }), true);
   assert.equal(documentAppliesToStudent(doc({ is_active: false }), canada("a")), false);
 });
+
+test("a shared file counts once and retains the mandatory destination", async()=>{
+  const {documentSummary}=await import("../src/shared/documentSummary.mjs");
+  const rows=documentSummary([
+    {document_type:"Resume",country:"Canada",is_required:true,status:"accepted"},
+    {document_type:"resume",country:"UK",is_required:false,status:"pending"}
+  ]);
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].country,"Canada, UK");
+  assert.deepEqual(rows[0].mandatory_countries,["Canada"]);
+  assert.equal(rows[0].status,"accepted");
+});

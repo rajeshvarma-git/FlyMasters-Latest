@@ -352,3 +352,24 @@ flowchart TD
   B --> G[Close calling alerts and mark linked staff notices read]
   B --> H[Counselor caller retains credit and read-only history in Leads to call → Converted by me]
 ```
+
+## Application destination and document review
+
+```mermaid
+flowchart TD
+  A[Recommend a university and course] --> B[Student consents]
+  B --> C[Counselor confirms intake and starts application]
+  C --> D[Choose matching degree and application country even outside preferences]
+  D --> E[Activate published checklist and authorize uploads]
+  E --> F[Review required documents and check earlier versions]
+  F --> G{Required evidence complete for this destination?}
+  G -->|No| F
+  G -->|Yes| H[Record university reference and confirm submission]
+  H --> I[Track the decision through offer acceptance]
+```
+
+Publish saves the current document choices. A school without listed programs allows a counselor to enter an area of interest. Confirm availability before applying. Shared files appear once in overall progress. Each country retains its own requirements.
+
+### JOURNEY-1 · 20 December 2026
+
+A student targeting Canada can apply to a university in Nepal. After starting the application, activate the matching Nepal checklist before submission. Enable uploads separately. A shared Resume appears once and can satisfy both countries after approval. Optional documents can remain outstanding. [Browser evidence](evidence.md#journey-1-browser)

@@ -1,3 +1,4 @@
+import { statusInfo } from "../../src/shared/applicationJourney.ts";
 import { checkDocumentName } from "../lib/documentName.mjs";
 import { requirements } from "../lib/studentRequirements.mjs";
 import { scopeFor } from "../lib/accessScope.mjs";
@@ -661,6 +662,15 @@ async function acceptedElsewhere(client, studentId, documentMasterId, exceptChec
   return rows[0]?.id || null;
 }
 
+// Application destinations are eligible without rewriting the student's preferences.
+async function applicationTarget(db,student) {
+  const target = studentForTargeting(student);
+  const {rows} = await db.query(`SELECT DISTINCT data->>'country' AS country FROM app_records
+    WHERE table_name='applications' AND data->>'user_id'=ANY($1::text[])
+      AND data->>'status' IS DISTINCT FROM 'withdrawn' AND data->>'country'<>''`,[target.ids]);
+  return {...target,countries:[...target.countries,...rows.map(row=>row.country)]};
+}
+
 router.get("/api/students/:id/checklists", staffAuth, async (req, res) => {
   try {
     const student = await studentRecord(req.params.id);
@@ -670,7 +680,7 @@ router.get("/api/students/:id/checklists", staffAuth, async (req, res) => {
 
     const { lists } = await requirements(pool,student);
     const { rows } = await pool.query("SELECT family_id,name,country,course_level,version FROM checklist_templates WHERE status='active' ORDER BY country,name");
-    const target = studentForTargeting(student);
+    const target = await applicationTarget(pool,student);
     const eligible = rows.filter(t => documentAppliesToStudent({country:t.country, degree_type:t.course_level}, target));
     res.json({ checklists: lists, eligible, canWaive: ADMIN_ROLES.includes(req.user.role) });
   } catch (error) { fail(res, error); }
@@ -699,7 +709,7 @@ router.post("/api/students/:id/checklists", counsellorOrAdmin, async (req, res) 
       [familyId],
     )).rows[0];
     if (!template) throw new Error("That checklist has no published version yet.");
-    if (!documentAppliesToStudent({ country: template.country, degree_type: template.course_level }, studentForTargeting(student))) {
+    if (!documentAppliesToStudent({ country: template.country, degree_type: template.course_level }, await applicationTarget(client,student))) {
       throw new Error("The checklist country or degree does not match this student.");
     }
 
@@ -979,7 +989,17 @@ router.get("/api/students/:id/progress", anySession, async (req, res) => {
     };
 
     const payload = { student_id: student.id, name: student.full_name || student.name || "" };
-    if (visibility.application) payload.application = track("application", student.application_status);
+    if (visibility.application) {
+      // Each application has its own stage. A stale lead-level word cannot override it.
+      const {rows}=await pool.query(`SELECT data FROM app_records WHERE table_name='applications'
+        AND data->>'user_id'=ANY($1::text[]) ORDER BY updated_at DESC,id`,[studentForTargeting(student).ids]);
+      payload.applications=rows.flatMap(({data})=>{
+        if (!data.status || data.status==="enrolled") return [];
+        const word=vocab.find(v=>v.kind==="application" && v.code===data.status);
+        if (word && !word.visible_to?.includes(audience)) return [];
+        return [{name:data.university_name || "Application",label:word?.label || statusInfo(data.status).label}];
+      });
+    }
     if (visibility.visa) payload.visa = track("visa", student.visa_status);
     if (visibility.next_step) {
       payload.next_step = track("next_step", student.next_step_status);

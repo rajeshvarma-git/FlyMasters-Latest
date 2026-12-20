@@ -16,6 +16,7 @@ interface CatalogCountry {
 }
 
 interface CatalogUniversity {
+  university_id?: string;
   name: string;
   location: string;
   program_count: number;
@@ -90,19 +91,23 @@ export default function Shortlists() {
   const [startingId, setStartingId] = useState("");
   const [startError, setStartError] = useState("");
 
+  const [intakes,setIntakes] = useState<Record<string,string>>({});
   const startApplication = async (item: LocalShortlist) => {
     setStartError("");
     setStartingId(item.id);
     try {
-      const intake = window.prompt("Intake for this application (leave blank for the student's preferred intake)", "");
-      if (intake !== null) await startApplicationFromShortlist(item.id, intake.trim());
+      await startApplicationFromShortlist(item.id, (intakes[item.id] || "").trim());
     } catch (err: any) {
       setStartError(err?.message || "Could not start the application.");
     } finally {
       setStartingId("");
     }
   };
-  const selectedProgram = programs.rows.find((row) => row.id === programId) || null;
+  const school = universities.find(row => row.name === university);
+  const schoolOnly = school?.program_count === 0 && school.university_id;
+  const selectedProgram: CatalogProgram | null = schoolOnly
+    ? {id:schoolOnly,university_name:university,program_name:"",country,location:school?.location}
+    : programs.rows.find(row=>row.id===programId) || null;
 
   useEffect(() => {
     void api<CatalogCountry[]>("/university-catalog/countries")
@@ -270,7 +275,10 @@ export default function Shortlists() {
                   </Select>
                 </div>
               ) : null}
-              {university ? (
+              {schoolOnly && <label>Course or area of interest
+                <Input name="course" required placeholder="Program details pending confirmation" />
+              </label>}
+              {university && !schoolOnly ? (
                 <div>
                   <Label>Degree type</Label>
                   <Select
@@ -415,7 +423,10 @@ export default function Shortlists() {
                     {item.counselor_notes ? <p className="mt-2 text-sm text-slate-600">{item.counselor_notes}</p> : null}
                     {group.id === "accepted" ? (
                       <div className="mt-3 flex flex-wrap items-center gap-2">
-                        <Button size="sm" disabled={startingId === item.id} onClick={() => void startApplication(item)}>
+                        <label className="text-sm">Intake (blank uses student preference)
+                          <Input placeholder="e.g. September 2027" value={intakes[item.id] || ""} onChange={e=>setIntakes({...intakes,[item.id]:e.target.value})} />
+                        </label>
+                        <Button size="sm" disabled={Boolean(startingId)} onClick={() => void startApplication(item)}>
                           {startingId === item.id ? "Starting…" : "Start application"}
                         </Button>
                         <span className="text-xs text-slate-500">

@@ -52,13 +52,13 @@ export default function Applications() {
   const [stepError, setStepError] = useState("");
   const [openJourney, setOpenJourney] = useState<string | null>(null);
 
-  const moveTo = async (appId: string, status: string) => {
+  const [submission,setSubmission] = useState({id:"",reference:""});
+  const moveTo = async (appId: string, status: string, reference = "") => {
     setStepError("");
     setStepBusy(appId);
     try {
-      const reference = status === "submitted_to_university" ? window.prompt("University reference or submission note") : "";
-      if (reference === null) return;
       await setApplicationStatus(appId, status, reference.trim());
+      setSubmission({id:"",reference:""});
     } catch (err: any) {
       setStepError(err?.message || "Could not update the application.");
     } finally {
@@ -192,7 +192,7 @@ export default function Applications() {
                     className="h-8 w-auto py-0 text-xs"
                     value={STEPS.some((step) => step.id === app.status) ? app.status : ""}
                     disabled={stepBusy === app.id}
-                    onChange={(e) => e.target.value && void moveTo(app.id, e.target.value)}
+                    onChange={(e) => e.target.value === "submitted_to_university" ? setSubmission({id:app.id,reference:""}) : e.target.value && void moveTo(app.id, e.target.value)}
                   >
                     {!STEPS.some((step) => step.id === app.status) ? <option value="">Move to…</option> : null}
                     {STEPS.map((step) => (
@@ -202,6 +202,13 @@ export default function Applications() {
                     ))}
                   </Select>
                 ) : null}
+                {submission.id === app.id && <form className="flex flex-wrap gap-2" onSubmit={e=>{
+                  e.preventDefault(); void moveTo(app.id,"submitted_to_university",submission.reference);
+                }}>
+                  <input className="rounded border p-2" aria-label="University reference or submission note" placeholder="University reference or note" required value={submission.reference} onChange={e=>setSubmission({id:app.id,reference:e.target.value})}/>
+                  <Button disabled={Boolean(stepBusy)||!submission.reference.trim()} type="submit">Confirm submission</Button>
+                  <Button type="button" variant="secondary" onClick={()=>setSubmission({id:"",reference:""})}>Cancel</Button>
+                </form>}
                 <Badge value={`${app.priority_level || "medium"} priority`} />
                 {needsReview(app.status) && (
                   <Button

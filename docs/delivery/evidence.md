@@ -454,3 +454,24 @@ Local Node 20, isolated PostgreSQL and workload tests passed 96/96 including Hyd
 Node 20 and isolated PostgreSQL. 110/110 focused checks passed. Expanded history-only rerun passed 6/6 (32 unrelated tests filtered). Hyderabad and Vizag cases checked 29 visible messages, retries through conversion, old and new roles, student and staff responses, Admin totals, manager access, telecaller sends, wrong-branch and unauthorized role denials. Historical migration preserved post-conversion and unrelated senders. Typecheck and build passed.
 
 Pending full regression, visible browser verification and client approval. After authorized rollout, compare an existing dual-role thread with the profile and Admin totals, inspect any unattributed messages and verify the old caller retains only the permitted archive. No merge or deployment in this batch.
+
+## JOURNEY-1
+
+20 December 2026 · ece48d7. Clean development checkout advanced from 1e2e8fc to 5f04e47 before work. Local main comparison 5134ed3. Admin, counselor and student document and application flows.
+
+- Application destination activation, grouped document totals, mixed mandatory and optional scopes, linked version history and counselor country labels. Older generic requests retain their stored scope. No live record was inspected or rewritten.
+- University-only catalogue rows, intake and submission forms, actual application stages in progress, token refresh, publish with current choices, upload errors and keyboard-accessible destinations.
+- Node 20, isolated PostgreSQL. Final focused run passed 91/91 with no skips, including Hyderabad and Vizag targeting, approval, previous file access after reassignment, application blockers and school-only catalogue reads. Typecheck and build passed.
+- Retained evidence-based approval, audited waivers, manual activation and Q6. Auto-activation, manual acceptance and post-offer tracking excluded. Admin vocabulary does not redefine the application state machine.
+- Full regression and visible T08/T09 still pending. Verify a mixed-country application, shared document counters, file downloads, session renewal, publishing, keyboard navigation and a recommendation without a listed program. Confirm historical request scopes before reconciling any reported live blocker. Client acceptance pending. No merge or deployment.
+
+## JOURNEY-1 browser
+
+20 December 2026 · Clean dev 1dc3316, compared with main 6cceccd. Visible loopback browser, synthetic accounts, isolated PostgreSQL 16, branch enforcement enabled, external providers disabled. Fresh directory retest at 3c8944f.
+
+- Super Admin published Canada and Nepal Masters v1 directly with Resume mandatory and optional SOP and Aadhaar. In Hyderabad and Vizag the counselor recommended a Nepal university without listed programs. The student consented and saw Request sent disabled. The counselor started one application. Canada was initially eligible. Submission was blocked until the Nepal checklist was activated for the application.
+- Counselors enabled uploads separately. Vizag showed the locked control first. Hyderabad refused a text file. In both branches a PDF was returned with a required reason, replaced with history visible and approved. Submission succeeded with optional items missing. Both students reached Offer accepted with one shared Resume and 100% progress. Counselors saw both countries complete. Admin and Branch Head saw two local students each and one application at 100% document completion for the target.
+- Both branches passed routing and visibility smoke checks for telecaller (empty queue), partner (one own referral with name and stage) and accountant (HR landing). No broader functional acceptance for these roles.
+- Admin and Branch Head initially saw six employees across branches. After 3c8944f each saw only three local employees and two students. Super Admin retained six employees and four students. Combined membership passed database regression.
+- Node 20 focused regression passed 95/96 first run. Profile connection timed out during signup and six handoffs. The same test passed 1/1 alone on fresh PostgreSQL. The visible profile also timed out during concurrent testing. Browser access became unavailable before keyboard destination controls could be rechecked. Cause unconfirmed.
+- Next pass covers profile retry under load, keyboard controls, session renewal, previous-file download, oversized file, preference ranking, double start and withdrawal. Full regression and final T08/T09 acceptance remain open. Local servers stopped. No production changes.
