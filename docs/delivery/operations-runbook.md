@@ -1,0 +1,10 @@
+# First response
+
+1. Shiva acknowledges the alert and records UTC time, environment, release, route, reference and affected portal. Ask for the FM reference only. Keep personal information out of incident notes.
+2. Check /health for process availability and /ready for database and migration readiness. If both fail inspect Railway service status, last deployment and environment marker. If only readiness fails inspect database connectivity, connection pool, volume space and migration ledger. Never mark a failed migration applied by hand.
+3. In Railway logs search the exact requestId. Compare the route, status, role, branch and hashed actor across nearby events. For latency inspect PERF_LOG metrics in a controlled window. Restore normal logging afterwards.
+4. For branch refusals verify expected membership and transfer history before changing access. For failed uploads inspect storage and file limits. For workflow failures inspect checklist and consent gates. For OTP inspect provider health without requesting codes. For overdue deletion escalate to Super Admin, never erase automatically.
+5. If availability or integrity is threatened, stop affected writes with owner approval and preserve evidence. Use [recovery instructions](backup-recovery.md) for data loss. Obtain owner approval before switching environments, replacing data, reverting a release or deploying.
+6. Confirm readiness, alert recovery and the affected journey with synthetic records. Record impact, cause, corrective commit and verification. Timed restore and detailed rollback exercises belong to OPS-B.
+
+[Environment setup](environments.md) · [Monitoring and contacts](observability.md)

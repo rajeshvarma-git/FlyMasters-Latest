@@ -1,5 +1,18 @@
 # Dated development and verification log
 
+## OPS-A
+
+21 December 2026 · [7617468](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7617468cdff57cb7a15681404ba87f3f6efc5274) · Development only. Clean checkout at 726f5c8 advanced to 7fe6700 and the supplied PR #54 baseline 200b2f4. No merge or deployment in this batch.
+
+- Every web portal and student Android share error references and scrubbed reporting. Added structured request logs, readiness, startup database marker checks, staging recipient restrictions, alert signals and a separate encrypted backup cron. Documents remain in Postgres. No business migration.
+- Node 20.20.2 with isolated PostgreSQL 16 passed 1,093/1,093, zero skipped. The Windows shell needed explicit test files. A later in-memory Sentry check caught an email canary in a separate session envelope. Session integrations are disabled and the transport filters envelopes. The final focused run passed 20/20 including the new transport regression. Counts overlap and the full run did not include that last test.
+- Typecheck and web and student builds passed. Android SDK 36 debug Java compilation passed with temporary Gradle output outside OneDrive after the first build directory was locked. Five Python backup tests passed with simulated subprocess, storage and webhook behavior.
+- Next gate is owner review and isolated staging verification. Configure [database markers](environments.md) before deploying. Confirm [alerts](observability.md), mobile device and browser references, webhook delivery and a real encrypted test copy. [Backups and recovery](backup-recovery.md) remain unprovisioned by this batch. Restore rehearsal belongs to OPS-B. No hosted delivery, uptime, client acceptance or restore result inferred.
+
+## JOURNEY-3 verified
+
+21 December 2026 · Production catalogue verification supplied by the owner with the PR #54 update. **11 countries, 2,475 universities and 189,899 programs.** Closed in the release order. No production query or reimport performed by Codex.
+
 ## 19 December 2026 · F1–F3 and D1
 
 Started clean at 6a6eac0. F1 (77202d7) limits referral rows to a name and the permitted overall stage. Detailed student progress is unavailable to partners even with the old detail flags enabled. F2 (8f60c84) excludes unasked library items until activated. Both branches tested the mandatory Resume alongside a country checklist, refusal of submission and stopping the request. F3 (b02361f) groups scoped lead IDs by account and keeps same-name people separate.
