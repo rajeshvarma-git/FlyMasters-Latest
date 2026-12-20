@@ -1,6 +1,6 @@
 # Change history
 
-Through [3c8944f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3c8944f745d0e231acc1a57230749f233f713cda) · compared with [main 5134ed3](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/5134ed370f5d8625096a33d2ace709ad528c87d1) · 421 commits · 49 distinct PR numbers in commit titles.
+Through [3ed53c0](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3ed53c05baa4d330c1c4945b5d24edd88996bca2) · compared with [main 5134ed3](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/5134ed370f5d8625096a33d2ace709ad528c87d1) · 423 commits · 49 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 184 | 9 |
+| 2026-12 | 186 | 9 |
 
 ## Areas changed
 
@@ -22,10 +22,10 @@ Count of non-merge commits touching each directory after initial import. A singl
 | Area | Commits touching area |
 |---|---:|
 | server | 224 |
-| tests | 171 |
+| tests | 172 |
 | src/portals/admin | 116 |
 | Other and shared files | 102 |
-| docs | 98 |
+| docs | 99 |
 | src/portals/student | 75 |
 | src/portals/counselor | 58 |
 | scripts | 39 |
@@ -36,6 +36,8 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
+| 2026-12-20 | [3ed53c0](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3ed53c05baa4d330c1c4945b5d24edd88996bca2) |  | dev | JOURNEY-1 verify concurrent profile reads, expired saves and file version contents |
+| 2026-12-20 | [2405d5b](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/2405d5b24ef419208fb562cfa5fa350fe3af5030) |  | dev | docs - record JOURNEY-1 visible checks and branch retest |
 | 2026-12-20 | [3c8944f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3c8944f745d0e231acc1a57230749f233f713cda) |  | dev | JOURNEY-1 QA - restrict manager staff directories to effective branch memberships |
 | 2026-12-20 | [1dc3316](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/1dc3316d863f9abc01baab77b4e18aa5a50f5b87) |  | dev | docs - record JOURNEY-1 workflow, focused checks and acceptance gaps |
 | 2026-12-20 | [ece48d7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/ece48d7232608301fd543b13ee81c3dd50980cc4) |  | dev | JOURNEY-1 - align destination documents, reviews, catalogue choices and application progress |
