@@ -740,6 +740,11 @@ test("HIST backfill keeps unknown notes separate, deduplicates receipts and roll
   await db.query("INSERT INTO audit_log(id,entity,entity_id,actor_id,actor_role,action,created_at,detail) VALUES(1,'student_leads','lead-1','user-123','telecaller','lead.convert',now(),'{}')");
   const {readFile}=await import("node:fs/promises");
   await db.query(await readFile(new globalThis.URL("../server/migrations/022_lead_activity.sql",import.meta.url),"utf8"));
+  await insert("thread","case_conversations",{lead_id:"lead-1"});
+  for(const [key,sender,at] of [["before","user-123","2026-01-02"],["after","user-123","2099-01-01"],["other","other","2026-01-02"]])
+    await insert(key,"case_messages",{sender_role:"counselor",sender_id:sender,conversation_id:"thread",sent_at:at});
+  await db.query(await readFile(new globalThis.URL("../server/migrations/023_case_acting_role.sql",import.meta.url),"utf8"));
+  assert.deepEqual((await db.query("SELECT id FROM app_records WHERE table_name='case_messages' AND data->>'sender_role'='telecaller'")).rows,[{id:"before"}]);
   await db.query("UPDATE auth_users SET user_metadata='{}'");
   const {rows}=await db.query("SELECT * FROM lead_activity");
   assert.equal(rows.filter(r=>r.kind==="conversion").length,1);
@@ -752,4 +757,61 @@ test("HIST backfill keeps unknown notes separate, deduplicates receipts and roll
   await db.query("ROLLBACK TO example");
   assert.equal((await db.query("SELECT * FROM lead_activity WHERE kind='status'")).rowCount,0);
  }finally{await db.query("ROLLBACK");db.release();}
+});
+
+for (const office of ["Hyderabad","Vizag"]) test("HIST10-11 "+office+" acting role, retry, handoff and profile count",{skip},async()=>{
+ const branch=office==="Hyderabad"?A:B;
+ const idUser=await staff("counselor",branch);
+ const actor={id:idUser,role:"counselor",scope:adminOf(branch).scope};
+ const id=await lead({branchId:branch,telecallerId:idUser});
+ const cases=(await import("../server/routes/cases.mjs")).default;
+ const counselor=(await import("../server/routes/counselor.mjs")).default;
+ const handler=(router,path,method)=>router.stack.find(l=>l.route?.path===path&&l.route.methods[method]).route.stack.at(-1).handle;
+ const send=handler(cases,"/api/case/lead/:leadId/messages","post");
+ const post=(key,who=actor)=>call([send],{actor:who,params:{leadId:id},body:{message:"Case update",client_message_id:key}});
+ const key=randomUUID();
+ const initial=await post(key);
+ assert.equal(initial.code,200,JSON.stringify(initial.body));
+ assert.equal(initial.body.message.sender_role,"telecaller");
+ assert.equal((await post(key)).body.message.id,initial.body.message.id);
+ const thread=initial.body.message.conversation_id;
+ const log=await pool.query("SELECT actor_role FROM lead_activity WHERE lead_id=$1 AND kind='message'",[id]);
+ assert.deepEqual(log.rows,[{actor_role:"telecaller"}]);
+ await jsonUpsert("student_leads",{id,entity_type:"student",lead_status:"converted",assigned_counselor_id:idUser,assigned_telecaller_id:null},{branchId:branch});
+ assert.equal((await post(key)).body.message.id,initial.body.message.id);
+ assert.equal((await post(randomUUID())).body.message.sender_role,"counselor");
+ for(let n=0;n<27;n++) await jsonUpsert("case_messages",{id:randomUUID(),conversation_id:thread,sender_role:"student",body:"QA"});
+ await jsonUpsert("case_messages",{id:randomUUID(),conversation_id:thread,kind:"internal",sender_role:"admin",body:"Excluded"});
+ await jsonUpsert("case_messages",{id:randomUUID(),conversation_id:thread,callback_status:"merged",sender_role:"student",body:"call me"});
+ const state=await call([handler(counselor,"/api/counselor/state","get")],{actor});
+ assert.equal(state.code,200,JSON.stringify(state.body?.error));
+ assert.equal(state.body.leads.find(l=>l.id===id)?.case_message_count,29);
+ const admin=(await call([lastFor("/api/state","get")],{actor:adminOf(branch)})).body;
+ assert.equal(admin.leads.find(l=>l.id===id).caseMessages.length,29);
+ const timeline=(await call([lastFor("/api/lead-activity/:id","get")],{actor,params:{id}})).body;
+ assert.equal(timeline.chat.length,29);
+ assert.equal(timeline.chat.find(m=>m.id===initial.body.message.id).sender_role,"telecaller");
+ assert.equal((await post(randomUUID(),{...actor,scope:adminOf(branch===A?B:A).scope})).code,404);
+ const uid=randomUUID();
+ await jsonUpsert("student_leads",{id,user_id:uid,whatsapp_verified:true,whatsapp_number:branch===A?"919000000001":"919000000002"},{branchId:branch});
+ await jsonUpsert("case_conversations",{id:thread,student_user_id:uid,flow_version:2,intake_complete:true});
+ const student=await call([handler(cases,"/api/case/me","get")],{actor:{id:uid,role:"student"}});
+ assert.equal(student.code,200,JSON.stringify(student.body?.error));
+ assert.equal(student.body.messages.find(m=>m.id===initial.body.message.id)?.sender_role,"telecaller");
+ assert.ok(!student.body.messages.some(m=>m.body==="Excluded"||m.callback_status==="merged"));
+ const inbox=await call([handler(cases,"/api/case/lead/:leadId","get")],{actor,params:{leadId:id}});
+ assert.equal(inbox.body.messages.find(m=>m.id===initial.body.message.id)?.sender_role,"telecaller");
+ assert.equal(inbox.body.messages.length,student.body.messages.length);
+ const summary=await call([handler(counselor,"/api/counselor/state","get")],{actor});
+ assert.equal(summary.body.leads.find(l=>l.id===id).case_message_count,inbox.body.messages.length);
+ const view=handler(cases,"/api/case/lead/:leadId","get");
+ for(const role of ["super_admin","admin","branch_head","partner","accountant","telecaller"]){
+   const response=await call([view],{actor:{...adminOf(branch),role},params:{leadId:id}});
+   if(["partner","accountant","telecaller"].includes(role)) assert.equal(response.code,404);
+   else assert.equal(response.body.messages.find(m=>m.id===initial.body.message.id)?.sender_role,"telecaller");
+ }
+ const tc=await staff("telecaller",branch);
+ const other=await lead({branchId:branch,telecallerId:tc});
+ const sent=await call([send],{actor:{id:tc,role:"telecaller",scope:actor.scope},params:{leadId:other},body:{message:"Hello"}});
+ assert.equal(sent.body.message.sender_role,"telecaller");
 });

@@ -3,6 +3,7 @@ import { normalizePhone } from "../../src/shared/identity.mjs";
 import { checkDocumentName } from "../lib/documentName.mjs";
 import { staffRequirements } from "../lib/studentRequirements.mjs";
 import { reviewDocument } from "../lib/documentReview.mjs";
+import { caseCounts } from "../lib/leadActivity.mjs";
 import { callingHistory, convertedByMe } from "../lib/callingHistory.mjs";
 /**
  * Counselor API.
@@ -742,7 +743,7 @@ async function counselorState(req, res) {
   const threads = pool.query("SELECT * FROM private_conversations WHERE counselor_id=$1 AND student_id::text=ANY($2) ORDER BY last_message_at DESC NULLS LAST",[sqlId,keys]);
   const ids = threads.then(result => result.rows.map(c => String(c.id)));
   const hrRows = (...args) => counselorHrEnabled() ? pool.query(...args) : { rows: [] };
-  const [shared, conversations, messages, notifications, documents, shortlists, leave, attendance, salary, extra, history, conversions] = await Promise.all([
+  const [shared, conversations, messages, notifications, documents, shortlists, leave, attendance, salary, extra, history, conversions, counts] = await Promise.all([
     ids.then(list => loadSharedChat(id, mineSet, list)),
     threads,
     ids.then(list => pool.query("SELECT * FROM private_messages WHERE conversation_id=ANY($1::uuid[]) ORDER BY created_at", [list])),
@@ -756,7 +757,7 @@ async function counselorState(req, res) {
       [sqlId],
     ),
     hrRows("SELECT * FROM counselor_salary_records WHERE counselor_id = $1 ORDER BY year DESC, month DESC", [sqlId]),
-    identity.rows.find(r => r.staff), callingHistory(req), convertedByMe(req),
+    identity.rows.find(r => r.staff), callingHistory(req), convertedByMe(req), caseCounts([...mineSet.leadIds]),
   ]);
 
   // Only this counselor's assigned students — and their records — leave the server.
@@ -777,13 +778,28 @@ async function counselorState(req, res) {
     return mergeById(sqlOnly, shared.messages).filter((m) => allowed.has(String(m.conversation_id)));
   })());
 
+  const studentsByThread = new Map(mergedConversations.map(c => [String(c.id), String(c.student_id)]));
+  const legacy = new Map();
+  for (const message of mergedMessages) {
+    const key = studentsByThread.get(String(message.conversation_id));
+    if (!key) continue;
+    if (!legacy.has(key)) legacy.set(key, []);
+    legacy.get(key).push("private_messages:" + message.id);
+  }
+  const countedLeads = mergedLeads.map(lead => {
+    const thread = counts.get(String(lead.id));
+    const keys = new Set([lead.id,lead.user_id].filter(Boolean).map(String));
+    const extra = [...keys].flatMap(key => legacy.get(key) || []).filter(id => !thread?.imports.has(id));
+    return {...lead, case_message_count:(thread?.total ?? 0) + extra.length};
+  });
+
   // Chat delivery is owned by the message writer. Replaying private messages
   // here used to generate a second alert and could revive a dismissed one.
   const jsonNotifications = shared.notifications;
   const jsonDocNotifications = shared.docNotifications;
   res.json({
     callingHistory: history, convertedByMe: conversions,
-    leads: mergedLeads,
+    leads: countedLeads,
     conversations: mergedConversations,
     messages: mergedMessages,
     notifications: sortNotifications(mergeById(

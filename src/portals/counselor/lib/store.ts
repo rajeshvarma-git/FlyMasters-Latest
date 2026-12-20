@@ -4,6 +4,7 @@ import type { JourneyEvent } from "@shared/applicationJourney";
 import { api } from "@counselor/lib/api";
 
 export interface LocalLead {
+  case_message_count?: number;
   id: string;
   user_id: string;
   first_name: string;

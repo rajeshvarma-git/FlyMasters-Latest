@@ -2,10 +2,7 @@ import {pool} from "./db.mjs";
 import {staffAuthId} from "./scopeGuards.mjs";
 
 // Join through the case's lead ID. Fall back to a unique linked login only on older threads.
-const threads = `SELECT l.id lead_id,m.id,m.data->>'sender_id' sender_id,
-  m.data->>'sender_role' sender_role,m.data->>'body' message,
-  activity_time(m.data->>'sent_at',m.created_at) created_at,m.data->>'source_id' source_id
- FROM app_records l JOIN app_records c ON c.table_name='case_conversations' AND c.data->>'merged_into' IS NULL
+const threadRows = ` FROM app_records l JOIN app_records c ON c.table_name='case_conversations' AND c.data->>'merged_into' IS NULL
   AND (c.data->>'lead_id'=l.id OR (nullif(c.data->>'lead_id','') IS NULL
    AND c.data->>'student_user_id'=l.data->>'user_id' AND NOT EXISTS(
      SELECT 1 FROM app_records other WHERE other.table_name='student_leads' AND other.id<>l.id
@@ -13,8 +10,23 @@ const threads = `SELECT l.id lead_id,m.id,m.data->>'sender_id' sender_id,
  JOIN app_records m ON m.table_name='case_messages' AND m.data->>'conversation_id'=c.id
  WHERE l.table_name='student_leads' AND l.id=ANY($1::text[])
  AND m.data->>'sender_role' IN ('student','counselor','telecaller','admin','super_admin','ai','system')
+ AND m.data->>'callback_status' IS DISTINCT FROM 'merged'
  AND coalesce(m.data->>'kind','text') NOT IN ('otp','internal','staff_note')
+`;
+const threads = `SELECT l.id lead_id,m.id,m.data->>'sender_id' sender_id,
+  m.data->>'sender_role' sender_role,m.data->>'body' message,
+  activity_time(m.data->>'sent_at',m.created_at) created_at,m.data->>'source_id' source_id
+ ${threadRows}
  ORDER BY created_at,m.id`;
+
+// Aggregate within the same scoped case set as the timeline. Never send message bodies with the tile.
+export async function caseCounts(ids) {
+  if (!ids.length) return new Map();
+  const {rows} = await pool.query(`SELECT l.id, count(*)::int AS total,
+    array_agg(m.data->>'source_id') FILTER (WHERE m.data->>'source_id' LIKE 'private_messages:%') AS imports
+    ${threadRows} GROUP BY l.id`, [ids]);
+  return new Map(rows.map(row => [row.id, {total:row.total, imports:new Set(row.imports || [])}]));
+}
 
 export async function enrichAdminActivity(state){
   // Never mutate the shared state cache used by other roles.
