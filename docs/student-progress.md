@@ -1,5 +1,12 @@
 # FlyMasters student journey
 
+**20 December 2026 · All 12 stages reviewed at [b93be96](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b93be96277261b3ca1aa46e5c9be4b4eb0ba5d57).** Both branches pointed to this revision before the tracker edit. The older handoff note about keeping AUTH off main is stale. Branch parity does not establish deployment.
+
+- [x] Local PostgreSQL 16.12 · The documented two-worker run and a separate serial run each passed 990/990 with zero skips. Typecheck and web build passed. GitHub returned no push or pull request runs for this SHA.
+- [ ] Test setup · A separate four-worker run on an empty database hit a concurrent pgcrypto installation conflict in 001_baseline.sql before counselorConversationScope.db could run. With pgcrypto installed once before workers started, all 990 passed at four workers with zero skips. The failed run stopped that test file at setup. It recorded 968 passes and one file failure.
+- [ ] Acceptance · The [manual register](https://docs.google.com/spreadsheets/d/14R-5D2cFen2Tw8jNMDJ_lUcOFdkrj13FY5jSxQh0hP4/edit) shows 205 unrun checks per branch. The earlier 38/38 headless run covers cb68cc7 only. No new live QA, device or owner sign-off.
+- [ ] Next · T01, T02 and T04 on an approved isolated candidate. Pass when direct and referred signup each produce one linked case, wrong and expired codes keep the dashboard locked, a valid resend has a signed delivery receipt, and refresh resumes the same thread with the correct referral state.
+
 **19 December 2026 · Tabs and student mobile follow-up.** [T1–T2 and M1–M7](delivery/evidence.md#tabs-and-mobile) on development. Staff logins are independent per tab. Local a2ffbe5 passed 990/990, typecheck and build. Debug APK signature verified. Android retest, authenticated browser verification and client sign-off remain pending.
 
 
@@ -94,9 +101,9 @@ flowchart TD
   B7 --> A8
   A8["09 · Applications"]:::plan --> B8["✓ Consent and atomic start"]:::done
   B8 --> A9
-  A9["10 · Documents"]:::plan --> B9["Headless upload and review passed · revocation pending"]:::partial
+  A9["10 · Documents"]:::plan --> B9["✓ Scoped review, replacement history and former-owner denial"]:::done
   B9 --> A10
-  A10["11 · Tracking"]:::plan --> B10["Review sync"]:::review
+  A10["11 · Tracking"]:::plan --> B10["Local alert checks passed · cross-device sync pending"]:::partial
   B10 --> A11
   A11["12 · Release"]:::plan --> B11["QA pending"]:::partial
   classDef plan fill:#1460cb,color:#fff,stroke:#104ea1
@@ -187,7 +194,7 @@ At 7c510a1, shared by main and development, 77 focused PostgreSQL tests passed w
 
 Run T07 in the browser with two branches. Pass when a scoped Admin can assign a counselor as the caller, the caller logs contact and converts once on retry, and Admin sees the student awaiting assignment after refresh. In separate runs, assign the same employee and another eligible counselor. Both paths must preserve conversion credit and the conversation, and another branch must have no access or writes.
 
-The standard path keeps counselor assignment manual. The same revision introduces a Super Admin exception for explicit counselor preselection or direct conversion. An eligible preselection activates at conversion. If it becomes invalid, the student waits for manual assignment. The baseline and workbook specify manual handoff. Record the owner's decision on this exception separately before release acceptance.
+The standard path keeps counselor assignment manual. The same revision introduces a Super Admin exception for explicit counselor preselection or direct conversion. An eligible preselection activates at conversion. If it becomes invalid, the student waits for manual assignment. The baseline and workbook specify manual handoff. The [owner decision](delivery/requirements.md) allows the exception. Demonstrate the distinct branch Admin alert and audit entry before acceptance.
 
 ## Checklist follow-up · 10
 
@@ -205,20 +212,22 @@ Test a BTech graduate requesting a master's in Computer Science on staging. Conf
 
 | Stage | Control | Evidence and remaining checks |
 |---|---|---|
-|01|S01 S03 S13|0cd5e31 and studentChatVerification tests. Verify social entry and referral attribution through admin.|
+|01|S01 S03 S13|server/student/studentAuth.ts and whatsapp.ts preserve referral input. studentOtpFlow.db and authIdentity.db cover direct and referred signup, ownership and duplicate handling. Verify partner views and real delivery separately.|
 |02|S02 S12|server/student/whatsapp.ts and studentOtpFlow.db cover signed simulated receipts, duplicate sends, failures, retry, expiry, attempt limits, rollback and single consumption. Live delivery pending.|
-|03|S04–06|studentIntake tests. Verify summary edits and no false resume on mobile.|
-|04|S07–11|a9c4684 and studentAtomic tests. Check historic records and concurrent writes against staging.|
-|05|S14|studentMatches tests and isolated PGlite query passed for active MSc, inactive, wrong degree and near-match subject. Switching Masters to Bachelors returned MSc then BTech in an isolated database. Staging, eligibility, budget and intake remain unverified.|
-|06|S15|StudentUniversities Add saves a favorite. studentRanking tests and isolated PGlite confirmed rank persistence, isolation and stale rejection. Read-only rankings connected to Admin lead/student details, caller and counselor views and accepted shortlist. staffPreferences.db verifies ordering, scoped access, conversion handoff and no application creation. Component checks covered late responses and on-demand loading. Staging pending.|
-|07|S17|Both caller screens use shared conversion checks. studentConversion covers stale owner, branch, required fields and retries. Ordinary conversion leaves counselor ownership open. The new Super Admin exception has separate checks and awaits an architecture decision. Verify staff history and handoff in the browser.|
-|08|S16|Leadalerts separates the queues. scopeGuards verifies SQL-only caller assignment and branch denial. counselorOpenLead.db and leadAssignmentAuthz.db cover assigning a counselor as caller, conversion, same-person manual counselor assignment, conversion credit and denial outside a branch Admin’s scope. At b1e50d4, studentOtpFlow.db passed all six signed-in handoffs in both cache configurations (off and four seconds), including expiry, membership removal and restoration, and identity checks across branches. T07 and the exception decision remain open.|
-|09|S18|applicationWrites.db verifies current counselor and branch, consent, retries, rollback, course and intake separation, mirrored summaries and stale writes. Admin Applications already renders the counselor name. Live transitions, legacy links and notification delivery still need acceptance.|
-|10|S19–20|Degree targeting, country approval and upload authorization passed local checks. Browser publication, storage, review and correction remain open.|
-|11|S18 S21–26|Admin, Telecaller and Counselor badges count inbox rows separately from pop-ups. React component checks reproduced and verified retry for failed Open, Dismiss and Snooze. alertLifecycle.db covers ownership, expiry, conversion and later assignment. Earlier converted records were not backfilled. Cross-device QA, submission history, shared chat, privacy, performance and mobile remain open.|
-|12|S27–28|17 Dec 2026 · Latest record 6e1fb39, 959 isolated passes with zero skips and 44 focused passes. Typecheck and build passed with a bundle warning. Browser, provider and owner approval remain open. Earlier review at b1e50d4 against main 7c510a1. Disposable PostgreSQL 16.16 suite passed 956/956 with zero failures or skips. Typecheck and build passed with a large bundle warning. GitHub returned no push or pull request runs for either head. Live QA on the patched revision, real WhatsApp delivery and owner approval remain pending.|
+|03|S04–06|server/routes/cases.mjs and studentIntake tests separate completed and intended degrees and bind confirmation to the latest summary. Verify edits and resume on mobile.|
+|04|S07–11|saveStudentProfile in server/routes/cases.mjs, studentAtomic and studentOtpFlow.db cover rollback and stale edits. Check historic records and concurrent writes against staging.|
+|05|S14|server/lib/studentMatches.mjs, studentMatches tests and isolated PGlite query passed for active MSc, inactive, wrong degree and near-match subject. Switching Masters to Bachelors returned MSc then BTech in an isolated database. Staging, eligibility, budget and intake remain unverified.|
+|06|S15|StudentUniversities Add saves a favorite. server/lib/studentRanking.mjs limits ranking to saved choices. studentRanking tests and isolated PGlite confirmed rank persistence, isolation and stale rejection. Read-only rankings connected to Admin lead/student details, caller and counselor views and accepted shortlist. staffPreferences.db verifies ordering, scoped access, conversion handoff and no application creation. Component checks covered late responses and on-demand loading. Staging pending.|
+|07|S17|Both caller screens use shared conversion checks. studentConversion covers stale owner, branch, required fields and retries. Ordinary conversion leaves counselor ownership open. server/lib/studentConversion.mjs requires a next degree. The owner allows exceptional Super Admin conversion or preselection. Verify staff history and alerts in the browser.|
+|08|S16|Leadalerts separates the queues. scopeGuards verifies SQL-only caller assignment and branch denial. counselorOpenLead.db and leadAssignmentAuthz.db cover assigning a counselor as caller, conversion, same-person manual counselor assignment, conversion credit and denial outside a branch Admin’s scope. At b1e50d4, studentOtpFlow.db passed all six signed-in handoffs in both cache configurations (off and four seconds), including expiry, membership removal and restoration, and identity checks across branches. leadAssignmentAuthz.db also passed same and different counselor handoffs in both branches. T07 and the exceptional alert and audit demonstration remain open.|
+|09|S18|applicationWrites.db verifies current counselor and branch, consent, retries, rollback, course and intake separation, mirrored summaries and stale writes. server/lib/applicationWrites.mjs and applicationWrites.db cover serialized starts and document rights in both branches. Live transitions, legacy links and notification delivery still need acceptance.|
+|10|S19–20|server/lib/documentReview.mjs and tests/documentWorkflow.db.test.mjs passed UK Masters targeting, upload controls and replacement history in both branches. Competing reviews returned 200 and 409. After reassignment the former counselor received HTTP 403 and the new counselor could open the file. Visible T09, actual previews and cross-portal progress remain pending.|
+|11|S18 S21–26|Admin, Telecaller and Counselor badges count inbox rows separately from pop-ups. React component checks reproduced and verified retry for failed Open, Dismiss and Snooze. alertLifecycle.db covers ownership, expiry, conversion and later assignment. server/routes/cases.mjs, server/routes/counselor.mjs and counselorConversationScope.db cover concurrent reads and recipient isolation. Earlier converted records were not backfilled. Cross-device QA, submission history, shared chat, privacy, performance and mobile remain open.|
+|12|S27–28|See the 20 December review above. Authenticated browser and Android retests, actual OTP and recovery delivery, migration and rollback rehearsal, and client approval remain open. Release on hold.|
 
 ### Prior verification
+
+17 Dec 2026 · Record 6e1fb39, 959 isolated passes with zero skips and 44 focused passes. Typecheck and build passed with a bundle warning. Browser, provider and owner approval remain open. Earlier review at b1e50d4 against main 7c510a1. Disposable PostgreSQL 16.16 suite passed 956/956 with zero failures or skips. Typecheck and build passed with a large bundle warning. GitHub returned no push or pull request runs for either head. Live QA on the patched revision, real WhatsApp delivery and owner approval remain pending.
 
 15 Dec 2026 reviewed fe73ae6, then the shared head of main and this branch. Local suite without PostgreSQL: 689 passed, 0 failed, 262 skipped. Full disposable PostgreSQL 16 suite with serial test files: 951 passed, 0 failed or skipped. The focused PostgreSQL run also passed all 41 checks across counselorOpenLead, leadAssignmentAuthz, staffPreferences, applicationWrites, studentOtpFlow and alertLifecycle. Typecheck and build passed with a large-chunk warning. No CI runs returned for the reviewed head. Live browser QA, real WhatsApp delivery and owner approval remain pending.
 
