@@ -70,7 +70,7 @@ test("routes reachable without sign-in are exactly the known public ones", () =>
     // something anyone on the team does without an account, and for a public repository the commit is
     // public anyway. It reports the commit, branch, environment name and schema version only.
     "GET /__auth", "GET /__public_media", "GET /api/health", "GET /api/health", "GET /api/referral/:code",
-    "GET /api/version",
+    "GET /api/version", "GET /health", "GET /ready",
     // Refresh and sign-out are open because the access token is exactly what the caller cannot
     // present: refresh is called BECAUSE it expired, and sign-out has to work after it has. The
     // refresh token is the credential in both, it is single-use, and reuse revokes the whole sign-in

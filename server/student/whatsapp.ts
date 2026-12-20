@@ -67,6 +67,7 @@ export function isWhatsAppConfigured() {
 }
 
 function sendJson(res: ServerResponse, status: number, payload: unknown) {
+  if (status >= 400 && payload && typeof payload === "object") payload = {...payload,requestId:res.getHeader?.("X-Request-Id")};
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json");
   res.end(JSON.stringify(payload));
@@ -380,6 +381,7 @@ async function requireSession(req: IncomingMessage) {
   const token = readBearerToken(req);
   const staffAuth = token ? await staffFromJwt(token).catch(() => null) : null;
   if (staffAuth) {
+    (req as any).opsActor = {id:staffAuth.user.id,role:staffAuth.role};
     return { session: null as any, role: staffAuth.role, user: staffAuth.user };
   }
 
@@ -390,6 +392,7 @@ async function requireSession(req: IncomingMessage) {
     throw error;
   }
   const role = await getUserRole(session.user.id);
+  (req as any).opsActor = {id:session.user.id,role};
   return { session, role, user: session.user };
 }
 

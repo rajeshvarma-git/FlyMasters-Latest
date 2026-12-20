@@ -17,6 +17,11 @@ export default defineConfig(({ mode }) => {
   const apiTarget = env.VITE_API_TARGET || "http://127.0.0.1:8788";
 
   return {
+    define: { __FM_MONITOR__: JSON.stringify({
+      dsn: mode === "development" || mode === "test" ? "" : env.SENTRY_DSN || "",
+      release: env.RAILWAY_GIT_COMMIT_SHA || env.GITHUB_SHA || "local",
+      environment: env.RAILWAY_ENVIRONMENT_NAME || env.APP_ENV || "dev"
+    }) },
     server: {
       host: true,
       port: 8080,

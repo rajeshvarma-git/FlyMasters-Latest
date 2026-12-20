@@ -1,3 +1,6 @@
+import { installOperations } from "./lib/operations.mjs";
+import { verifyDatabase } from "./lib/opsSafety.mjs";
+import { JWT_SECRET } from "./lib/env.mjs";
 import { protectHttp } from "./lib/httpProtection.mjs";
 import { identityInput } from "./lib/identityInput.mjs";
 import { requestTiming } from "./lib/requestTiming.mjs";
@@ -49,6 +52,7 @@ import { appliedMigrations, resolveBuildInfo } from "./lib/buildInfo.mjs";
 assertBootConfig();
 
 const app = express();
+const checkDeadlines = await installOperations(app,pool,process.env,JWT_SECRET);
 if (process.env.PERF_LOG === "1") app.use(requestTiming);
 app.set("trust proxy", 1);
 
@@ -71,7 +75,7 @@ app.get("/api/health", async (_req, res) => {
       commit: resolveBuildInfo(process.env).short,
     });
   } catch (error) {
-    res.status(503).json({ ok: false, error: error.message || "Database unreachable" });
+    res.status(503).json({ ok: false, error: "Database unreachable" });
   }
 });
 
@@ -153,6 +157,7 @@ app.use((error, _req, res, _next) => {
 });
 
 async function start() {
+  await verifyDatabase(pool,process.env);
   await new Promise((resolve) => {
     app.listen(PORT, "0.0.0.0", () => {
       console.log(`Fly Masters platform API on port ${PORT}`);
@@ -162,6 +167,8 @@ async function start() {
 
   try {
     const applied = await migrate();
+    void checkDeadlines();
+    setInterval(checkDeadlines,86400000).unref();
     void drainQueue();
     console.log(applied > 0 ? `Database migrated (${applied} new)` : "Database schema up to date");
   } catch (error) {

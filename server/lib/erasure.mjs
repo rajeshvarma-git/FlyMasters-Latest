@@ -67,6 +67,11 @@ export async function confirmDeletion(db,id,code,phone){
   });
 }
 export async function checkDelivery(to,db){
+  if ((process.env.RAILWAY_ENVIRONMENT_NAME || process.env.RAILWAY_ENVIRONMENT || process.env.APP_ENV || process.env.NODE_ENV)?.toLowerCase() === "staging") {
+    const allowed = process.env.STAGING_WHATSAPP_TEST_NUMBER;
+    if (!allowed || !/^\+?\d{8,15}$/.test(allowed) || String(to).replace(/^\+/,"") !== allowed.replace(/^\+/,""))
+      throw new Error("Staging delivery restricted to the test recipient");
+  }
   if(!to) return;
   if(!db) db=(await import("./db.mjs")).pool;
   const result=await db.query(`SELECT 1 FROM student_erasure e JOIN auth_users u ON e.user_id=u.id

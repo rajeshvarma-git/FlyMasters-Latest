@@ -49,7 +49,6 @@ export async function sendVerificationEmail(to, code) {
   const transport = getTransporter();
   if (!transport) {
     if (IS_DEV) {
-      console.log(`[email-dev] Verification code for ${to}: ${code}`);
       return { dev: true };
     }
     throw new Error(

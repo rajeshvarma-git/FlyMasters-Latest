@@ -16,6 +16,9 @@ permissions:
 jobs:
   apk:
     runs-on: ubuntu-latest
+    env:
+      SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+      APP_ENV: ${{ contains(inputs.api_base_url, 'staging') && 'staging' || 'production' }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
