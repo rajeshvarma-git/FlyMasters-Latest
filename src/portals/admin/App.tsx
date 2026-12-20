@@ -45,6 +45,7 @@ const CommsLog = lazy(() => import("@admin/admin/CommsLog"));
 const ChatSupervision = lazy(() => import("@admin/admin/ChatSupervision"));
 const Escalations = lazy(() => import("@admin/admin/Escalations"));
 const ChangeHistory = lazy(() => import("@admin/admin/ChangeHistory"));
+const DeletionRequests = lazy(() => import("@admin/admin/DeletionRequests"));
 const SuperControls = lazy(() => import("@admin/admin/SuperControls"));
 const Notifications = lazy(() => import("@admin/admin/Notifications"));
 const Telecallers = lazy(() => import("@admin/admin/Telecallers"));
@@ -136,6 +137,7 @@ export default function App() {
               <Route path="supervision" element={<ChatSupervision />} />
               <Route path="escalations" element={<Escalations />} />
               <Route path="change-history" element={<ChangeHistory />} />
+              <Route path="deletion-requests" element={<DeletionRequests />} />
               <Route path="controls" element={<SuperControls />} />
               <Route path="notifications" element={<Notifications />} />
               <Route path="team-status" element={<TeamStatus />} />

@@ -1,3 +1,5 @@
+import {isStoreReview} from "./lib/studentPreviewMock";
+import {PublicInfo} from "./components/StoreInfo";
 import { lazy } from "react";
 import React, { useEffect } from 'react';
 import { Toaster } from "@student/components/ui/toaster";
@@ -41,14 +43,14 @@ function MobileShell({ children }: { children: React.ReactNode }) {
 
 function StudentAccess({ children }: { children: React.ReactNode }) {
   const { user, loading, signOut, userRole, roleLoading } = useAuth();
+  const { pathname } = useLocation();
   const studentOnly = import.meta.env.MODE === "student-native";
   useEffect(()=>{
     if (studentOnly && user && !roleLoading && userRole && userRole !== "student") void signOut();
   },[studentOnly,user,roleLoading,userRole,signOut]);
   if (studentOnly && user && (roleLoading || userRole !== "student")) return <div role="status">Checking student access…</div>;
-  const { pathname } = useLocation();
   if (loading) return <div role="status">Checking your session…</div>;
-  if (!user || pathname === "/auth") return <>{children}</>;
+  if (isStoreReview() || !user || pathname === "/auth" || ["/privacy","/terms","/delete-account"].includes(pathname)) return <>{children}</>;
   return (
     <WhatsAppVerificationGate key={user.id} portalUserId={user.id} onSignOut={signOut} advisor={<VerifiedStudentCaseChat compact onboarding />}>
       {children}
@@ -107,6 +109,7 @@ const App = () => {
                   <Route path="/destinations/:slug" element={<CountryDetail />} />
                   <Route path="/dashboard/*" element={<Dashboard />} />
                   <Route path="/student/*" element={<Dashboard />} />
+                  {["privacy","terms","delete-account"].map(page=><Route key={page} path={"/"+page} element={<PublicInfo page={page}/>}/>)}
                   <Route path="/auth" element={<Auth />} />
                   <Route path="*" element={<NotFound />} />
                 </Routes>

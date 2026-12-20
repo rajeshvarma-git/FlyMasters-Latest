@@ -149,7 +149,7 @@ export default function Documents() {
           <Card key={doc.id} className="p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="font-semibold">{doc.document_type} · {doc.countries?.join(", ") || "No country linked"}</p>
+                <p className="font-semibold">{doc.document_type} · {doc.countries?.join(", ") || "All countries"}</p>
                 {!!doc.versions?.length && <details className="mt-2 text-sm">
                   <summary>Earlier versions ({doc.versions.length})</summary>
                   {doc.versions.map(v=><div key={v.id} className="py-2">

@@ -329,6 +329,23 @@ test(
           assert.deepEqual(await readPair(), after);
           const own = async table => (await call("/__local_db?table=" + table)).rows.filter(r => r.user_id === session.user.id);
           const profiles = await own("profiles"), cases = await own("student_leads");
+          // A stale session cannot overwrite the winner. A valid session can still retry.
+          token = "expired-" + session.user.id;
+          await pool.query("INSERT INTO auth_sessions(token,user_id,expires_at) VALUES ($1,$2,now()-interval '1 minute')", [token,session.user.id]);
+          await call(url, { ...winner, expected_updated_at: after[0].updated_at, course_preferences: "Stale edit" }, 401);
+          assert.deepEqual(await readPair(), after);
+          token = studentToken;
+          assert.equal((await call(url, winner)).updated_at, after[0].updated_at);
+          // Concurrent tabs should read the saved profile without changing either record.
+          const reads = await Promise.all(Array.from({length: 6}, () => call("/__local_db?table=profiles")));
+          for (const {rows} of reads) {
+            assert.deepEqual(rows.filter(row => row.user_id === session.user.id), profiles);
+            for (const row of rows.filter(row => row.user_id !== session.user.id)) {
+              assert.equal(row.user_id, caller.id);
+              assert.ok(Object.keys(row).every(key => ["user_id", "first_name", "last_name", "full_name"].includes(key)));
+            }
+          }
+          assert.deepEqual(await readPair(), after);
           assert.equal(profiles.length, 1);
           assert.equal(cases.length, 1);
           assert.equal(profiles[0].updated_at, after[0].updated_at);
@@ -424,7 +441,10 @@ test(
             const response = await call("/api/case/me/messages", { message, client_message_id:"student-question-" + turn });
             const replies = response.messages.filter(m=>m.sender_role==="ai");
             assert.equal(replies.length,1,message);
-            if (turn===2) assert.match(replies[0].body,/uni-assist/);
+            if (turn===2) {
+              assert.match(replies[0].body,/uni-assist/);
+              assert.equal(replies[0].source,null);
+            }
             if (turn<2) assert.match(replies[0].body,/reply here/i);
           }
           const callback = { message: "Please call me about my study plans.", client_message_id: "callback-request-001" };

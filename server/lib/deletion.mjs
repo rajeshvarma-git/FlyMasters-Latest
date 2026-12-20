@@ -65,6 +65,10 @@ export async function deleteLeadOrStudent(db, id) {
   const userId = String(sqlRow?.user_id || data.user_id || "") || null;
   const keys = [...new Set([...leadIds, ...(userId ? [userId] : [])])];
 
+  if (userId && (await tryRun(db, "SELECT 1 FROM student_erasure WHERE user_id=$1", [userId])).rowCount) {
+    throw new DeleteRefused("Use Deletion requests to erase this student without a recovery snapshot.");
+  }
+
   // Money first: never delete the lead that a partner commission points at.
   const owed = await tryRun(
     db,

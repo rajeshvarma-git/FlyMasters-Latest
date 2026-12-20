@@ -1,0 +1,10 @@
+{
+  "status": "CLIENT TO CONFIRM",
+  "contact": "rajesh@flymasters.in",
+  "keepSubmittedApplications": true,
+  "keepFinancialRecords": true,
+  "keepDeletionAudit": true,
+  "notice": "After approval we remove your account, profile, conversations, uploads, shortlists, verification records and notifications. We retain only anonymised submitted application details, required invoice and payment records, and a deletion audit without student details.",
+  "receipt": "Request received. Your account will be deleted within 30 days. You'll get a WhatsApp/email confirmation.",
+  "confirmation": "Your Fly Masters student account has been deleted."
+}

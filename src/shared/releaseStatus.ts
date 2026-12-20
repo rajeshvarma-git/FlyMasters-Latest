@@ -66,6 +66,7 @@ group(managers,`
 group(managers,"/checklist-builder|Country checklists|Build and version country requirements.","live","")
 group(managers,"/automation|Automation|Configure event-based communication.","live","")
 group(["super_admin"],`
+/deletion-requests|Deletion requests|Review deadlines and approve permanent student erasure.
 /controls|Controls and activity|Manage protected switches and inspect audits.
 `)
 group(["counselor"],`
@@ -141,6 +142,7 @@ group(ops,"/users|Users|Manage accounts and access.")
 group(ops,"/alert-settings|Alert settings|Configure alert delivery.")
 group(ops,"/comms-log|Delivery log|Review communication outcomes.")
 group(ops,"/change-history|Change history|Inspect recorded configuration changes.")
+group(["admin"],"/deletion-requests|Deletion requests|Super Admin only: approve student account erasure within 30 days.")
 group(managers,"/transfer-work|Transfer work|Reassign selected records.")
 group([...ops,"telecaller"],"/signup|Staff signup|Open the account entry screen.","live","")
 group(["student"],"/travel|Travel packages|Browse trips and submit inquiries.","live","")

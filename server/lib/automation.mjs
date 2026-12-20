@@ -183,7 +183,11 @@ export async function deliver({ channel, template, context, recipient, rule = nu
 
   if (channel === "whatsapp" && base.recipientType === "student" && !studentUpdatesEnabled())
     return logCommunication({ ...base, status:"skipped", skipReason:"student_updates_off" });
-  if (await hasOptedOut(recipient.id, channel, recipient.type || "student")) {
+  const pending=recipient.type==="staff" ? false : (await pool.query(
+    `SELECT 1 FROM student_erasure e WHERE e.user_id=ANY($1::text[]) OR e.user_id IN
+      (SELECT data->>'user_id' FROM app_records WHERE table_name='student_leads' AND id=ANY($1))`,
+    [[recipient.studentId,recipient.id].filter(Boolean)])).rowCount;
+  if (pending || await hasOptedOut(recipient.id, channel, recipient.type || "student")) {
     return logCommunication({ ...base, status: "skipped", skipReason: "opted_out" });
   }
   if (rule && inQuietHours(rule)) {

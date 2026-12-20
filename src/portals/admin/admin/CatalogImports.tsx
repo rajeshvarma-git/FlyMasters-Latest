@@ -63,7 +63,7 @@ export function CatalogImports({changed}:{changed:()=>Promise<void>}){
   });
   const showRows=(status:string)=>run(async()=>setRows(await api<Row[]>("/catalog/imports/"+job?.id+"/rows?status="+status)));
   const uploadFiles=(e:React.ChangeEvent<HTMLInputElement>)=>{
-        const files=Array.from(e.target.files||[]).filter(f=>/\.(csv|xlsx|tsv)$/i.test(f.name)&&!f.name.startsWith('~$'));e.target.value="";
+        const files=Array.from(e.target.files||[]).filter(f=>!(/nexus/i.test(dataset) && /(^|[\\/])Skipped[\\/]/i.test(f.webkitRelativePath||f.name)) && /\.(csv|xlsx|tsv)$/i.test(f.name)&&!f.name.startsWith('~$'));e.target.value="";
         void run(async()=>{if(!files.length)throw Error('Choose a folder with CSV, TSV or XLSX files.');for(const file of files){
           const form=new FormData();form.append("file",file);
           const params=new URLSearchParams({dataset,priority:String(priority),country,path:file.webkitRelativePath||file.name});

@@ -475,3 +475,29 @@ Pending full regression, visible browser verification and client approval. After
 - Admin and Branch Head initially saw six employees across branches. After 3c8944f each saw only three local employees and two students. Super Admin retained six employees and four students. Combined membership passed database regression.
 - Node 20 focused regression passed 95/96 first run. Profile connection timed out during signup and six handoffs. The same test passed 1/1 alone on fresh PostgreSQL. The visible profile also timed out during concurrent testing. Browser access became unavailable before keyboard destination controls could be rechecked. Cause unconfirmed.
 - Next pass covers profile retry under load, keyboard controls, session renewal, previous-file download, oversized file, preference ranking, double start and withdrawal. Full regression and final T08/T09 acceptance remain open. Local servers stopped. No production changes.
+
+## JOURNEY-1 edge checks
+
+20 December 2026 · Clean dev 2405d5b, main comparison 6cceccd. Tests only at 3ed53c0. Node 20, isolated loopback PostgreSQL, synthetic data, simulated Meta. Database stopped after verification.
+
+- First run 49/50. The new assertion incorrectly excluded the assigned caller name. Updated the test to check the caller ID and restrict returned fields to ID and names. Final run 50/50 with zero skips across nine focused files.
+- Hyderabad and Vizag student handoffs exercised six simultaneous profile reads per case, stable saved data, expired session rejection without writes and valid-session retry. Staff refresh rotation and replay were tested separately. No profile timeout on the final run. The previous timeout cause remains unknown.
+- Both branches covered ranking three choices, declining and accepting, serialized application starts, submission and withdrawal permissions. Document checks covered oversized uploads, earlier PDF versus current JPEG contents and former owner and cross-branch denial.
+- Browser provider reported local browser access unavailable for this chat. Repeat profile loading under load, keyboard destination toggles, session renewal during save, earlier file download, oversized upload, ranking, double start and withdrawal visibly in both branches. T08/T09 and full release acceptance remain open. No runtime changes, merge or deployment.
+
+## AI-1 and STORE-1
+
+20 December 2026 · Started clean on fix/student-atomic-intake at 525f7e9. Compared with remote main 0a4f34a. Implementation 08fbafe. No migration or deployment.
+
+- Student and staff chat, catalogue imports, counselor documents and Android workflow. [Configuration, reviewer isolation and retention](engineering.md#ai-1-and-store-1). No new permissions on real records. Nexus folder filtering skips nested Skipped directories before upload. Counselor documents without country labels show All countries.
+- Node 20, isolated PostgreSQL and simulated providers. Final focused run 54/54, no skips. Imported catalogue, budget and degree exclusions, separate saved fields, advisor fallback, Hyderabad and Vizag handoffs, duplicate deletion requests and caller isolation. Mocked reviewer credentials and audit checks. Workflow, scroll controls, polling, public pages and fallback label have source contract checks only. Initial typecheck found a missing client message ID type. Corrected the response and client type. Typecheck, web and student-native Vite builds passed.
+- No signed AAB. Repository signing secret names absent. No real reviewer credentials configured. Device, visible browser, live AI, full regression and owner acceptance pending. Verify the four-second visible thread and fifteen-second staff list refresh, retained scroll, reviewer login and logout and ordinary OTP enforcement on the release build.
+- Deletion is a confirmed request only. Staff must review it. No automatic erasure, compliance claim or final policy. Confirm retention and public contact, implement and prove minimal retention including files and backups, replace placeholder pages, then verify Play submission readiness.
+
+## Student erasure
+
+20 December 2026 · STORE-1 follow-up 9a9d2ae. Clean development start c6007ed, main comparison 0a4f34a. Migration 024 adds a request queue, scoped OTP records, retained application rows and pending-account controls. [Retention and operations](engineering.md#student-erasure--client-to-confirm).
+
+- Student profile, public deletion, access, communications, Super Admin queue and staff records. Typed DELETE or verified public WhatsApp challenge. One pending request per account. Immediate session revocation and routine message suppression. Deadline in red when overdue. Approval runs separately from recoverable staff deletion.
+- Local Node 20 and disposable PostgreSQL. Initial test harness sent a GET body. Corrected and passed. Focused regression 47/47, followed by 15/15 overlapping deletion checks after named-target and legacy deletion safeguards. No skips. Typecheck, web build and native student bundle passed. Hyderabad used profile confirmation and Vizag used simulated public OTP. Confirmed one final simulated email per approval, duplicate approval refusal, Admin denial, zero remaining target files, unrelated file preservation, anonymised application and payment retention and 404 on staff reopen.
+- Live messaging, restored backups and legacy unlinked records were not exercised. Test public and in-app wording, all-device logout, red overdue state and delivery in a controlled browser and device run. Monitor the queue to meet the 30-day deadline. No automatic approval or retry after provider failure. No production changes.

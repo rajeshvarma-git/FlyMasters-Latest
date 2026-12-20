@@ -1,3 +1,4 @@
+import { personalAnswer } from "../lib/catalog/advisor.mjs";
 import { futureIntake, intakeError } from "../../src/shared/intakeMonth.mjs";
 import { generalAdvice, confirmedAdvice } from "../lib/studyAdvice.mjs";
 import { normalizePhone } from "../../src/shared/identity.mjs";
@@ -379,6 +380,7 @@ function publicMessage(row, { staff = false } = {}) {
   const msg = {
     id: row.id,
     conversation_id: row.conversation_id,
+    ...(row.source_id?.startsWith("portal:student:") ? {client_message_id:row.source_id.split(":").at(-1)} : {}),
     kind: row.kind || "text",
     sender_role: row.sender_role,
     sender_id: row.sender_id || null,
@@ -386,7 +388,7 @@ function publicMessage(row, { staff = false } = {}) {
     body: row.body,
     data: row.data || null,
     channel: row.channel || "app",
-    source: row.source || null,
+    source: row.source === "faq" && !row.sources?.length ? null : row.source || null,
     sources: row.sources || [],
     review_status: row.review_status || null,
     reviewed_by_name: row.reviewed_by_name || null,
@@ -870,7 +872,21 @@ const ANSWER_SCHEMA = {
 };
 
 // Prefer approved content. Keep general planning separate from individual decisions.
-async function answerFromKnowledge(question, recent) {
+async function advisorAnswer(text, studentUserId) {
+  const profile=studentUserId ? await jsonFind("profiles","user_id",studentUserId) : null;
+  const personal=await personalAnswer(text,profile||{},pool,UNI_INTENT.test(text))
+    .catch(()=>({reply:"I couldn't check the catalogue. Your counselor will confirm.",sources:[]}));
+  if (personal) return personal;
+  if (!looksLikeQuestion(text) && !generalAdvice(text) && text.split(/\s+/).length<4) return null;
+  return answerFromKnowledge(text);
+}
+
+function attribution(answer) {
+  const source=answer.source || (answer.sources.length ? "faq" : null);
+  return {extra:{source,sources:answer.sources,review_status:source==="faq"?"pending":null}};
+}
+
+async function answerFromKnowledge(question) {
   if (!geminiConfigured()) return generalAdvice(question);
   const articles = await activeArticles();
   let corpus = "";
@@ -886,7 +902,7 @@ Answer briefly in the student's language. List only actual article titles used i
 
 ARTICLES:
 ${corpus}`;
-  const history = [...recent.slice(-6).map((m) => ({ role: m.sender_role === "student" ? "user" : "model", text: m.body })), { role: "user", text: question }];
+  const history = [{ role: "user", text: question }];
   try {
     const out = await geminiJson({ systemPrompt, history, schema: ANSWER_SCHEMA, temperature: 0.1 });
     const reply = String(out?.reply || "").trim();
@@ -1801,9 +1817,9 @@ async function handleStudentMessage(conversation, studentUserId, lead, owner, te
       return;
     }
     if (looksLikeQuestion(text)) {
-      const answer = await answerFromKnowledge(text, await rawMessages(conversation.id));
+      const answer = await advisorAnswer(text,studentUserId);
       const lead_in = answer ? answer.reply : "Good question — your Fly Masters advisor will help you with that once you're assigned.";
-      await aiSay(conversation, `${lead_in}\n\n${step.ask}`, answer ? { extra: { source: "faq", sources: answer.sources, review_status: "pending" } } : {});
+      await aiSay(conversation, `${lead_in}\n\n${step.ask}`, answer ? attribution(answer) : {});
       return;
     }
     const checked = validateStep(step.key, text);
@@ -1832,12 +1848,9 @@ async function handleStudentMessage(conversation, studentUserId, lead, owner, te
   }
 
   // 2. After intake: FAQ and general guidance, then handoff for unresolved cases.
-  const messages = await rawMessages(conversation.id);
-  const answer = looksLikeQuestion(text) || generalAdvice(text) || text.split(/\s+/).length >= 4
-    ? await answerFromKnowledge(text, messages)
-    : null;
+  const answer = await advisorAnswer(text,studentUserId);
   if (answer) {
-    await aiSay(conversation, answer.reply, { extra: { source: "faq", sources: answer.sources, review_status: "pending" } });
+    await aiSay(conversation, answer.reply, attribution(answer));
     return;
   }
   // A greeting gets a short hello (on WhatsApp silence looks broken);
@@ -1848,20 +1861,6 @@ async function handleStudentMessage(conversation, studentUserId, lead, owner, te
       : `Ask me anything — ${owner.name}, your ${owner.role}, will also reply here`;
     await aiSay(conversation, `Hi! 👋 I'm your Fly Masters AI assistant. ${who}.`);
     return;
-  }
-  // Asking for universities / courses: show real matches right here (a country in the message wins).
-  if (UNI_INTENT.test(text)) {
-    const profile = studentUserId ? await jsonFind("profiles", "user_id", studentUserId).catch(() => null) : null;
-    const known = knownProfile(profile, lead);
-    const countries = namedDestinations(text);
-    if (!countries.length) countries.push(...matchDestinations(known, profile, lead));
-    const country = countries.join(", ");
-    const unis = country ? (await recommendations(known, countries)).slice(0, 4) : [];
-    if (unis.length) {
-      const list = unis.map((u, i) => `${i + 1}. ${u.name}${u.location ? ` (${u.location})` : ""}${u.ranking && u.ranking !== "University catalogue" ? ` — ${u.ranking}` : ""} — ${u.programs[0]}`).join("\n");
-      await aiSay(conversation, `🎓 Catalogue options in ${country}:\n${list}\n\nWant fees, intakes or help applying? Tell me which one, and your advisor will confirm the details.`);
-      return;
-    }
   }
   if (ACK_ONLY.test(text.trim())) {
     await aiSay(conversation, "You’re welcome. I’m here if you have another question.");

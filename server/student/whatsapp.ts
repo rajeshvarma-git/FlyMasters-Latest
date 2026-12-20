@@ -1,3 +1,4 @@
+import {checkDelivery} from "../lib/erasure.mjs";
 import { personMatch } from "../lib/personMatch.mjs";
 import { allowedAttempt, clientIp } from "../lib/authAttempts.mjs";
 import { requireStudentUpdates } from "../lib/studentUpdates.mjs";
@@ -243,6 +244,7 @@ function graphUrl(path: string) {
 }
 
 async function graphPost(path: string, payload: Record<string, any>) {
+  await checkDelivery(payload.to,getPool());
   const token = getAccessToken();
   const response = await fetch(graphUrl(path), {
     method: "POST",

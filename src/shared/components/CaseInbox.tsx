@@ -1,3 +1,4 @@
+import {useChatScroll} from "@shared/components/useChatScroll";
 import { getAccessToken } from "@shared/lib/authClient";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -125,8 +126,7 @@ export default function CaseInbox({ title = "Student Chat" }: { title?: string }
   const [query, setQuery] = useState("");
   const [editing, setEditing] = useState<{ id: string; body: string } | null>(null);
   const retryRef = useRef<{ body: string; clientMessageId: string } | null>(null);
-  const endRef = useRef<HTMLDivElement>(null);
-  const lastCount = useRef(0);
+  const scroll=useChatScroll(selected,thread?.messages.at(-1)?.id);
   const [params] = useSearchParams();
   const preselected = useRef(false);
 
@@ -147,9 +147,12 @@ export default function CaseInbox({ title = "Student Chat" }: { title?: string }
     selectedRef.current = selected;
   }, [selected]);
 
+  const threadRevision=useRef(0);
+  const polling=useRef(false);
   const loadThread = useCallback(async (leadId: string) => {
+    const version=++threadRevision.current;
     const data = await request<Thread>(`/case/lead/${encodeURIComponent(leadId)}`);
-    if (selectedRef.current !== leadId) return;
+    if (selectedRef.current !== leadId || version!==threadRevision.current) return;
     setThread(data);
     setThreadError("");
   }, []);
@@ -175,27 +178,26 @@ export default function CaseInbox({ title = "Student Chat" }: { title?: string }
       if (document.hidden) return;
       if (document.visibilityState !== "visible") return;
       loadList().catch(() => {});
-      if (selected) loadThread(selected).catch(() => {});
-    }, 30000);
-    return () => window.clearInterval(poll);
-  }, [loadList, loadThread, selected]);
+    }, 15000);
+    const active = window.setInterval(() => {
+      if (document.hidden || !selected || polling.current || sending) return;
+      polling.current=true;
+      void loadThread(selected).catch(()=>{}).finally(()=>{polling.current=false;});
+    }, 4000);
+    return () => { window.clearInterval(poll); window.clearInterval(active); };
+  }, [loadList, loadThread, selected, sending]);
 
   useEffect(() => {
     if (!selected) return;
     setThread(null);
-    lastCount.current = 0;
+    retryRef.current=null;
+    setText("");
+
     loadThread(selected)
       .then(() => loadList().catch(() => {}))
       .catch((e) => setThreadError(e instanceof Error ? e.message : "Could not load the conversation"));
   }, [selected, loadThread, loadList]);
 
-  useEffect(() => {
-    const count = thread?.messages.length || 0;
-    if (count !== lastCount.current) {
-      lastCount.current = count;
-      endRef.current?.scrollIntoView({ behavior: "smooth" });
-    }
-  }, [thread]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -213,11 +215,14 @@ export default function CaseInbox({ title = "Student Chat" }: { title?: string }
         method: "POST",
         body: { message: body, client_message_id: clientMessageId },
       });
+      if (selectedRef.current !== selected) return;
       retryRef.current = null;
       setText("");
-      setThread((t) => (t ? { ...t, messages: [...t.messages, message] } : t));
+      setThread((t) => (t ? { ...t, messages: [...t.messages.filter(m=>m.id!==message.id), message] } : t));
+      void loadThread(selected).catch(()=>{});
       loadList().catch(() => {});
     } catch (e) {
+      if(selectedRef.current!==selected) return;
       retryRef.current = { body, clientMessageId };
       setThreadError(`${e instanceof Error ? e.message : "Message not sent"} You can retry safely.`);
     } finally {
@@ -232,8 +237,10 @@ export default function CaseInbox({ title = "Student Chat" }: { title?: string }
         `/case/lead/${encodeURIComponent(selected)}/messages/${encodeURIComponent(messageId)}/review`,
         { method: "POST", body: { action, body } },
       );
+      if(selectedRef.current!==selected) return;
       setThread((t) => (t ? { ...t, messages: t.messages.map((m) => (m.id === message.id ? message : m)) } : t));
       setEditing(null);
+      void loadThread(selected).catch(()=>{});
       loadList().catch(() => {});
     } catch (e) {
       setThreadError(e instanceof Error ? e.message : "Could not save");
@@ -379,7 +386,7 @@ export default function CaseInbox({ title = "Student Chat" }: { title?: string }
                 )}
               </div>
 
-              <div className="flex-1 space-y-2 overflow-y-auto bg-slate-50 p-4">
+              <div ref={scroll.box} onScroll={scroll.onScroll} className="flex-1 space-y-2 overflow-y-auto bg-slate-50 p-4">
                 {threadError && <p className="text-sm text-red-600">{threadError}</p>}
                 {thread?.messages.map((m) => {
                   if (m.kind === "system") {
@@ -405,7 +412,7 @@ export default function CaseInbox({ title = "Student Chat" }: { title?: string }
                       >
                         <p className={`mb-0.5 flex items-center gap-1 text-[11px] font-medium ${student || ai ? "text-slate-500" : "text-emerald-50"}`}>
                           <RoleIcon role={m.sender_role} className="h-3 w-3" />
-                          {student ? thread.student.name : ai ? (faq ? "AI Advisor · from FAQs" : "AI Advisor") : `${m.sender_name || LABEL[m.sender_role]} · ${LABEL[m.sender_role]}`}
+                          {student ? thread.student.name : ai ? (m.source === "catalogue" ? "AI Advisor · Catalogue" : faq ? "AI Advisor · from FAQs" : "AI Advisor") : `${m.sender_name || LABEL[m.sender_role]} · ${LABEL[m.sender_role]}`}
                         </p>
                         {editing?.id === m.id ? (
                           <div className="space-y-2">
@@ -470,8 +477,9 @@ export default function CaseInbox({ title = "Student Chat" }: { title?: string }
                     </div>
                   );
                 })}
-                <div ref={endRef} />
+
               </div>
+            {scroll.unseen && <button type="button" className="self-center rounded-full bg-blue-700 px-4 py-2 text-white" onClick={scroll.jump}>New messages ↓</button>}
 
               {thread && thread.can_reply === false ? (
                 <p className="border-t bg-slate-50 p-3 text-center text-sm text-slate-500">

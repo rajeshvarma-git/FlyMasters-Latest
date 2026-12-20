@@ -8,7 +8,7 @@
 | Portal | Live | Beta | Soon | Retired |
 |---|---:|---:|---:|---:|
 | Admin | 58 | 0 | 7 | 55 |
-| Super Admin | 59 | 0 | 7 | 55 |
+| Super Admin | 60 | 0 | 7 | 55 |
 | Branch Head | 49 | 0 | 5 | 0 |
 | Accountant | 4 | 0 | 2 | 0 |
 | Counselor | 19 | 0 | 5 | 0 |
@@ -43,12 +43,12 @@ Counts include tabs and shortcuts. Shared entries count once per applicable role
 | live | Applications, Assign counselor, Attendance administration, Authentication, Automation, Branch coverage |
 | live | Branches, Caller chat, Caller detail, Change history, Chat monitor, Chat supervision |
 | live | Checklist and status, Checklist setup shortcut, Controls and activity, Counselor chat, Counselor detail, Counselor roster |
-| live | Counselors, Country checklists, Dashboard, Delivery log, Documents, Documents setup |
-| live | Help, Help shortcut, HR administration, Lead alerts, Lead detail, Leads |
-| live | Leave administration, Login, Message templates, Notifications, Record summary, Reported chats |
-| live | Shortlists, Staff sign-in, Staff signup, Status words, Student applications, Student chats |
-| live | Student choices, Student files, Student record, Students, Team status, Telecallers |
-| live | Transfer work, Unassigned students, Universities, Users, WhatsApp inbox |
+| live | Counselors, Country checklists, Dashboard, Deletion requests, Delivery log, Documents |
+| live | Documents setup, Help, Help shortcut, HR administration, Lead alerts, Lead detail |
+| live | Leads, Leave administration, Login, Message templates, Notifications, Record summary |
+| live | Reported chats, Shortlists, Staff sign-in, Staff signup, Status words, Student applications |
+| live | Student chats, Student choices, Student files, Student record, Students, Team status |
+| live | Telecallers, Transfer work, Unassigned students, Universities, Users, WhatsApp inbox |
 | coming_soon | AI email templates, Email OAuth, Enrolled, Finance, Salary, Visa tracking |
 | coming_soon | WhatsApp updates |
 

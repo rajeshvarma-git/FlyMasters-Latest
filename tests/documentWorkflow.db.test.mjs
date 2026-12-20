@@ -203,7 +203,9 @@ for (const branch of ["Hyderabad", "Vizag"]) {
     assert.equal(await count("document_versions"), 1);
     const version=(await pool.query("SELECT id,data FROM app_records WHERE table_name='document_versions' AND data->>'document_id'=$1",[doc.id])).rows[0];
     assert.equal(version.data.admin_comments,"Missing page");
-    await ok(h.file,other,version);
+    const original = await ok(h.file, other, version);
+    assert.equal(original.dataUrl, "data:application/pdf;base64," + Buffer.from("%PDF-1.4").toString("base64"));
+    assert.equal((await ok(h.file, other, doc)).dataUrl, "data:image/jpeg;base64,/9j/AA==");
     assert.equal((await run(h.file,{actor:counselor,params:version})).code,403);
     assert.equal((await run(h.file,{actor:asC(other.id,scopeOf(away)),params:version})).code,403);
     for (const actor of [admin, other]) assert.equal((await ok(h.staff, actor, lead)).checklists[0].progress, 33);

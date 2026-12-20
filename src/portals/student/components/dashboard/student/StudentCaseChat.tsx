@@ -1,3 +1,5 @@
+import {isStoreReview} from "@student/lib/studentPreviewMock";
+import {useChatScroll} from "@shared/components/useChatScroll";
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Bot, GraduationCap, Headphones, User, BookOpen, PencilLine, CheckCircle2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -73,6 +75,7 @@ function Bubble({ m, onRetry }: { m: DisplayMessage; onRetry?: () => void }) {
           </p>
         )}
         <p className="text-sm leading-relaxed whitespace-pre-wrap">{m.body}</p>
+        {m.source === 'catalogue' && <small>Catalogue</small>}
         {m.source === 'faq' && (
           <p className="text-[11px] mt-2 text-muted-foreground flex items-center gap-1">
             {m.review_status === 'corrected' ? (
@@ -114,6 +117,7 @@ interface StudentCaseChatProps {
 }
 
 export function StudentCaseChat(props: StudentCaseChatProps = {}) {
+  if (isStoreReview()) return <VerifiedStudentCaseChat {...props} />;
   return <WhatsAppVerificationGate><VerifiedStudentCaseChat {...props} /></WhatsAppVerificationGate>;
 }
 
@@ -124,8 +128,7 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
   const [loadError, setLoadError] = useState('');
   const [intakeDone, setIntakeDone] = useState(false);
   const [sending, setSending] = useState(false);
-  const endRef = useRef<HTMLDivElement>(null);
-  const lastCount = useRef(0);
+  const scroll=useChatScroll("student",messages.at(-1)?.id);
 
   const summary = useRef<string | null>(null);
   const field = useRef<string | null>(null);
@@ -138,7 +141,7 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
     if (revision.current !== current) return;
     summary.current = data.summary_version;
     field.current = data.intake_field;
-    setMessages(data.messages);
+    setMessages(prev=>[...data.messages,...prev.filter(m=>m.local_status==="failed" && !data.messages.some(r=>r.client_message_id===m.client_message_id))]);
     setOwner(data.owner);
     setIntakeDone(data.intake_complete);
     setLoadError('');
@@ -148,11 +151,13 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
     load()
       .catch((error) => setLoadError(error instanceof Error ? error.message : 'Could not load your chat.'))
       .finally(() => setLoading(false));
+    let polling=false;
     const poll = window.setInterval(() => {
-      if (document.hidden) return;
+      if (document.hidden || polling) return;
       if (document.visibilityState !== 'visible') return;
-      load().catch(() => {});
-    }, 30000);
+      polling=true;
+      load().catch(() => {}).finally(()=>{polling=false;});
+    }, 4000);
     return () => window.clearInterval(poll);
   }, [load]);
 
@@ -160,12 +165,6 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
     onOwnerChange?.(owner);
   }, [owner, onOwnerChange]);
 
-  useEffect(() => {
-    if (messages.length !== lastCount.current) {
-      lastCount.current = messages.length;
-      endRef.current?.scrollIntoView({ behavior: 'smooth' });
-    }
-  }, [messages, sending]);
 
   const send = async (body: string, retryId?: string, expectedField = field.current, summaryVersion = summary.current) => {
     if (!body.trim() || busy.current) return;
@@ -198,6 +197,8 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
       setOwner(result.owner);
       setIntakeDone(Boolean(result.intake_complete));
       setMessages((prev) => [...prev.filter((m) => m.id !== temp.id && !result.messages.some(reply => reply.id === m.id)), ...result.messages]);
+      busy.current=false;
+      void load().catch(()=>{});
     } catch (error) {
       setMessages((prev) => prev.map((m) => m.id === temp.id ? { ...m, local_status: 'failed' as const } : m));
       toast.error(error instanceof Error ? error.message : 'Message not sent. Use Retry to send the same message safely.');
@@ -236,7 +237,7 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
               Your {ROLE_LABEL[owner.role].toLowerCase()}: <span className="font-medium text-foreground">{owner.name}</span>
             </div>
           )}
-          <div
+          <div ref={scroll.box} onScroll={scroll.onScroll}
             className={`flex-1 overflow-y-auto space-y-1 bg-gradient-to-b from-background/50 to-background ${compact ? 'p-3' : 'p-4 sm:p-6'}`}
             role="log"
             aria-label="Chat conversation"
@@ -298,8 +299,9 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
               return <Bubble key={m.id} m={m} onRetry={m.local_status === 'failed' ? () => send(m.body, m.client_message_id, m.expectedField, m.summaryVersion) : undefined} />;
             })}
             {sending && <EnhancedTypingIndicator />}
-            <div ref={endRef} />
+
           </div>
+            {scroll.unseen && <button type="button" className="self-center rounded-full bg-blue-700 px-4 py-2 text-white" onClick={scroll.jump}>New messages ↓</button>}
 
           {intakeDone && (
             <div className="flex flex-wrap gap-3 px-4 py-2 text-sm">

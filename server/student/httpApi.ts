@@ -1,3 +1,6 @@
+import {storeLogin} from "./store";
+import {publicPolicy,sendDeletionCode,confirmDeletion,requestErasure} from "../lib/erasure.mjs";
+import {normalizeWhatsAppPhone} from "./whatsapp";
 import { allowedAttempt, clientIp, creditSuccess } from "../lib/authAttempts.mjs";
 import { isPublicMediaPath, allowedPublicMediaType } from "../../src/shared/publicMedia";
 import type { IncomingMessage, ServerResponse } from "http";
@@ -237,7 +240,35 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
           return;
         }
       }
+      if(body.action==="erasure_policy"){sendJson(res,200,publicPolicy());return;}
+      if(body.action==="erasure_code" || body.action==="erasure_confirm"){
+        const phone=normalizeWhatsAppPhone(String(body.phone||""));
+        const issue=body.action==="erasure_code";
+        if(!phone || !await allowedAttempt(getPool(),body.action+"-ip",clientIp(req),25) ||
+           !await allowedAttempt(getPool(),body.action,phone,issue?4:10)){
+          sendJson(res,429,{error:"Check the number or retry in 15 minutes."});return;
+        }
+        if(issue){
+          const challenge=await sendDeletionCode(getPool(),phone,sendWhatsAppOtpTemplate);
+          sendJson(res,200,{challenge});return;
+        }
+        const ok=await confirmDeletion(getPool(),String(body.challenge||""),String(body.code||""),phone);
+        sendJson(res,ok?202:400,ok?{receipt:publicPolicy().receipt}:{error:"Wrong or expired deletion code."});return;
+      }
+      if (body.action === "request_erasure") {
+        const viewer=await viewerFromRequest(req);
+        if (viewer?.role!=="student" || body.confirm!=="DELETE") {
+          sendJson(res,403,{error:"Confirm deletion from your student account."}); return;
+        }
+        if(!await requestErasure(getPool(),viewer.userId)){sendJson(res,403,{error:"Student access required."});return;}
+        sendJson(res,202,{requested:true,receipt:publicPolicy().receipt}); return;
+      }
       if (body.action === "signin") {
+        const review=await storeLogin(getPool(),String(body.email||""),body.password);
+        if(review!==null){
+          sendJson(res,review?200:401,review?{storeReview:true}:{error:"Invalid email or password"});
+          return;
+        }
         const result = await signInUser(body.email, body.password, sendWhatsAppOtpTemplate);
         const email = String(body.email || "").trim().toLowerCase();
         const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].trim() || null;

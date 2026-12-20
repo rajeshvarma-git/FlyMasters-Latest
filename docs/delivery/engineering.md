@@ -237,3 +237,24 @@ The directory combines active university records with program totals. A school-o
 ### JOURNEY-1 · 20 December 2026
 
 With branch enforcement enabled, /api/state filters users, counselors and dual-role callers by effective membership. Multi-branch managers retain their combined scope. Super Admin and all-branch access remain global. See server/routes/core.mjs and tests/leadAssignmentAuthz.db.test.mjs at 3c8944f. [Browser evidence](evidence.md#journey-1-browser)
+
+## AI-1 and STORE-1
+
+The advisor reads saved profile fields and catalogReads. It searches the first 100 results per saved destination at the saved degree and subject. Up to five distinct program labels are returned. Comparable prices above budget are excluded. Unpriced and other-currency options need confirmation. No exchange rate is assumed. Source labels distinguish catalogue IDs from active FAQ titles. General advice has no badge. Visible case threads refresh every four seconds and the staff inbox every fifteen. Sends trigger another fetch.
+
+### Store configuration
+
+- Manual Android APK workflow on a reviewed branch. Choose signed_bundle and confirm the API origin. Build student-native only, SDK 36, versionCode 2, versionName 1.0.1. Increase the code before subsequent Play uploads. Set repository Actions secrets ANDROID_KEYSTORE_BASE64 (base64 upload keystore), ANDROID_STORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD. Use the client-controlled upload key. Signing requires all four. The workflow checks the signature, uploads the AAB as an artifact and never publishes it to Play.
+- Store review defaults off. Use a reserved email with no auth_users row as STORE_REVIEW_EMAIL. Set STORE_REVIEW_PASSWORD_HASH to the output of server/student/password.ts hashPassword via secure provisioning. Enable STORE_REVIEW_ENABLED=1 only for review. Never put the password in a build. Existing sign-in throttles apply. Review audit actions are store.review.signin and store.review.denied. No backend session, OTP waiver for ordinary users or student database identity is issued. The app uses fictional preview rows in memory. Unhandled fetches fail closed. Reload or logout ends the demo. Verify with a clean device.
+
+### Student erasure · CLIENT TO CONFIRM
+
+[server/retention.json](../../server/retention.json) is the single policy configuration. Edit the public notice and retention switches together and restart the service. The default contact is rajesh@flymasters.in. Set PRIVACY_CONTACT to privacy@flymasters.in once that mailbox is available. Client review of this wording is not a release gate. No legal retention durations have been inferred.
+
+1. Apply migration 024. It queues previously authenticated requests from audit_log with their original dates. Pending requests revoke sessions and disable the account. A disabled student cannot be promoted or reactivated while pending.
+2. Profile requires typed DELETE. Public /delete-account uses a separate single-use WhatsApp challenge for one verified student number. Five minutes, five tries and a 30-second resend interval. Neither path accepts a student ID supplied by the requester. The synthetic reviewer cannot file a request.
+3. Super Admin opens Deletion requests. Review oldest first and approve before 30 days. Red means overdue. There is no automatic approval. Approval erases the linked active database records and files transactionally without an administrative recovery copy. After commit, the service attempts one confirmation email. A delivery failure is displayed to the approver. No address is retained to retry it.
+4. Default switches retain the four-field submitted application record, financial records without live student links and the request ID, timestamps and approving staff ID. Payment labels use Deleted student # plus the request ID. No student identifier is stored in the completed queue entry. Changing a switch affects future approvals only.
+5. Operations owns backup expiration, provider copies, earlier exported files and any historical records without a reliable student link. Reconcile pending and completed requests before restoring a backup. Do not match unrelated students by free-text name.
+
+[Verification](evidence.md#student-erasure)

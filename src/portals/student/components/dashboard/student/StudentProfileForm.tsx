@@ -1,3 +1,4 @@
+import {DeleteAccount} from "../../StoreInfo";
 import { futureIntake, intakeError } from "@shared/intakeMonth.mjs";
 import { format, parseISO } from 'date-fns';
 import { apiUrl } from '@student/lib/apiBase';
@@ -610,6 +611,7 @@ export function StudentProfileForm() {
           {saving ? 'Saving...' : 'Save Profile'}
         </Button>
       </div>
+      <DeleteAccount/>
     </form>
   );
 }

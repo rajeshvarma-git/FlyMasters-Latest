@@ -1,3 +1,5 @@
+import {pendingRequests,approveErasure} from "../lib/erasure.mjs";
+import {sendVerificationEmail} from "../student/emailVerification.ts";
 import { statusInfo } from "../../src/shared/applicationJourney.ts";
 import { checkDocumentName } from "../lib/documentName.mjs";
 import { requirements } from "../lib/studentRequirements.mjs";
@@ -1346,6 +1348,22 @@ router.get("/api/me/capabilities", session, async (req, res) => {
     role: req.user.role,
     branch_ids: req.user.branch_ids || [],
   });
+});
+
+router.get("/api/config/deletion-requests",superOnly,async (req,res)=>{
+  try {res.set("Cache-Control","no-store").json(await pendingRequests(pool));}
+  catch {res.status(500).json({error:"Could not load deletion requests."});}
+});
+router.post("/api/config/deletion-requests/:id/approve",superOnly,async (req,res)=>{
+  if(req.body?.confirm!=="DELETE") return res.status(400).json({error:"Confirm permanent erasure."});
+  try {
+    const result=await approveErasure(pool,req.params.id,req.user.id,sendVerificationEmail);
+    if(!result) return res.status(409).json({error:"Request no longer pending or account role changed."});
+    res.json(result);
+  } catch(error) {
+    console.error("Erasure failed",error.code);
+    res.status(500).json({error:"Could not complete erasure. Refresh the queue before retrying."});
+  }
 });
 
 export default router;

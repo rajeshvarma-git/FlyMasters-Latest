@@ -1,3 +1,4 @@
+import {catalogueAnswer} from "../server/lib/catalog/advisor.mjs";
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFile} from "node:fs/promises";
@@ -162,6 +163,12 @@ test("catalogue parity, country and file tallies, repeat headers, stale previews
   await rollback(db,complete.id);
   assert.equal((await api.catalogUniversities("UK"))[0].program_count,2);
   assert.equal((await api.searchUniversityPrograms({country:"UK",q:"computing"})).rows.length,1);
+  const saved={interested_countries:["UK"],target_degree:"Masters",course_preferences:"Computing",study_budget:"GBP 200"};
+  const advice=await catalogueAnswer(saved,api);
+  assert.equal(advice.source,"catalogue");
+  assert.match(advice.reply,/Example University/);
+  assert.equal((await catalogueAnswer({...saved,study_budget:"GBP 50"},api)).source,null);
+  assert.equal((await catalogueAnswer({...saved,target_degree:"PhD"},api)).source,null);
   assert.equal((await active()).length,3);
  }finally{
   await db.query("DROP SCHEMA "+schema+" CASCADE");
