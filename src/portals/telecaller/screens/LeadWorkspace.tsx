@@ -113,7 +113,7 @@ export default function LeadWorkspace() {
     setBusy(true);
     setError("");
     try {
-      await convertWithDegree(target_degree => api(`/telecaller/leads/${lead.id}/convert`, { method: "POST", body: { target_degree } }));
+      await convertWithDegree(lead.id, target_degree => api(`/telecaller/leads/${lead.id}/convert`, { method: "POST", body: { target_degree } }));
       await refreshStore();
       navigate("/converted");
     } catch (err) {

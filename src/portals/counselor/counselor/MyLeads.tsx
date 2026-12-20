@@ -102,6 +102,17 @@ export default function MyLeads() {
 
   return (
     <div>
+      <details className="mb-4 rounded-xl border bg-white p-4">
+        <summary className="cursor-pointer font-semibold">Converted by me ({store.convertedByMe?.length ?? 0})</summary>
+        <p className="my-2 text-sm text-slate-500">Read only. Your conversions stay here after handoff.</p>
+        {!store.convertedByMe?.length && <p>No conversions yet.</p>}
+        <ul className="divide-y">{store.convertedByMe?.map(student => (
+          <li key={student.id} className="py-2">
+            <strong>{student.name}</strong> · {new Date(student.at).toLocaleDateString("en-IN")}
+            <LeadTimeline leadId={student.id} />
+          </li>
+        ))}</ul>
+      </details>
       <CallingHistory events={store.callingHistory} />
       <div className="mb-6 flex items-center gap-3">
         <PhoneCall className="h-6 w-6 text-sky-500" />

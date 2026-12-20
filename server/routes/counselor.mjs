@@ -3,7 +3,7 @@ import { normalizePhone } from "../../src/shared/identity.mjs";
 import { checkDocumentName } from "../lib/documentName.mjs";
 import { staffRequirements } from "../lib/studentRequirements.mjs";
 import { reviewDocument } from "../lib/documentReview.mjs";
-import { callingHistory } from "../lib/callingHistory.mjs";
+import { callingHistory, convertedByMe } from "../lib/callingHistory.mjs";
 /**
  * Counselor API.
  *
@@ -742,7 +742,7 @@ async function counselorState(req, res) {
   const threads = pool.query("SELECT * FROM private_conversations WHERE counselor_id=$1 AND student_id::text=ANY($2) ORDER BY last_message_at DESC NULLS LAST",[sqlId,keys]);
   const ids = threads.then(result => result.rows.map(c => String(c.id)));
   const hrRows = (...args) => counselorHrEnabled() ? pool.query(...args) : { rows: [] };
-  const [shared, conversations, messages, notifications, documents, shortlists, leave, attendance, salary, extra, history] = await Promise.all([
+  const [shared, conversations, messages, notifications, documents, shortlists, leave, attendance, salary, extra, history, conversions] = await Promise.all([
     ids.then(list => loadSharedChat(id, mineSet, list)),
     threads,
     ids.then(list => pool.query("SELECT * FROM private_messages WHERE conversation_id=ANY($1::uuid[]) ORDER BY created_at", [list])),
@@ -756,7 +756,7 @@ async function counselorState(req, res) {
       [sqlId],
     ),
     hrRows("SELECT * FROM counselor_salary_records WHERE counselor_id = $1 ORDER BY year DESC, month DESC", [sqlId]),
-    identity.rows.find(r => r.staff), callingHistory(req),
+    identity.rows.find(r => r.staff), callingHistory(req), convertedByMe(req),
   ]);
 
   // Only this counselor's assigned students — and their records — leave the server.
@@ -782,7 +782,7 @@ async function counselorState(req, res) {
   const jsonNotifications = shared.notifications;
   const jsonDocNotifications = shared.docNotifications;
   res.json({
-    callingHistory: history,
+    callingHistory: history, convertedByMe: conversions,
     leads: mergedLeads,
     conversations: mergedConversations,
     messages: mergedMessages,

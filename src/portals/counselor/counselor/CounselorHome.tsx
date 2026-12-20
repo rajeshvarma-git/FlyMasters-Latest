@@ -80,7 +80,7 @@ export default function CounselorHome() {
     return lead ? `${lead.first_name || ""} ${lead.last_name || ""}`.trim() || lead.email : "Student";
   };
   const followUps = openLeads.filter((lead) => lead.next_follow_up_date?.slice(0, 10) === today);
-  const rate = telecallingConversionRate(store.leads, user?.id);
+  const rate = telecallingConversionRate(store.leads, user?.id, store.convertedByMe);
 
   const stats = useMemo(() => [
     { label: "Assigned leads", value: openLeads.length, icon: Phone },

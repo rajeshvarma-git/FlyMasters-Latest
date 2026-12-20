@@ -34,7 +34,7 @@ import { createWhatsAppService } from "../lib/whatsappService.mjs";
 import { runEvent as runCommsEvent } from "../lib/automation.mjs";
 import { announceCaseOwner } from "./cases.mjs";
 import { raiseAlert } from "../lib/alerts.mjs";
-import { convertOwnedLead } from "../lib/studentConversion.mjs";
+import { convertOwnedLead, closeLeadNotices } from "../lib/studentConversion.mjs";
 import { pool, jsonTable, jsonUpsert, withTransaction, activityActor } from "../lib/db.mjs";
 import { documentAppliesToStudent, studentForTargeting } from "../lib/documentTargeting.mjs";
 import { applyRoleChange } from "../lib/roleChange.mjs";
@@ -809,6 +809,7 @@ async function syncOwnershipOnAssignment(before, after, { req, reason, batch = f
     await pool.query(`UPDATE alert_queue SET read_at=now() WHERE user_id=$1 AND entity_id=$2
       AND entity_type='student_leads' AND read_at IS NULL
       AND alert_type IN ('lead_assigned','lead_transferred','hot_lead_update')`, [login, before.id]);
+    if (login !== incoming) await closeLeadNotices(pool,before.id,login);
     if (login !== incoming && formerOwners) {
       const group = formerOwners.get(login) || { count: 0, calling: false };
       group.count++;
@@ -1609,7 +1610,7 @@ async function loadState(scope = null) {
   return stateCache.get(scopeKey(scope), scope);
 }
 
-async function notify(userId, title, message, type = "info", actionUrl = "") {
+async function notify(userId, title, message, type = "info", actionUrl = "", leadId = null) {
   if (!userId) return;
   const now = new Date().toISOString();
   const row = {
@@ -1619,6 +1620,7 @@ async function notify(userId, title, message, type = "info", actionUrl = "") {
     message,
     type,
     action_url: actionUrl,
+    ...(leadId && { lead_id: String(leadId) }),
     created_at: now,
     is_read: false,
   };
@@ -1666,7 +1668,7 @@ async function notifyConversion(client, student, converter) {
     if (!manager && user.user_id !== owner) continue;
     await jsonUpsert("notifications", {
       id: crypto.randomUUID(), user_id: user.user_id, created_at: student.conversion_date, is_read: false,
-      title: manager ? title : "Student assigned", type: "info",
+      title: manager ? title : "Student assigned", type: "info", lead_id: student.id,
       message: manager ? message : `${name} is now assigned to you for counseling.`,
       action_url: manager ? `/admin/students/${student.id}` : "/students",
     }, { client, branchId: student.branch_id });
@@ -3139,7 +3141,7 @@ router.post("/api/leads", auth, safely(async (req, res) => {
       "New lead assigned",
       `${payload.first_name} ${payload.last_name} was assigned to you.${waNote}`,
       "info",
-      await callerDestination(telecallerId, payload.id),
+      await callerDestination(telecallerId, payload.id), payload.id,
     );
   }
   res.json(payload);
@@ -3184,7 +3186,7 @@ async function savePreselection(req, res) {
     const delivered = await syncOwnershipOnAssignment(result.before, result.updated, { reason: body.transferReason });
     const login = result.updated.assigned_telecaller_id;
     if (!delivered.caller) await notify(login, "Lead assigned", "Super Admin assigned you a lead to call.", "info",
-      await callerDestination(login, result.updated.id));
+      await callerDestination(login, result.updated.id), result.updated.id);
   }
   res.json({ ok: true, lead: result.updated });
 }
@@ -3347,7 +3349,7 @@ router.patch("/api/leads/:id", auth, coverScope, async (req, res) => {
       updated.lead_source === "whatsapp" ? "WhatsApp lead assigned" : "Lead assigned",
       `${updated.first_name || "A lead"} was assigned to you.${waNote}`,
       "info",
-      await callerDestination(patch.assigned_telecaller_id, updated.id),
+      await callerDestination(patch.assigned_telecaller_id, updated.id), updated.id,
     );
   }
   if (!delivered.counselor && updated.assigned_counselor_id && updated.assigned_counselor_id !== current?.assigned_counselor_id) {
@@ -3357,7 +3359,7 @@ router.patch("/api/leads/:id", auth, coverScope, async (req, res) => {
       updated.entity_type === "student" || updated.lead_status === "converted" ? "Student assigned" : "Lead assigned",
       `${updated.first_name || "A lead"} was assigned to you.${waNote}`,
       "info",
-      "/students",
+      "/students", updated.id,
     );
   }
   res.json({ ok: true, lead: updated });
@@ -5001,7 +5003,7 @@ async function coolStaleLeads(startedAt) {
       "Lead went cold",
       `${name} has had no logged call for ${COLD_AFTER_DAYS} days and is now cold. Call them or hand it back.`,
       "warning",
-      await callerDestination(lead.assigned_telecaller_id, lead.id),
+      await callerDestination(lead.assigned_telecaller_id, lead.id), lead.id,
     );
     cooled += 1;
   }

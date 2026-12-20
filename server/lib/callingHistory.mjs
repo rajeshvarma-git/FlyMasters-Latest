@@ -43,3 +43,18 @@ export async function callingHistory(req) {
     note: e.note, reason: e.reason, receiver: e.receiver,
   }));
 }
+
+// A conversion receipt grants no writable student record. Apply the same current
+// branch and merge restrictions as the read-only timeline.
+export async function convertedByMe(req) {
+  const { rows } = await pool.query(`
+    SELECT DISTINCT ON (a.lead_id) a.lead_id AS id, a.occurred_at AS at,
+      coalesce(nullif(trim(concat_ws(' ',l.data->>'first_name',l.data->>'last_name')),''),'Student') AS name
+    FROM lead_activity a JOIN app_records l ON l.table_name='student_leads' AND l.id=a.lead_id
+    WHERE a.actor_id=$1 AND a.kind='conversion' AND a.calling
+      AND ($2 OR l.branch_id=ANY($3::uuid[])) AND l.data->>'merged_into' IS NULL
+      AND (l.data->>'entity_type'='student' OR l.data->>'lead_status'='converted')
+    ORDER BY a.lead_id,a.occurred_at DESC`,
+    [req.user.id, Boolean(req.scope?.allBranches), req.scope?.branchIds || []]);
+  return rows.sort((a,b) => b.at - a.at);
+}

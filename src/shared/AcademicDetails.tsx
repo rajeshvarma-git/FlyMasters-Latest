@@ -49,7 +49,7 @@ export function AcademicDetails({leadId,request,onSaved}:Props) {
 }
 
 // A legacy lead without a next degree can complete conversion in the same screen.
-export async function convertWithDegree(send:(degree?:string)=>Promise<unknown>) {
+export async function convertWithDegree(leadId:string, send:(degree?:string)=>Promise<unknown>) {
   try {await send();}
   catch(error) {
     if (!(error instanceof Error) || !error.message.includes("Next degree is required")) throw error;
@@ -58,4 +58,5 @@ export async function convertWithDegree(send:(degree?:string)=>Promise<unknown>)
     if (!degree) throw error;
     await send(degree);
   }
+  window.dispatchEvent(new CustomEvent("fm:converted", {detail:leadId}));
 }

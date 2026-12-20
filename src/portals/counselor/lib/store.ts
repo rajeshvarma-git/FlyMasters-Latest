@@ -149,6 +149,7 @@ export interface CounselorExtra {
 }
 
 interface AppStore {
+  convertedByMe?: {id:string; name:string; at:string}[];
   callingHistory?: import("../../../shared/CallingHistory").CallingEvent[];
   application_events: JourneyEvent[];
   leads: LocalLead[];
@@ -242,7 +243,7 @@ export async function logLeadCall(
 
 /** Convert a lead this counsellor holds as its telecaller (admin gave them telecalling work). */
 export async function convertLeadAsTelecaller(id: string) {
-  await convertWithDegree(target_degree => api(`/leads/${id}/convert`, { method: "POST", body: { target_degree } }));
+  await convertWithDegree(id, target_degree => api(`/leads/${id}/convert`, { method: "POST", body: { target_degree } }));
   await refreshStore();
 }
 
