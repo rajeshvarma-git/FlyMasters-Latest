@@ -34,7 +34,7 @@ Test names refer to files in [tests](../../tests). Revision links are indexed in
 | S22 | Notifications and snooze state | Partial | bdbe9ec · alertLifecycle.db and leadAssignmentAuthz.db [concurrent unread counts and recipient checks](evidence.md#dashboard-read-safety) | Compare badge, dismiss, snooze, failed save and resolved states across devices |
 | S23 | Home next-action rules | Review | StudentDashboard.tsx | One valid next action after every state, no locked upload prompt |
 | S24 | Shared updates / performance | Partial | d17fde5 and 4dd1a1d · local timings in tracker [no writes in sampled refreshes](evidence.md#dashboard-read-safety) | Separate server write, refresh, session renewal and mobile render |
-| S25 | Account privacy and deletion | Review | deletion.db and deleteAudit.db | Retention decision, files, dependencies and recovery in disposable environment [AI-1 / STORE-1](evidence.md#ai-1-and-store-1) |
+| S25 | Account privacy and deletion | Review | deletion.db and deleteAudit.db | [Queue, expiry and erasure](evidence.md#student-erasure) · check delivered confirmation and device sign-out [AI-1 / STORE-1](evidence.md#ai-1-and-store-1) |
 | S26 | Responsive student layout | Review | [Phone follow-up](evidence.md#tabs-and-mobile) ·  StudentCaseChat.tsx and StudentDashboard.tsx. [Public mobile check only, authenticated student layout pending](evidence.md#production-audit) | Narrow widths, keyboard, navigation, accessibility and scroll [AI-1 / STORE-1](evidence.md#ai-1-and-store-1) |
 | S27 | Full regression / integration / browser tests | Partial | [R4 local 980/980](evidence.md#r4-local-checks), earlier 962 automated checks and 38/38 isolated desktop checks [cb68cc7](browser-qa-cb68cc7.md). [Live 21 passed, 1 failed, 164 blocked](evidence.md#production-audit) | Provider, visible browser, device, migration and failure evidence on one build |
 | S28 | Review and release | Hold | Release policy in baseline | Review exact candidate, approve, rehearse rollback, obtain deployment authority |
@@ -80,7 +80,7 @@ These decisions supersede earlier assumptions. Recording a decision does not cer
 | Q12 | Confirmed 24-hour cross-branch access, 10 searches per minute and same-role leave coverage up to 30 days. | Existing controls |
 | Q13 | Partners see only student name and permitted overall stage. | F1 implemented, R4 visible confirmation pending |
 | Q14 | Import the client university and course sheet first. Client edits follow in Admin. | R4 |
-| Q15 | Earlier blanket retention superseded by STORE-1. Retain only legally required data. | Request capture built. Legal schedule and erasure pending. |
+| Q15 | Earlier blanket retention superseded by STORE-1. Retain only legally required data. | [Student erasure](engineering.md#student-erasure--client-to-confirm) · configurable retention, client review non-blocking. |
 | Q16 | Use a fresh database at go-live. | R4 |
 | Q17 | **Open.** Confirm the go-live date and sign-off owner. | Client decision |
 | Q18 | Release 1 includes the website and Android app. | R4 |

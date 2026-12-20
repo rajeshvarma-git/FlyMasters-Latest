@@ -384,7 +384,10 @@ flowchart TD
  B -->|No| E[Saved profile details, FAQ, general guidance or staff handoff]
  F[My Profile] --> G[Delete my account]
  G --> H[Confirm request]
- H --> I[Staff review pending]
+ H --> K[End all sessions and stop routine messages]
+ J[Public deletion page and verified phone OTP] --> K
+ K --> I[Super Admin reviews within 30 days]
+ I --> L[Permanent erasure and email confirmation]
 ```
 
-Only sourced replies show a catalogue or FAQ label. Scroll up to read earlier messages and use New messages to return. The deletion confirmation records a request. Final erasure is pending an approved retention procedure.
+Only sourced replies show a catalogue or FAQ label. Scroll up to read earlier messages and use New messages to return. In My Profile, type DELETE. Without the app, use /delete-account. Super Admin opens Deletion requests and reviews the deadline before approving permanent removal. Red indicates an overdue request. Check the email delivery result after approval.
