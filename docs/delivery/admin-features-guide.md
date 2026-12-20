@@ -291,6 +291,8 @@ Communication, templates, chat oversight and automation. See [conversation and e
 
 ## Status tracker
 
+**20 December 2026 · CAT7 · Development 4ab48dd.** [Local read benchmarks and workbook checks](evidence.md#cat7). Pending full 707-file reconciliation on a local copy, visible browser verification and client approval. Hold production imports.
+
 **20 December 2026 · Catalogue v2 · Development 231f2e9.** [Local import evidence](evidence.md#catalogue-v2). Before release, reconcile the three source datasets on a local copy, then check search, QS year, recommendations and saved IDs in Student, Counselor and Admin. Browser and client acceptance pending.
 
 **20 December 2026 · FIX-C1–C5 · Development only.** [Node 20 and chat regression evidence](evidence.md#counselor-and-chat-fixes). Retest counselor state, consecutive questions, one open callback within 24 hours and Admin labels after review. Browser and client acceptance pending.
@@ -321,7 +323,7 @@ Communication, templates, chat oversight and automation. See [conversation and e
 
 | Feature | Built | Tested | Browser-verified | Client-approved |
 |---|---|---|---|---|
-| Universities | Catalogue v2 built on dev 231f2e9 | Local format, precedence, undo and legacy checks | Browser pending with client data | Pending |
+| Universities | CAT7 built on dev 4ab48dd | 190k synthetic reads, History, mapping, skip and rollback | Browser pending with client data | Pending |
 | Documents setup | F2 and F3 · Library activation and one picker entry per linked account | Both branches, progress and submission | Pending | Pending |
 | Partner referrals | F1 · Name and permitted stage only | Referral isolation and restricted payload | Pending | Pending |
 | Country checklists | Country and level | R3 pinned values and synthetic mapping | T09 pending | Pending |

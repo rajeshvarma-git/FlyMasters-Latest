@@ -409,3 +409,24 @@ Node 20 with disposable PostgreSQL passed 1,063/1,063 with zero skips. The full 
 scripts/catalog-benchmark.mjs applied 100,000 synthetic new programmes across 500 universities in 25.89 s and 41.09 s during development. Timings exclude upload, parsing and preview. Both preceded the final legacy degree check. An additional timing run was blocked by the approval service usage limit.
 
 Pending before release — run all three datasets on a local copy and reconcile each file and country with the inventory. The historical 220,188 rows and 186,940 unique programmes are reference figures. The new key includes degree level, so investigate differences before approval. Test large XLSX memory use, browser uploads, student search, counselor shortlists, aliases and undo with real layouts. No client acceptance recorded.
+
+## CAT7
+
+20 December 2026 · Clean development base 0669d17, same tree as main 5134ed3. Implementation 4ab48dd. No merge, deployment or production writes.
+
+Node 20 and isolated PostgreSQL passed 1,070/1,070 with zero skips. The full run began during implementation. A separate focused run after the last query and skip changes passed 235/235 including catalogue, student flow and Super Admin permissions. Typecheck and Vite build passed.
+
+The first direct aggregation took 353.7 ms and missed the target. Migration 021 now maintains transactional school totals. scripts/catalog-reads-benchmark.mjs seeded 190,000 synthetic programmes and 1,700 schools with legacy ID mappings before applying migration 021. The local read limits include filtering, counting and returning a page. They exclude HTTP and rendering.
+
+| Read | Local time | Limit |
+| --- | ---: | ---: |
+| Countries | 6.9 ms | 300 ms |
+| Universities in USA | 18.0 ms | 300 ms |
+| Selected university programmes | 14.9 ms | 300 ms |
+| Country-wide programme page | 157.1 ms | 300 ms |
+
+The separate 100,000-programme synthetic apply transaction took 6.93 seconds. Temporary PostgreSQL servers stopped after testing.
+
+Read-only local source checks opened all 10 Humanities workbooks and 90 sheets. The History name survived. UK Commerce has 626 rows across three headerless sheets with possible 29-column donors. A trial mapping accepted 626 structurally. Confirm field alignment before approving. Two USA combined files each have one headerless sheet with 493 rows and no same-workbook donor. Supply corrected headers or skip. The UK joint file has 1,735 unmapped rows and Unique-Universities has 66. Masterdata includes 121 headerless rows plus 4,338 structurally mappable rows, including 318 on Deleted Universities. A reviewer can skip mixed previews to avoid applying those rows.
+
+Pending — rerun all 707 files on a local copy, compare counts and timings, verify Super Admin previews and the student and staff screens in a browser, then obtain owner approval before any production import.
