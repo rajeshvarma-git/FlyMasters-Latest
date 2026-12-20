@@ -1,6 +1,6 @@
 # Change history
 
-Through [a755c25](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a755c25037c0eebe3eca5e91214eef4bca1621ba) · compared with [main b93be96](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b93be96277261b3ca1aa46e5c9be4b4eb0ba5d57) · 401 commits · 49 distinct PR numbers in commit titles.
+Through [231f2e9](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/231f2e97b63fb2a3cbc264c2198dfb0b4cc420fb) · compared with [main b93be96](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b93be96277261b3ca1aa46e5c9be4b4eb0ba5d57) · 408 commits · 49 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 164 | 9 |
+| 2026-12 | 171 | 9 |
 
 ## Areas changed
 
@@ -21,14 +21,14 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 214 |
-| tests | 162 |
-| src/portals/admin | 111 |
-| Other and shared files | 97 |
-| docs | 91 |
-| src/portals/student | 73 |
+| server | 218 |
+| tests | 164 |
+| src/portals/admin | 112 |
+| Other and shared files | 98 |
+| docs | 92 |
+| src/portals/student | 74 |
 | src/portals/counselor | 54 |
-| scripts | 37 |
+| scripts | 38 |
 | src/portals/telecaller | 32 |
 | src/portals/partner | 14 |
 
@@ -36,6 +36,13 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
+| 2026-12-20 | [231f2e9](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/231f2e97b63fb2a3cbc264c2198dfb0b4cc420fb) |  | dev | CAT6 - exercise source formats, reconciliation, atomic failure, rollback and 100k apply |
+| 2026-12-20 | [93d9540](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/93d9540a3df342bede76ff2ff265b6155fc1a86f) |  | dev | CAT5 - resolve legacy shortlist ids and switch all catalogue readers after parity checks |
+| 2026-12-20 | [3e5f8b9](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3e5f8b95905cab80efa2739b7368d27e0f6efaa8) |  | dev | CAT4 - add Super Admin mapping, country previews, CSV audit, approvals and rollback |
+| 2026-12-20 | [502cc7b](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/502cc7b4d0027ec074029804eae7776c61d89eb3) |  | dev | CAT3 - stage streamed files, confirm templates and apply versioned country diffs atomically |
+| 2026-12-20 | [2c6ba15](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/2c6ba15451420e9c30c5cdb2d8a92caf0be946cd) |  | dev | CAT2 - parse inventory layouts and preserve sheet coordinates, repeated headers and date warnings |
+| 2026-12-20 | [a0498f7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a0498f7df71020dc2af4befdf53b40ce3978600a) |  | dev | CAT1 - add catalogue, source provenance, mapping and undo tables |
+| 2026-12-20 | [7ab5592](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7ab5592874e691934f767db00bcf951968ed0001) |  | dev | docs - record C1 through C5 Node 20 verification and follow-up checks |
 | 2026-12-20 | [a755c25](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a755c25037c0eebe3eca5e91214eef4bca1621ba) |  | dev | FIX-C5 - explain FAQ priority, general advice and staff handoff in Admin |
 | 2026-12-20 | [de0fbf1](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/de0fbf1f99641c3ffec09cff3466c6b80407c27a) |  | dev | FIX-C4 - identify counselors handling calls in the Admin telecaller list |
 | 2026-12-20 | [e8cc9df](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e8cc9dfdc1ef2efb1209b230dfefb27badd55745) |  | dev | FIX-C3 - merge repeated callback requests per student across channels for 24 hours |

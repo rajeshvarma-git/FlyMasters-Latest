@@ -308,3 +308,27 @@ For each demonstration record the tested version, date, roles, outcome, exceptio
 Ameerpet demonstrated two possible outcomes in the earlier walkthrough. A telecaller created both leads. The counselor who called and converted them retained one student and handed the other to a second counselor. In Kompally the telecaller converted the lead and a counselor took ownership.
 
 During training, show the current counselor the earlier notes. Show the former caller only their own work and the transfer record. Confirm one active owner before retrying a delayed assignment. The [live review](evidence.md#production-audit) confirmed the three destinations only. Fresh role demonstrations and notification counts are pending.
+
+## Catalogue imports
+
+Development preview · Super Admin → Universities → Catalogue imports
+
+~~~mermaid
+flowchart TD
+  A[Choose source and files] --> B[Inspect each sheet and confirm columns]
+  B --> C[Preview each file by country]
+  C --> D{Do all rows reconcile?}
+  D -->|No| E[Review conflicts and rejected rows in CSV]
+  E --> B
+  D -->|Yes| F[Approve one file]
+  F --> G[Verify search and saved universities]
+  F --> H[Preview next file against current catalogue]
+  H --> C
+  G --> I[If needed undo newest batch first]
+~~~
+
+1. Select the source and confirm its priority. Use folder selection to retain relative paths. If choosing files individually, omit the Nexus Skipped folder yourself.
+2. Check all sheet mappings, including programme name and level. A matching saved template suggests columns for the next file. Inspect blank and missing-header sheets before continuing.
+3. Compare each file total and country subtotal with new + updated + unchanged + conflict + rejected. Exact repeats count as unchanged. Export the full CSV for row numbers and reasons. Unknown countries appear as ??.
+4. Leave retirement off when a country spans several files. Only select retirement for an authoritative complete country replacement and preview again. Approval applies one file atomically. An older preview must be refreshed after another approval.
+5. Inspect source rows, compare a known saved university and check that only dated QS rankings appear to students when enabled. A rollback restores previous versions. Undo later imports first.

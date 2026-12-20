@@ -76,7 +76,7 @@ The role shown for a menu item describes the Admin portal. Other portals may off
 **In use · [CRM §2.6](#crm-26)** · Super Admin, Admin and Branch Head can browse. Super Admin maintains the catalogue. Admin and Super Admin can edit university information pages.
 
 1. Search by country and university. Check the course, intake and cost against the client sheet.
-2. Super Admin imports the approved country file or corrects catalogue rows. Check that the intended country was selected before importing.
+2. On development, Super Admin opens Catalogue imports. [Confirm the mapping and reconcile the preview](client-guide.md#catalogue-imports) for each file. Leave retirement off for partial country files.
 3. Review the university information page and publish verified details. Check the student view.
 
 **Client input** — Course and university sheet, fees, entry requirements, sources and an owner for corrections.
@@ -291,6 +291,8 @@ Communication, templates, chat oversight and automation. See [conversation and e
 
 ## Status tracker
 
+**20 December 2026 · Catalogue v2 · Development 231f2e9.** [Local import evidence](evidence.md#catalogue-v2). Before release, reconcile the three source datasets on a local copy, then check search, QS year, recommendations and saved IDs in Student, Counselor and Admin. Browser and client acceptance pending.
+
 **20 December 2026 · FIX-C1–C5 · Development only.** [Node 20 and chat regression evidence](evidence.md#counselor-and-chat-fixes). Retest counselor state, consecutive questions, one open callback within 24 hours and Admin labels after review. Browser and client acceptance pending.
 
 
@@ -319,7 +321,7 @@ Communication, templates, chat oversight and automation. See [conversation and e
 
 | Feature | Built | Tested | Browser-verified | Client-approved |
 |---|---|---|---|---|
-| Universities | Catalogue and information pages | Import permissions and information checks | Pending with client data | Pending |
+| Universities | Catalogue v2 built on dev 231f2e9 | Local format, precedence, undo and legacy checks | Browser pending with client data | Pending |
 | Documents setup | F2 and F3 · Library activation and one picker entry per linked account | Both branches, progress and submission | Pending | Pending |
 | Partner referrals | F1 · Name and permitted stage only | Referral isolation and restricted payload | Pending | Pending |
 | Country checklists | Country and level | R3 pinned values and synthetic mapping | T09 pending | Pending |

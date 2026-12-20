@@ -390,3 +390,22 @@ The reported counselor refresh cause was not independently reproduced. No live m
 - C4 de0fbf1 changes the Admin badge for counselors holding calling work. C5 a755c25 explains how the advisor prioritizes active content, gives planning guidance and routes questions.
 
 Node 20.20.2, disposable PostgreSQL and simulated WhatsApp. Full suite 990/990 with zero failures, skips or cancellations. Typecheck and Vite production build passed. No database migration. GitHub-hosted CI, live model replies, browser labels and post-release verification remain separate checks. Recheck the counselor dashboard in both branches, then ask two consecutive questions and request the same call twice. Production and client acceptance pending.
+
+## Catalogue v2
+
+20 December 2026 · fix/student-atomic-intake from clean 7ab5592, compared with main b93be96. The development branch already contained the C1–C5 fixes. No merge, production import or deployment.
+
+| Item | Commit | Delivery |
+| --- | --- | --- |
+| CAT1 | a0498f7 | Additive storage, provenance, keys and indexes |
+| CAT2 | 2c6ba15 | CSV, TSV and ExcelJS layouts, normalization and header rejection |
+| CAT3 | 502cc7b | Background staging, saved mappings, preview, transactional apply and undo |
+| CAT4 | 3e5f8b9 | Super Admin file and country totals, conflicts, CSV, alias and QS controls |
+| CAT5 | 93d9540 | Student, Counselor and Admin readers, old IDs and legacy diff |
+| CAT6 | 231f2e9 | Local fixtures and benchmark |
+
+Node 20 with disposable PostgreSQL passed 1,063/1,063 with zero skips. The full run started before final legacy comparison edits. The final focused run passed 3/3 including filtering repeated headers, preserving a second programme in the same country, source coordinates, template reuse, rollback after an induced failure, stale previews, explicit retirement and legacy ID continuity. Typecheck and Vite build passed.
+
+scripts/catalog-benchmark.mjs applied 100,000 synthetic new programmes across 500 universities in 25.89 s and 41.09 s during development. Timings exclude upload, parsing and preview. Both preceded the final legacy degree check. An additional timing run was blocked by the approval service usage limit.
+
+Pending before release — run all three datasets on a local copy and reconcile each file and country with the inventory. The historical 220,188 rows and 186,940 unique programmes are reference figures. The new key includes degree level, so investigate differences before approval. Test large XLSX memory use, browser uploads, student search, counselor shortlists, aliases and undo with real layouts. No client acceptance recorded.

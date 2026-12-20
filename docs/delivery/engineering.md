@@ -201,3 +201,13 @@ Use original requirements to define scope, later explicit owner decisions for ex
 ## Production verification boundary · 17 December 2026
 
 Use the [account register](qa-account-register.md) and [audit totals](evidence.md#production-audit) together. Keep the local OTP fixture and disposable walkthrough off production. Confirm write isolation and role access independently. For an authorized retry, reconcile queue removal, assignment persistence, conversion events and recipient counts across a delayed response before marking the handoff passed. Test former caller restrictions separately from the current counselor view.
+
+## Catalogue v2
+
+Development 231f2e9 · Additive migrations 019 and 020. Catalogue data is shared. Every management endpoint requires Super Admin.
+
+- catalog_universities keys on ISO country and normalized name, with catalog_university_aliases for alternate names. catalog_programs keys on university, normalized programme name and level. Each winning row records source_file, source_sheet, source_row and import_id. catalog_rankings distinguishes provider and year. Name indexes use pg_trgm where available.
+- catalog_files stores multipart chunks. catalog_imports tracks SHA-256, state, priority and counts. The background worker stages raw and mapped values in catalog_source_rows. catalog_templates keys on normalized header signature. ExcelJS loads a whole workbook in memory. CSV and TSV stream.
+- Default precedence is Nexus 30, Courses K 20, Courses-Data 10. Higher priority wins. For equal priority a later approved file can update the earlier one. Within one file the first sheet in SQL name order and then row number wins. Losers remain available. Preview checks existing typed records and legacy programme hashes with matching level.
+- catalog_settings serializes revisions. Apply rechecks the preview and retirement selection inside a transaction. catalog_changes stores before-images for reverse-order undo. Retirement marks rows inactive. catalog_legacy_ids, catalog_school_keys, catalog_resolved_ids and catalog_records preserve old references and expose unmatched legacy records while transitioning. No bulk country delete.
+- Under /api/catalog, GET and POST /imports list and upload. GET /imports/:id shows a job. POST /imports/:id/confirm, /preview, /apply and /rollback advance or undo it. GET /imports/:id/rows supports format=csv. GET /programs/:id/sources and GET /universities support investigation. POST /aliases and /ranking-visibility manage alternate names and QS visibility.
