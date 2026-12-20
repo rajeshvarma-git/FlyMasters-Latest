@@ -373,3 +373,18 @@ Publish saves the current document choices. A school without listed programs all
 ### JOURNEY-1 · 20 December 2026
 
 A student targeting Canada can apply to a university in Nepal. After starting the application, activate the matching Nepal checklist before submission. Enable uploads separately. A shared Resume appears once and can satisfy both countries after approval. Optional documents can remain outstanding. [Browser evidence](evidence.md#journey-1-browser)
+
+### Advisor chat and deletion requests
+
+```mermaid
+flowchart TD
+ A[Student asks a question] --> B{University question?}
+ B -->|Yes| C[Search catalogue using saved study details]
+ C --> D[Show available programs and ask counselor to confirm]
+ B -->|No| E[Saved profile details, FAQ, general guidance or staff handoff]
+ F[My Profile] --> G[Delete my account]
+ G --> H[Confirm request]
+ H --> I[Staff review pending]
+```
+
+Only sourced replies show a catalogue or FAQ label. Scroll up to read earlier messages and use New messages to return. The deletion confirmation records a request. Final erasure is pending an approved retention procedure.

@@ -237,3 +237,14 @@ The directory combines active university records with program totals. A school-o
 ### JOURNEY-1 · 20 December 2026
 
 With branch enforcement enabled, /api/state filters users, counselors and dual-role callers by effective membership. Multi-branch managers retain their combined scope. Super Admin and all-branch access remain global. See server/routes/core.mjs and tests/leadAssignmentAuthz.db.test.mjs at 3c8944f. [Browser evidence](evidence.md#journey-1-browser)
+
+## AI-1 and STORE-1
+
+The advisor reads saved profile fields and catalogReads. It searches the first 100 results per saved destination at the saved degree and subject. Up to five distinct program labels are returned. Comparable prices above budget are excluded. Unpriced and other-currency options need confirmation. No exchange rate is assumed. Source labels distinguish catalogue IDs from active FAQ titles. General advice has no badge. Visible case threads refresh every four seconds and the staff inbox every fifteen. Sends trigger another fetch.
+
+### Store configuration
+
+- Manual Android APK workflow on a reviewed branch. Choose signed_bundle and confirm the API origin. Build student-native only, SDK 36, versionCode 2, versionName 1.0.1. Increase the code before subsequent Play uploads. Set repository Actions secrets ANDROID_KEYSTORE_BASE64 (base64 upload keystore), ANDROID_STORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD. Use the client-controlled upload key. Signing requires all four. The workflow checks the signature, uploads the AAB as an artifact and never publishes it to Play.
+- Store review defaults off. Use a reserved email with no auth_users row as STORE_REVIEW_EMAIL. Set STORE_REVIEW_PASSWORD_HASH to the output of server/student/password.ts hashPassword via secure provisioning. Enable STORE_REVIEW_ENABLED=1 only for review. Never put the password in a build. Existing sign-in throttles apply. Review audit actions are store.review.signin and store.review.denied. No backend session, OTP waiver for ordinary users or student database identity is issued. The app uses fictional preview rows in memory. Unhandled fetches fail closed. Reload or logout ends the demo. Verify with a clean device.
+- Deletion requests are recorded once under student.erasure_requested in audit_log using authenticated student ID only. Reviewers cannot submit them. Operations must monitor these requests. A request is not proof of erasure. Existing records and files remain until reviewed. Do not use the administrative snapshot delete as proof of minimal retention.
+- Release hold until the owner supplies the applicable retention basis, categories, deadlines, backup expiry and public contact. Map login, sessions, OTP data, files and old versions, messages, referrals, applications, audit and backups. Remove non-required data and verify completion. No legal retention period was assumed. Replace privacy and terms placeholders before launch.
