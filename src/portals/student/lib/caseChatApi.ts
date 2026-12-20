@@ -44,6 +44,7 @@ export interface CaseMessage {
   data: { universities?: unknown[]; country?: string } | null;
   channel: 'app' | 'whatsapp';
   /** 'faq' when the AI answered from the FAQ/policy articles */
+  client_message_id?: string;
   source: string | null;
   sources: string[];
   review_status: 'pending' | 'approved' | 'corrected' | null;

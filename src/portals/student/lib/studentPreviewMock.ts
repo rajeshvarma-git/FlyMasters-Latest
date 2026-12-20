@@ -1,16 +1,12 @@
-// LOCAL PREVIEW ONLY. Delete this file, previewMode.ts and the marked block in src/main.tsx
-// (and the isStudentPreview() lines in integrations/supabase/client.ts) to remove it.
-//
-// Runs the student portal without signing in and without a server. Active only when
-// ALL of these hold:
-//   - the Vite dev server is running (import.meta.env.DEV; false in every build)
-//   - VITE_PREVIEW=true is set when starting the dev server
-// While active, this answers the student portal's own requests (/__auth, /__local_db,
-// /__storage, /api/case/..., /api/whatsapp/...) inside the browser from the fictional
-// data below. Nothing is sent to the API, PostgreSQL or Railway. Changes live in
-// memory only and are gone on reload. Anything it cannot answer fails with a clear
-// "not available in preview" message instead of reaching a server.
-
+// Synthetic data only. Store review is entered after audited password sign-in.
+// No server session is issued. Reload ends review and unhandled API calls fail closed.
+let reviewing=false;
+export const isStoreReview=()=>reviewing;
+export function startStoreReview(){
+  reviewing=true;
+  installStudentPreview();
+  return studentPreviewSession;
+}
 const SESSION_KEY = "flymasters.student.session.v2";
 const PICK_KEY = "flymasters.preview.student";
 const COUNSELOR_ID = "preview-counselor";
@@ -310,9 +306,9 @@ function handleApi(path: string, init?: RequestInit): Response {
 }
 
 // ------------------------------------------------- contract used by integrations/supabase/client.ts
-/** True only under the Vite dev server with VITE_PREVIEW=true (or VITE_STUDENT_PREVIEW=true). Always false in builds. */
+/** Local preview or the in-memory store review session. */
 export function isStudentPreview() {
-  return import.meta.env.DEV && (import.meta.env.VITE_PREVIEW === "true" || import.meta.env.VITE_STUDENT_PREVIEW === "true");
+  return reviewing || import.meta.env.DEV && (import.meta.env.VITE_PREVIEW === "true" || import.meta.env.VITE_STUDENT_PREVIEW === "true");
 }
 
 export function previewRows(table: string): Row[] {
@@ -362,7 +358,7 @@ export function installStudentPreview() {
   if (installed || !isStudentPreview()) return;
   installed = true;
   try {
-    localStorage.setItem(SESSION_KEY, JSON.stringify(studentPreviewSession));
+    if (!reviewing) localStorage.setItem(SESSION_KEY, JSON.stringify(studentPreviewSession));
   } catch {
     // storage blocked: the /__auth answer below still returns the session
   }
@@ -371,7 +367,7 @@ export function installStudentPreview() {
   window.fetch = async (input: RequestInfo | URL, init?: RequestInit) => {
     const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
     const url = new URL(raw, window.location.origin);
-    if (url.origin === window.location.origin) {
+    if (reviewing || url.origin === window.location.origin) {
       const path = url.pathname;
       if (path === "/__auth") {
         const method = (init?.method || "GET").toUpperCase();
@@ -385,11 +381,12 @@ export function installStudentPreview() {
         return handleApi(path, init);
       }
     }
+    if (reviewing) return json({error:"Unavailable in store review"},403);
     return realFetch(input, init);
   };
 
   const badge = document.createElement("div");
-  badge.textContent = `Local preview · fictional data · nothing is saved · viewing as ${IDENTITY.label}`;
+  badge.textContent = reviewing ? "Review account · fictional data" : `Local preview · fictional data · nothing is saved · viewing as ${IDENTITY.label}`;
   badge.setAttribute("style", "position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:2147483647;background:#fef3c7;color:#92400e;border:1px solid #f59e0b;border-radius:9999px;padding:2px 12px;font:12px system-ui,sans-serif;pointer-events:none");
   document.body.appendChild(badge);
 }

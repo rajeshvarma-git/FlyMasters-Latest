@@ -482,6 +482,12 @@ export const supabase = {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ action: "signin", email: String(email || "").trim(), password }),
         });
+        if (payload.storeReview) {
+          const {startStoreReview}=await import("@student/lib/studentPreviewMock");
+          const session=startStoreReview();
+          authListeners.forEach(fn=>fn("SIGNED_IN",session));
+          return {data:{session,user:session.user},error:null};
+        }
         if (payload.mfaRequired) {
           return { data: { user: null, session: null }, error: null, mfa: { challengeId: String(payload.challengeId), masked: String(payload.masked || "") } };
         }
@@ -558,6 +564,7 @@ export const supabase = {
       }
     },
     async signOut(_options?: { scope?: string }) {
+      if(isStudentPreview()){window.location.replace("/auth");return {error:null};}
       const local = readBrowserSession();
       try {
         await fetchJson(apiUrl("/__auth"), {

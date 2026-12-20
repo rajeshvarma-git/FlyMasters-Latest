@@ -1,3 +1,4 @@
+import {storeLogin,requestErasure} from "./store";
 import { allowedAttempt, clientIp, creditSuccess } from "../lib/authAttempts.mjs";
 import { isPublicMediaPath, allowedPublicMediaType } from "../../src/shared/publicMedia";
 import type { IncomingMessage, ServerResponse } from "http";
@@ -237,7 +238,20 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
           return;
         }
       }
+      if (body.action === "request_erasure") {
+        const viewer=await viewerFromRequest(req);
+        if (viewer?.role!=="student" || body.confirm!=="DELETE") {
+          sendJson(res,403,{error:"Confirm deletion from your student account."}); return;
+        }
+        await requestErasure(getPool(),viewer.userId);
+        sendJson(res,202,{requested:true}); return;
+      }
       if (body.action === "signin") {
+        const review=await storeLogin(getPool(),String(body.email||""),body.password);
+        if(review!==null){
+          sendJson(res,review?200:401,review?{storeReview:true}:{error:"Invalid email or password"});
+          return;
+        }
         const result = await signInUser(body.email, body.password, sendWhatsAppOtpTemplate);
         const email = String(body.email || "").trim().toLowerCase();
         const ip = String(req.headers["x-forwarded-for"] || req.socket?.remoteAddress || "").split(",")[0].trim() || null;
