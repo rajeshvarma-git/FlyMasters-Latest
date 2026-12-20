@@ -334,3 +334,16 @@ flowchart TD
 3. Compare each file total and country subtotal with new + updated + unchanged + conflict + rejected. Exact repeats count as unchanged. Export the full CSV for row numbers and reasons. Unknown countries appear as ??.
 4. Use Skip file in preview for summary files, broken exports and single-sheet files without a reliable header. A skipped file stays in the audit history and needs a new upload to process again. Skip Masterdata.xlsx because it includes Deleted Universities. Leave retirement off when a country spans several files. Only select retirement for an authoritative complete country replacement and preview again. Approval applies one file atomically. An older preview must be refreshed after another approval.
 5. Inspect source rows, compare a known saved university and check that only dated QS rankings appear to students when enabled. A rollback restores previous versions. Undo later imports first.
+
+## Who handled this student?
+
+Open Timeline on a lead or student. Filter by event type to find a call or conversion. The most recent event appears first.
+
+```mermaid
+flowchart TD
+  A[Caller records work] --> B[Conversion records the person who converted]
+  B --> C[Counselor assignment or transfer]
+  C --> D[Current owner sees complete timeline]
+  C --> E[Former caller sees own calling entries and read-only student summary and case chat within branch scope]
+  B --> F[Admin counts credit by actor, independent of current owner]
+```

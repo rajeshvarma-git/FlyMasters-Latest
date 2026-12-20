@@ -430,3 +430,11 @@ The separate 100,000-programme synthetic apply transaction took 6.93 seconds. Te
 Read-only local source checks opened all 10 Humanities workbooks and 90 sheets. The History name survived. UK Commerce has 626 rows across three headerless sheets with possible 29-column donors. A trial mapping accepted 626 structurally. Confirm field alignment before approving. Two USA combined files each have one headerless sheet with 493 rows and no same-workbook donor. Supply corrected headers or skip. The UK joint file has 1,735 unmapped rows and Unique-Universities has 66. Masterdata includes 121 headerless rows plus 4,338 structurally mappable rows, including 318 on Deleted Universities. A reviewer can skip mixed previews to avoid applying those rows.
 
 Pending — rerun all 707 files on a local copy, compare counts and timings, verify Super Admin previews and the student and staff screens in a browser, then obtain owner approval before any production import.
+
+## Lead history
+
+20 December 2026 · HIST1–6 · de21b39. Started clean on fix/student-atomic-intake at 6dbcd30 against main 5134ed3. Admin, Counselor and Telecaller now share the lead timeline. Migration 022 adds event storage and historical backfill. Calls and conversions follow the actor across reassignment. Staff detail includes case chat counts and last message time.
+
+Local Node 20 / disposable PostgreSQL. Full run 1,073/1,074, with the new route missing from the branch audit. After correction, route and staff-credit checks passed 13/13 and focused database suites passed 90/90. Cases include telecaller, counselor calling and Super Admin conversion followed by reassignment, former caller permissions, history backfill and rollback. Typecheck and build passed. Final malformed-country-list guard syntax checked separately. No second full run.
+
+Next verify all three portals in a visible browser, compare historical conversion names and case counts with authorized records, and check older notes lacking actor metadata. Browser QA, production reconciliation and client approval pending. No merge or deployment.

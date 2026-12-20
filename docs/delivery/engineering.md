@@ -217,3 +217,9 @@ Development 231f2e9 · Additive migrations 019 and 020. Catalogue data is shared
 Development 4ab48dd. Migration 021 backfills catalog_program_counts and keeps per-school totals synchronized with statement triggers in the same transaction as the original writes. catalog_school_totals resolves aliases and includes unmatched app_records. catalog_search joins typed programme and university columns for filtering, matching and pagination. The shared Admin and Counselor reader fetches full catalogue JSON for page IDs only. The country, school and level indexes supplement the name and course trigram indexes where pg_trgm is available.
 
 POST /api/catalog/imports/:id/confirm accepts country and a reuse map from sheet name to a matching header signature within this workbook. Suggestions are separate from confirmed selections. Missing country columns require a selection. Rejected rows stay traceable. ExcelJS retries protected History names against an in-memory workbook copy and restores the original source name. POST /api/catalog/imports/:id/skip moves a preview to skipped without modifying catalogue rows. Fully rejected previews cannot be applied.
+
+## Lead history
+
+Migration 022 creates lead_activity. Record triggers and explicit review writes run in the business transaction. Actor context is transaction-local. Source keys distinguish historical receipts from repeated imports. Backfill draws on calling_history, audit_log and lead notes. Preserve unknown attribution rather than assigning it to the new owner. Legacy role and time may use available account and record metadata when snapshots are absent.
+
+GET /api/lead-activity/:id checks branch and ownership. Former callers on converted records get personal calling history, a limited summary and student-facing case messages. No edit or send permission follows from historical participation. Admin aggregates by actor identity and associates case messages by lead or unambiguous student link.

@@ -1,5 +1,8 @@
 # FlyMasters student journey
 
+**20 December 2026 · HIST1–6 · de21b39.** Leads, Students, Telecallers and Counselors — actor timelines, caller archive, conversion credit and case chat totals built and tested locally. Browser verification and client approval pending. [Evidence](delivery/evidence.md#lead-history)
+
+
 **20 December 2026 · CAT7 · Development 4ab48dd.** [Local read benchmarks and workbook checks](delivery/evidence.md#cat7). Pending full 707-file reconciliation on a local copy, visible browser verification and client approval. Hold production imports.
 
 **20 December 2026 · Catalogue v2 · Development 231f2e9.** [Local import evidence](delivery/evidence.md#catalogue-v2). Before release, reconcile the three source datasets on a local copy, then check search, QS year, recommendations and saved IDs in Student, Counselor and Admin. Browser and client acceptance pending.
