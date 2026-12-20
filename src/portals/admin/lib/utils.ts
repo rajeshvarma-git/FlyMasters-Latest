@@ -38,11 +38,11 @@ export function applicationCounselorLabel(
 }
 
 export function telecallerLabel(
-  telecallers: Array<{ id: string; first_name?: string; last_name?: string; email?: string }>,
+  telecallers: Array<{ id: string; auth_user_id?:string|null; user_id?:string|null; first_name?: string; last_name?: string; email?: string }>,
   id?: string | null,
 ) {
   if (!id) return "Unassigned";
-  const found = telecallers.find((row) => row.id === id);
+  const found = telecallers.find((row) => row.id === id || row.auth_user_id === id || row.user_id === id);
   if (!found) return "Telecaller";
   return displayName(found.first_name, found.last_name, found.email || "Telecaller");
 }

@@ -1,3 +1,4 @@
+import {actorWork} from "@admin/lib/actorActivity";
 // import { PhoneCall } from "lucide-react";
 // import { useAdminStore } from "@admin/lib/store";
 // import { displayName } from "@admin/lib/utils";
@@ -88,12 +89,12 @@ export default function Telecallers() {
 
       <Card className="overflow-hidden">
         {store.telecallers
-          // Counsellors who can telecall appear only while they hold telecaller leads.
-          .filter((t) => !t.can_telecall || store.leads.some((lead) => lead.assigned_telecaller_id === t.id))
+          // Preserve prior calling activity when a counselor has no current calling assignment.
+          .filter((t) => !t.can_telecall || store.leads.some((lead) => lead.assigned_telecaller_id === t.id || lead.activity?.some(e=>e.calling&&e.actor_id===t.id)))
           .map((telecaller) => {
           const mine = store.leads.filter((lead) => lead.assigned_telecaller_id === telecaller.id);
           const open = mine.filter((lead) => !isConvertedStudent(lead));
-          const converted = mine.filter((lead) => isConvertedStudent(lead));
+          const {converted,calls,handled}=actorWork(store.leads,telecaller);
           const overdue = open.filter(needsCall).length;
           const thisMonth = converted.filter(
             (lead) => (lead.conversion_date || "").slice(0, 7) === month,
@@ -116,7 +117,7 @@ export default function Telecallers() {
                   {telecaller.email} · {telecaller.phone || "No phone"}
                 </span>
                 <span className="mt-1 block text-xs text-slate-400">
-                  {open.length} open lead{open.length === 1 ? "" : "s"} · {converted.length} converted
+                  {open.length} open lead{open.length === 1 ? "" : "s"} · {converted.length} converted · {calls.length} calls · {handled} handled
                   {thisMonth > 0 && ` · ${thisMonth} this month`}
                 </span>
               </span>

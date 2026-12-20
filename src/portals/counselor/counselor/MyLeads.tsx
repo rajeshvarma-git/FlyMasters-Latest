@@ -1,3 +1,4 @@
+import { LeadTimeline } from "@shared/LeadTimeline";
 import { CallingHistory } from "../../../shared/CallingHistory";
 import { RankedChoices } from "@shared/RankedChoices";
 import { api } from "@counselor/lib/api";
@@ -169,6 +170,7 @@ export default function MyLeads() {
                 </Button>
               </div>
             <StudySummary lead={selected} />
+            <LeadTimeline key={selected.id} leadId={selected.id}/>
             <RankedChoices leadId={selected.id} request={api} />
               <p className="mt-2 text-xs text-slate-500">
                 {missing.length ? `Capture ${missing.join(", ")} before converting.` : "After conversion, a counselor must be assigned manually."}

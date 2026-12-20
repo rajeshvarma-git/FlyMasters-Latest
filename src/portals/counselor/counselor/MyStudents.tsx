@@ -1,3 +1,4 @@
+import { LeadTimeline } from "@shared/LeadTimeline";
 import { AcademicDetails } from "@shared/AcademicDetails";
 import { RankedChoices } from "@shared/RankedChoices";
 import { api } from "@counselor/lib/api";
@@ -327,6 +328,7 @@ export default function MyStudents() {
 
 
             <AcademicDetails onSaved={refreshStore} key={selected.id} leadId={selected.id} request={api} />
+            <LeadTimeline key={selected.id} leadId={selected.id}/>
             <RankedChoices leadId={selected.id} request={api} />
             {/* What the telecaller learned before the handover. The counselor taking the student on is
                 the person who most needs it, and until now it was visible only to an admin. Only this

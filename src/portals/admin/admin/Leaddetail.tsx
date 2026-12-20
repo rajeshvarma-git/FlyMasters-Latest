@@ -1,3 +1,4 @@
+import { LeadTimeline } from "@shared/LeadTimeline";
 import { RankedChoices } from "@shared/RankedChoices";
 import { caseById } from "@admin/lib/assignmentChoices";
 import HandoffActions from "@admin/components/HandoffActions";
@@ -26,27 +27,13 @@ import { refreshStore } from "@admin/lib/store";
 import { useAuth } from "@admin/context/AuthContext";
 import type { Branch } from "@admin/lib/types";
 
-type Tab = "overview" | "telecaller" | "whatsapp";
+type Tab = "timeline" | "overview" | "telecaller" | "whatsapp";
 
 function parseTab(value: string | null): Tab {
+  if(value==="timeline")return "timeline";
   if (value === "telecaller") return "telecaller";
   if (value === "whatsapp") return "whatsapp";
   return "overview";
-}
-
-function parseCalls(notes?: string | null) {
-  if (!notes) return [];
-  return notes
-    .split("\n")
-    .map((line) => line.trim())
-    .filter(Boolean)
-    .map((line) => {
-      const match = line.match(/^\[(.+?)\]\s*(.*)$/);
-      return {
-        stamp: match ? match[1] : "Undated",
-        text: match ? match[2] : line,
-      };
-    });
 }
 
 function whenLabel(value?: string | null) {
@@ -180,9 +167,13 @@ export default function LeadDetail() {
     return <Navigate to={`/students/${lead.id}${params ? `?${params}` : ""}`} replace />;
   }
 
-  const calls = parseCalls(lead.notes);
+  const calls = (lead.activity||[]).filter(e=>e.kind==="call").map(e=>({
+    stamp:e.actor_name+" · "+formatWhen(e.occurred_at),
+    text:[e.detail.outcome?.replaceAll("_"," "),e.detail.note].filter(Boolean).join(" — ")
+  }));
   const tabs: Array<{ key: Tab; label: string; count: number | null; icon: typeof User }> = [
     { key: "overview", label: "Overview", count: null, icon: User },
+    { key: "timeline", label: "Timeline", count: null, icon: User },
     { key: "telecaller", label: "Telecaller chat", count: telecallerMessages.length, icon: MessageCircle },
     { key: "whatsapp", label: "WhatsApp", count: whatsappMessages.length, icon: MessageCircle },
   ];
@@ -345,6 +336,7 @@ export default function LeadDetail() {
       </div>
 
       <div className="mt-4">
+        {tab==="timeline"&&<LeadTimeline key={lead.id} leadId={lead.id} inline/>}
         {tab === "overview" && (
           <div className="grid gap-4">
             <Card className="p-5">

@@ -1,4 +1,4 @@
-import { withTransaction, jsonUpsert } from "./db.mjs";
+import { activityActor, withTransaction, jsonUpsert } from "./db.mjs";
 import { syncChecklistFile } from "./checklistFiles.mjs";
 import { staffOnlyForStudentRef } from "./staffOnlyDocuments.mjs";
 
@@ -6,11 +6,16 @@ export async function reviewDocument(req, res, document, via, status, comments) 
   if (status === "rejected" && !comments?.trim()) return res.status(400).json({ error: "Enter a rejection reason." });
   const quiet = await staffOnlyForStudentRef(document.user_id, document.document_type);
   const result = await withTransaction(async client => {
+    await activityActor(client,req);
     const locked = await client.query("SELECT data,branch_id FROM app_records WHERE table_name='documents' AND id=$1 FOR UPDATE", [req.params.id]);
     const found = locked.rows[0]?.data;
     if (!found) {
       if (via === "admin") return {missing:true};
       const sql = await client.query("UPDATE documents SET status=$2 WHERE id::text=$1 AND status NOT IN ('approved','rejected') RETURNING id", [req.params.id, status]);
+      if(sql.rowCount)await client.query(`SELECT activity_add(min(id),NULL,'document',$2,$3,now(),
+        jsonb_build_object('value',$4::text),'sql-review:'||$5) FROM app_records
+        WHERE table_name='student_leads' AND (id=$1 OR data->>'user_id'=$1) HAVING count(*)=1`,
+        [document.user_id,req.user.id,req.user.role,status,req.params.id]);
       return sql.rowCount ? { ok: true } : null;
     }
     if (found.archived || found.user_id !== document.user_id || found.document_type !== document.document_type) return null;

@@ -1,3 +1,4 @@
+import {actorWork} from "@admin/lib/actorActivity";
 // import { Shield } from "lucide-react";
 // import { useAdminStore } from "@admin/lib/store";
 // import { displayName } from "@admin/lib/utils";
@@ -76,6 +77,7 @@ export default function Counselors({ hideHeader = false }: { hideHeader?: boolea
         {store.counselors.filter((counselor) => counselor.is_active !== false).map((counselor) => {
           const assigned = store.leads.filter((lead) => counselorOwns(counselor, lead.assigned_counselor_id));
           const students = assigned.filter((lead) => isConvertedStudent(lead));
+          const work=actorWork(store.leads,counselor);
           const leads = assigned.filter((lead) => !isConvertedStudent(lead));
           const pending = store.documents.filter(
             (doc) =>
@@ -104,7 +106,7 @@ export default function Counselors({ hideHeader = false }: { hideHeader?: boolea
                 <span className="mt-1 block text-xs text-slate-400">
                   {students.length} student{students.length === 1 ? "" : "s"}
                   {" · "}
-                  {leads.length} lead{leads.length === 1 ? "" : "s"}
+                  {leads.length} lead{leads.length === 1 ? "" : "s"} · {work.handled} handled · {work.calls.length} calls · {work.converted.length} converted
                   {pending > 0 && ` · ${pending} document${pending === 1 ? "" : "s"} to review`}
                   {countries.length ? ` · ${countries.join(", ")}` : " · No country set"}
                 </span>

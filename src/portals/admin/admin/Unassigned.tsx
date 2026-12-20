@@ -97,7 +97,7 @@
 //                     {(student.preferred_countries || []).join(", ") || "No country"} · {student.field_of_interest || "No field"}
 //                   </span>
 //                   <span className="mt-0.5 block text-xs text-slate-400">
-//                     Converted by {telecallerLabel(store.telecallers, student.assigned_telecaller_id)}
+//                     Converted by {student.convertedByName || telecallerLabel(store.telecallers, student.converted_by_super_admin_id || student.converted_by_telecaller_id)}
 //                     {suggested && <> · Suggested: {counselorLabel(store.counselors, suggested.id)}</>}
 //                   </span>
 //                 </span>
@@ -269,7 +269,7 @@ export default function Unassigned({ hideHeader = false }: { hideHeader?: boolea
                     {student.field_of_interest || "No field"}
                   </span>
                   <span className="mt-0.5 block text-xs text-slate-400">
-                    Converted by {telecallerLabel(store.telecallers, student.assigned_telecaller_id)}
+                    Converted by {student.convertedByName || telecallerLabel(store.telecallers, student.converted_by_super_admin_id || student.converted_by_telecaller_id)}
                   </span>
                 </span>
               </label>

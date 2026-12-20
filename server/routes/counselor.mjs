@@ -27,7 +27,7 @@ import express from "express";
 import { staffSqlKey as sqlCounselorKey } from "../lib/staffSqlKey.mjs";
 export { sqlCounselorKey };
 import { syncConversationFromLead } from "../lib/whatsappStore.mjs";
-import { pool, jsonTable, jsonUpsert, withTransaction } from "../lib/db.mjs";
+import { pool, jsonTable, jsonUpsert, withTransaction, activityActor } from "../lib/db.mjs";
 import { counselorHrEnabled, hrOff } from "../lib/hrSwitch.mjs";
 import { documentAppliesToStudent, staffOnlyDocumentTypes, studentForTargeting } from "../lib/documentTargeting.mjs";
 import { saveCounselorApplication } from "../lib/applicationWrites.mjs";
@@ -877,9 +877,21 @@ router.patch("/api/counselor/leads/:id", counselorAuth, async (req, res) => {
 
   const sets = Object.keys(patch).map((key, index) => `${key} = $${index + 2}`);
   const values = Object.values(patch);
-  await pool.query(`UPDATE student_leads SET ${sets.join(", ")} WHERE id = $1`, [req.params.id, ...values]).catch(() => {});
-  const updated = { ...current, ...patch, id: current.id || req.params.id };
-  await jsonUpsert("student_leads", updated);
+  const updated=await withTransaction(async client=>{
+    await activityActor(client,req);
+    const sql=isUuid(req.params.id)?(await client.query("SELECT * FROM student_leads WHERE id=$1 FOR UPDATE",[req.params.id])).rows[0]:null;
+    const row=(await client.query("SELECT data,branch_id FROM app_records WHERE table_name='student_leads' AND id=$1 FOR UPDATE",[req.params.id])).rows[0];
+    const live=row?.data||sql;
+    if(!live || (row||sql).branch_id!==current.branch_id ||
+      (live.assigned_counselor_id||null)!==(current.assigned_counselor_id||null) ||
+      (live.assigned_telecaller_id||null)!==(current.assigned_telecaller_id||null) ||
+      live.entity_type!==current.entity_type || live.lead_status!==current.lead_status)return null;
+    if(sql)await client.query("UPDATE student_leads SET "+sets.join(", ")+" WHERE id=$1",[req.params.id,...values]);
+    const next={...live,...patch,id:req.params.id};
+    await jsonUpsert("student_leads",next,{client,branchId:current.branch_id});
+    return next;
+  });
+  if(!updated)return res.status(409).json({error:"Assignment changed. Refresh first."});
   await syncConversationFromLead(pool, updated).catch(() => {});
   res.json({ ok: true });
 });
@@ -1161,7 +1173,7 @@ router.post("/api/counselor/messages", counselorAuth, async (req, res) => {
   const now = new Date().toISOString();
   const jsonConversations = await jsonTable("private_conversations");
   const sharedConversation = jsonConversations.find((row) => String(row.id) === conversationId);
-  const senderId = sharedConversation?.counselor_id || req.user.id;
+  const senderId = req.user.id;
   const row = {
     id: crypto.randomUUID(),
     conversation_id: conversationId,
@@ -1173,7 +1185,7 @@ router.post("/api/counselor/messages", counselorAuth, async (req, res) => {
     updated_at: now,
   };
 
-  await jsonUpsert("private_messages", row);
+  await jsonUpsert("private_messages", {...row,sender_role:"counselor"});
   if (sharedConversation) {
     await jsonUpsert("private_conversations", {
       ...sharedConversation,
@@ -1441,7 +1453,7 @@ router.post("/api/counselor/students/:id/document-requests", counselorAuth, asyn
       );
       if (existing) {
         const refreshed = { ...existing, updated_at: now };
-        await jsonUpsert("document_requests", refreshed);
+        await jsonUpsert("document_requests", {...refreshed,requested_by:req.user.id,requested_at:now});
         created.push(refreshed);
         continue;
       }

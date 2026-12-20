@@ -21,14 +21,25 @@ export function transferCategory(text) {
 
 export async function callingHistory(req) {
   const { rows } = await pool.query(
-    `SELECT h.id, h.data FROM app_records h
-     JOIN user_roles r ON r.user_id=$1 AND r.is_active AND r.role IN ('telecaller','counselor')
-     WHERE h.table_name='calling_history' AND h.data->>'login'=$1
-       AND ($2 OR h.branch_id=ANY($3::uuid[]))
-     ORDER BY h.created_at DESC, h.id`,
+    `WITH mine AS (
+       SELECT h.id,h.data,h.created_at FROM app_records h
+       WHERE h.table_name='calling_history' AND h.data->>'login'=$1 AND ($2 OR h.branch_id=ANY($3::uuid[]))
+     ), worked AS (
+       SELECT l.id,l.data,max(a.occurred_at) at_time
+       FROM lead_activity a JOIN app_records l ON l.table_name='student_leads' AND l.id=a.lead_id
+       WHERE a.actor_id=$1 AND a.calling AND ($2 OR l.branch_id=ANY($3::uuid[]))
+        AND (l.data->>'entity_type'='student' OR l.data->>'lead_status'='converted')
+        AND NOT EXISTS(SELECT 1 FROM mine WHERE mine.data->>'leadId'=l.id)
+       GROUP BY l.id,l.data
+     )
+     SELECT h.id,h.data FROM (
+       SELECT * FROM mine UNION ALL
+       SELECT 'activity-'||id,jsonb_build_object('leadId',id,'label',data->>'first_name','kind','Student history','at',at_time),at_time FROM worked
+     ) h JOIN user_roles r ON r.user_id=$1 AND r.is_active AND r.role IN ('telecaller','counselor')
+     ORDER BY h.created_at DESC,h.id`,
     [req.user.id, Boolean(req.scope?.allBranches), req.scope?.branchIds || []]);
   return rows.map(({ id, data: e }) => ({
-    id, label: e.label, at: e.at, kind: e.kind, outcome: e.outcome,
+    id, leadId:e.leadId, label: e.label, at: e.at, kind: e.kind, outcome: e.outcome,
     note: e.note, reason: e.reason, receiver: e.receiver,
   }));
 }

@@ -176,3 +176,9 @@ export async function withTransaction(fn) {
     client.release();
   }
 }
+
+// Actor settings are transaction-local. A pooled connection never carries a previous request's actor.
+export function activityActor(client,req,call=false){
+  return client.query("SELECT set_config('fm.actor',$1,true),set_config('fm.role',$2,true),set_config('fm.call',$3,true)",
+    [req?.user?.id||'',req?.user?.role||'',call?'yes':'no']);
+}

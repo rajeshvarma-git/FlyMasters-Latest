@@ -1,3 +1,4 @@
+import { LeadTimeline } from "@shared/LeadTimeline";
 import { convertWithDegree } from "@shared/AcademicDetails";
 import { RankedChoices } from "@shared/RankedChoices";
 import { conversionDetails } from "@shared/conversion.mjs";
@@ -142,6 +143,7 @@ export default function LeadWorkspace() {
               )}
             </div>
             <StudySummary lead={lead} />
+            <LeadTimeline key={lead.id} leadId={lead.id}/>
             {<RankedChoices leadId={lead.id} request={api} />}
             <div className="mt-3 flex flex-wrap gap-4 text-sm">
               {lead.phone || lead.whatsapp_number ? (
