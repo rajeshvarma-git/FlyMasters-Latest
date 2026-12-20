@@ -900,18 +900,21 @@ ${corpus}`;
   }
 }
 
-/** One "passed to X" note per unanswered stretch — no repeats after every message. */
-async function routeToStaff(conversation, owner, messages) {
-  let lastStaff = -1;
-  messages.forEach((m, i) => {
-    // A staff reply or a new assignment notice starts a fresh stretch.
-    if (["telecaller", "counselor", "admin", "system"].includes(m.sender_role)) lastStaff = i;
-  });
-  if (messages.slice(lastStaff + 1).some((m) => m.routed)) return null;
+// Each accepted turn gets feedback, even while the previous question is waiting.
+async function routeToStaff(conversation, owner) {
   const body = owner.role === "ai"
     ? "Thanks! I've noted this. A Fly Masters advisor will be assigned to you soon and will reply here."
     : `I've shared this with ${owner.name}, your ${owner.role}. They'll reply here soon.`;
   return aiSay(conversation, body, { extra: { routed: true } });
+}
+
+// Intake synchronization can reuse a prior prompt instead of inserting a new row.
+async function ensureReply(conversation, owner, before) {
+  const created = (await rawMessages(conversation.id)).filter(m => !before.has(m.id));
+  if (!created.some(m => m.sender_role === "ai")) {
+    created.push(await routeToStaff(conversation, owner));
+  }
+  return created;
 }
 
 // ------------------------------------------------ assignment notices
@@ -1283,7 +1286,7 @@ async function processWhatsAppInbound({ phone: rawPhone, contactName, body, sour
 
   // They are back inside the 24-hour window: first anything we held while they were away, then the reply.
   await releaseWaiting(thread);
-  const created = (await rawMessages(thread.id)).filter((m) => !before.has(m.id));
+  const created = await ensureReply(thread, owner, before);
   const replies = created.filter((m) => m.sender_role !== "system" && m.sender_role !== "student");
   await deliverToWhatsApp(thread, replies);
   // This number is on a portal account but was never verified for it: replies
@@ -1779,7 +1782,7 @@ async function handleStudentMessage(conversation, studentUserId, lead, owner, te
     } else {
       const note = "I can only read text messages on WhatsApp. To share documents, please upload them in the Documents section of your Fly Masters student portal.";
       await aiSay(conversation, step ? `${note}\n\n${step.ask}` : `${note} ${owner.role === "ai" ? "" : `${owner.name} can see your message.`}`.trim());
-      if (owner.role !== "ai") await routeToStaff(conversation, owner, await rawMessages(conversation.id));
+      if (owner.role !== "ai") await routeToStaff(conversation, owner);
     }
     return;
   }
@@ -1857,12 +1860,11 @@ async function handleStudentMessage(conversation, studentUserId, lead, owner, te
       return;
     }
   }
-  // Only a bare "ok" / "thanks" / emoji needs no reply — on WhatsApp silence looks like a broken bot.
-  if (ACK_ONLY.test(text.trim())) return;
-  const routed = await routeToStaff(conversation, owner, messages);
-  if (!routed && owner.role === "ai" && text.split(/\s+/).length >= 2) {
-    await aiSay(conversation, "Noted 👍 An advisor will reply here soon. Meanwhile, ask me about universities, visas, documents or fees.");
+  if (ACK_ONLY.test(text.trim())) {
+    await aiSay(conversation, "You’re welcome. I’m here if you have another question.");
+    return;
   }
+  await routeToStaff(conversation, owner);
 }
 
 // Student events go to the assigned advisor, or Admin's allocation queue.
@@ -2286,7 +2288,7 @@ router.post("/api/case/me/messages", anySession, requireStudent, advisorTurn(asy
       await handleStudentMessage(conversation, req.user.id, lead, owner, text);
     }
     await patchConversation(conversation, { student_last_read_at: new Date().toISOString() });
-    const newMessages = (await rawMessages(conversation.id)).filter((m) => !before.has(m.id));
+    const newMessages = await ensureReply(conversation, owner, before);
     await deliverToWhatsApp(conversation, newMessages);
     const created = [message, ...newMessages.filter((m) => m.id !== message.id)].map((m) => publicMessage(m));
     res.json({ owner, ...studentIntakeState(conversation), messages: created });

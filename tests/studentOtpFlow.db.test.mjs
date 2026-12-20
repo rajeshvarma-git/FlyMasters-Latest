@@ -420,6 +420,13 @@ test(
         assert.equal(lead.preferences.target_degree, "Masters");
         await call("/api/case/me/recommendations");
         if (!i) {
+          for (const [turn, message] of ["What is my status?", "Can someone review this?", "What's the process for germany?", "ok"].entries()) {
+            const response = await call("/api/case/me/messages", { message, client_message_id:"student-question-" + turn });
+            const replies = response.messages.filter(m=>m.sender_role==="ai");
+            assert.equal(replies.length,1,message);
+            if (turn===2) assert.match(replies[0].body,/uni-assist/);
+            if (turn<2) assert.match(replies[0].body,/reply here/i);
+          }
           const callback = { message: "Please call me about my study plans.", client_message_id: "callback-request-001" };
           await Promise.all([call("/api/case/me/messages", callback), call("/api/case/me/messages", callback)]);
           const history = await call("/api/case/me");
