@@ -369,3 +369,7 @@ flowchart TD
 ```
 
 Publish saves the current document choices. A school without listed programs allows a counselor to enter an area of interest. Confirm availability before applying. Shared files appear once in overall progress. Each country retains its own requirements.
+
+### JOURNEY-1 · 20 December 2026
+
+A student targeting Canada can apply to a university in Nepal. After starting the application, activate the matching Nepal checklist before submission. Enable uploads separately. A shared Resume appears once and can satisfy both countries after approval. Optional documents can remain outstanding. [Browser evidence](evidence.md#journey-1-browser)

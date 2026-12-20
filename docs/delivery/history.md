@@ -1,6 +1,6 @@
 # Change history
 
-Through [ece48d7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/ece48d7232608301fd543b13ee81c3dd50980cc4) · compared with [main 5134ed3](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/5134ed370f5d8625096a33d2ace709ad528c87d1) · 419 commits · 49 distinct PR numbers in commit titles.
+Through [3c8944f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3c8944f745d0e231acc1a57230749f233f713cda) · compared with [main 5134ed3](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/5134ed370f5d8625096a33d2ace709ad528c87d1) · 421 commits · 49 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 182 | 9 |
+| 2026-12 | 184 | 9 |
 
 ## Areas changed
 
@@ -21,11 +21,11 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 223 |
-| tests | 170 |
+| server | 224 |
+| tests | 171 |
 | src/portals/admin | 116 |
 | Other and shared files | 102 |
-| docs | 97 |
+| docs | 98 |
 | src/portals/student | 75 |
 | src/portals/counselor | 58 |
 | scripts | 39 |
@@ -36,6 +36,8 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
+| 2026-12-20 | [3c8944f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3c8944f745d0e231acc1a57230749f233f713cda) |  | dev | JOURNEY-1 QA - restrict manager staff directories to effective branch memberships |
+| 2026-12-20 | [1dc3316](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/1dc3316d863f9abc01baab77b4e18aa5a50f5b87) |  | dev | docs - record JOURNEY-1 workflow, focused checks and acceptance gaps |
 | 2026-12-20 | [ece48d7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/ece48d7232608301fd543b13ee81c3dd50980cc4) |  | dev | JOURNEY-1 - align destination documents, reviews, catalogue choices and application progress |
 | 2026-12-20 | [5f04e47](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/5f04e475103032bae07650cfec139b84d542b6e9) |  | dev | test - expect HIST8 lead-notice close write at conversion |
 | 2026-12-20 | [1e2e8fc](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/1e2e8fc8e00da2964f7a5375422bfa885d496fc2) |  | dev | docs - track HIST10-HIST11 case roles and cross-portal evidence |

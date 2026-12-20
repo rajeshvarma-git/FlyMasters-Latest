@@ -233,3 +233,7 @@ Counselor state aggregates case_message_count over assigned lead IDs using the s
 ## JOURNEY-1
 
 The directory combines active university records with program totals. A school-only choice uses the university ID and a counselor-entered course. Checklist eligibility adds non-withdrawn application destinations for the same student. Country and degree matching remain server-side. Student and staff summaries group by normalized document name while submission evaluates ungrouped country lists. New requests preserve mandatory destinations. Historical versions reuse owner checks on the current document and must match its student. Progress reads actual application records. No new database migration.
+
+### JOURNEY-1 · 20 December 2026
+
+With branch enforcement enabled, /api/state filters users, counselors and dual-role callers by effective membership. Multi-branch managers retain their combined scope. Super Admin and all-branch access remain global. See server/routes/core.mjs and tests/leadAssignmentAuthz.db.test.mjs at 3c8944f. [Browser evidence](evidence.md#journey-1-browser)
