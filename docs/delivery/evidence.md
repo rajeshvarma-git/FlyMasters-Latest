@@ -446,3 +446,11 @@ Next verify all three portals in a visible browser, compare historical conversio
 Conversion closes hot, assignment and call-due alerts, including snoozed tasks. The converting tab clears its banner immediately. Linked caller and counselor notifications are marked read before new assignments. Handoff closes linked former staff notices. Generic historic links with no lead key cannot safely be matched.
 
 Local Node 20, isolated PostgreSQL and workload tests passed 96/96 including Hyderabad and Vizag, conversion by three roles, read-only access and unrelated notice preservation. Typecheck and build passed. Full regression, visible browser and client acceptance pending. Next check a live banner during conversion and the archive after transfer in a test browser. No deployment.
+
+## Case message roles
+
+20 December 2026 · HIST10–11 · 0af3317. Clean development start 3906637 on fix/student-atomic-intake against main 5134ed3. Case messages and activity, counselor profile totals, student and staff chat. Migration 023 tested on synthetic history only. No production writes or delivery.
+
+Node 20 and isolated PostgreSQL. 110/110 focused checks passed. Expanded history-only rerun passed 6/6 (32 unrelated tests filtered). Hyderabad and Vizag cases checked 29 visible messages, retries through conversion, old and new roles, student and staff responses, Admin totals, manager access, telecaller sends, wrong-branch and unauthorized role denials. Historical migration preserved post-conversion and unrelated senders. Typecheck and build passed.
+
+Pending full regression, visible browser verification and client approval. After authorized rollout, compare an existing dual-role thread with the profile and Admin totals, inspect any unattributed messages and verify the old caller retains only the permitted archive. No merge or deployment in this batch.

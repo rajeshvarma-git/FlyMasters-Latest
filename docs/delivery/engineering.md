@@ -223,3 +223,9 @@ POST /api/catalog/imports/:id/confirm accepts country and a reuse map from sheet
 Migration 022 creates lead_activity. Record triggers and explicit review writes run in the business transaction. Actor context is transaction-local. Source keys distinguish historical receipts from repeated imports. Backfill draws on calling_history, audit_log and lead notes. Preserve unknown attribution rather than assigning it to the new owner. Legacy role and time may use available account and record metadata when snapshots are absent.
 
 GET /api/lead-activity/:id checks branch and ownership. Former callers on converted records get personal calling history, a limited summary and student-facing case messages. No edit or send permission follows from historical participation. Admin aggregates by actor identity and associates case messages by lead or unambiguous student link.
+
+### Case sender identity and counts
+
+The staff send handler derives the acting role from live lead status and caller aliases. The account identity still scopes retry keys across conversion. Migration 023 preserves the original role when correcting existing counselor messages with calling evidence. It also aligns linked case activity and captures the acting role for new dual-role sends. Uncertain historical messages retain their existing label.
+
+Counselor state aggregates case_message_count over assigned lead IDs using the same case links as Admin and Timeline. Only legacy private messages absent from the case source IDs are added. Merged callbacks, internal notes and OTP records are excluded. The aggregate adds no case message bodies to the profile response.
