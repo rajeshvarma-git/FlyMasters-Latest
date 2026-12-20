@@ -635,7 +635,10 @@ async function loadSharedChat(counselorId, mine, sqlThreads) {
        OR (table_name='private_messages' AND (data->>'conversation_id' IN (SELECT id FROM threads)
            OR data->>'conversation_id'=ANY($4)))
     ORDER BY created_at DESC`, [keys,[...mine.emails],counselorId,sqlThreads]);
-  const byType = Object.groupBy(rows.map(({data,...row}) => ({...data,...row})), row => row.table_name);
+  const byType = rows.reduce((groups, { data, ...row }) => {
+    (groups[row.table_name] ??= []).push({ ...data, ...row });
+    return groups;
+  }, Object.create(null));
   const { private_conversations: conversations=[], private_messages: messages=[], documents=[],
     university_shortlists: shortlists=[], applications=[], application_status_updates: events=[] } = byType;
   return {
@@ -709,7 +712,13 @@ router.put("/api/counselor/profile", counselorAuth, async (req, res) => {
 });
 
 router.get("/api/counselor/state", counselorAuth, (req, res) =>
-  counselorState(req, res).catch(() => res.status(500).json({ error: "Could not load counselor state" })));
+  counselorState(req, res).catch(error => {
+    // Never log raw messages, request fields, SQL, parameter values or stacks.
+    const kind = error instanceof TypeError ? "TypeError" : error instanceof RangeError ? "RangeError" : "Error";
+    const code = typeof error?.code === "string" && /^[0-9A-Z]{5}$/.test(error.code) ? error.code : undefined;
+    console.error("[counselor/state] load failed", { kind, code });
+    return res.status(500).json({ error: "Could not load counselor state" });
+  }));
 
 async function counselorState(req, res) {
   const id = req.user.id;
