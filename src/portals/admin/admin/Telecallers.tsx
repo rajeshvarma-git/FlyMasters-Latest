@@ -124,7 +124,9 @@ export default function Telecallers() {
                 {overdue > 0 && (
                   <Badge value="rejected" className="normal-case">{overdue} need a call</Badge>
                 )}
-                <Badge value={telecaller.is_active === false ? "cold" : "telecaller"} />
+                {telecaller.can_telecall || telecaller.role === "counselor" ? (
+                  <Badge value="counselor" className="normal-case">Counselor · can call</Badge>
+                ) : <Badge value={telecaller.is_active === false ? "cold" : "telecaller"} />}
                 <ChevronRight className="h-5 w-5 shrink-0 text-slate-300" />
               </span>
             </Link>
