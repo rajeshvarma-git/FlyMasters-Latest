@@ -635,7 +635,10 @@ async function loadSharedChat(counselorId, mine, sqlThreads) {
        OR (table_name='private_messages' AND (data->>'conversation_id' IN (SELECT id FROM threads)
            OR data->>'conversation_id'=ANY($4)))
     ORDER BY created_at DESC`, [keys,[...mine.emails],counselorId,sqlThreads]);
-  const byType = Object.groupBy(rows.map(({data,...row}) => ({...data,...row})), row => row.table_name);
+  const byType = rows.reduce((groups, { data, ...row }) => {
+    (groups[row.table_name] ??= []).push({ ...data, ...row });
+    return groups;
+  }, Object.create(null));
   const { private_conversations: conversations=[], private_messages: messages=[], documents=[],
     university_shortlists: shortlists=[], applications=[], application_status_updates: events=[] } = byType;
   return {
@@ -709,7 +712,13 @@ router.put("/api/counselor/profile", counselorAuth, async (req, res) => {
 });
 
 router.get("/api/counselor/state", counselorAuth, (req, res) =>
-  counselorState(req, res).catch(() => res.status(500).json({ error: "Could not load counselor state" })));
+  counselorState(req, res).catch(error => {
+    // Never log raw messages, request fields, SQL, parameter values or stacks.
+    const kind = error instanceof TypeError ? "TypeError" : error instanceof RangeError ? "RangeError" : "Error";
+    const code = typeof error?.code === "string" && /^[0-9A-Z]{5}$/.test(error.code) ? error.code : undefined;
+    console.error("[counselor/state] load failed", { kind, code });
+    return res.status(500).json({ error: "Could not load counselor state" });
+  }));
 
 async function counselorState(req, res) {
   const id = req.user.id;
@@ -1317,7 +1326,7 @@ async function searchUniversityPrograms({
   const [rowsResult, countResult] = await Promise.all([
     pool.query(
       `SELECT id, data
-       FROM app_records
+       FROM catalog_records
        WHERE table_name = $1
        ${where}
        ORDER BY lower(data->>'course'), lower(data->>'specialization'), lower(data->>'program_name')
@@ -1326,7 +1335,7 @@ async function searchUniversityPrograms({
     ),
     pool.query(
       `SELECT COUNT(*)::int AS count
-       FROM app_records
+       FROM catalog_records
        WHERE table_name = $1
        ${where}`,
       params,
@@ -1349,7 +1358,7 @@ async function catalogCountries() {
        data->>'country' AS name,
        COUNT(DISTINCT data->>'university_name')::int AS university_count,
        COUNT(*)::int AS program_count
-     FROM app_records
+     FROM catalog_records
      WHERE table_name = $1 AND coalesce(data->>'country', '') <> ''
      GROUP BY data->>'country'
      ORDER BY lower(data->>'country')`,
@@ -1368,7 +1377,7 @@ async function catalogUniversities(country) {
        data->>'university_name' AS name,
        MAX(data->>'location') AS location,
        COUNT(*)::int AS program_count
-     FROM app_records
+     FROM catalog_records
      WHERE table_name = $1 AND lower(data->>'country') = lower($2)
      GROUP BY data->>'university_name'
      ORDER BY lower(data->>'university_name')`,
@@ -1386,7 +1395,7 @@ async function catalogDegrees(country, university) {
     `SELECT
        coalesce(nullif(data->>'degree', ''), 'Other') AS name,
        COUNT(*)::int AS program_count
-     FROM app_records
+     FROM catalog_records
      WHERE table_name = $1
        AND lower(data->>'country') = lower($2)
        AND lower(data->>'university_name') = lower($3)

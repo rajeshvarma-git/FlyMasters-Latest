@@ -1,5 +1,21 @@
 # FlyMasters · Client walkthrough and training guide
 
+### Counselor calls and advisor chat
+
+In **Admin → Telecallers**, “Counselor · can call” identifies a counselor handling calling work. Their counseling role is unchanged. The advisor prioritizes active articles, offers general study guidance and acknowledges questions that need staff. Requesting another call during the next 24 hours keeps the original request open. The window starts at the first request.
+
+```mermaid
+flowchart TD
+ A[Student message] --> B{Call request after onboarding?}
+ B -->|No| C{Can the advisor answer?}
+ C -->|Yes| D[Reply in chat]
+ C -->|No| E[Acknowledge handoff in chat]
+ B -->|Yes| F{Open request under 24 hours old?}
+ F -->|Yes| G[Confirm existing request without a second staff alert]
+ F -->|No| H[Open request and notify staff]
+```
+
+
 ### Staff sign-in and student phone checks
 
 A fresh Chrome staff tab picks up the most recent staff login. To work side by side, open the staff sign-in page in a new tab and sign in with the next role. Existing tabs retain their own sessions. Signing out ends the current tab’s session. Use sign out everywhere to revoke refresh access for that account across devices. Shared computers still require separate browser profiles for different people.
@@ -292,3 +308,27 @@ For each demonstration record the tested version, date, roles, outcome, exceptio
 Ameerpet demonstrated two possible outcomes in the earlier walkthrough. A telecaller created both leads. The counselor who called and converted them retained one student and handed the other to a second counselor. In Kompally the telecaller converted the lead and a counselor took ownership.
 
 During training, show the current counselor the earlier notes. Show the former caller only their own work and the transfer record. Confirm one active owner before retrying a delayed assignment. The [live review](evidence.md#production-audit) confirmed the three destinations only. Fresh role demonstrations and notification counts are pending.
+
+## Catalogue imports
+
+Development preview · Super Admin → Universities → Catalogue imports
+
+~~~mermaid
+flowchart TD
+  A[Choose source and files] --> B[Inspect each sheet and confirm columns]
+  B --> C[Preview each file by country]
+  C --> D{Do all rows reconcile?}
+  D -->|No| E[Review conflicts and rejected rows in CSV]
+  E --> B
+  D -->|Yes| F[Approve one file]
+  F --> G[Verify search and saved universities]
+  F --> H[Preview next file against current catalogue]
+  H --> C
+  G --> I[If needed undo newest batch first]
+~~~
+
+1. Select the source and confirm its priority. Use folder selection to retain relative paths. If choosing files individually, omit the Nexus Skipped folder yourself.
+2. Check all sheet mappings, including programme name and level. A matching saved template suggests columns for the next file. Inspect blank and missing-header sheets before continuing.
+3. Compare each file total and country subtotal with new + updated + unchanged + conflict + rejected. Exact repeats count as unchanged. Export the full CSV for row numbers and reasons. Unknown countries appear as ??.
+4. Leave retirement off when a country spans several files. Only select retirement for an authoritative complete country replacement and preview again. Approval applies one file atomically. An older preview must be refreshed after another approval.
+5. Inspect source rows, compare a known saved university and check that only dated QS rankings appear to students when enabled. A rollback restores previous versions. Undo later imports first.

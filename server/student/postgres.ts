@@ -182,7 +182,8 @@ export async function readAppState(options?: { includeStorage?: boolean; table?:
   const [users, records, files] = await Promise.all([
     pool.query("SELECT id, email, password, user_metadata FROM auth_users ORDER BY created_at"),
     table
-      ? pool.query("SELECT id, table_name, data FROM app_records WHERE table_name = $1", [table])
+      ? pool.query(table === "universities" ? "SELECT id,table_name,data FROM catalog_records WHERE table_name=$1" :
+          "SELECT id, table_name, data FROM app_records WHERE table_name = $1", [table])
       : pool.query("SELECT id, table_name, data FROM app_records"),
     includeStorage
       ? pool.query("SELECT path, data_url FROM app_storage")
@@ -606,7 +607,7 @@ export async function mutateAppState(mutation: {
           return { data: { ...saved.rows[0].data, id: saved.rows[0].id }, count: 1 };
         }
         const school = await client.query(
-          "SELECT id FROM app_records WHERE table_name='universities' AND id=$1 AND coalesce(data->>'is_active','true')='true' FOR SHARE",
+          "SELECT id FROM catalog_records WHERE table_name='universities' AND id=$1 AND coalesce(data->>'is_active','true')='true'",
           [university]);
         if (!school.rowCount) throw Object.assign(new Error("University unavailable. Refresh the catalogue."), { code: "UNAVAILABLE_UNIVERSITY" });
         const item = { id: crypto.randomUUID(), user_id: studentId, university_id: university, created_at: new Date().toISOString() };

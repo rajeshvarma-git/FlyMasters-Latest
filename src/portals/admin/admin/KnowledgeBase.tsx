@@ -7,7 +7,7 @@ import { Card } from "@admin/components/ui/Card";
 import { Input, Label, Select, Textarea } from "@admin/components/ui/Field";
 
 /**
- * FAQs and policies the student chat AI may answer from — and nothing else.
+ * FAQs and policies take priority over general study guidance.
  * A question these don't cover goes to the student's telecaller/counselor,
  * who also check (approve or fix) every AI answer in their Student Chat.
  * Server: server/routes/knowledge.mjs, used by server/routes/cases.mjs.
@@ -110,12 +110,12 @@ export default function KnowledgeBase() {
         <div>
           <h1 className="text-2xl font-semibold text-navy-900">AI FAQs &amp; policies</h1>
           <p className="max-w-3xl text-sm text-slate-500">
-            When a student asks something in chat, the AI answers only from the active entries below. If nothing here covers
-            it, the question goes to the student's telecaller or counselor. Staff check every AI answer in Student Chat and
-            can fix it.
+            The AI checks active entries first. It can also give general guidance on applications, costs and visa preparation.
+            Fly Masters policies and university-specific claims need an active source. When the AI cannot answer,
+            the student gets a handoff message. Staff can review and correct answers in Student Chat.
           </p>
           <p className="mt-1 text-xs text-slate-400">
-            {aiEnabled ? `AI is on (${aiModel}).` : "AI is off — set GEMINI_API_KEY in Railway. Until then all questions go to staff."}
+            {aiEnabled ? `AI is on (${aiModel}).` : "The model is off. Basic planning guidance is available. Other questions go to staff."}
           </p>
         </div>
       </div>
@@ -148,7 +148,7 @@ export default function KnowledgeBase() {
             <Textarea
               value={form.content}
               onChange={(e) => setForm({ ...form, content: e.target.value })}
-              placeholder="Write the exact answer. The AI will not add anything that isn't written here."
+              placeholder="Include the approved details, when they apply and any exceptions."
               className="min-h-[140px]"
               required
             />
@@ -199,7 +199,7 @@ export default function KnowledgeBase() {
       <Card className="p-5">
         <h2 className="mb-3 font-semibold text-navy-900">Entries ({articles.length})</h2>
         {loading && <p className="text-sm text-slate-500">Loading…</p>}
-        {!loading && articles.length === 0 && <p className="text-sm text-slate-500">Nothing yet — the AI will pass every question to staff.</p>}
+        {!loading && articles.length === 0 && <p className="text-sm text-slate-500">No entries yet. General study guidance is still available.</p>}
         <div className="divide-y">
           {articles.map((a) => (
             <div key={a.id} className="flex items-start justify-between gap-4 py-3">

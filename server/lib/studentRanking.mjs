@@ -5,8 +5,8 @@ export async function readRankedChoices(client, userId) {
   const { rows } = await client.query(`
     SELECT f.data->>'university_id' AS university_id, f.data->>'preference_rank' AS preference_rank,
            f.data->>'created_at' AS created_at, u.data->>'name' AS name
-    FROM app_records f LEFT JOIN app_records u
-      ON u.table_name='universities' AND u.id=f.data->>'university_id' AND coalesce(u.data->>'is_active','true')='true'
+    FROM app_records f LEFT JOIN catalog_records u
+      ON u.table_name='universities' AND u.id=coalesce((SELECT current_id FROM catalog_resolved_ids WHERE old_id=f.data->>'university_id' LIMIT 1),f.data->>'university_id') AND coalesce(u.data->>'is_active','true')='true'
     WHERE f.table_name='user_favorites' AND f.data->>'user_id'=$1
       AND nullif(f.data->>'university_id','') IS NOT NULL`, [String(userId)]);
   const names = new Map(rows.map(row => [row.university_id, row.name]));

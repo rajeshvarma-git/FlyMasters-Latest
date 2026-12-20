@@ -1,4 +1,5 @@
-import { ChangeEvent, useEffect, useMemo, useState } from "react";
+import { CatalogImports } from "./CatalogImports";
+import { useEffect, useMemo, useState } from "react";
 import { Building2, ChevronRight, Globe, GraduationCap, Pencil, Plane, Plus, Upload } from "lucide-react";
 import { api } from "@admin/lib/api";
 import { refreshStore, useAdminStore } from "@admin/lib/store";
@@ -35,10 +36,7 @@ export default function Universities() {
   const canEditInfo = INFO_EDITOR_ROLES.includes(String(user?.role));
   const [infoUniversity, setInfoUniversity] = useState<{ id: string; name: string } | null>(null);
   const [infoStatuses, setInfoStatuses] = useState<Record<string, UniversityInfoStatus>>({});
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
   const [error, setError] = useState("");
-  const [replaceExisting, setReplaceExisting] = useState(false);
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
 
@@ -121,63 +119,6 @@ export default function Universities() {
     }
   }, [level, country, university, degree, query, page, store.universityProgramCount]);
 
-  const upload = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-
-    setBusy(true);
-    setError("");
-    setMessage("");
-    try {
-      const csv = await file.text();
-      const result = await api<{
-        ok: boolean;
-        universities: number;
-        programs: number;
-        fileName: string;
-        countries: string[];
-        replace: boolean;
-      }>(
-        "/universities/import-csv",
-        {
-          method: "POST",
-          body: { csv, fileName: file.name, replace: replaceExisting },
-        },
-      );
-      const countryText = result.countries?.length ? ` for ${result.countries.join(", ")}` : "";
-      const modeText = result.replace ? "Replaced the whole catalog." : "Other countries were kept.";
-      setMessage(
-        `Imported ${result.programs.toLocaleString()} programs and ${result.universities.toLocaleString()} universities${countryText} from ${result.fileName}. ${modeText}`,
-      );
-      resetBrowse();
-      await refreshStore();
-      await loadCountries();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Upload failed.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const clearCatalog = async () => {
-    if (!window.confirm("Remove all universities and programs from the catalog?")) return;
-    setBusy(true);
-    setError("");
-    setMessage("");
-    try {
-      await api("/universities/catalog", { method: "DELETE" });
-      setMessage("Catalog cleared.");
-      resetBrowse();
-      await refreshStore();
-      await loadCountries();
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not clear catalog.");
-    } finally {
-      setBusy(false);
-    }
-  };
-
   const resetBrowse = () => {
     setLevel("countries");
     setCountry("");
@@ -235,37 +176,8 @@ export default function Universities() {
         </div>
       </div>
 
+      {user?.role==="super_admin" && <CatalogImports changed={async()=>{resetBrowse();await refreshStore();await loadCountries();}}/>}
       <Card className="mb-4 p-5">
-        <p className="font-semibold">Upload CSV catalog</p>
-        <p className="mt-1 text-sm text-slate-500">
-          Upload one CSV per country. By default each upload updates only that country and keeps other countries.
-          Check <strong>Replace entire catalog</strong> only when you want to wipe everything and start fresh.
-        </p>
-        <div className="mt-4 flex flex-wrap items-end gap-4">
-          <div>
-            <Label>CSV file</Label>
-            <Input id="catalog-file" type="file" accept=".csv,.tsv,.txt" disabled={busy} onChange={(e) => void upload(e)} />
-          </div>
-          {user?.role === "super_admin" && (
-            <>
-              <label className="flex items-center gap-2 pb-2 text-sm">
-                <input
-                  type="checkbox"
-                  className="h-5 w-5"
-                  checked={replaceExisting}
-                  onChange={(e) => setReplaceExisting(e.target.checked)}
-                  disabled={busy}
-                />
-                Replace entire catalog
-              </label>
-              <Button type="button" variant="secondary" disabled={busy} onClick={() => void clearCatalog()}>
-                Clear catalog
-              </Button>
-            </>
-          )}
-        </div>
-        {busy && <p className="mt-3 text-sm text-sky-600">Uploading and saving all rows…</p>}
-        {message && <p className="mt-3 text-sm text-emerald-700">{message}</p>}
         {error && <p className="mt-3 text-sm text-rose-600">{error}</p>}
         <div className="mt-4 grid gap-2 sm:grid-cols-3">
           <Card className="p-4">
@@ -322,7 +234,7 @@ export default function Universities() {
               {countries.length === 0 && (
                 <Card className="p-8 text-center text-sm text-slate-500 sm:col-span-2 xl:col-span-3">
                   <Upload className="mx-auto mb-3 h-8 w-8 text-slate-300" />
-                  No countries yet. Upload a CSV file to start.
+                  No catalogues published yet.
                 </Card>
               )}
             </div>

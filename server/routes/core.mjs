@@ -28,7 +28,6 @@ import crypto, { randomBytes, scryptSync, timingSafeEqual } from "crypto";
 import { hashPassword, verifyPassword } from "../lib/password.mjs";
 import { readFileSync, existsSync } from "fs";
 import path from "path";
-import { buildCatalogRecords, parseCatalogCsv } from "../lib/csvImport.mjs";
 import { createWhatsAppService } from "../lib/whatsappService.mjs";
 import { runEvent as runCommsEvent } from "../lib/automation.mjs";
 import { announceCaseOwner } from "./cases.mjs";
@@ -343,38 +342,9 @@ async function jsonDelete(id) {
   await pool.query("DELETE FROM app_records WHERE id = $1", [id]);
 }
 
-async function jsonClearTable(tableName) {
-  await pool.query("DELETE FROM app_records WHERE table_name = $1", [tableName]);
-}
-
-async function jsonClearCatalogCountries(countries) {
-  const list = [...new Set(countries.map((value) => String(value || "").trim()).filter(Boolean))];
-  if (!list.length) return;
-  for (const country of list) {
-    await pool.query(
-      `DELETE FROM app_records
-       WHERE table_name = 'university_programs'
-         AND lower(data->>'country') = lower($1)`,
-      [country],
-    );
-    await pool.query(
-      `DELETE FROM app_records
-       WHERE table_name = 'universities'
-         AND lower(data->>'country') = lower($1)`,
-      [country],
-    );
-  }
-}
-
-async function jsonBulkUpsert(tableName, rows) {
-  for (const row of rows) {
-    await jsonUpsert(tableName, row);
-  }
-}
-
 async function jsonTableCount(tableName) {
   const result = await pool.query(
-    "SELECT COUNT(*)::int AS count FROM app_records WHERE table_name = $1",
+    "SELECT COUNT(*)::int AS count FROM catalog_records WHERE table_name = $1",
     [tableName],
   );
   return Number(result.rows[0]?.count || 0);
@@ -436,7 +406,7 @@ async function searchUniversityPrograms({
   const [rowsResult, countResult] = await Promise.all([
     pool.query(
       `SELECT id, data
-       FROM app_records
+       FROM catalog_records
        WHERE table_name = $1
        ${where}
        ORDER BY lower(data->>'course'), lower(data->>'specialization'), lower(data->>'program_name')
@@ -445,7 +415,7 @@ async function searchUniversityPrograms({
     ),
     pool.query(
       `SELECT COUNT(*)::int AS count
-       FROM app_records
+       FROM catalog_records
        WHERE table_name = $1
        ${where}`,
       params,
@@ -468,7 +438,7 @@ async function catalogCountries() {
        data->>'country' AS name,
        COUNT(DISTINCT data->>'university_name')::int AS university_count,
        COUNT(*)::int AS program_count
-     FROM app_records
+     FROM catalog_records
      WHERE table_name = $1 AND coalesce(data->>'country', '') <> ''
      GROUP BY data->>'country'
      ORDER BY lower(data->>'country')`,
@@ -488,7 +458,7 @@ async function catalogUniversities(country) {
        MAX(data->>'university_id') AS university_id,
        MAX(data->>'location') AS location,
        COUNT(*)::int AS program_count
-     FROM app_records
+     FROM catalog_records
      WHERE table_name = $1 AND lower(data->>'country') = lower($2)
      GROUP BY data->>'university_name'
      ORDER BY lower(data->>'university_name')`,
@@ -507,7 +477,7 @@ async function catalogDegrees(country, university) {
     `SELECT
        coalesce(nullif(data->>'degree', ''), 'Other') AS name,
        COUNT(*)::int AS program_count
-     FROM app_records
+     FROM catalog_records
      WHERE table_name = $1
        AND lower(data->>'country') = lower($2)
        AND lower(data->>'university_name') = lower($3)
@@ -4658,54 +4628,9 @@ router.get("/api/university-programs", auth, async (req, res) => {
   }
 });
 
-router.post("/api/universities/import-csv", superAdminAuth, async (req, res) => {
-  try {
-    const csv = String(req.body.csv || "");
-    const fileName = String(req.body.fileName || "upload.csv").trim();
-    const replaceAll = req.body.replace === true;
-    if (replaceAll && req.user?.role !== "super_admin") {
-      return res.status(403).json({ error: "Only a Super Admin can replace the entire catalog." });
-    }
-    if (!csv.trim()) return res.status(400).json({ error: "CSV content is required." });
-
-    const parsedRows = parseCatalogCsv(csv);
-    const { universities, programs } = buildCatalogRecords(parsedRows, fileName);
-    const countries = [...new Set(parsedRows.map((row) => row.country).filter(Boolean))];
-
-    if (replaceAll) {
-      await jsonClearTable("university_programs");
-      await jsonClearTable("universities");
-    } else {
-      await jsonClearCatalogCountries(countries);
-    }
-
-    await jsonBulkUpsert("universities", universities);
-    await jsonBulkUpsert("university_programs", programs);
-
-    res.json({
-      ok: true,
-      fileName,
-      replace: replaceAll,
-      countries,
-      universities: universities.length,
-      programs: programs.length,
-    });
-  } catch (error) {
-    res.status(400).json({ error: error.message || "Could not import CSV." });
-  }
-});
-
-router.delete("/api/universities/catalog", superAdminAuth, async (req, res) => {
-  try {
-    await jsonClearTable("university_programs");
-    await jsonClearTable("universities");
-    res.json({ ok: true });
-  } catch (error) {
-    res.status(500).json({ error: error.message || "Could not clear university catalog." });
-  }
-});
-
 router.patch("/api/universities/:id", superAdminAuth, async (req, res) => {
+  if ((await pool.query("SELECT 1 FROM catalog_resolved_ids WHERE old_id=$1 UNION ALL SELECT 1 FROM catalog_universities WHERE id=$1",[req.params.id])).rowCount)
+    return res.status(409).json({error:"Update imported entries through catalogue imports."});
   const rows = await jsonTable("universities");
   const found = rows.find((row) => String(row.id) === String(req.params.id));
   if (!found) return res.status(404).json({ error: "University not found" });
@@ -4715,7 +4640,8 @@ router.patch("/api/universities/:id", superAdminAuth, async (req, res) => {
 });
 
 router.delete("/api/universities/:id", superAdminAuth, async (req, res) => {
-  await jsonDelete(req.params.id);
+  const result = await pool.query("DELETE FROM app_records WHERE table_name='universities' AND id=$1 AND NOT EXISTS(SELECT 1 FROM catalog_resolved_ids WHERE old_id=$1)",[req.params.id]);
+  if (!result.rowCount) return res.status(404).json({error:"No editable legacy university."});
   res.json({ ok: true });
 });
 
