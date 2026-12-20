@@ -30,6 +30,7 @@ import { preflight } from "./lib/preflight.mjs";
 import { alignAssignedLeadBranches } from "./lib/branches.mjs";
 import { pool } from "./lib/db.mjs";
 import { counselorHrEnabled, hrEnabled, telecallerHrEnabled } from "./lib/hrSwitch.mjs";
+import catalogRoutes, {drainQueue} from "./routes/catalog.mjs";
 import coreRoutes, { startUnassignedWatcher } from "./routes/core.mjs";
 import counselorRoutes from "./routes/counselor.mjs";
 import universityInfoRoutes from "./routes/universityInfo.mjs";
@@ -115,6 +116,7 @@ app.use(caseRoutes);
 app.use(universityInfoRoutes);
 app.use(documentSetupRoutes);
 app.use(knowledgeRoutes);
+app.use("/api/catalog",catalogRoutes);
 app.use(coreRoutes);
 app.use(counselorRoutes);
 
@@ -160,6 +162,7 @@ async function start() {
 
   try {
     const applied = await migrate();
+    void drainQueue();
     console.log(applied > 0 ? `Database migrated (${applied} new)` : "Database schema up to date");
   } catch (error) {
     console.error("Migration failed:", error.message || error);
