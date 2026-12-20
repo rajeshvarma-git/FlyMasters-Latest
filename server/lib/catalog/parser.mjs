@@ -1,6 +1,7 @@
 import {catalogKeys} from "../csvImport.mjs";
 import {createHash} from "node:crypto";
 import {createInterface} from "node:readline";
+import JSZip from "jszip";
 import ExcelJS from "exceljs";
 import iso from "i18n-iso-countries";
 
@@ -30,6 +31,15 @@ export function countryCode(value) {
   const alias={uk:"GB",greatbritain:"GB",usa:"US",unitedstates:"US",unitedstatesofamerica:"US",oz:"AU",unitedkingdom:"GB"};
   const code=alias[key] || countries.get(key) || key.toUpperCase();
   return /^[A-Z]{2}$/.test(code) && iso.isValid(code) ? code : "";
+}
+export function suggestCountry(file){
+  const codes={usa:"US",us:"US",uk:"GB",aus:"AU",oz:"AU",canada:"CA",nz:"NZ",ir:"IE",fr:"FR",hun:"HU",germany:"DE",italy:"IT"};
+  for(const part of file.split(/[\\/]/).reverse()){
+    const text=part.replace(/\.[^.]+$/,"").toLowerCase();
+    const found=text.match(/(?:^|[^a-z])(united states|united kingdom|new zealand|australia|ireland|france|hungary|usa|us|uk|aus|oz|canada|nz|ir|fr|hun|germany|italy)(?![a-z])/);
+    if(found)return codes[found[1]]||countryCode(found[1]);
+  }
+  return "";
 }
 export const countryName = code => ({GB:"UK",US:"USA"})[code] || iso.getName(code,"en");
 export function rankings(text="",year="") {
@@ -94,6 +104,7 @@ export async function parseFile(stream,file,emit){
     async function save([row,raw,flags=[]]){
       if(!meta.headerRow) flags.push("no header detected");
       if(raw.length>meta.headers.length && raw.slice(meta.headers.length).some(Boolean)) flags.push("values beyond header");
+      meta.width=Math.max(meta.width||0,raw.length);
       meta.rows++;
       await emit({sheet,row,raw,flags});
     }
@@ -117,8 +128,21 @@ export async function parseFile(stream,file,emit){
     meta.status=meta.headerRow?"mapped":meta.rows?"no header":"empty";
   }
   if(/\.xlsx$/i.test(file)){
-    const book=new ExcelJS.Workbook();
-    await book.xlsx.read(stream);
+    const chunks=[];
+    for await(const chunk of stream) chunks.push(Buffer.from(chunk));
+    const buffer=Buffer.concat(chunks);
+    let book=new ExcelJS.Workbook(), replacement;
+    try{await book.xlsx.load(buffer);}
+    catch(error){
+      if(!error.message.includes('The name "History" is protected')) throw error;
+      const zip=await JSZip.loadAsync(buffer);
+      const xml=await zip.file("xl/workbook.xml").async("string");
+      replacement="History_import";
+      while(xml.includes(replacement)) replacement+="_";
+      zip.file("xl/workbook.xml",xml.replace(/(<sheet\b[^>]*\bname=)(["'])History\2/g,"$1$2"+replacement+"$2"));
+      book=new ExcelJS.Workbook();
+      await book.xlsx.load(await zip.generateAsync({type:"nodebuffer"}));
+    }
     for(const sheet of book.worksheets){
       function* rows(){
         for(let n=1;n<=sheet.rowCount;n++){
@@ -131,7 +155,7 @@ export async function parseFile(stream,file,emit){
           yield [n,cells,flags];
         }
       }
-      await consume(sheet.name,rows());
+      await consume(sheet.name===replacement?"History":sheet.name,rows());
     }
   } else await consume("Data",delimited(stream,file));
   return sheets;

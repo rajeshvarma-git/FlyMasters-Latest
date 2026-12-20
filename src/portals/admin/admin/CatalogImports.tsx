@@ -5,9 +5,9 @@ import {apiBase} from "@shared/lib/apiBase";
 import {Button} from "@admin/components/ui/Button";
 
 type Mapping=Record<string,string[]>;
-type Sheet={sheet:string;status:string;rows:number;headers:string[];signature:string;mapping:string[];template:boolean;headerRow:number};
+type Sheet={width?:number;sheet:string;status:string;rows:number;headers:string[];signature:string;mapping:string[];template:boolean;headerRow:number};
 type Batch={id:string;file_name:string;status:string;dataset:string;sha256:string;priority:number;error?:string;
-  sheets:Sheet[];mapping:Mapping;options:{retire?:string[]};counts:{total:number;statuses:Record<string,number>;countries:Record<string,Record<string,number>>;retire:Record<string,number>}};
+  sheets:Sheet[];mapping:Mapping;options:{country?:string;suggestion?:string;reuse?:Record<string,string>;retire?:string[]};counts:{total:number;statuses:Record<string,number>;countries:Record<string,Record<string,number>>;retire:Record<string,number>}};
 type Summary={jobs:Batch[];fields:string[];showQS:boolean};
 type Row={row_no:number;sheet:string;program_id:string;file:string;reasons:string[];raw:unknown;mapped:unknown;dataset?:string};
 const input="rounded-md border bg-white px-2 py-2 min-w-0 text-sm";
@@ -28,6 +28,8 @@ export function CatalogImports({changed}:{changed:()=>Promise<void>}){
   const [dataset,setDataset]=useState("Nexus Courses");
   const [priority,setPriority]=useState(30);
   const [country,setCountry]=useState("");
+  const [pick,setPick]=useState("");
+  const [reuse,setReuse]=useState<Record<string,string>>({});
   const [rows,setRows]=useState<Row[]>([]);
   const [query,setQuery]=useState("");
   const [schools,setSchools]=useState<{id:string;country:string;name:string}[]>([]);
@@ -43,6 +45,7 @@ export function CatalogImports({changed}:{changed:()=>Promise<void>}){
   }
   async function open(id:string){
     const next=await api<Batch>("/catalog/imports/"+id);
+    setPick(next.options.country||"");setReuse(next.options.reuse||{});
     setJob(next);setRows([]);setRetire(next.options.retire||[]);
     setMapping(Object.fromEntries(next.sheets.filter(s=>s.signature).map(s=>[s.signature,next.mapping[s.signature]||s.mapping])));
   }
@@ -68,6 +71,8 @@ export function CatalogImports({changed}:{changed:()=>Promise<void>}){
         }});
       };
   const current=job?.status;
+  const needsCountry=Object.values(mapping).some(m=>!m.includes("country"));
+  const rejected=(j:Batch)=>j.counts.total===(j.counts.statuses?.rejected||0);
   const previewed=current==="preview";
   return <details className="mb-4 rounded-xl border p-4" onToggle={e=>{if(e.currentTarget.open)void refresh().catch(e=>setError(e.message));}}>
     <summary className="cursor-pointer font-semibold">Catalogue imports · Super Admin</summary>
@@ -83,6 +88,10 @@ export function CatalogImports({changed}:{changed:()=>Promise<void>}){
       <label>Folder (keeps relative paths for country detection and Nexus exclusions)
         <input type="file" {...{webkitdirectory:""}} multiple onChange={uploadFiles}/>
       </label>
+      {summary.jobs.some(j=>j.status==="preview"&&rejected(j))&&<div>
+        <strong>Files with no usable rows</strong>
+        {summary.jobs.filter(j=>j.status==="preview"&&rejected(j)).map(j=><button key={j.id} className="block underline" onClick={()=>run(()=>open(j.id))}>{j.file_name} · review or skip</button>)}
+      </div>}
       <div className="max-h-52 overflow-auto rounded border">
         {summary.jobs.map(j=><button type="button" key={j.id} className="block w-full border-b p-2 text-left hover:bg-sky-50" onClick={()=>run(()=>open(j.id))}>
           {j.file_name} · {j.dataset} · {j.status} · {j.counts.total??"—"} rows · {j.id.slice(0,8)}
@@ -104,7 +113,16 @@ export function CatalogImports({changed}:{changed:()=>Promise<void>}){
                 setMapping({...mapping,[s.signature]:next});setJob({...job,status:"mapping"});
               }}><option value="">Keep raw only</option>{summary.fields.map(f=><option key={f}>{f}</option>)}</select></label>)}</div>
           </details>)}
-          <Button onClick={()=>action("confirm",{mapping})}>Confirm and save mapping</Button>
+          {job.sheets.filter(s=>s.status==="no header").map(s=><label key={s.sheet}>{s.sheet} · {s.rows} rows without headers
+            <select className={input} value={reuse[s.sheet]||""} onChange={e=>{setReuse({...reuse,[s.sheet]:e.target.value});setJob({...job,status:"mapping"});}}>
+              <option value="">Reject these rows</option>
+              {job.sheets.filter(d=>d.signature&&d.headers.length===s.width).map(d=><option key={d.sheet} value={d.signature}>Reuse {d.sheet} · {d.headers.join(" / ")}</option>)}
+            </select></label>)}
+          {needsCountry&&<label className="font-semibold">Country required for sheets without a country column
+            <input required className={input} value={pick} placeholder="Country or ISO code" onChange={e=>{setPick(e.target.value);setJob({...job,status:"mapping"});}}/>
+            {job.options.suggestion&&<Button variant="secondary" onClick={()=>{setPick(job.options.suggestion!);setJob({...job,status:"mapping"});}}>Use suggested country · {job.options.suggestion}</Button>}
+          </label>}
+          <Button disabled={needsCountry&&!pick.trim()} onClick={()=>action("confirm",{mapping,country:pick,reuse})}>Confirm and save mapping</Button>
           {current!=="mapping"&&<Button onClick={()=>action("preview",{retire})}>4. Run preview</Button>}
         </>}
         {job.counts.countries&&<>
@@ -127,7 +145,9 @@ export function CatalogImports({changed}:{changed:()=>Promise<void>}){
               <pre className="whitespace-pre-wrap break-all">{JSON.stringify(r,null,2)}</pre>
               {r.program_id&&<Button onClick={()=>run(async()=>setRows(await api<Row[]>("/catalog/programs/"+r.program_id+"/sources")))}>Trace alternatives</Button>}</details>)}
           </div>}
-          {previewed&&<Button disabled={JSON.stringify(retire)!==JSON.stringify(job.options.retire)} onClick={()=>{if(confirm("Apply this preview, including the displayed retirement counts?"))void action("apply",{approve:true,retire});}}>5. Approve and apply</Button>}
+          {job.sheets.some(s=>/^deleted universities$/i.test(s.sheet.trim()))&&<p role="alert" className="font-semibold text-red-700">This workbook includes Deleted Universities. Skip this file and upload a cleaned copy to exclude those rows.</p>}
+          {previewed&&<Button variant="secondary" onClick={()=>{if(rejected(job)||confirm("Skip this entire file, including usable rows? The catalogue will stay unchanged."))void action("skip",{});}}>Skip file</Button>}
+          {previewed&&!rejected(job)&&<Button disabled={JSON.stringify(retire)!==JSON.stringify(job.options.retire)} onClick={()=>{if(confirm("Apply this preview, including the displayed retirement counts?"))void action("apply",{approve:true,retire});}}>5. Approve and apply</Button>}
           {current==="applied"&&<Button variant="secondary" onClick={()=>{if(confirm("Undo this import? Undo newer batches first."))void action("rollback",{});}}>Undo import</Button>}
         </>}
       </section>}

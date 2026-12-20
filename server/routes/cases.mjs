@@ -2192,7 +2192,8 @@ router.get("/api/case/me/shortlist-details", anySession, requireStudent, async (
     const [programRows, universityRows] = await Promise.all([
       pool.query(
         `SELECT id, data FROM catalog_records WHERE table_name = 'university_programs'
-           AND (id = ANY($1::text[]) OR data->>'university_id' = ANY($1::text[]) OR lower(data->>'university_name') = ANY($2::text[]))`,
+           AND id = ANY(ARRAY(SELECT id FROM catalog_search WHERE id = ANY($1::text[])
+             OR university_id = ANY($1::text[]) OR lower(university_name) = ANY($2::text[])))`,
         [ids, names],
       ),
       pool.query(

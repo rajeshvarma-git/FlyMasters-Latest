@@ -22,7 +22,7 @@ function* synthetic(){
 try {
   await db.query('CREATE SCHEMA '+schema+'; SET search_path='+schema);
   await db.query('CREATE TABLE app_records(id text PRIMARY KEY,table_name text,data jsonb,branch_id uuid,created_at timestamptz,updated_at timestamptz)');
-  for(const name of ['019_catalog','020_catalog_reads']) await db.query(await readFile(new URL('../server/migrations/'+name+'.sql',import.meta.url),'utf8'));
+  for(const name of ['019_catalog','020_catalog_reads','021_catalog_search']) await db.query(await readFile(new URL('../server/migrations/'+name+'.sql',import.meta.url),'utf8'));
   const id=await transaction(db,c=>upload(c,Readable.from(synthetic()),{file:'bench.csv',dataset:'Nexus',actor:'fixture'}));
   const [sheet]=await stage(db,id);
   console.log('parsed',sheet.rows);

@@ -13,14 +13,13 @@ export async function courseMatches(db, schools, known, sameCountry = (a, b) => 
   if (!schools.length || !degrees || !/^[a-z0-9 ]{2,100}$/.test(field) || field === "not sure") return matches;
   const { rows } = await db.query(`
     WITH candidates AS (
-      SELECT DISTINCT data->>'university_id' AS school, nullif(trim(data->>'country'),'') AS country,
-        concat_ws(' · ', nullif(trim(data->>'degree'),''), coalesce(nullif(trim(data->>'course'),''), nullif(trim(data->>'program_name'),'')), nullif(trim(data->>'specialization'),'')) AS title
-      FROM catalog_records
-      WHERE table_name = 'university_programs'
-        AND data->>'university_id' = ANY($1::text[])
-        AND coalesce(data->>'is_active','true') = 'true'
-        AND regexp_replace(lower(data->>'degree'), '[ .''’]', '', 'g') = ANY($2::text[])
-        AND EXISTS (SELECT 1 FROM unnest(ARRAY[data->>'course',data->>'specialization',data->>'program_name']) AS f(subject)
+      SELECT DISTINCT university_id AS school, nullif(trim(country),'') AS country,
+        concat_ws(' · ', nullif(trim(degree),''), coalesce(nullif(trim(course),''), nullif(trim(program_name),'')), nullif(trim(specialization),'')) AS title
+      FROM catalog_search
+      WHERE is_active
+        AND university_id = ANY($1::text[])
+        AND regexp_replace(lower(degree), '[ .''’]', '', 'g') = ANY($2::text[])
+        AND EXISTS (SELECT 1 FROM unnest(ARRAY[course,specialization,program_name]) AS f(subject)
           WHERE strpos(' ' || regexp_replace(lower(subject), '[^[:alnum:]]+', ' ', 'g') || ' ', $3) > 0)
     )
     SELECT school, country, (array_agg(title ORDER BY title))[1:2] AS programs FROM candidates GROUP BY school, country ORDER BY school, country

@@ -1,3 +1,4 @@
+import {catalogReads} from "../lib/catalog/reads.mjs";
 import { strongPassword, passwordMessage } from "../../src/shared/identity.mjs";
 import { personMatch, duplicateResponse } from "../lib/personMatch.mjs";
 import { reviewDocument } from "../lib/documentReview.mjs";
@@ -342,154 +343,14 @@ async function jsonDelete(id) {
   await pool.query("DELETE FROM app_records WHERE id = $1", [id]);
 }
 
-async function jsonTableCount(tableName) {
+async function catalogProgramCount() {
   const result = await pool.query(
-    "SELECT COUNT(*)::int AS count FROM catalog_records WHERE table_name = $1",
-    [tableName],
+    "SELECT coalesce(sum(n),0)::int AS count FROM catalog_school_totals",
   );
   return Number(result.rows[0]?.count || 0);
 }
 
-function catalogFilters({ q = "", country = "", university = "", degree = "", course = "" } = {}) {
-  const clauses = [];
-  const params = ["university_programs"];
-  let index = 2;
-
-  const exact = [
-    ["country", country],
-    ["university_name", university],
-    ["degree", degree],
-    ["course", course],
-  ];
-  for (const [field, value] of exact) {
-    const text = String(value || "").trim();
-    if (!text) continue;
-    clauses.push(`lower(data->>'${field}') = lower($${index})`);
-    params.push(text);
-    index += 1;
-  }
-
-  const needle = String(q || "").trim().toLowerCase();
-  if (needle) {
-    clauses.push(`(
-      lower(data->>'university_name') LIKE $${index} OR
-      lower(data->>'program_name') LIKE $${index} OR
-      lower(data->>'country') LIKE $${index} OR
-      lower(data->>'course') LIKE $${index} OR
-      lower(data->>'specialization') LIKE $${index} OR
-      lower(data->>'location') LIKE $${index}
-    )`);
-    params.push(`%${needle}%`);
-    index += 1;
-  }
-
-  const where = clauses.length ? `AND ${clauses.join(" AND ")}` : "";
-  return { where, params, nextIndex: index };
-}
-
-async function searchUniversityPrograms({
-  q = "",
-  country = "",
-  university = "",
-  degree = "",
-  course = "",
-  limit = 100,
-  offset = 0,
-} = {}) {
-  const safeLimit = Math.min(Math.max(Number(limit) || 100, 1), 500);
-  const safeOffset = Math.max(Number(offset) || 0, 0);
-  const { where, params } = catalogFilters({ q, country, university, degree, course });
-  const listParams = [...params, safeLimit, safeOffset];
-  const limitIndex = params.length + 1;
-  const offsetIndex = params.length + 2;
-
-  const [rowsResult, countResult] = await Promise.all([
-    pool.query(
-      `SELECT id, data
-       FROM catalog_records
-       WHERE table_name = $1
-       ${where}
-       ORDER BY lower(data->>'course'), lower(data->>'specialization'), lower(data->>'program_name')
-       LIMIT $${limitIndex} OFFSET $${offsetIndex}`,
-      listParams,
-    ),
-    pool.query(
-      `SELECT COUNT(*)::int AS count
-       FROM catalog_records
-       WHERE table_name = $1
-       ${where}`,
-      params,
-    ),
-  ]);
-  return {
-    rows: rowsResult.rows.map((row) => {
-      const data = row.data && typeof row.data === "object" ? row.data : {};
-      return { ...data, id: data.id || row.id };
-    }),
-    total: Number(countResult.rows[0]?.count || 0),
-    limit: safeLimit,
-    offset: safeOffset,
-  };
-}
-
-async function catalogCountries() {
-  const result = await pool.query(
-    `SELECT
-       data->>'country' AS name,
-       COUNT(DISTINCT data->>'university_name')::int AS university_count,
-       COUNT(*)::int AS program_count
-     FROM catalog_records
-     WHERE table_name = $1 AND coalesce(data->>'country', '') <> ''
-     GROUP BY data->>'country'
-     ORDER BY lower(data->>'country')`,
-    ["university_programs"],
-  );
-  return result.rows.map((row) => ({
-    name: row.name || "Unknown",
-    university_count: Number(row.university_count || 0),
-    program_count: Number(row.program_count || 0),
-  }));
-}
-
-async function catalogUniversities(country) {
-  const result = await pool.query(
-    `SELECT
-       data->>'university_name' AS name,
-       MAX(data->>'university_id') AS university_id,
-       MAX(data->>'location') AS location,
-       COUNT(*)::int AS program_count
-     FROM catalog_records
-     WHERE table_name = $1 AND lower(data->>'country') = lower($2)
-     GROUP BY data->>'university_name'
-     ORDER BY lower(data->>'university_name')`,
-    ["university_programs", country],
-  );
-  return result.rows.map((row) => ({
-    name: row.name || "Unknown",
-    university_id: row.university_id || null,
-    location: row.location || "",
-    program_count: Number(row.program_count || 0),
-  }));
-}
-
-async function catalogDegrees(country, university) {
-  const result = await pool.query(
-    `SELECT
-       coalesce(nullif(data->>'degree', ''), 'Other') AS name,
-       COUNT(*)::int AS program_count
-     FROM catalog_records
-     WHERE table_name = $1
-       AND lower(data->>'country') = lower($2)
-       AND lower(data->>'university_name') = lower($3)
-     GROUP BY coalesce(nullif(data->>'degree', ''), 'Other')
-     ORDER BY lower(coalesce(nullif(data->>'degree', ''), 'Other'))`,
-    ["university_programs", country, university],
-  );
-  return result.rows.map((row) => ({
-    name: row.name || "Other",
-    program_count: Number(row.program_count || 0),
-  }));
-}
+const {searchUniversityPrograms,catalogCountries,catalogUniversities,catalogDegrees}=catalogReads(pool);
 
 
 // Verifies the token and re-reads the caller's role from the database on every request,
@@ -1564,7 +1425,7 @@ async function loadStateUncached(scope = null) {
     jsonTable("notifications"),
     pool.query("SELECT * FROM notifications ORDER BY created_at DESC").catch(() => ({ rows: [] })),
     jsonTable("universities"),
-    jsonTableCount("university_programs"),
+    catalogProgramCount(),
     jsonTable("document_checklists"),
     jsonTable("chat_sessions"),
     jsonTable("chat_messages"),

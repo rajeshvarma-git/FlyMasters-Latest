@@ -41,7 +41,7 @@ export async function baseUniversity(id) {
   const programs = await pool.query(
     `SELECT MAX(data->>'university_name') AS name, MAX(data->>'country') AS country, MAX(data->>'city') AS city,
             MAX(data->>'website_url') AS website_url
-       FROM catalog_records WHERE table_name = 'university_programs' AND data->>'university_id' = $1`,
+       FROM catalog_records WHERE table_name = 'university_programs' AND id = ANY(ARRAY(SELECT id FROM catalog_search WHERE university_id = $1))`,
     [id],
   );
   const row = programs.rows[0];
