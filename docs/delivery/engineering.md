@@ -229,3 +229,7 @@ GET /api/lead-activity/:id checks branch and ownership. Former callers on conver
 The staff send handler derives the acting role from live lead status and caller aliases. The account identity still scopes retry keys across conversion. Migration 023 preserves the original role when correcting existing counselor messages with calling evidence. It also aligns linked case activity and captures the acting role for new dual-role sends. Uncertain historical messages retain their existing label.
 
 Counselor state aggregates case_message_count over assigned lead IDs using the same case links as Admin and Timeline. Only legacy private messages absent from the case source IDs are added. Merged callbacks, internal notes and OTP records are excluded. The aggregate adds no case message bodies to the profile response.
+
+## JOURNEY-1
+
+The directory combines active university records with program totals. A school-only choice uses the university ID and a counselor-entered course. Checklist eligibility adds non-withdrawn application destinations for the same student. Country and degree matching remain server-side. Student and staff summaries group by normalized document name while submission evaluates ungrouped country lists. New requests preserve mandatory destinations. Historical versions reuse owner checks on the current document and must match its student. Progress reads actual application records. No new database migration.

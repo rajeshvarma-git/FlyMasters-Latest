@@ -454,3 +454,13 @@ Local Node 20, isolated PostgreSQL and workload tests passed 96/96 including Hyd
 Node 20 and isolated PostgreSQL. 110/110 focused checks passed. Expanded history-only rerun passed 6/6 (32 unrelated tests filtered). Hyderabad and Vizag cases checked 29 visible messages, retries through conversion, old and new roles, student and staff responses, Admin totals, manager access, telecaller sends, wrong-branch and unauthorized role denials. Historical migration preserved post-conversion and unrelated senders. Typecheck and build passed.
 
 Pending full regression, visible browser verification and client approval. After authorized rollout, compare an existing dual-role thread with the profile and Admin totals, inspect any unattributed messages and verify the old caller retains only the permitted archive. No merge or deployment in this batch.
+
+## JOURNEY-1
+
+20 December 2026 · ece48d7. Clean development checkout advanced from 1e2e8fc to 5f04e47 before work. Local main comparison 5134ed3. Admin, counselor and student document and application flows.
+
+- Application destination activation, grouped document totals, mixed mandatory and optional scopes, linked version history and counselor country labels. Older generic requests retain their stored scope. No live record was inspected or rewritten.
+- University-only catalogue rows, intake and submission forms, actual application stages in progress, token refresh, publish with current choices, upload errors and keyboard-accessible destinations.
+- Node 20, isolated PostgreSQL. Final focused run passed 91/91 with no skips, including Hyderabad and Vizag targeting, approval, previous file access after reassignment, application blockers and school-only catalogue reads. Typecheck and build passed.
+- Retained evidence-based approval, audited waivers, manual activation and Q6. Auto-activation, manual acceptance and post-offer tracking excluded. Admin vocabulary does not redefine the application state machine.
+- Full regression and visible T08/T09 still pending. Verify a mixed-country application, shared document counters, file downloads, session renewal, publishing, keyboard navigation and a recommendation without a listed program. Confirm historical request scopes before reconciling any reported live blocker. Client acceptance pending. No merge or deployment.
