@@ -11,9 +11,9 @@ Read this file first. Detailed history stays in [README.md](README.md) (changelo
 | Item | Value |
 |---|---|
 | Production URL | https://flymasters-latest-production.up.railway.app |
-| Production (main) | `4d3663a` — PR #55 OPS-A, deployed 21 Dec, `/ready` OK |
+| Production (main) | `73ef452` — PR #58 JOURNEY-2 + 2b, deployed 21 Dec (live checks pending: needs side panel) |
 | Development head (`fix/student-atomic-intake`) | JOURNEY-2b CSP correction `4585afd` · local tests complete · Claude re-review pending |
-| Redesign branch (`feat/student-redesign`) | Lane B — to be started (R1–R6) |
+| Redesign branch (`feat/student-redesign`) | Lane B — R1–R6 built (`4e98033`); Claude visual review: 7 fixes requested; must rebase on main |
 | Launch | **25 Dec 2026, 10:00 IST** — web portals + signed Android APK download link |
 | Not in this launch | Google Play / App Store listing, iOS app (January) |
 | Catalogue in production | 11 countries · 2,475 universities · 189,899 programs |
@@ -75,7 +75,7 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | JOURNEY-3 | Catalogue import 707 files | Done in production | — | Yes (189,899 programs) |
 | AI-1 + STORE-1 | Grounded AI, live chat, SDK 36/AAB, reviewer login, deletion | Merged | #54 `200b2f4` | Yes (chat ≤5 s, delete dialog); AI country bug found |
 | OPS-A | Request IDs, Pino, Sentry ×3, /health /ready, backup job, staging guard | Merged | #55 `4d3663a` | Yes (`/ready`, request IDs, server traces in Sentry) |
-| JOURNEY-2 | Phone sign-in, OTP limits/lockout, onboarding resume, referral, reviewer limit, Sentry test button, DB report, purge preview, catalogue normaliser | Reviewed 21 Dec — OK (limits 30/IP, login credit, no per-row cleanup) | `49afb43`…`fbb31c0` | — |
+| JOURNEY-2 (merged #58) | Phone sign-in, OTP limits/lockout, onboarding resume, referral, reviewer limit, Sentry test button, DB report, purge preview, catalogue normaliser | Reviewed 21 Dec — OK (limits 30/IP, login credit, no per-row cleanup) | `49afb43`…`fbb31c0` | — |
 | JOURNEY-2b | AI country/subject, token out of URL, universities pagination, CSP, duplicate fetch, profile scroll | CSP correction built and tested locally. Re-review and 24-hour live observation pending | `b4e26ed`, `a8a0d41`, `4585afd` | — |
 | LAUNCH-A | J6 core (alerts, reminders, dead links) + J7 core (branch isolation on API) + J8 core (360 px, speed, APK) + k6 | Not started | — | — |
 | REDESIGN R1–R6 | Student app new design (30 screens) | Not started | Lane B | — |
@@ -211,7 +211,11 @@ flowchart TD
 | Cloudflare | Account created (owner: Shiva) — R2 bucket pending (card needed) |
 | Uptime | Not set up yet |
 
-## 12. Where things are
+## 12. Student design — one source
+
+**The design is `docs/design/student-redesign/` (30 screens) in GitHub.** The design canvas artifact and the mockups zip are identical copies of it (checked 21 Dec, all 31 files match) — use the canvas only to view. Screenshots of the running app are progress checks, never a design; where they differ from the mockups, the app is wrong.
+
+## 13. Where things are
 
 | Need | File |
 |---|---|
