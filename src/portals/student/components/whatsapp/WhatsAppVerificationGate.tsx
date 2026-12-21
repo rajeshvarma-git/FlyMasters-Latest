@@ -26,6 +26,12 @@ export function WhatsAppVerificationGate({ children, portalUserId, onSignOut, ad
   const [displayPhone, setDisplayPhone] = useState('');
   const [status, setStatus] = useState('');
   const [sending, setSending] = useState(false);
+  const [remaining,setRemaining]=useState(0);
+  useEffect(()=>{
+    if(remaining<=0)return;
+    const timer=setTimeout(()=>setRemaining(n=>Math.max(0,n-1)),1000);
+    return ()=>clearTimeout(timer);
+  },[remaining]);
 
   useEffect(() => {
     let cancelled = false;
@@ -43,9 +49,11 @@ export function WhatsAppVerificationGate({ children, portalUserId, onSignOut, ad
           setStep('verified');
           return;
         }
+        if(result.delivery_notice)setStatus(result.delivery_notice);
         if (result.phone_number) {
           setPhone(result.phone_number);
           if (result.code_pending) {
+            setRemaining(result.retry_after_seconds||0);
             setDisplayPhone(result.phone_number);
             setStep('otp');
             return;
@@ -64,6 +72,18 @@ export function WhatsAppVerificationGate({ children, portalUserId, onSignOut, ad
     };
   }, [portalUserId]);
 
+  useEffect(()=>{
+    if(step!=="otp") return;
+    let stopped=false;
+    const checks=[5000,20000,60000,120000,240000].map(ms=>setTimeout(async()=>{
+      const result=await getWhatsAppVerificationStatus().catch(()=>null);
+      if(stopped || !result?.delivery_notice || (portalUserId && portalUserId!==result.user_id))return;
+      setStatus(result.delivery_notice);
+      setStep("phone");
+    },ms));
+    return ()=>{stopped=true;checks.forEach(clearTimeout);};
+  },[step,portalUserId,displayPhone]);
+
   const requestCode = async () => {
     if (sending) return;
     if (!studentOtpPhone(phone)) {
@@ -74,10 +94,12 @@ export function WhatsAppVerificationGate({ children, portalUserId, onSignOut, ad
     setStatus('');
     try {
       const result = await sendWhatsAppOtp(phone);
+      setRemaining(60);
       setDisplayPhone(result.phone_number);
       setStep('otp');
     } catch (error: any) {
       if (error instanceof WhatsAppApiError && error.codePending) {
+        setRemaining(error.retryAfterSeconds||0);
         setDisplayPhone(error.phoneNumber || `+${studentOtpPhone(phone)}`);
         setStep('otp');
         setStatus(error.message);
@@ -186,8 +208,8 @@ export function WhatsAppVerificationGate({ children, portalUserId, onSignOut, ad
               onSendMessage={submitCode}
             />
             <div className="px-6 pb-4">
-              <Button variant="ghost" size="sm" onClick={() => void requestCode()} disabled={sending}>
-                Resend code
+              <Button variant="ghost" size="sm" onClick={() => void requestCode()} disabled={sending || remaining>0}>
+                {remaining ? "Resend in "+remaining+"s" : "Resend code"}
               </Button>
               <Button variant="ghost" size="sm" onClick={() => setStep('phone')} disabled={sending}>
                 Use a different number

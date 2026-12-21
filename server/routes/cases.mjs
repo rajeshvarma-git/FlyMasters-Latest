@@ -77,14 +77,23 @@ export function caseMessageSourceId(senderRole, senderId, clientMessageId) {
 
 // One server-owned order for web and WhatsApp intake. Phone is verified separately.
 const STEPS = [
-  { key: "qualification", ask: "What is your highest completed qualification? (12th, Diploma, Bachelor's, Master's, or currently studying)" },
+  { key: "qualification", ask: "What you finished · What is your highest completed qualification? (12th, Diploma, Bachelor's, Master's, or currently studying)" },
   { key: "target_degree", ask: "What would you like to study next? (Bachelors, Masters, Diploma, PhD, Certificate, or Not sure)" },
-  { key: "country", ask: "Where would you like to study? Separate countries with commas. You can say Not sure if you need guidance." },
+  { key: "country", ask: "Goals · Where would you like to study? Separate countries with commas. You can say Not sure if you need guidance." },
   { key: "field", ask: "Which subject or field interests you? (for example Computer Science, Business, Nursing, or Not sure)" },
   { key: "score", ask: "What is your latest academic score? Include percentage or GPA scale, or say Results pending." },
   { key: "intake", ask: "When would you like to start? Enter a month and year, or say Not decided." },
   { key: "budget", ask: "What is your approximate yearly budget including tuition and living costs? Include currency, or say Need guidance." },
 ];
+const originalSteps = [...STEPS];
+STEPS.push(
+  {key:"home_city",ask:"About you · Which city do you live in?"},
+  {key:"completion_year",ask:"What you finished · Which year did you complete your qualification?"},
+  {key:"english_test",ask:"What you finished · Which English test did you take and what was your score? You can also say Not taken or Not sure."}
+);
+const guidedSteps=["home_city","country","target_degree","budget","field","intake","qualification","score","completion_year","english_test"]
+  .map(key=>STEPS.find(step=>step.key===key));
+function questions(known){return known.guided ? guidedSteps : originalSteps;}
 const ACK = Object.fromEntries(STEPS.map(({key}) => [key, (value) => `Noted: ${value}.`]));
 
 const SUPPORTED_COUNTRIES = ["USA", "UK", "Canada", "Australia", "Germany", "Ireland", "New Zealand", "India", "Nepal", "France", "Netherlands", "Switzerland", "Singapore", "Italy", "Spain", "Japan", "Sweden"];
@@ -122,6 +131,11 @@ function isValidCountry(input) {
 export function validateStep(key, value) {
   const t = String(value || "").trim();
   if (!t) return { error: "Please enter an answer before continuing." };
+  if (/^not sure$/i.test(t)) return {value:t};
+  if (key==="completion_year" && !/^(19|20)\d{2}$/.test(t)) return {error:"Enter a four-digit year or Not sure."};
+  if (key==="home_city" && (t.length<2 || t.length>100)) return {error:"Enter your city or Not sure."};
+  if (["country","target_degree","field"].includes(key) && /^other: *.+/i.test(t))
+    return {value:t};
   const alternatives = { "not sure": "Not sure", "not decided": "Not decided", "need guidance": "Need guidance",
     "results pending": "Results pending", "currently studying": "Currently studying" };
   if (Object.hasOwn(alternatives, t.toLowerCase())) {
@@ -517,7 +531,11 @@ export function knownProfile(profile, lead) {
   const countries = [profile?.interested_countries, lead?.preferred_countries, prefs.interested_countries]
     .map(destinations).find(list => list.length);
   return {
-    country: countries?.join(", ") || profile?.study_country_answer || prefs.study_country_answer || "",
+    guided:profile?.student_self_signup===true,
+    home_city:profile?.home_city || prefs.home_city || "",
+    completion_year:profile?.completion_year || prefs.completion_year || "",
+    english_test:profile?.english_test || prefs.english_test || "",
+    country: profile?.study_country_answer || countries?.join(", ") || prefs.study_country_answer || "",
     qualification:
       profile?.highest_qualification?.trim() || lead?.current_qualification ||
       (profile?.masters_degree?.trim() ? "Master's" : "") ||
@@ -538,7 +556,7 @@ export function knownProfile(profile, lead) {
   };
 }
 
-const LABELS = { target_degree: "intended degree", intake: "intake", country: "destination", qualification: "qualification", field: "field", score: "score", budget: "budget" };
+const LABELS = { home_city:"home city",completion_year:"completion year",english_test:"English test",target_degree: "intended degree", intake: "intake", country: "destination", qualification: "qualification", field: "field", score: "score", budget: "budget" };
 
 function mapQualification(q) {
   const lower = q.toLowerCase();
@@ -598,6 +616,7 @@ async function writeAnswer(client, profile, studentUserId, lead, key, value, kno
   if (studentUserId) {
 
     const p = { id: profile?.id || crypto.randomUUID(), user_id: String(studentUserId), updated_at: now };
+    if (["home_city","completion_year","english_test"].includes(key)) p[key]=value;
     if (key === "country") { p.study_country_answer = value; p.interested_countries = destinations(value); }
     if (key === "qualification") p.highest_qualification = value;
     if (key === "target_degree") { p.target_degree = value; p.degree_level = value; }
@@ -612,6 +631,7 @@ async function writeAnswer(client, profile, studentUserId, lead, key, value, kno
   if (lead) {
     const prefs = { ...(lead.preferences || {}), ai_chat_updated_at: now };
     const l = { id: lead.id, updated_at: now, last_activity_at: now };
+    if (["home_city","completion_year","english_test"].includes(key)) prefs[key]=value;
     if (key === "country") {
       prefs.study_country_answer = value;
       l.preferred_countries = destinations(value);
@@ -695,13 +715,13 @@ async function recommendations(known, countries = destinations(known.country)) {
 }
 
 export function nextMissing(known) {
-  return STEPS.find((s) => !String(known[s.key] || "").trim()) || null;
+  return questions(known).find((s) => !String(known[s.key] || "").trim()) || null;
 }
 
 // `once` gives the messages fixed ids, so a finish triggered from two
 // requests at the same moment writes each message once.
 export function intakeSummary(known) {
-  return STEPS.map(({key}) => `${LABELS[key] || key}: ${known[key] || "Not provided"}`).join("\n");
+  return questions(known).map(({key}) => `${LABELS[key] || key}: ${known[key] || "Not provided"}`).join("\n");
 }
 export function summaryKey(known) {
   return crypto.createHash("sha256").update(intakeSummary(known)).digest("hex").slice(0, 16);
@@ -709,7 +729,7 @@ export function summaryKey(known) {
 async function finishIntake(conversation, known, once = null, lead = null) {
   const signature = summaryKey(known);
   if (conversation.intake_confirmed_signature !== signature) {
-    await aiSay(conversation, `Please check your details:\n\n${intakeSummary(known)}\n\nReply Confirm if correct. To change one answer, reply Edit followed by qualification, target_degree, country, field, score, intake, or budget.`, { sourceId: `intake-summary:${conversation.id}:${signature}` });
+    await aiSay(conversation, `Check your answers · Please check your details:\n\n${intakeSummary(known)}\n\nReply Confirm if correct. To change one answer, reply Edit followed by home_city, country, target_degree, budget, field, intake, qualification, score, completion_year or english_test.`, { sourceId: `intake-summary:${conversation.id}:${signature}` });
     await patchConversation(conversation, { intake_field: "confirm", intake_complete: false, intake_shown_signature: signature });
     return;
   }
@@ -1743,7 +1763,7 @@ router.get("/api/case/me/recommendations", anySession, requireStudent, async (re
     const saved = new Set(favorites.map((f) => String(f.university_id)));
     const countries = matchDestinations(known, profile, lead);
     if (countries.length) known.country = countries.join(", ");
-    const missing = STEPS.filter((s) => !String(known[s.key] || "").trim()).map((s) => LABELS[s.key] || s.key);
+    const missing = questions(known).filter((s) => !String(known[s.key] || "").trim()).map((s) => LABELS[s.key] || s.key);
     const universities = (await recommendations(known, countries)).map((u) => ({ ...u, saved: saved.has(u.id) }));
     res.json({
       known,
@@ -1765,7 +1785,7 @@ async function handleStudentMessage(conversation, studentUserId, lead, owner, te
   // Something was answered on the other side (web profile / WhatsApp) since the last question.
   // When it moved on, the AI has just said what comes next, so this message isn't treated as an answer.
   if (!attachment && owner.role === "ai" && conversation.intake_field === "confirm") {
-    const edit = text.trim().match(/^edit\s+(qualification|target_degree|country|field|score|intake|budget)$/i);
+    const edit = text.trim().match(/^edit\s+(home_city|completion_year|english_test|qualification|target_degree|country|field|score|intake|budget)$/i);
     if (edit) {
       const key = edit[1].toLowerCase();
       await patchConversation(conversation, { intake_field: key, intake_editing: true });
@@ -1910,6 +1930,15 @@ const isCallRequest = text => /^(?:please\s+)?call\s+me(?:\s+about\s+my\s+study\
 
 // The first request owns the 24-hour window. Later taps never extend it.
 // Use the same student key on WhatsApp and web, even on separate workers.
+export async function queueVerificationCall(userId,mobile) {
+  // Never link an unverified number to an existing lead or forward messages to WhatsApp.
+  const lead=(await rowsWhere("student_leads","user_id",userId)).find(l=>!l.merged_into);
+  const thread=await conversationFor(userId,lead?.id);
+  const message=await addMessage(thread,{senderRole:"student",senderId:userId,
+    body:"WhatsApp verification help requested for "+mobile+" (unverified)."});
+  await acknowledgeCall(thread,lead,{role:"ai"},message);
+}
+
 async function acknowledgeCall(conversation, lead, owner, message) {
   const student = conversation.student_user_id || message.sender_id;
   const key = String(student || conversation.id);
@@ -2453,8 +2482,11 @@ async function staffLead(req, res) {
 // Reuse the student profile transaction and recheck current ownership under lock.
 const academicKeys = ["highest_qualification","target_degree","preferred_intake","academic_score","study_budget"];
 function academicView(profile,lead) {
-  return Object.fromEntries(academicKeys.map(k=>[k, String(profile?.[k] ||
-    lead.preferences?.[k] || lead[k==="highest_qualification" ? "current_qualification" : k] || "")]));
+  const answers=knownProfile(profile,lead);
+  return {...Object.fromEntries(academicKeys.map(k=>[k, String(profile?.[k] ||
+    lead.preferences?.[k] || lead[k==="highest_qualification" ? "current_qualification" : k] || "")])),
+    home_city:answers.home_city, completion_year:answers.completion_year, english_test:answers.english_test,
+    study_country_answer:answers.country, subject:answers.field};
 }
 
 async function staffAcademics(req,res,save) {
@@ -2470,7 +2502,7 @@ async function staffAcademics(req,res,save) {
       if (!isDeepStrictEqual(req.body?.expected,before))
         throw Object.assign(new Error("Details changed. Reopen the record before editing."),{status:409});
       const values = Object.fromEntries(academicKeys.map(k=>[k,typeof req.body[k]==="string" ? req.body[k].trim() : ""]));
-      if (!["Bachelors","Masters","Diploma","PhD","Certificate","Other"].includes(values.target_degree) ||
+      if ((!values.target_degree || (values.target_degree!==before.target_degree && !["Bachelors","Masters","Diploma","PhD","Certificate","Other"].includes(values.target_degree))) ||
           academicKeys.some(k=>typeof req.body[k]!=="string" || values[k].length>150))
         throw Object.assign(new Error("Select the next degree and keep each field under 151 characters."),{status:400});
       const fields = academicKeys.filter(k=>before[k]!==values[k]);
@@ -2484,7 +2516,7 @@ async function staffAcademics(req,res,save) {
         qualification_level:mapQualification(values.highest_qualification),academic_score:values.academic_score,
         preferences:{...current.preferences,...changes},updated_at},{client,preserveBranch:true});
       await auditOn(client,req,"student.academics","student_leads",current.id,{fields,branch_id});
-      return values;
+      return {...before,...values};
     });
     res.json(result);
   } catch(error) {

@@ -1,3 +1,4 @@
+import { allowedAttempt } from "../lib/authAttempts.mjs";
 import { appLog } from "../lib/log.mjs";
 import {enrichAdminActivity,timeline} from "../lib/leadActivity.mjs";
 import {catalogReads} from "../lib/catalog/reads.mjs";
@@ -1873,6 +1874,10 @@ router.post("/api/auth/signin", async (req, res) => {
     }
     const found = await pool.query("SELECT * FROM auth_users WHERE lower(email) = $1", [email]);
     const row = found.rows[0];
+    if (row && (await pool.query("SELECT 1 FROM user_roles WHERE user_id=$1 AND role='student'",[row.id])).rowCount &&
+        !await allowedAttempt(pool,"signin",row.id,8)) {
+      return res.status(429).json({error:"Too many sign-in attempts. Wait 15 minutes."});
+    }
     if (!row || !verifyPassword(password, row.password)) {
       recordFailure(emailKey);
       recordFailure(ipKey);

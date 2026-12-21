@@ -25,7 +25,7 @@ import {
   destroySession,
   getSessionByToken,
   readBearerToken,
-  signInUser,
+  signInUser, loginBucket,
   completeMfaSignIn,
   signUpUser,
   updatePasswordForToken,
@@ -234,9 +234,16 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
       if (["signin","reset_request","reset_confirm","mfa_verify","mfa_resend"].includes(body.action)) {
         const identifier = body.action.startsWith("mfa_") ? body.challengeId :
           body.action==="reset_confirm" ? body.reset_token : body.email;
-        const identity = String(identifier || "").trim().toLowerCase();
-        if (!await allowedAttempt(getPool(),body.action+"-ip",clientIp(req),30) ||
-            !await allowedAttempt(getPool(),body.action,identity,8)) {
+        const raw = String(identifier || "").trim().toLowerCase();
+        const reviewer=body.action==="signin" && process.env.STORE_REVIEW_ENABLED==="1" &&
+          raw && raw===process.env.STORE_REVIEW_EMAIL?.trim().toLowerCase();
+        if(reviewer && !await allowedAttempt(getPool(),"review-ip",clientIp(req),5)){
+          sendJson(res,429,{error:"Too many reviewer attempts. Wait 15 minutes."}); return;
+        }
+        const identity=body.action==="signin" ? await loginBucket(raw) : raw;
+        const recovery=body.action==="reset_request";
+        if (!await allowedAttempt(getPool(),body.action+"-ip",clientIp(req),recovery?3:30) ||
+            (!reviewer && !await allowedAttempt(getPool(),body.action,identity,recovery?3:8))) {
           sendJson(res,429,{error:"Too many attempts. Try again in 15 minutes."});
           return;
         }
@@ -282,7 +289,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
             .catch(() => null);
         if (!result.error) {
           await creditSuccess(getPool(),"signin-ip",clientIp(req));
-          await creditSuccess(getPool(),"signin",email);
+
         }
         if (result.error) await log("auth.signin_failed", null, { email, reason: result.error });
         else if (result.mfa) await log("auth.code_sent", null, { email, to: result.mfa.masked });

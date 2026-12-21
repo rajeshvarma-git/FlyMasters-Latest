@@ -580,13 +580,6 @@ function verificationWasSent(row: any) {
 
 async function handleSendOtp(req: IncomingMessage, res: ServerResponse) {
   const { user } = await requireSession(req);
-  if (!isWhatsAppConfigured()) {
-    sendJson(res, 503, {
-      error: "WhatsApp is not configured. Set WHATSAPP_API_KEY and WHATSAPP_PHONE_NUMBER_ID.",
-    });
-    return;
-  }
-
   const body = JSON.parse((await readBody(req)) || "{}");
   const phone = studentOtpPhone(body.phone_number || body.phone || "");
   if (!phone) {
@@ -599,16 +592,14 @@ async function handleSendOtp(req: IncomingMessage, res: ServerResponse) {
   if (!account || (account.pending && account.pending !== mobile) ||
       (account.normalized_phone && account.normalized_phone !== mobile && body.change_number !== true))
     return sendJson(res, 400, {error:"Use your registered mobile or verify a change of number."});
-  if (!await allowedAttempt(getPool(),"otp-ip",clientIp(req),30) ||
-      !await allowedAttempt(getPool(),"otp-mobile",mobile,5) ||
-      !await allowedAttempt(getPool(),"otp-user",user.id,10))
-    return sendJson(res,429,{error:"Too many code requests. Try again in 15 minutes."});
   if ((await getPool().query("SELECT 1 FROM auth_users WHERE normalized_phone=$1 AND id<>$2 UNION ALL SELECT 1 FROM account_identity_conflicts WHERE candidate=$1",[mobile,user.id])).rowCount)
     return sendJson(res,409,{error:"This mobile number is already registered."});
   const code = generateCode();
   const id = randomUUID();
   const wait = await withOtp(user.id, phone, async (client, recent) => {
     const now = Date.now();
+    const locked=Date.parse(recent?.locked_until)-now;
+    if(locked>0) return {error:"Too many wrong codes. Wait "+Math.ceil(locked/1000)+" seconds.",retry_after_seconds:Math.ceil(locked/1000)};
     const pending = recent?.status === "pending";
     const sent = verificationWasSent(recent);
     const started = Date.parse(recent?.sent_at || recent?.created_at);
@@ -621,8 +612,12 @@ async function handleSendOtp(req: IncomingMessage, res: ServerResponse) {
         phone_number: formatDisplayPhone(phone),
       };
     }
+    if (!await allowedAttempt(client,"otp-ip",clientIp(req),5) ||
+        !await allowedAttempt(client,"otp-mobile",mobile,5) ||
+        !await allowedAttempt(client,"otp-user",user.id,10))
+      return {error:"Too many code requests. Try again in 15 minutes.",retry_after_seconds:900};
     const record = {
-      id, prior_mobile:account.normalized_phone, phone_number: phone, user_id: user.id, code_hash: hashCode(phone, code),
+      id, signup_international:!mobile.startsWith("+91") && !body.change_number, prior_mobile:account.normalized_phone, phone_number: phone, user_id: user.id, code_hash: hashCode(phone, code),
       attempts: 0, status: "pending", verified_at: null, sent_at: null,
       created_at: new Date(now).toISOString(), updated_at: new Date(now).toISOString(),
       expires_at: new Date(now + CODE_TTL_MS).toISOString(),
@@ -636,6 +631,7 @@ async function handleSendOtp(req: IncomingMessage, res: ServerResponse) {
   if (wait) return sendJson(res, 429, wait);
 
   try {
+    if(!isWhatsAppConfigured()) throw new Error("WhatsApp unavailable");
     const response = await sendWhatsAppOtpTemplate(phone, code);
     const messageId = response?.messages?.[0]?.id;
     if (typeof messageId !== "string" || !messageId.trim()) throw new Error("WhatsApp did not confirm the OTP request.");
@@ -645,11 +641,17 @@ async function handleSendOtp(req: IncomingMessage, res: ServerResponse) {
     });
   } catch (error: any) {
     const metaCode = error?.details?.error?.code;
-    const metaDetail = error?.details?.error?.error_data?.details;
-    appLog.error("[whatsapp] OTP send failed:", error?.message, metaCode ? `(Meta code ${metaCode})` : "");
+
+    appLog.error("[whatsapp] OTP send failed:", metaCode ? `(Meta code ${metaCode})` : "");
     await patchOtp(getPool(), id, {
-      status: "failed", error: String(error?.message || "").slice(0, 300),
+      status: "failed", error:"WhatsApp delivery failed",
     }).catch(() => null);
+    if(!mobile.startsWith("+91") && !body.change_number){
+      const {queueVerificationCall}=await import("../routes/cases.mjs");
+      await queueVerificationCall(user.id,mobile);
+      await patchOtp(getPool(),id,{callback_requested:true});
+      return sendJson(res,502,{error:"We couldn’t deliver the code. We’ll call you to help verify your number."});
+    }
     sendJson(res, error.status && error.status < 500 ? 400 : 502, {
       error: "We could not send your WhatsApp code. Please retry later or contact Fly Masters support.",
     });
@@ -677,6 +679,8 @@ async function handleVerifyOtp(req: IncomingMessage, res: ServerResponse) {
     if (!verificationWasSent(latest) || latest.verified_at) {
       return { status: 400, error: "No verification code found. Request a new code." };
     }
+    const locked=Date.parse(latest.locked_until)-Date.now();
+    if(locked>0) return {status:429,error:"Too many wrong codes. Wait "+Math.ceil(locked/1000)+" seconds."};
     if (!(Date.parse(latest.expires_at) > Date.now())) {
       return { status: 400, error: "That code has expired. Request a new one." };
     }
@@ -685,8 +689,10 @@ async function handleVerifyOtp(req: IncomingMessage, res: ServerResponse) {
       return { status: 429, error: "Too many attempts. Request a new code." };
     }
     if (!safeEqual(String(latest.code_hash || ""), hashCode(phone, code))) {
-      await patchOtp(client, latest.id, { attempts });
-      return { status: 400, error: "Incorrect code. Try again." };
+      const left=MAX_VERIFY_ATTEMPTS-attempts;
+      await patchOtp(client, latest.id, { attempts,...(!left?{locked_until:new Date(Date.now()+900000).toISOString()}:{}) });
+      return left ? {status:400,error:"Incorrect code. "+left+" tries left."} :
+        {status:429,error:"Too many wrong codes. Wait 15 minutes before requesting a new code."};
     }
     const now = new Date().toISOString();
     const claimed = await client.query(`UPDATE auth_users SET normalized_phone=$2
@@ -739,7 +745,9 @@ async function handleVerificationStatus(req: IncomingMessage, res: ServerRespons
   const pending = verificationWasSent(latest) && !latest?.verified_at &&
     Date.parse(latest?.expires_at) > Date.now() && Number(latest?.attempts || 0) < MAX_VERIFY_ATTEMPTS;
   sendJson(res, 200, { ...publicVerification(user.id, profile, lead), verified: access.verified,
-    portal_required: access.required, ...(pending ? { code_pending: true, phone_number: formatDisplayPhone(latest.phone_number) } : {}) });
+    delivery_notice:latest?.callback_requested ? "Delivery failed. We’ll call you to help verify your number." :
+      latest?.wa_status==="failed" ? "Delivery failed. Please request a new code or contact support." : undefined,
+    portal_required: access.required, ...(pending ? { code_pending: true, retry_after_seconds: Math.max(0, Math.ceil((Date.parse(latest.sent_at)+RESEND_COOLDOWN_MS-Date.now())/1000)), phone_number: formatDisplayPhone(latest.phone_number) } : {}) });
 }
 
 /**
@@ -1362,6 +1370,7 @@ async function storeDeliveryStatuses(value: any) {
   for (const event of statuses) {
     if (!event?.id) continue;
     const pool = getPool();
+    const callbacks:any[]=[];
     // Serialise receipts for this message, including out-of-order webhook calls.
     const client = await pool.connect();
     try {
@@ -1373,6 +1382,9 @@ async function storeDeliveryStatuses(value: any) {
       );
       for (const row of rows) {
         const patch = deliveryStatusPatch(row.data, event);
+        if (patch?.wa_status==="failed" && row.table_name==="whatsapp_verifications" &&
+            row.data.signup_international && !row.data.verified_at && !row.data.callback_requested &&
+            Date.parse(row.data.expires_at)>Date.now()) callbacks.push(row);
         if (patch) await client.query(
           "UPDATE app_records SET data = data || $1::jsonb WHERE table_name = $2 AND id = $3",
           [JSON.stringify(patch), row.table_name, row.id],
@@ -1383,6 +1395,13 @@ async function storeDeliveryStatuses(value: any) {
       await client.query("ROLLBACK");
       throw error;
     } finally { client.release(); }
+    for(const row of callbacks){
+      const current=await pool.query("SELECT id FROM app_records WHERE table_name='whatsapp_verifications' AND data->>'user_id'=$1 ORDER BY created_at DESC,id DESC LIMIT 1",[row.data.user_id]);
+      if(current.rows[0]?.id!==row.id) continue;
+      const {queueVerificationCall}=await import("../routes/cases.mjs");
+      await queueVerificationCall(row.data.user_id,"+"+row.data.phone_number);
+      await patchOtp(pool,row.id,{callback_requested:true});
+    }
   }
 }
 

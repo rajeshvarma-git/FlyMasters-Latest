@@ -31,6 +31,8 @@ test(
     try {
       await (await import("../server/lib/migrate.mjs")).migrate();
       const app = express();
+      app.set("trust proxy",1);
+      let testIp=1;
       app.use(
         express.json({
           verify: (req, res, buf) => {
@@ -41,6 +43,7 @@ test(
       app.use((await import("../server/lib/identityInput.mjs")).identityInput);
       for (const file of ["student", "cases", "core", "partner", "config"])
         app.use((await import("../server/routes/" + file + ".mjs")).default);
+      app.use((err,req,res,next)=> res.locals.manualTest ? res.status(500).json({signal:res.getHeader("X-FM-Test")}) : next(err));
       server = app.listen(0, "127.0.0.1");
       await once(server, "listening");
       const origin = "http://127.0.0.1:" + server.address().port;
@@ -63,6 +66,7 @@ test(
         const res = await realFetch(origin + path, {
           method: body ? "POST" : "GET",
           headers: {
+            "x-forwarded-for":"192.0.2."+testIp,
             ...headers,
             "content-type": "application/json",
             ...(token ? { authorization: "Bearer " + token } : {}),
@@ -102,6 +106,7 @@ test(
         }
       }
       for (let i = 0; i < (n ? 13 : 6); i++) {
+        testIp=i+1;
         const referred = !n && (i === 2 || i === 3);
         const { session } = await call("/__auth", {
           action: "signup",
@@ -168,25 +173,20 @@ test(
         if (!n) await call("/api/case/me/messages", { message: "Confirm" }, 400);
         let oldSummary;
         const answers = [
-          "BTech",
-          "Masters",
-          "UK",
-          "Computer Science",
-          "80%",
-          "September 2027",
-          "INR 20 lakhs",
+          "Hyderabad","UK","Masters","INR 20 lakhs","Computer Science","September 2027",
+          "BTech","80%","2025",i===4?"Other: Cambridge C2":"Not sure",
           ...(referred ? ["Edit country", "Canada"] : []),
           "Confirm",
         ];
         for (const [index, message] of answers.entries()) {
-          if (!i && index === 2) {
+          if (!i && index === 1) {
             await returnToChat();
             await pool.query(`UPDATE app_records SET data=data || '{"assigned_telecaller_id":"test-caller"}'::jsonb
               WHERE table_name='student_leads' AND data->>'user_id'=$1`, [session.user.id]);
           }
-          if (referred) await returnToChat();
+          if ((referred && [1,5,10].includes(index)) || (!i && index===10)) await returnToChat();
           const resume = await call("/api/case/me");
-          if (!i && index === 2) {
+          if (!i && index === 1) {
             assert.equal(resume.owner.role, "ai");
             assert.equal(resume.intake_field, "country");
             await pool.query(`UPDATE app_records SET data=data || '{"assigned_telecaller_id":null}'::jsonb
@@ -197,6 +197,7 @@ test(
           const payload = { message, client_message_id: "student-answer-retry-" + index, expected_field: resume.intake_field, summary_version: resume.summary_version };
           if (message === "Edit country") oldSummary = resume.summary_version;
           if (message === "Confirm") {
+            assert.equal(resume.intake_field,"confirm");
             assert.ok(resume.summary_version);
             if (referred) {
               assert.ok(oldSummary);
@@ -245,6 +246,11 @@ test(
               assert.ok(login.token);
               logins.push(login.token);
             }
+            token=logins[0];
+            await call('/api/config/test-error',{},403);
+            token=logins[3];
+            assert.equal((await call('/api/config/test-error',{},500)).signal,'manual_test');
+            assert.equal((await pool.query("SELECT 1 FROM audit_log WHERE action='system.manual_test'")).rowCount,1);
             for (const branchId of ids) {
               const team = [];
               for (const role of ["telecaller", "counselor", "counselor"]) {
@@ -431,6 +437,9 @@ test(
         assert.equal(lead.whatsapp_number, phone_number.slice(1));
         assert.equal(lead.assigned_telecaller_id, null);
         assert.equal(lead.assigned_counselor_id, null);
+        assert.equal(profile.english_test,i===4?"Other: Cambridge C2":"Not sure");
+        assert.equal(lead.preferences.english_test,profile.english_test);
+        assert.equal(profile.completion_year,"2025");
         assert.equal(profile.highest_qualification, "BTech");
         assert.equal(profile.target_degree, "Masters");
         assert.equal(lead.current_qualification, "BTech");
@@ -470,6 +479,7 @@ test(
         }
       }
       if (!n) {
+        testIp=51;
         const phone_number = "+14165550123";
         await call(wa + "send-otp", {phone_number}, 400);
         missingId = true;
@@ -493,10 +503,15 @@ test(
         assert.deepEqual((await Promise.all([verify(), verify()])).sort(), [200, 400]);
         const other = { phone_number: "+14165550124", change_number:true };
         await call(wa + "send-otp", other);
-        for (let i = 0; i < 5; i++) await call(wa + "verify-otp", { ...other, code: "000000" }, 400);
+        testIp=52;
+        for (let i = 0; i < 5; i++) {
+          const failed=await call(wa+"verify-otp",{...other,code:"000000"},i===4?429:400);
+          assert.match(failed.error,i===4?/15 minutes/:new RegExp((4-i)+" tries left"));
+        }
+        await call(wa+"send-otp",other,429);
         await call(wa + "verify-otp", { ...other, code }, 429);
         await pool.query(
-          "UPDATE app_records SET data=data || jsonb_build_object('expires_at',now()-interval '1 minute') WHERE table_name='whatsapp_verifications' AND data->>'wa_message_id'='mock-10'",
+          "UPDATE app_records SET data=data || jsonb_build_object('expires_at',now()-interval '1 minute','locked_until',now()-interval '1 second') WHERE table_name='whatsapp_verifications' AND data->>'wa_message_id'='mock-10'",
         );
         assert.match((await call(wa + "verify-otp", { ...other, code }, 400)).error, /expired/);
       }
@@ -528,7 +543,38 @@ test(
         await call(wa+"verify-otp",{phone_number:laterPhone,code});
         const linked = await pool.query("SELECT id,data->>'assigned_telecaller_id' AS caller FROM app_records WHERE table_name='student_leads' AND data->>'user_id'=$1",[late.session.user.id]);
         assert.deepEqual(linked.rows,[{id:laterId,caller:"caller"}]);
-        for(let i=0;i<9;i++) await call("/__auth",{action:"signin",email,password:"wrong"},i===8?429:401);
+        testIp=71;
+        token=registration.session.access_token;
+        await pool.query("UPDATE auth_sessions SET last_seen_at=now()-interval '25 minutes' WHERE token=$1",[token]);
+        assert.equal((await call('/__auth')).session.user.id,registration.session.user.id);
+        const second=await call('/__auth',{action:'signin',email:'09900009991',password});
+        token=second.session.access_token;
+        assert.equal(second.session.user.id,registration.session.user.id);
+        await call('/__auth',{action:'signout'});
+        assert.equal((await call('/__auth')).session,null);
+        token=registration.session.access_token;
+        assert.ok((await call('/__auth')).session);
+        for(let i=0;i<8;i++) await call("/__auth",{action:"signin",email:i%2?email:"+91 99000 09991",password:"wrong"},i===7?429:401);
+        await call('/api/auth/signin',{email,password},429);
+        for(let i=0;i<4;i++) assert.equal((await call('/__auth',{action:'reset_request',email:'unknown@example.test'},null))===429,i===3);
+        const reviewer="reviewer@example.test";
+        Object.assign(process.env,{STORE_REVIEW_ENABLED:"1",STORE_REVIEW_EMAIL:reviewer,
+          STORE_REVIEW_PASSWORD_HASH:(await import('../server/student/password.ts')).hashPassword(password)});
+        for(let i=0;i<4;i++) await call('/__auth',{action:'signin',email:reviewer,password:"wrong"},401);
+        assert.equal((await call('/__auth',{action:'signin',email:reviewer,password})).storeReview,true);
+        await call('/__auth',{action:'signin',email:reviewer,password},429);
+        token=(await call('/__auth',{action:'signup',email:'intl@example.test',password})).session.access_token;
+        missingId=true;
+        assert.match((await call(wa+'send-otp',{phone_number:'+447700900123'},502)).error,/call you/i);
+        for(let i=1;i<5;i++) await call(wa+'send-otp',{phone_number:'+447700900123'},502);
+        await call(wa+'send-otp',{phone_number:'+447700900124'},429);
+        testIp=72;
+        await call(wa+'send-otp',{phone_number:'+447700900123'},429);
+        missingId=false;
+        await call(wa+'send-otp',{phone_number:'+447700900126'});
+        await receipt("mock-"+sends,"failed");
+        assert.match((await call(wa+'verification-status')).delivery_notice,/call you/i);
+        assert.equal((await pool.query("SELECT 1 FROM app_records WHERE table_name='case_messages' AND data->>'callback_status'='open' AND data->>'body' LIKE '%447700900123%'")).rowCount,1);
       }
       if (n)
         for (const [path, values] of Object.entries(times)) {

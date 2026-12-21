@@ -303,6 +303,12 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
           </div>
             {scroll.unseen && <button type="button" className="self-center rounded-full bg-blue-700 px-4 py-2 text-white" onClick={scroll.jump}>New messages ↓</button>}
 
+          {!intakeDone && field.current==="confirm" && <div className="flex gap-2 overflow-x-auto p-2">
+            <button type="button" disabled={sending} className="rounded bg-primary px-4 text-primary-foreground" onClick={()=>send("Confirm")}>Confirm</button>
+            {["home_city","country","target_degree","budget","field","intake","qualification","score","completion_year","english_test"].map(key=>
+              <button key={key} type="button" className="shrink-0 rounded border px-3 py-2" disabled={sending} onClick={()=>send("Edit "+key)}>Edit {key.replaceAll("_"," ")}</button>)}
+          </div>}
+          {!intakeDone && ["country","field","target_degree"].includes(field.current || "") && <small className="px-4">Type Not sure or Other: followed by your own answer.</small>}
           {intakeDone && (
             <div className="flex flex-wrap gap-3 px-4 py-2 text-sm">
               {onboarding && <a className="rounded-full bg-primary px-4 py-2 text-primary-foreground" href="/student">Open dashboard</a>}

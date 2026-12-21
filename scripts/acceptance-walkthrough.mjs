@@ -411,7 +411,7 @@ async function completeIntake(page, person) {
   await otp.fill(readFileSync(join(dir, "91" + person.phone), "utf8"));
   await submit("/api/whatsapp/verify-otp", () => otp.press("Enter"));
   const input = page.getByPlaceholder("Type your message...");
-  for (const answer of ["BTech", "Masters", "UK", "Data Science", "80%", "September 2027", "INR 20 lakhs", "Confirm"]) {
+  for (const answer of ["Hyderabad", "UK", "Masters", "INR 20 lakhs", "Data Science", "September 2027", "BTech", "80%", "2025", "Not taken", "Confirm"]) {
     if ((await asStudent(page, "/__local_db?table=universities")).status !== 403) throw new Fail("Catalogue unlocked before confirmation");
     await input.fill(answer);
     const result = await submit("/api/case/me/messages", () => input.press("Enter"));
@@ -437,7 +437,7 @@ async function registerStudent(who) {
   await page.fill("#lastName", person.last);
   await page.fill("#signup-email", person.address);
   await page.fill("#signup-password", PASSWORD);
-  const phone = page.locator("#signup-phone, input[name=phone]").first();
+  const phone = page.locator("#signup-phone, input[name=phone], input[name=login]").first();
   if (await phone.count()) await phone.fill(person.phone);
   await page.locator("form").filter({ has: page.locator("#signup-email") }).locator("button[type=submit]").first().click();
   await settle(page, 2500);

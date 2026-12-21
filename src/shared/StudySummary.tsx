@@ -4,9 +4,13 @@ type StudyRecord = { id: string; academic_score?: unknown; current_qualification
 export function StudySummary({ lead }: { lead: StudyRecord }) {
   const preferences = (lead.preferences ?? {}) as Record<string, unknown>;
   const values = [
+    ['Home city',preferences.home_city],
+    ['Destination',preferences.study_country_answer],
+    ['Completion year',preferences.completion_year],
+    ['English test',preferences.english_test],
     ['Score', lead.academic_score],
-    ['Completed', lead.current_qualification],
-    ['Next degree', preferences.target_degree],
+    ['Completed qualification', lead.current_qualification],
+    ['Next degree wanted', preferences.target_degree],
     ['Intake', preferences.preferred_intake],
     ['Annual budget', annualBudget(preferences.study_budget)],
   ] as const;

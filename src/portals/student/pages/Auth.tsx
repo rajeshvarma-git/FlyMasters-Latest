@@ -1,3 +1,4 @@
+import { normalizePhone } from "@shared/identity.mjs";
 import { strongPassword } from "@shared/identity.mjs";
 import { useState, useEffect, useRef } from 'react';
 import WhatsAppCodeStep, { type WhatsAppChallenge } from "@shared/components/WhatsAppCodeStep";
@@ -81,13 +82,31 @@ const Auth = () => {
     }
   }, [user, isRecoveryMode, roleLoading, userRole, navigate, redirectTo]);
 
+  const [dial,setDial]=useState("+91");
+  const [login,setLogin]=useState("");
+  const [tab,setTab]=useState(readReferral() ? "signup" : "signin");
+  const phoneLogin = /^[+0-9 ()-]+$/.test(login.trim());
+  const number=normalizePhone(login.trim().startsWith("+") || dial==="+91" ? login : dial+login.trim().replace(/^0/,""));
+  const identityField = <div className="space-y-2">
+    <Label htmlFor="signin-email">{tab==="signup"?"WhatsApp number":"Phone, email or student login"}</Label>
+    <div className="flex gap-2">
+      <select aria-label="Country calling code" className="w-28 rounded-md border bg-background" value={dial} onChange={e=>setDial(e.target.value)}>
+        {["+91","+1","+44","+61","+49","+33","+353","+64","+977","+971","+65","+60","+81","+82","+27","+880","+92","+94","+86"].map(code=><option key={code}>{code}</option>)}
+      </select>
+      <Input id="signin-email" name="login" value={login} onChange={e=>setLogin(e.target.value)} autoComplete="username"
+        placeholder="Mobile or +country code" required/>
+    </div>
+    <small>For any other country, enter the full number starting with +.</small>
+  </div>;
+
   const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
     setError(null);
 
     const formData = new FormData(e.currentTarget);
-    const email = String(formData.get('email') || '').trim();
+    const email = phoneLogin ? number : login.trim();
+    if(!email){setError("Check your mobile number and country code.");setIsLoading(false);return;}
     const password = formData.get('password') as string;
 
     const { error, mfa } = await signIn(email, password);
@@ -143,8 +162,9 @@ const Auth = () => {
       return;
     }
 
+    if(!number){setError("Enter a valid WhatsApp number.");setIsLoading(false);return;}
     signingUp.current = true;
-    const { error } = await signUp(email, password, firstName, lastName, referralCode);
+    const { error } = await signUp(email, password, firstName, lastName, referralCode,number);
 
     if (error) {
       signingUp.current = false;
@@ -374,7 +394,7 @@ const Auth = () => {
           </CardHeader>
           
           <CardContent>
-            <Tabs defaultValue={readReferral() ? "signup" : "signin"} className="w-full">
+            <Tabs value={tab} onValueChange={value=>{setTab(value);setError(null);}} className="w-full">
               <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="signin">Sign In</TabsTrigger>
                 <TabsTrigger value="signup">Sign Up</TabsTrigger>
@@ -383,22 +403,8 @@ const Auth = () => {
               
               <TabsContent value="signin" className="space-y-4">
                 <form onSubmit={handleSignIn} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="signin-email">Email or student login</Label>
-                    <div className="relative">
-                      <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="signin-email"
-                        name="email"
-                        type="text"
-                        autoComplete="username"
-                        placeholder="you@email.com or sairam07111"
-                        className="pl-10"
-                        required
-                      />
-                    </div>
-                  </div>
-                  
+                  {identityField}
+                  <button type="button" className="text-sm text-primary" onClick={()=>{setTab("signup");setError(null);}}>New student? Continue with this number</button>
                   <div className="space-y-2">
                     <Label htmlFor="signin-password">Password</Label>
                     <div className="relative">
@@ -451,6 +457,7 @@ const Auth = () => {
                 )}
 
                 <form onSubmit={handleSignUp} className="space-y-4">
+                  {identityField}
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-2">
                       <Label htmlFor="firstName">First Name</Label>
