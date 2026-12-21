@@ -546,3 +546,17 @@ Use an explicitly configured DATABASE_URL with a read-only user and migration 02
 Pending real WhatsApp delivery, recovery email, physical reinstall and second phone, visible portal QA, Sentry receipt and owner approval. No merge or deployment.
 
 Node 20.20.2 and isolated PostgreSQL 16 passed 1,107/1,107 with zero skips. The full run overlapped final edits. Focused onboarding checks passed 8/8 after delivery changes and catalogue tests passed 4/4 after the legacy display change. Typecheck, web build and student build passed.
+
+## JOURNEY-2 review and 2b
+
+21 December 2026. Started clean at 38cfa39 on fix/student-atomic-intake against main 4d3663a. No deployment, production data access or client acceptance.
+
+- 51a530e restored shared-IP limits of 30 OTP sends and 20 reset requests per 15 minutes. Individual limits remain five and three. Student sign-in credits success on both routes. studentOtpFlow.db verifies ten shared-IP students, the sixth same-number refusal, ten consecutive successful logins and the ninth refused failed attempt.
+- Reproduced catalogMaintenance.db connection refusal without DATABASE_URL. Deferred server imports until isolated schema selection. The first broader run also identified an older catalogV2 fixture missing migrations 025 and 026. Updated that fixture in b4e26ed.
+- Migration 026 restores plain reads. Import apply cleans only names and cities. Existing rows need a separately approved run. The 190,000-program synthetic benchmark measured 158.6 ms in the focused run. One university, one selective free-text query, including count and detail lookup. Production latency is unverified.
+- b4e26ed covers 20 advisor prompts in storeAdvisor, header-only student sessions, enforced HTML policy, server pagination and profile scrolling. authHttp checks headers across portal routes on the middleware fixture. Operations tests check URL redaction. Scripts use self only. Inline styles remain enabled for the component library.
+- Local Node DOM fixture, same 2,093 synthetic universities on builds 38cfa39 and b4e26ed (web UI source). Cards 2,093 → 25, elements 52,593 → 894, uncompressed mocked JSON bytes 443,599 → 5,261, student_leads requests 2 → 1. These are separate from the supplied production baseline. At simulated 390, 768 and 1050 widths, deletion and three footer links rendered. DOM tests do not measure visual clipping. Local browser access was unavailable. Check scrolling, real payload and CSP console across all portals and Android WebView before acceptance.
+
+The first clean run of b4e26ed passed 1,126/1,127. Search took 1,860.7 ms while builds ran. a8a0d41 split school and program predicates and added migration 027 for the optional specialization trigram index. The same 190,000-row test took 334.7 ms in isolation from the build and 331.6 ms in the full rerun. The limit remained 1,000 ms.
+
+Node 20.20.2, PostgreSQL 16, fresh npm ci --include=dev without UPDATE_SENTRY_CAPACITOR. Typecheck, web build and native student web bundle passed at b4e26ed. The final SQL, server query and fixture changes used the same clean dependencies. With TEST_DATABASE_URL only, a8a0d41 passed 1,127/1,127, zero skips. Both temporary PostgreSQL servers stopped. The normalizer apply test ran only inside a rolled-back synthetic transaction. No shared database was changed.

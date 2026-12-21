@@ -1,6 +1,6 @@
 # Change history
 
-Through [d2cbd98](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/d2cbd98eb85b6a2ae875795b12572c1340cdd86c) · compared with [main 4d3663a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4d3663a759d82bc93d4a81eede0ad3db813b58cc) · 444 commits · 53 distinct PR numbers in commit titles.
+Through [a8a0d41](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a8a0d419e532fee8b6794c106e5643550dfbde29) · compared with [main 4d3663a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4d3663a759d82bc93d4a81eede0ad3db813b58cc) · 448 commits · 53 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 207 | 10 |
+| 2026-12 | 211 | 10 |
 
 ## Areas changed
 
@@ -21,14 +21,14 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 232 |
-| tests | 179 |
+| server | 235 |
+| tests | 182 |
 | src/portals/admin | 120 |
-| Other and shared files | 110 |
-| docs | 106 |
-| src/portals/student | 78 |
+| Other and shared files | 111 |
+| docs | 107 |
+| src/portals/student | 79 |
 | src/portals/counselor | 59 |
-| scripts | 42 |
+| scripts | 43 |
 | src/portals/telecaller | 34 |
 | src/portals/partner | 14 |
 
@@ -36,6 +36,10 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
+| 2026-12-21 | [a8a0d41](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a8a0d419e532fee8b6794c106e5643550dfbde29) |  | dev | JOURNEY-2: split school and program filters for indexed free-text search |
+| 2026-12-21 | [b4e26ed](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b4e26edd72f1b1d2c0a013212766ccf9c56cfb08) |  | dev | JOURNEY-2b: scope advisor matches, protect sessions and CSP, page universities and unify profile scrolling |
+| 2026-12-21 | [51a530e](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/51a530e384f6a3e01ebb5b73027b6d4ae7947326) |  | dev | JOURNEY-2 review: separate shared IP limits, credit logins and move catalogue cleanup off reads |
+| 2026-12-21 | [38cfa39](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/38cfa39b2d67bcd1d1a560b7e301b8e2d9c64c8e) |  | dev | Record JOURNEY-2 checks, limits, workflow and remaining device verification |
 | 2026-12-21 | [d2cbd98](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/d2cbd98eb85b6a2ae875795b12572c1340cdd86c) |  | dev | C: Clean legacy catalogue labels and Super Admin search results on read |
 | 2026-12-21 | [49afb43](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/49afb43d7c9740ff2ccffacb4bbc5f5550f1906d) |  | dev | JOURNEY-2: Share phone sign-in limits, handle OTP failures and resume guided onboarding |
 | 2026-12-21 | [94ba5b8](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/94ba5b888ba3f2d5609079ef6d76aea4e6ec8794) |  | dev | B/C: Preview protected import cleanup, report storage and normalize catalogue labels |

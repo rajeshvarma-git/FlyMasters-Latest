@@ -8,3 +8,7 @@
 6. Confirm readiness, alert recovery and the affected journey with synthetic records. Record impact, cause, corrective commit and verification. Timed restore and detailed rollback exercises belong to OPS-B.
 
 [Environment setup](environments.md) · [Monitoring and contacts](observability.md)
+
+### Catalogue display cleanup after migrations 026 and 027
+
+Run `node scripts/catalog-normalize.mjs` with DATABASE_URL explicitly set for the selected database. The default is a read-only count. Review counts and backup readiness with Shiva. Only after explicit approval run `node scripts/catalog-normalize.mjs --apply` in a quiet window. It holds the catalogue settings lock for one transaction, processes 2,000 rows per batch and audits the database role, run ID and counts as catalog.normalize. Only university name, city and program name change on catalogue records. IDs, matching keys and provenance remain unchanged. Check a second dry run for zero remaining changes. No production run was performed in development.

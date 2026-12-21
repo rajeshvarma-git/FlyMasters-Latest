@@ -1,5 +1,11 @@
 # FlyMasters · Client walkthrough and training guide
 
+### Finding universities
+
+Ask the advisor for a specific country, level and subject, for example “Suggest universities in Canada for MS in Computer Science.” The advisor uses saved preferences for missing criteria. Ask for “any country” to widen the search. Confirm fees and eligibility with your counselor.
+
+Universities starts with your destinations when saved. Choose a country or search by name or city. Select **Load more** for another 25. Your ranked choices stay visible while you filter.
+
 ### Student sign-in and advisor setup
 
 Use your phone and password, or continue with the same number to register. India is the default. For other countries use the picker or a full international number. Use your registered email for password recovery.
