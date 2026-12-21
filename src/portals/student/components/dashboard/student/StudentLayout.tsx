@@ -10,7 +10,6 @@ import { Navigate, Routes, Route, useLocation, useNavigate } from 'react-router-
 import { User } from 'lucide-react';
 import { ensureStudentCounselorLink } from '@student/lib/ensureStudentCounselorLink';
 import { loadStudentInbox } from '@student/lib/studentInbox';
-const StudentChatWidget = lazy(() => import("./StudentChatWidget").then(module => ({ default: module.StudentChatWidget })));
 import { getMyCaseUnread } from '@student/lib/caseChatApi';
 const StudentContent = lazy(() => import("./StudentContent").then(module => ({ default: module.StudentContent })));
 const StudentProfileForm = lazy(() => import("./StudentProfileForm").then(module => ({ default: module.StudentProfileForm })));
@@ -83,7 +82,6 @@ export function StudentLayout() {
 
   return (
     <div className="fm fm-shell">
-      <StudentChatWidget unread={chatUnread}/>
       <StudentNavigation unread={unreadCount} chats={chatUnread}/>
       <main>
         <Connectivity/>

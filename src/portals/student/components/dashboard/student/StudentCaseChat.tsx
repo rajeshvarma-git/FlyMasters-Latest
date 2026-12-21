@@ -233,12 +233,7 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
 
   const body = (
     <>
-          {!compact && owner && owner.role !== 'ai' && (
-            <div className="flex items-center gap-2 border-b px-4 py-2 text-xs text-muted-foreground">
-              {owner.role === 'telecaller' ? <Headphones className="w-4 h-4" /> : <GraduationCap className="w-4 h-4" />}
-              Your {ROLE_LABEL[owner.role].toLowerCase()}: <span className="font-medium text-foreground">{owner.name}</span>
-            </div>
-          )}
+          {!compact && !onboarding && <ChatHeading owner={owner}/>}
           <div ref={scroll.box} onScroll={scroll.onScroll}
             className={`flex-1 overflow-y-auto space-y-1 bg-gradient-to-b from-background/50 to-background ${compact ? 'p-3' : 'p-4 sm:p-6'}`}
             role="log"
@@ -330,4 +325,12 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
       </Card>
     </div>
   );
+}
+
+export function ChatHeading({owner}:{owner:CaseOwner|null}){
+  const staff=owner && owner.role!=='ai' ? owner : null;
+  return <header className="border-b px-4 py-3">
+    <h1 className="text-lg">{staff?.name || 'Fly Masters assistant'}</h1>
+    <p className="text-sm text-slate-600">{staff ? 'Your '+ROLE_LABEL[staff.role].toLowerCase() : 'Your counselor reads this chat'}</p>
+  </header>;
 }

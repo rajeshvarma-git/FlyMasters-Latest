@@ -23,7 +23,7 @@ import { supabase } from '@student/integrations/supabase/client';
 import { useToast } from '@student/hooks/use-toast';
 import { screenRead } from "@shared/lib/screenReads";
 import { getMyRecommendations, type MyRecommendations, type RecommendedUniversity } from '@student/lib/caseChatApi';
-import { studentDisplayName } from './studentIdentity';
+import { studentFirstName } from './studentIdentity';
 
 type Counts = { statuses:string[]; step: Step; saved: number; documents: number | string; applications: number };
 
@@ -90,7 +90,8 @@ export function StudentDashboard() {
   const [recError, setRecError] = useState('');
   const [applicationLabels, setApplicationLabels] = useState<string[]>([]);
   const [counts, setCounts] = useState<Counts | null>(null);
-  const name = studentDisplayName(user, userProfile).split(/\s+/)[0];
+  const [leadName,setLeadName]=useState<{id:string;first_name:string}|null>(null);
+  const name = studentFirstName(user, userProfile) || studentFirstName(user,leadName?.id===user?.id?leadName:null);
 
   const loadCounts = useCallback(async () => {
     if (!user) return;
@@ -100,8 +101,9 @@ export function StudentDashboard() {
       supabase.from('documents').select('id', { count: 'exact' }).eq('user_id', user.id),
       supabase.from('applications').select('id, university_name, status', { count: 'exact' }).eq('user_id', user.id),
       fetchAssignedChecklists().catch(() => null),
-      supabase.from('student_leads').select('assigned_counselor_id').eq('user_id',user.id).maybeSingle(),
+      supabase.from('student_leads').select('assigned_counselor_id,first_name').eq('user_id',user.id).maybeSingle(),
     ]);
+    setLeadName({id:user.id,first_name:lead.data?.first_name || ""});
     const consent = (choices.data || []).some(row => !row.student_consent && !row.application_id &&
       row.student_decision !== 'declined' && !['consented','applied','declined'].includes(row.status || ''));
     setApplicationLabels((appRes.data || []).map(app => [app.university_name, statusInfo(app.status).label].filter(Boolean).join(' — ')));
@@ -161,7 +163,7 @@ export function StudentDashboard() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl md:text-3xl font-bold">
-            {greeting()}, {name} 👋
+            {greeting()}{name ? ', '+name : ''} 👋
           </h1>
           {plan.length > 0 ? (
             <div className="mt-2 flex flex-wrap items-center gap-1.5">

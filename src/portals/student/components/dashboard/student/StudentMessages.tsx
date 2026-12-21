@@ -17,7 +17,6 @@ interface StudentMessagesProps {
 export function StudentMessages(_props: StudentMessagesProps = {}) {
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground md:hidden">Your AI advisor, telecaller and counselor — all in one chat</p>
       <StudentCaseChat />
     </div>
   );

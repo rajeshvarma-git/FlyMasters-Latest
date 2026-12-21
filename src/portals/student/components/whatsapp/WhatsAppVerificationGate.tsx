@@ -125,7 +125,6 @@ export function WhatsAppVerificationGate({ children, portalUserId, onSignOut, ad
         setStep(saved.portal_required === false ? 'verified' : 'advisor');
         return;
       }
-      setWait(60);
       setDisplayPhone(result.phone_number);
       setStep('verified');
     } catch (error: any) {

@@ -219,18 +219,10 @@ export function StudentApplications() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-primary">
-          <BookOpen className="h-6 w-6 text-white" />
-        </div>
-        <div>
-          <h1 className="text-3xl font-bold">My Applications</h1>
-          <p className="text-muted-foreground">
-            Applications your counselor has started for you. Saving or being recommended a university does not start one - tick it on{' '}
-            <Link to="/student/shortlists" className="font-medium text-primary underline">My Shortlists</Link> and your counselor takes it from there.
-          </p>
-        </div>
-      </div>
+      <header>
+        <h1 className="text-3xl font-bold">My Applications</h1>
+        <p className="mt-1 text-muted-foreground">Your counselor applies for you. You see every step here.</p>
+      </header>
 
       {loadError ? <Card className="border-destructive/40"><CardContent className="p-4 text-sm text-destructive">{loadError}</CardContent></Card> : null}
 

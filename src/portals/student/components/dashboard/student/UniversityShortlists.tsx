@@ -2,7 +2,7 @@ import { Results } from '../../../redesign/Catalog';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@student/hooks/useAuth';
-import { supabase } from '@student/integrations/supabase/client';
+import { supabase, universityPage } from '@student/integrations/supabase/client';
 import { Card, CardContent } from '@student/components/ui/card';
 import { Button } from '@student/components/ui/button';
 import { Badge } from '@student/components/ui/badge';
@@ -97,25 +97,29 @@ export function UniversityShortlists() {
   const load = useCallback(async () => {
     if (!user) return;
     try {
-      const [{ data: rows, error }, { data: leads }, { data: favs }, { data: unis }, { data: apps }] = await Promise.all([
+      const [{ data: rows, error }, { data: leads }, { data: favs }, catalogPage, { data: apps }] = await Promise.all([
         supabase.from('university_shortlists').select('*').order('created_at', { ascending: false }),
         supabase.from('student_leads').select('id, user_id, email'),
         supabase.from('user_favorites').select('*').eq('user_id', user.id),
-        supabase.from('universities').select('id, name, country, city, website_url'),
+        universityPage([], '', 0),
         supabase.from('applications').select('*').eq('user_id', user.id),
       ]);
       const keys = collectStudentShortlistKeys(user, leads || []);
       const mine = ((error ? [] : rows || []) as ShortlistRow[]).filter((row) => shortlistBelongsToStudent(row, user, keys));
       setShortlists(mine);
 
-      const favIds = new Set(rankedIds(favs || []));
-      setSaved(((unis || []) as any[]).filter((u) => favIds.has(String(u.id))).sort((a,b) => [...favIds].indexOf(String(a.id)) - [...favIds].indexOf(String(b.id))).map((u) => ({
-        id: String(u.id),
-        name: u.name,
-        country: u.country || '',
-        city: u.city || null,
-        website_url: u.website_url || null,
-      })));
+      const savedNames: Record<string,string> = catalogPage.saved || {};
+      const byId = new Map<string,SavedUniversity>(catalogPage.rows.map((u:SavedUniversity)=>[String(u.id),u]));
+      const favoriteIds = rankedIds(favs || []).map(String).filter(id=>savedNames[id] || byId.has(id));
+      // Names are returned for all favourites. Fetch missing details only for those names.
+      const missing = [...new Set(favoriteIds.filter(id=>!byId.has(id)).map(id=>savedNames[id]))];
+      for(let i=0;i<missing.length;i+=4){
+        await Promise.all(missing.slice(i,i+4).map(async name=>{
+          const page=await universityPage([],name,0).catch(()=>null);
+          for(const row of page?.rows || [])byId.set(String(row.id),row);
+        }));
+      }
+      setSaved(favoriteIds.map(id=>byId.get(id) || {id,name:savedNames[id],city:null,country:'',website_url:null}));
       setApplications((apps || []) as ApplicationRow[]);
       // The real university and programme behind each recommendation (catalogue records, not copies).
       fetchShortlistDetails().then(setCatalog).catch((error) => console.error('Could not load university details:', error));
@@ -354,19 +358,10 @@ export function UniversityShortlists() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-primary">
-          <GraduationCap className="h-6 w-6 text-white" />
-        </div>
-        <div>
-          <h1 className="text-3xl font-bold">My list</h1>
-          <p className="text-muted-foreground">
-            Universities you are interested in. These are not applications. For your counselor's recommendations, give your consent when you want them to go ahead. For your own picks, tick <span className="font-medium text-emerald-700">&#10003;</span> the ones you want to
-            go ahead with, or cross <span className="font-medium text-rose-700">&#10007;</span> the ones you don&apos;t. Only your counselor can start an application, and
-            it then appears under <Link to="/student/applications" className="font-medium text-primary underline">My Applications</Link>.
-          </p>
-        </div>
-      </div>
+      <header>
+        <h1 className="text-3xl font-bold">My list</h1>
+        <p className="mt-1 text-muted-foreground">Put your favourite first. Your counselor applies in this order.</p>
+      </header>
 
       <section className="space-y-3" aria-labelledby="shortlist-mine">
         <h2 id="shortlist-mine" className="text-lg font-semibold">Saved by you / your interests ({groups.mine.length})</h2>

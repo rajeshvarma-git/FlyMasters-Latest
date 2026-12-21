@@ -14,7 +14,8 @@ const screens=['StudentDashboard','UniversityInfoView','StudentCaseChat','Studen
 const entry=screens.filter(name=>name!=='StudentCaseChat').map(name=>'export {'+name+'} from "../components/dashboard/student/'+name+'";').join('\n');
 const result=await build({
   stdin:{resolveDir:fileURLToPath(new URL('.',import.meta.url)),contents:entry+`
-    export {VerifiedStudentCaseChat} from '../components/dashboard/student/StudentCaseChat';
+    export {StudentTabs} from './StudentNavigation';
+    export {VerifiedStudentCaseChat,ChatHeading} from '../components/dashboard/student/StudentCaseChat';
     export {Intake} from './Intake';
     export {Me,Connectivity} from './Me';
     export {AdvisorAnswer} from './AdvisorAnswer';
@@ -29,7 +30,7 @@ const result=await build({
   define:{'import.meta.env':'{}'},
   plugins:[{name:'student-fixtures',setup(b){
     b.onResolve({filter:/^@student\/(hooks\/useAuth|integrations\/supabase\/client)$/},()=>({path:'session',namespace:'fixture'}));
-    b.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:"export const useAuth=()=>({user:null}); export const supabase={};"}));
+    b.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:"export const useAuth=()=>({user:null,userProfile:{first_name:'Anika'}}); export const supabase={}; export const universityPage=()=>{};"}));
     b.onLoad({filter:/\.tsx$/},async({path})=>{
       if(!screens.some(name=>path.endsWith(name+'.tsx')))return;
       const source=await readFile(path,'utf8');
@@ -55,20 +56,20 @@ function screen(name,component,props,...expected){
 screen('SignIn','Auth',{},'Sign In','signin-password');
 screen('Otp','Code',{masked:'***1234'},'1234','one-time-code');
 screen('Notifications','StudentNotifications',{},'Updates','No notifications yet');
-screen('Applications','StudentApplications',{},'My Applications','Example College');
+screen('Applications','StudentApplications',{},'My Applications','Example College','Your counselor applies for you. You see every step here.');
 screen('Application','StudentApplications',{},'Application progress','Engineering');
 screen('Offer','StudentApplications',{},'You have an offer','Coming soon');
-screen('Main','StudentDashboard',{},'Do this next','Recommended for you');
+screen('Main','StudentDashboard',{},'Anika','Do this next','bg-[#0F1B2D]','text-white','fm-action','Recommended for you');
 screen('University','UniversityInfoView',{universityId:'u1'},'Example College','Engineering');
 screen('Program','UniversityInfoView',{universityId:'u1'},'Mechanics');
-screen('Chat','VerifiedStudentCaseChat',{},'Send message');
+screen('Chat','VerifiedStudentCaseChat',{},'Send message','Fly Masters assistant','Your counselor reads this chat');
 screen('EditProfile','StudentProfileForm',{},'Personal Information','Save Profile');
 screen('Documents','StudentDocuments',{},'My documents');
 screen('Matches','StudentUniversities',{},'Matches','My list');
 screen('Search','StudentUniversities',{},'Search universities','Destination');
 screen('Waiting','StudentDashboard',{},'Finding your counselor');
 screen('Journey','StudentDashboard',{},'Your journey','Coming soon');
-screen('MyList','UniversityShortlists',{},'My list');
+screen('MyList','UniversityShortlists',{},'My list','Put your favourite first. Your counselor applies in this order.');
 screen('DeleteAccount','DeleteAccount',{expanded:true},'Type DELETE','disabled','Cancel');
 screen('DeleteDone','DeletionReceipt',{receipt:'Request received.'},'Deletion requested','Request received.');
 screen('LoadError','LoadFailure',{message:'Unable to load'},'role="alert"','Unable to load','Retry');
@@ -85,4 +86,24 @@ screen('Offline','Connectivity',{initiallyOffline:true},'Reconnect');
 test('Every reference has a render case',async()=>{
   const names=await readdir(new URL('../../../../docs/design/student-redesign/',import.meta.url));
   assert.deepEqual(covered.map(name=>name+'.dc.html').sort(),names.filter(n=>n.endsWith('.dc.html')).sort());
+});
+
+for(const [path,label] of Object.entries({documents:'Me',notifications:'Me',applications:'Me',shortlists:'Matches',universities:'Matches',messages:'Chat'})){
+  test(path+' highlights '+label,()=>{
+    const html=renderToStaticMarkup(React.createElement(StaticRouter,{location:'/student/'+path},
+      React.createElement(mod.exports.StudentTabs,{pathname:'/student/'+path,chats:0})));
+    assert.equal(html.match(/aria-current="page"/g)?.length,1);
+    assert.equal(html.match(/aria-current="page"[^>]*>.*?<span>([^<]+)/)?.[1],label);
+  });
+}
+test('Chat names the assigned counselor',()=>{
+  const html=renderToStaticMarkup(React.createElement(mod.exports.ChatHeading,{owner:{role:'counselor',name:'Ananya'}}));
+  assert.match(html,/Ananya.*Your counselor/);
+});
+test('Greeting never derives a name from email',async()=>{
+  const {studentFirstName}=await import('../components/dashboard/student/studentIdentity.ts');
+  const user={email:'qa.shot@example.org'};
+  assert.equal(studentFirstName(user,null),'');
+  assert.equal(studentFirstName(user,{full_name:'Asha Kumar'}),'Asha');
+  assert.equal(studentFirstName(user,{first_name:'Anika',full_name:'qa.shot'}),'Anika');
 });

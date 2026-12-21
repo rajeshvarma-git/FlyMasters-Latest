@@ -49,10 +49,10 @@ export function Journey({statuses}:{statuses:string[]}){
   </details>;
 }
 export function ActionCard({step}:{step:Step}){
-  return <div className="fm-panel">
-    <div className="text-sm font-bold text-blue-700">Do this next</div>
+  return <div className="rounded-[18px] bg-[#0F1B2D] p-5 text-white">
+    <div className="text-sm font-bold">Do this next</div>
     <h2 className="text-xl mt-2">{step.title}</h2>
-    <p className="my-3 text-slate-600">{step.detail}</p>
+    <p className="my-3">{step.detail}</p>
     <span className="fm-action">{step.action} →</span>
   </div>;
 }

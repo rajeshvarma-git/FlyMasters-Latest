@@ -198,19 +198,17 @@ export function StudentUniversities() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-full bg-gradient-primary flex items-center justify-center">
-          <GraduationCap className="w-5 h-5 text-white" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold">Universities</h1>
+      <header>
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="text-3xl font-bold">Matches</h1>
+            <Link className="inline-flex items-center min-h-12 font-bold text-blue-700" to="/student/shortlists">My list →</Link>
+          </div>
           <p className="text-muted-foreground">
             {preferredCountries.length > 0
               ? `Matched to your profile destinations: ${preferredCountries.join(', ')}`
               : 'Save study destinations on My Profile to personalize this list'}
           </p>
-        </div>
-      </div>
+      </header>
 
       {favoriteIds.size > 0 && (
         <Card className="p-4 space-y-3">
@@ -243,7 +241,7 @@ export function StudentUniversities() {
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
                 <Input
-                  placeholder="Search universities or countries..."
+                  aria-label="Search universities" placeholder="Search universities or countries..."
                   value={searchTerm}
                   onChange={(e) => {resetPage();setSearchTerm(e.target.value);}}
                   className="pl-10"
@@ -251,7 +249,7 @@ export function StudentUniversities() {
               </div>
             </div>
             <select
-              value={selectedCountry}
+              aria-label="Destination" value={selectedCountry}
               onChange={(e) => {resetPage();setSelectedCountry(e.target.value);}}
               className="px-3 py-2 border rounded-md bg-background"
             >

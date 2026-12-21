@@ -22,7 +22,7 @@ export function Intake({field,send,busy}:{field:string;send:(s:string)=>void;bus
     <h2 className="!text-xl !my-2">{title}</h2>
     {field==='confirm'?<>
       <details><summary className="min-h-12 cursor-pointer text-blue-700">Edit an answer</summary>
-        <div className="fm-options">{Object.entries({qualification:'Qualification',target_degree:'Next degree',country:'Countries',field:'Subject',score:'Marks',intake:'Intake',budget:'Budget'}).map(([key,label])=>
+        <div className="fm-options">{Object.entries({home_city:'Home city',completion_year:'Completion year',english_test:'English test',qualification:'Qualification',target_degree:'Next degree',country:'Countries',field:'Subject',score:'Marks',intake:'Intake',budget:'Budget'}).map(([key,label])=>
           <button key={key} disabled={busy} onClick={()=>send('Edit '+key)}>{label}</button>)}</div>
       </details>
       <button disabled={busy} className="fm-action" onClick={()=>send('Confirm')}>Confirm my answers</button>
