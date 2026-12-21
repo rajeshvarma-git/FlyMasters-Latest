@@ -62,7 +62,7 @@ function UniversityCard({ uni, onToggle, saving }: { saving:boolean; uni: Recomm
           <GraduationCap className="h-3.5 w-3.5 shrink-0 text-primary" />
           <span className="text-foreground">{uni.programs[0]}</span> · {uni.duration}
         </p>
-        <p className="text-foreground">Tuition: {uni.tuitionFee}</p>
+        {/\d/.test(uni.tuitionFee || '') && <p className="text-foreground">Tuition: {uni.tuitionFee}</p>}
         <p className="flex items-center gap-1.5">
           <Plane className="h-3.5 w-3.5 shrink-0 text-primary" /> {uni.postStudyVisa}
         </p>

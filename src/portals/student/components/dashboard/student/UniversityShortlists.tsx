@@ -1,3 +1,4 @@
+import { Results } from '../../../redesign/Catalog';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@student/hooks/useAuth';
@@ -358,7 +359,7 @@ export function UniversityShortlists() {
           <GraduationCap className="h-6 w-6 text-white" />
         </div>
         <div>
-          <h1 className="text-3xl font-bold">My Shortlists</h1>
+          <h1 className="text-3xl font-bold">My list</h1>
           <p className="text-muted-foreground">
             Universities you are interested in. These are not applications. For your counselor's recommendations, give your consent when you want them to go ahead. For your own picks, tick <span className="font-medium text-emerald-700">&#10003;</span> the ones you want to
             go ahead with, or cross <span className="font-medium text-rose-700">&#10007;</span> the ones you don&apos;t. Only your counselor can start an application, and
@@ -376,7 +377,7 @@ export function UniversityShortlists() {
               <Button asChild variant="outline" size="sm"><Link to="/student/universities">Browse universities</Link></Button>
             </CardContent>
           </Card>
-        ) : groups.mine.map(renderCard)}
+        ) : <Results items={groups.mine} card={renderCard}/>}
       </section>
 
       <section className="space-y-3" aria-labelledby="shortlist-recommended">
@@ -388,7 +389,7 @@ export function UniversityShortlists() {
               <Button asChild variant="outline" size="sm"><Link to="/student/messages">Message your advisor</Link></Button>
             </CardContent>
           </Card>
-        ) : groups.recommended.map(renderRecommended)}
+        ) : <Results items={groups.recommended} card={renderRecommended}/>}
       </section>
 
       <UniversityDetailsDialog

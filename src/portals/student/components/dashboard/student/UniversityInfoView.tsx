@@ -1,3 +1,4 @@
+import { Program } from '../../../redesign/Catalog';
 import { useEffect, useState } from 'react';
 import { Badge } from '@student/components/ui/badge';
 import { Button } from '@student/components/ui/button';
@@ -108,12 +109,9 @@ export function UniversityInfoView({ universityId }: { universityId: string | nu
           <ul className="space-y-2">
             {info.programs.map((program, index) => (
               <li key={`${program.name}-${index}`} className="rounded-md border p-2.5">
-                <p className="flex flex-wrap items-center gap-2 font-medium">
-                  <GraduationCap className="h-4 w-4 text-primary" />{program.name}
-                  {program.degree_level ? <Badge variant="outline">{program.degree_level}</Badge> : null}
-                  {program.duration ? <span className="text-xs font-normal text-muted-foreground">{program.duration}</span> : null}
-                </p>
-                <Text value={program.courses} label="Courses" />
+                <Program name={program.name} level={program.degree_level} duration={program.duration}>
+                  <Text value={program.courses} label="Courses" />
+                </Program>
               </li>
             ))}
           </ul>
