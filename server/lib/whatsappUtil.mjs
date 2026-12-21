@@ -1,3 +1,4 @@
+import { appLog } from "./log.mjs";
 import {checkDelivery} from "../lib/erasure.mjs";
 import crypto from "crypto";
 
@@ -110,14 +111,14 @@ async function graphRequest(path, body, phoneNumberId) {
       body: JSON.stringify(body),
     });
   } catch (error) {
-    console.error("[whatsapp] network error:", error.message || error);
+    appLog.error("[whatsapp] network error:", error.message || error);
     return { ok: false, error: "Could not reach WhatsApp API. Try again in a moment." };
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const code = data?.error?.code;
     const message = data?.error?.message || `WhatsApp API error (${res.status})`;
-    console.error("[whatsapp] send failed");
+    appLog.error("[whatsapp] send failed");
     return { ok: false, error: friendlyWhatsAppError(message, code), code, rawError: message, data };
   }
   return { ok: true, data };

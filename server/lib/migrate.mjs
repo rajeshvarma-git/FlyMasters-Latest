@@ -1,3 +1,4 @@
+import { appLog } from "./log.mjs";
 // Ordered, tracked migrations. The old portals each ran their own
 // CREATE TABLE IF NOT EXISTS block at boot, in whatever order the services
 // happened to start, against one shared database. That is what caused drift.
@@ -30,7 +31,7 @@ export async function migrate() {
       await client.query(sql);
       await client.query("INSERT INTO schema_migrations (name) VALUES ($1)", [file]);
       await client.query("COMMIT");
-      console.log(`migrated: ${file}`);
+      appLog.log(`migrated: ${file}`);
     } catch (error) {
       await client.query("ROLLBACK");
       throw new Error(`Migration ${file} failed: ${error.message}`);

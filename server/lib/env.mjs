@@ -1,3 +1,4 @@
+import { appLog } from "./log.mjs";
 // Single source of truth for configuration across every portal.
 // Previously each portal had its own copy of this logic — and its own JWT secret,
 // which is why admin / counselor / telecaller / student were four separate login realms.
@@ -41,7 +42,7 @@ export const JWT_SECRET = (() => {
   const value = String(process.env.JWT_SECRET || "").trim();
   if (value) return value;
   if (IS_PRODUCTION) {
-    console.error("Refusing to start: JWT_SECRET must be set in production.");
+    appLog.error("Refusing to start: JWT_SECRET must be set in production.");
     process.exit(1);
   }
   return "flymasters-local-dev-only-secret";
@@ -64,11 +65,11 @@ export const WHATSAPP = {
 export function assertBootConfig() {
   if (!IS_PRODUCTION) return;
   if (!DATABASE_URL) {
-    console.error("Refusing to start: DATABASE_URL must be set in production.");
+    appLog.error("Refusing to start: DATABASE_URL must be set in production.");
     process.exit(1);
   }
   if (/127\.0\.0\.1|localhost/i.test(DATABASE_URL)) {
-    console.error("Refusing to start: DATABASE_URL points to localhost.");
+    appLog.error("Refusing to start: DATABASE_URL points to localhost.");
     process.exit(1);
   }
 }

@@ -1,3 +1,4 @@
+import { appLog } from "../lib/log.mjs";
 import { strongPassword, passwordMessage } from "../../src/shared/identity.mjs";
 import { personMatch } from "../lib/personMatch.mjs";
 import { normalizeEmail, validEmail, normalizePhone } from "../../src/shared/identity.mjs";
@@ -324,7 +325,7 @@ export async function signUpUser(input: {
     try {
       await attachReferral(leadId, referralCode, { source: "signup" });
     } catch (error) {
-      console.error("referral attach failed at sign-up; kept for recovery", error);
+      appLog.error("referral attach failed at sign-up; kept for recovery", error);
     }
   }
 

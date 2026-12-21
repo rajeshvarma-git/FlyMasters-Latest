@@ -1,8 +1,8 @@
 import pino from 'pino';
-import {createHash, createHmac, randomUUID} from 'node:crypto';
+import {createHmac, randomUUID} from 'node:crypto';
 import {readFileSync,readdirSync} from 'node:fs';
 import {environment,windowStats} from './opsSafety.mjs';
-import {options,restrictedTransport,withoutSessions} from '../../src/shared/observability.mjs';
+import {sanitize,options,restrictedTransport,withoutSessions} from '../../src/shared/observability.mjs';
 
 const version = JSON.parse(readFileSync(new URL('../../package.json',import.meta.url))).version;
 const migrations = readdirSync(new URL('../migrations/',import.meta.url)).filter(f=>f.endsWith('.sql'));
@@ -45,17 +45,28 @@ export function observe({log,key,notify,stats}) {
       const durationMs = Math.round(performance.now()-start);
       const status = res.writableFinished ? res.statusCode : 499;
       const path = req.route?.path;
-      const route = (Array.isArray(path) ? path[0] : typeof path === 'string' ? path : fallback);
-      log.info({requestId,route,status,durationMs,...actorFields(req.user || req.opsActor,key)});
-      if (!['/ready','/health','/api/health'].includes(route) && req.method !== 'OPTIONS') stats.add(status,durationMs,branchDenied);
-      if (status >= 500) notify('api_failure',requestId,route);
+      const template=Array.isArray(path) ? path[0] : typeof path==='string' ? path : fallback;
+      const route=template.startsWith('/') && !template.startsWith('/api/') && req.originalUrl.startsWith('/api/catalog/') ? '/api/catalog'+template : template;
+      const actor=actorFields(req.user || req.opsActor,key);
+      const portal=route.match(/^\/api\/(admin|student|partner|telecaller|counselor)\//)?.[1] ||
+        (['super_admin','branch_head'].includes(actor.role)?'admin':actor.role);
+      const fields={method:req.method,status:String(status),role:actor.role,portal,branch:actor.branchId || 'none'};
+      res.locals.opsFinish?.({...fields,route,ref:requestId});
+      const report=signal=>notify(signal,requestId,route,{...fields,userHash:actor.userHash,error:res.locals.opsError});
+      log.info({requestId,route,status,durationMs,...actor});
+      if (!['/ready','/health','/api/health'].includes(route) && req.method !== 'OPTIONS') stats.add(status,durationMs,branchDenied,{route,requestId,fields});
+      if (status >= 500) report('api_failure');
       if (status < 400 || req.method === 'GET') return;
-      if (/otp.*(send|request)|(send|request).*otp/i.test(route)) notify('otp_failure',requestId,route);
-      if (/upload|__storage/.test(route)) notify('upload_failure',requestId,route);
-      if (/applications/.test(route)) notify('application_failure',requestId,route);
+      if (/otp.*(send|request)|(send|request).*otp/i.test(route)) report('otp_failure');
+      if (/upload|__storage/.test(route)) report('upload_failure');
+      if (/applications/.test(route)) report('application_failure');
     });
     next();
   };
+}
+
+export function sanitizeTransaction(event) {
+  return sanitize({...event,tags:event.contexts?.trace?.data});
 }
 
 export async function installOperations(app,db,env,key) {
@@ -63,28 +74,27 @@ export async function installOperations(app,db,env,key) {
   const commit = env.RAILWAY_GIT_COMMIT_SHA || env.GITHUB_SHA || 'local';
   const log = pino({base:{version,commit,environment:stage}});
   const stats = windowStats();
-  const sdk = env.SENTRY_DSN && stage !== 'dev' ? await import('@sentry/node') : null;
-  if (sdk) sdk.init({...options(env.SENTRY_DSN,commit,stage),includeLocalVariables:false,
-    integrations:withoutSessions,transport:restrictedTransport(sdk.makeNodeTransport)});
-  const notify = (signal,ref,route)=>{
+  const sdk = env.SENTRY_DSN_SERVER && stage !== 'dev' ? await import('@sentry/node') : null;
+  if (sdk) sdk.init({...options(env.SENTRY_DSN_SERVER,commit,stage),includeLocalVariables:false,
+    integrations:withoutSessions,
+    beforeSendTransaction:sanitizeTransaction,transport:restrictedTransport(sdk.makeNodeTransport)});
+  const notify = (signal,ref,route,context={})=>{
     log.warn({signal,ref,route});
-    sdk?.captureMessage(signal,{tags:{signal,ref},fingerprint:[signal,createHash('sha256').update(route || 'process').digest('hex').slice(0,16)]});
+    const {error,userHash,...fields}=context;
+    const tags={signal,ref,route,...fields};
+    const scope={tags,user:userHash ? {id:userHash} : undefined};
+    if(error instanceof Error) sdk?.captureException(error,scope);
+    else sdk?.captureMessage(signal,scope);
   };
-  // Legacy calls can contain provider responses and user data. Discard their arguments.
-  for (const method of ['log','info','warn','debug','error']) {
-    console[method] = () => {
-      if (method === 'error') {
-        const site = new Error().stack?.split('\n')[2] || 'unknown';
-        notify('process_failure',undefined,createHash('sha256').update(site).digest('hex').slice(0,16));
-      }
-      else log[method === 'log' ? 'info' : method]({event:'legacy_console',method});
-    };
-  }
   const middleware = observe({log,key,notify,stats});
   app.use((req,res,next)=>{
     if (!/^\/(api(?:\/|$)|__|health$|ready$)/i.test(req.path)) return next();
-    const span = sdk?.startInactiveSpan({name:'FlyMasters request',op:'http.server',forceTransaction:true});
-    if (span) res.once('close',()=>span.end());
+    const span = sdk?.startInactiveSpan({name:req.method+' unmatched',op:'http.server',forceTransaction:true});
+    if (span) res.locals.opsFinish=tags=>{
+      span.updateName(tags.method+' '+tags.route);
+      span.setAttributes(tags);
+      span.end();
+    };
     return middleware(req,res,next);
   });
   app.get('/health',(_req,res)=>res.json({ok:true}));
@@ -92,7 +102,13 @@ export async function installOperations(app,db,env,key) {
     const ok = await ready(db);
     res.status(ok ? 200 : 503).json({ok});
   });
-  setInterval(()=>stats.flush().forEach(signal=>notify(signal)),300000).unref();
+  setInterval(()=>{
+    const sample=stats.slowest;
+    for (const signal of stats.flush()) {
+      if (signal==='slow_api' && sample) notify(signal,sample.requestId,sample.route,sample.fields);
+      else notify(signal);
+    }
+  },300000).unref();
   return async function checkDeadlines() {
     try {
       const {rowCount} = await db.query('SELECT 1 FROM student_erasure WHERE user_id IS NOT NULL AND due_at < now() LIMIT 1');

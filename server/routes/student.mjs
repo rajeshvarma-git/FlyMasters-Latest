@@ -1,3 +1,4 @@
+import { appLog } from "../lib/log.mjs";
 /**
  * Student portal API.
  *
@@ -40,7 +41,7 @@ router.use((req, res, next) => {
     });
   }
   handler(req, res).catch((error) => {
-    console.error("Student API error:", error?.message || error);
+    appLog.error("Student API error:", error?.message || error);
     if (!res.headersSent) res.status(500).json({ error: "Student API failed" });
   });
 });

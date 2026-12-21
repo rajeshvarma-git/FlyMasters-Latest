@@ -1,3 +1,4 @@
+import { appLog } from "../lib/log.mjs";
 /**
  * FAQ and policy articles the student chat's AI is allowed to answer from
  * (server/routes/cases.mjs → answerFromKnowledge). Nothing else: if an
@@ -95,7 +96,7 @@ router.get("/api/knowledge", anySession, canRead, async (_req, res) => {
       ai_model: geminiConfigured() ? geminiModelName() : null,
     });
   } catch (error) {
-    console.error("[knowledge] list failed:", error);
+    appLog.error("[knowledge] list failed:", error);
     res.status(500).json({ error: "Could not load FAQs and policies." });
   }
 });
@@ -113,7 +114,7 @@ router.post("/api/knowledge", anySession, canEdit, async (req, res) => {
     });
     res.json({ article: publicArticle(saved) });
   } catch (error) {
-    console.error("[knowledge] create failed:", error);
+    appLog.error("[knowledge] create failed:", error);
     res.status(500).json({ error: "Could not save." });
   }
 });
@@ -141,7 +142,7 @@ router.put("/api/knowledge/:id", anySession, canEdit, async (req, res) => {
     });
     res.json({ article: publicArticle(saved) });
   } catch (error) {
-    console.error("[knowledge] update failed:", error);
+    appLog.error("[knowledge] update failed:", error);
     res.status(500).json({ error: "Could not save." });
   }
 });
@@ -154,7 +155,7 @@ router.delete("/api/knowledge/:id", anySession, canEdit, async (req, res) => {
     await jsonUpsert("knowledge_articles", { id: existing.id, deleted: true, is_active: false, updated_at: new Date().toISOString() });
     res.json({ ok: true });
   } catch (error) {
-    console.error("[knowledge] delete failed:", error);
+    appLog.error("[knowledge] delete failed:", error);
     res.status(500).json({ error: "Could not delete." });
   }
 });

@@ -1,3 +1,4 @@
+import { appLog } from "./log.mjs";
 import { studentUpdatesEnabled } from "../lib/studentUpdates.mjs";
 /**
  * CRM section 2.7 — the automation and delivery layer.
@@ -285,7 +286,7 @@ export async function runEvent(event, payload = {}, deps = {}) {
       results.push({ rule: rule.id, status: sent.status, id: sent.id });
     }
   } catch (error) {
-    console.error(`automation event ${event} failed:`, error.message || error);
+    appLog.error(`automation event ${event} failed:`, error.message || error);
   }
   return results;
 }

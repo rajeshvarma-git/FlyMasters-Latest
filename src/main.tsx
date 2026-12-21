@@ -1,4 +1,4 @@
-import "./shared/errorReporting";
+import {PortalBoundary} from "./shared/errorReporting";
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
@@ -11,7 +11,7 @@ void initNative();
 const container = document.getElementById("root");
 if (!container) throw new Error("#root is missing from index.html");
 const root = createRoot(container);
-const mount = () => root.render(<App />);
+const mount = () => root.render(<PortalBoundary><App /></PortalBoundary>);
 
 // LOCAL PREVIEW ONLY: dev server + VITE_PREVIEW=true. The whole branch is removed from
 // production builds (import.meta.env.DEV is false). Delete this block and

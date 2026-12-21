@@ -17,7 +17,7 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     env:
-      SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+      VITE_SENTRY_DSN_ANDROID: ${{ secrets.VITE_SENTRY_DSN_ANDROID }}
       APP_ENV: ${{ contains(inputs.api_base_url, 'staging') && 'staging' || 'production' }}
     timeout-minutes: 30
     steps:
@@ -35,7 +35,20 @@ jobs:
       - name: Build the web app for the phone
         run: npm run build:student
         env:
+          FM_UPLOAD_MAPS: '1'
           VITE_API_BASE_URL: ${{ inputs.api_base_url }}
+      - name: Publish private source maps when configured
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT_ANDROID }}
+        shell: bash
+        run: |
+          set -eu
+          trap 'find dist-student -type f -name "*.map" -delete' EXIT
+          if [[ -n "$SENTRY_AUTH_TOKEN" && "$GITHUB_EVENT_NAME" != "pull_request" ]]; then
+            npx --yes @sentry/cli@2.58.4 sourcemaps upload --release "$GITHUB_SHA" --url-prefix '~/' dist-student
+          fi
       - run: npx cap sync android
       - name: Build debug APK
         working-directory: android

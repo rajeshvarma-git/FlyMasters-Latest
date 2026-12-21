@@ -1,3 +1,4 @@
+import { appLog } from "../lib/log.mjs";
 import {checkDelivery} from "../lib/erasure.mjs";
 import { createHash, randomInt } from "crypto";
 import dns from "dns";
@@ -75,8 +76,8 @@ export function getResendFromAddress() {
       return configured.includes("<") ? configured : `${fromName} <${email}>`;
     }
     if (email && isPublicEmailDomain(email)) {
-      console.warn(
-        `RESEND_FROM uses ${email}. Resend cannot send from Gmail/public addresses — using onboarding@resend.dev instead.`
+      appLog.warn(
+        `RESEND_FROM uses a public address. Resend cannot send from Gmail/public addresses — using onboarding@resend.dev instead.`
       );
     }
   }
@@ -233,7 +234,7 @@ async function sendViaGmailSmtp(input: { to: string; subject: string; text: stri
       return;
     } catch (error) {
       lastError = error;
-      console.error(`SMTP attempt failed (${transport.label}):`, error);
+      appLog.error(`SMTP attempt failed (${transport.label}):`, error);
     }
   }
 
@@ -297,7 +298,7 @@ export async function verifySmtpConnection(): Promise<{ ok: boolean; error?: str
         await mailer.verify();
         return { ok: true, provider: "gmail-smtp" };
       } catch (error) {
-        console.error(`SMTP verify failed (${transport.label}):`, error);
+        appLog.error(`SMTP verify failed (${transport.label}):`, error);
       }
     }
     return {
@@ -394,9 +395,9 @@ export async function sendSignupVerificationCode(
 
   try {
     await sendVerificationEmail({ to: email, subject, text, html });
-    console.log(`Verification email sent to ${email} via ${getEmailProvider()}`);
+    appLog.log(`Verification email sent via ${getEmailProvider()}`);
   } catch (error: any) {
-    console.error("Failed to send verification email:", error);
+    appLog.error("Failed to send verification email:", error);
     const provider = getEmailProvider() === "resend" ? "resend" : "gmail-smtp";
     return { ok: false, error: classifyEmailError(error, provider), status: 503 };
   }

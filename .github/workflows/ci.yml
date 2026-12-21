@@ -36,3 +36,19 @@ jobs:
         env:
           TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
       - run: npm run build
+        env:
+          VITE_SENTRY_DSN_WEB: ${{ secrets.VITE_SENTRY_DSN_WEB }}
+          APP_ENV: ${{ github.ref == 'refs/heads/main' && 'production' || 'staging' }}
+          FM_UPLOAD_MAPS: ${{ github.event_name == 'push' && '1' || '0' }}
+      - name: Publish private source maps when configured
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_PROJECT_WEB }}
+        shell: bash
+        run: |
+          set -eu
+          trap 'find dist -type f -name "*.map" -delete' EXIT
+          if [[ -n "$SENTRY_AUTH_TOKEN" && "$GITHUB_EVENT_NAME" != "pull_request" ]]; then
+            npx --yes @sentry/cli@2.58.4 sourcemaps upload --release "$GITHUB_SHA" --url-prefix '~/' dist
+          fi

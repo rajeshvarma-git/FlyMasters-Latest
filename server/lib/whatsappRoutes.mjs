@@ -1,3 +1,4 @@
+import { appLog } from "./log.mjs";
 import { getWhatsAppConfig, normalizePhone, parseIncomingWebhook, verifyWhatsAppCredentials } from "./whatsappUtil.mjs";
 import { deliveryStatusPatch } from "./waDelivery.mjs";
 import {
@@ -77,7 +78,7 @@ export function mountWhatsAppRoutes(app, {
     const token = String(req.query["hub.verify_token"] || "").trim();
     const challenge = req.query["hub.challenge"];
     const expected = cfg.webhookVerifyToken;
-    console.log("[whatsapp] verify request", {
+    appLog.log("[whatsapp] verify request", {
       mode,
       hasChallenge: challenge != null && challenge !== "",
       tokenMatches: token === expected,
@@ -85,7 +86,7 @@ export function mountWhatsAppRoutes(app, {
     if (mode === "subscribe" && token && token === expected) {
       return res.status(200).type("text/plain").send(String(challenge ?? ""));
     }
-    console.warn("[whatsapp] verify rejected — check WHATSAPP_WEBHOOK_VERIFY_TOKEN in Railway");
+    appLog.warn("[whatsapp] verify rejected — check WHATSAPP_WEBHOOK_VERIFY_TOKEN in Railway");
     return res.status(403).type("text/plain").send("Forbidden");
   });
 

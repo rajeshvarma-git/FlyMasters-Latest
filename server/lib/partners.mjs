@@ -1,3 +1,4 @@
+import { appLog } from "./log.mjs";
 /**
  * Agents and Freelancers.
  *
@@ -184,7 +185,7 @@ export async function recoverPendingReferrals({ limit = 200 } = {}) {
     } catch (error) {
       // The marker stays, so the next run tries again rather than losing the referral.
       report.failed += 1;
-      console.error("referral recovery failed for lead", row.id, error?.message || error);
+      appLog.error("referral recovery failed for lead", error?.message || error);
     }
   }
   return report;

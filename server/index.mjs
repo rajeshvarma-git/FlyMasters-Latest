@@ -1,3 +1,4 @@
+import { appLog } from "./lib/log.mjs";
 import { installOperations } from "./lib/operations.mjs";
 import { verifyDatabase } from "./lib/opsSafety.mjs";
 import { JWT_SECRET } from "./lib/env.mjs";
@@ -148,11 +149,12 @@ if (existsSync(distDir)) {
     res.sendFile(path.join(distDir, "index.html"));
   });
 } else if (IS_PRODUCTION) {
-  console.warn("dist/ is missing — run `npm run build` before starting in production.");
+  appLog.warn("dist/ is missing — run `npm run build` before starting in production.");
 }
 
 app.use((error, _req, res, _next) => {
-  console.error("Unhandled error:", error?.message || error);
+  res.locals.opsError = error;
+  appLog.error("Unhandled error:", error?.message || error);
   if (!res.headersSent) res.status(500).json({ error: "Server error" });
 });
 
@@ -160,7 +162,7 @@ async function start() {
   await verifyDatabase(pool,process.env);
   await new Promise((resolve) => {
     app.listen(PORT, "0.0.0.0", () => {
-      console.log(`Fly Masters platform API on port ${PORT}`);
+      appLog.log(`Fly Masters platform API on port ${PORT}`);
       resolve();
     });
   });
@@ -170,56 +172,56 @@ async function start() {
     void checkDeadlines();
     setInterval(checkDeadlines,86400000).unref();
     void drainQueue();
-    console.log(applied > 0 ? `Database migrated (${applied} new)` : "Database schema up to date");
+    appLog.log(applied > 0 ? `Database migrated (${applied} new)` : "Database schema up to date");
   } catch (error) {
-    console.error("Migration failed:", error.message || error);
+    appLog.error("Migration failed:", error.message || error);
     if (IS_PRODUCTION) process.exit(1);
   }
 
   try {
     const {sweepCoverage}=await import("./lib/branchCoverage.mjs");
-    const sweep=()=>sweepCoverage().catch(error=>console.error("Coverage sweep failed",error.message));
+    const sweep=()=>sweepCoverage().catch(error=>appLog.error("Coverage sweep failed",error.message));
     setInterval(sweep,60000).unref();
     await sweep();
     await preflight();
   } catch (error) {
-    console.error("Preflight failed:", error.message || error);
+    appLog.error("Preflight failed:", error.message || error);
   }
 
   try {
     const moved = await alignAssignedLeadBranches();
-    if (moved) console.log(`Moved ${moved} assigned lead(s) into their telecaller's branch`);
+    if (moved) appLog.log(`Moved ${moved} assigned lead(s) into their telecaller's branch`);
   } catch (error) {
-    console.error("Lead branch repair failed:", error.message || error);
+    appLog.error("Lead branch repair failed:", error.message || error);
   }
 
   try {
     await sweepVerifiedMerges();
   } catch (error) {
-    console.error("Verified-student merge sweep failed:", error.message || error);
+    appLog.error("Verified-student merge sweep failed:", error.message || error);
   }
 
   try {
     // Document reminders + stalled-intake nudges (settings on the Automation screen).
     startReminderScheduler();
   } catch (error) {
-    console.error("Intake nudge scheduler failed:", error.message || error);
+    appLog.error("Intake nudge scheduler failed:", error.message || error);
   }
 
   try {
     startUnassignedWatcher();
   } catch (error) {
-    console.error("Alert watcher failed to start:", error.message || error);
+    appLog.error("Alert watcher failed to start:", error.message || error);
   }
 
   try {
     startCommsScheduler();
   } catch (error) {
-    console.error("Communications scheduler failed to start:", error.message || error);
+    appLog.error("Communications scheduler failed to start:", error.message || error);
   }
 }
 
 start().catch((error) => {
-  console.error("Platform failed to start:", error.message || error);
+  appLog.error("Platform failed to start:", error.message || error);
   process.exit(1);
 });

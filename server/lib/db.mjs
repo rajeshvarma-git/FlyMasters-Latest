@@ -1,3 +1,4 @@
+import { appLog } from "./log.mjs";
 import { timePool } from "../lib/requestTiming.mjs";
 import pg from "pg";
 import { upsertUserRole } from "./accountWrites.mjs";
@@ -15,7 +16,7 @@ export const pool = new pg.Pool({
 
 timePool(pool);
 pool.on("error", (error) => {
-  console.error("Postgres pool error:", error.message || error);
+  appLog.error("Postgres pool error:", error.message || error);
 });
 
 /**

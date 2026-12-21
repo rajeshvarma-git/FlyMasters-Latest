@@ -1,3 +1,4 @@
+import { appLog } from "./log.mjs";
 /**
  * Developer-facing configuration change tracking.
  *
@@ -99,7 +100,7 @@ export async function logChange(req, {
       ],
     );
   } catch (error) {
-    console.error("config_change_log write failed:", error.message || error);
+    appLog.error("config_change_log write failed:", error.message || error);
   }
 }
 

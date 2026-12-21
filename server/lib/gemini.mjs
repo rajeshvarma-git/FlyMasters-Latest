@@ -1,3 +1,4 @@
+import { appLog } from "./log.mjs";
 /**
  * Minimal Gemini client for the student case chat — plain REST, no SDK.
  *
@@ -87,7 +88,7 @@ export async function geminiJson({ systemPrompt, history, schema, temperature = 
       // Wrong/retired model name or free quota exhausted → try the next model.
       // Anything else (bad key, bad request) won't be fixed by another model.
       if (![404, 429, 503].includes(res.status)) throw lastError;
-      console.warn("[gemini] falling back:", lastError.message);
+      appLog.warn("[gemini] falling back:", lastError.message);
     } finally {
       clearTimeout(timer);
     }

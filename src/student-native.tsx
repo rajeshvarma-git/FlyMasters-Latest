@@ -1,4 +1,4 @@
-import "./shared/errorReporting";
+import {PortalBoundary} from "./shared/errorReporting";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import { Suspense } from "react";
@@ -9,5 +9,5 @@ import "./index.css";
 
 void initNative();
 createRoot(document.getElementById("root")!).render(
-  <BrowserRouter><Suspense fallback={<ScreenLoading/>}><StudentApp/></Suspense></BrowserRouter>
+  <PortalBoundary><BrowserRouter><Suspense fallback={<ScreenLoading/>}><StudentApp/></Suspense></BrowserRouter></PortalBoundary>
 );

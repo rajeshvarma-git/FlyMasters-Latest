@@ -1,3 +1,4 @@
+import { appLog } from "./log.mjs";
 /**
  * Boot-time self-check.
  *
@@ -80,9 +81,9 @@ export async function preflight() {
     warnings.push(`preflight queries failed: ${error.message || error}`);
   }
 
-  console.log(`[preflight] ${lines.join("  |  ")}`);
-  for (const warning of warnings) console.warn(`[preflight] WARNING: ${warning}`);
-  if (!warnings.length) console.log("[preflight] no warnings");
+  appLog.log(`[preflight] ${lines.join("  |  ")}`);
+  for (const warning of warnings) appLog.warn(`[preflight] WARNING: ${warning}`);
+  if (!warnings.length) appLog.log("[preflight] no warnings");
 
   return { lines, warnings };
 }

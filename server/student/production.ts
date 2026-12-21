@@ -1,3 +1,4 @@
+import { appLog } from "../lib/log.mjs";
 import { createServer } from "http";
 import { existsSync } from "fs";
 import { readFile } from "fs/promises";
@@ -74,16 +75,16 @@ createServer(async (req, res) => {
     }
     await serveStatic(req, res);
   } catch (error) {
-    console.error(error);
+    appLog.error(error);
     if (!res.headersSent) {
       res.statusCode = 500;
       res.end("Internal Server Error");
     }
   }
 }).listen(port, "0.0.0.0", () => {
-  console.log(`Fly AI Pathfinder listening on 0.0.0.0:${port}`);
+  appLog.log(`Fly AI Pathfinder listening on 0.0.0.0:${port}`);
 });
 
 ensureSchema()
-  .then(() => console.log("PostgreSQL schema and document defaults ready"))
-  .catch((error) => console.error("Database initialization failed:", error));
+  .then(() => appLog.log("PostgreSQL schema and document defaults ready"))
+  .catch((error) => appLog.error("Database initialization failed:", error));

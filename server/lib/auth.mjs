@@ -1,3 +1,4 @@
+import { appLog } from "./log.mjs";
 /**
  * ONE auth realm for every portal.
  *
@@ -330,7 +331,7 @@ export async function audit(req, action, entity, entityId, detail = {}) {
   try {
     await auditOn(pool, req, action, entity, entityId, detail);
   } catch (error) {
-    console.error("audit_log write failed:", error.message || error);
+    appLog.error("audit_log write failed:", error.message || error);
   }
 }
 

@@ -12,9 +12,13 @@ public class MainActivity extends BridgeActivity {
     public void onCreate(Bundle state) {
         // The WebView reports JS independently. Capture uncaught JVM errors without Android
         // device context, screenshots, thread dumps, logcat, exception strings or user fields.
-        if (!BuildConfig.SENTRY_DSN.isEmpty() && !Sentry.isEnabled()) {
-            Sentry.init(options -> {
-                options.setDsn(BuildConfig.SENTRY_DSN);
+        if (!BuildConfig.VITE_SENTRY_DSN_ANDROID.isEmpty() && !Sentry.isEnabled()) {
+            io.sentry.android.core.SentryAndroid.init(getApplicationContext(), options -> {
+                options.setEnableNdk(true);
+                options.setEnableAutoSessionTracking(false);
+                options.setAttachScreenshot(false);
+                options.setAttachViewHierarchy(false);
+                options.setDsn(BuildConfig.VITE_SENTRY_DSN_ANDROID);
                 options.setEnvironment(BuildConfig.APP_ENV);
                 options.setRelease(BuildConfig.GITHUB_SHA);
                 options.setSendDefaultPii(false);
@@ -26,6 +30,19 @@ public class MainActivity extends BridgeActivity {
                     clean.setEnvironment(BuildConfig.APP_ENV);
                     clean.setRelease(BuildConfig.GITHUB_SHA);
                     clean.setLevel(SentryLevel.ERROR);
+                    clean.setTag("portal", "student");
+                    if (event.getExceptions() != null) {
+                        for (var exception : event.getExceptions()) {
+                            exception.setValue(null);
+                            if (exception.getStacktrace() != null && exception.getStacktrace().getFrames() != null) {
+                                for (var frame : exception.getStacktrace().getFrames()) {
+                                    frame.setAbsPath(null);
+                                    frame.setVars(null);
+                                }
+                            }
+                        }
+                        clean.setExceptions(event.getExceptions());
+                    }
                     Message message = new Message();
                     message.setFormatted("Android runtime failure");
                     clean.setMessage(message);

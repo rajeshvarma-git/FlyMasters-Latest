@@ -1,3 +1,4 @@
+import { appLog } from "../lib/log.mjs";
 import { personalAnswer } from "../lib/catalog/advisor.mjs";
 import { futureIntake, intakeError } from "../../src/shared/intakeMonth.mjs";
 import { generalAdvice, confirmedAdvice } from "../lib/studyAdvice.mjs";
@@ -673,7 +674,7 @@ async function recommendations(known, countries = destinations(known.country)) {
   const schools = rows.filter(u => String(u.is_active ?? true) === "true" &&
     countries.some(country => sameCountry(u.country, country)));
   const matches = await courseMatches(pool, schools, known, sameCountry).catch(error => {
-    console.warn("Course lookup unavailable", error.code);
+    appLog.warn("Course lookup unavailable", error.code);
     return new Map();
   });
   return topSchools(schools, matches)
@@ -911,7 +912,7 @@ ${corpus}`;
     const sources = (Array.isArray(out.sources) ? out.sources : []).map(String).filter((t) => titles.has(t));
     return { reply:confirmedAdvice(reply), sources };
   } catch (error) {
-    console.error("[case-ai] FAQ answer failed:", error.message || error);
+    appLog.error("[case-ai] FAQ answer failed:", error.message || error);
     return generalAdvice(question);
   }
 }
@@ -1092,14 +1093,14 @@ async function deliverToWhatsApp(conversation, rows) {
         patch = { wa_status: "accepted", wa_error: null, wa_via: "template", wa_message_id: await sendWhatsAppOutreach(to, first, whatsappText(row)) };
         templateOut = true;
       } catch (error) {
-        console.error("[case-wa] template send failed:", error.message || error);
+        appLog.error("[case-wa] template send failed:", error.message || error);
         patch = { wa_status: "window_closed", wa_error: String(error.message || error).slice(0, 200) };
       }
     } else {
       try {
         patch = { wa_status: "accepted", wa_error: null, wa_message_id: await sendWhatsAppText(to, whatsappText(row)) };
       } catch (error) {
-        console.error("[case-wa] send failed:", error.message || error);
+        appLog.error("[case-wa] send failed:", error.message || error);
         patch = { wa_status: "failed", wa_error: String(error.message || error).slice(0, 200) };
       }
     }
@@ -1318,7 +1319,7 @@ async function processWhatsAppInbound({ phone: rawPhone, contactName, body, sour
     if (studentUpdatesEnabled() && Date.now() - last > 24 * 3600000) {
       await sendWhatsAppText(phone, "Thanks for your message. To keep chatting with Fly Masters here, please verify this WhatsApp number in your student portal (Profile → WhatsApp). Until then, our replies appear in the portal's Messages.")
         .then(() => patchConversation(thread, { wa_verify_nudged_at: new Date().toISOString() }))
-        .catch((error) => console.error("[case-wa] verify nudge failed:", error.message || error));
+        .catch((error) => appLog.error("[case-wa] verify nudge failed:", error.message || error));
     }
   }
   const counts = replies.reduce((acc, m) => ({ ...acc, [m.wa_status || "?"]: (acc[m.wa_status || "?"] || 0) + 1 }), {});
@@ -1362,7 +1363,7 @@ export async function linkWhatsAppLeads(studentUserId, rawPhone, { notify = true
       await deliverToWhatsApp(own, [notice]);
     }
   } catch (error) {
-    console.error("[case] verified-number link failed:", error?.message || error);
+    appLog.error("[case] verified-number link failed:", error?.message || error);
   }
   const { rows } = await pool.query(
     `SELECT id, data FROM app_records
@@ -1422,7 +1423,7 @@ export async function linkWhatsAppLeads(studentUserId, rawPhone, { notify = true
     await fillProfileFromLead(studentUserId, keep);
     await syncIntake(keepConv, studentUserId, keep, await ownerOf(keep), { quiet: true });
   } catch (error) {
-    console.error("[case] profile fill after merge failed:", error?.message || error);
+    appLog.error("[case] profile fill after merge failed:", error?.message || error);
   }
   return { merged: rows.length };
 }
@@ -1449,7 +1450,7 @@ export async function notifyStudentChat(studentRef, body, key) {
     await deliverToWhatsApp(conversation, [message]);
     return true;
   } catch (error) {
-    console.error("[case] student chat notice failed:", error?.message || error);
+    appLog.error("[case] student chat notice failed:", error?.message || error);
     return false;
   }
 }
@@ -1465,7 +1466,7 @@ async function mergeIfVerified(userId, profile, lead) {
   const key = String(userId);
   if (Date.now() - (lastMergeCheck.get(key) || 0) < 60_000) return;
   lastMergeCheck.set(key, Date.now());
-  await linkWhatsAppLeads(userId, phone, { notify: false }).catch((error) => console.error("[case] merge check failed:", error?.message || error));
+  await linkWhatsAppLeads(userId, phone, { notify: false }).catch((error) => appLog.error("[case] merge check failed:", error?.message || error));
 }
 
 /** Once at start-up: fold every already-verified student's WhatsApp chat into their one record. */
@@ -1481,7 +1482,7 @@ export async function sweepVerifiedMerges() {
     const result = await linkWhatsAppLeads(row.user_id, row.phone, { notify: false }).catch(() => ({ merged: 0 }));
     merged += result.merged || 0;
   }
-  if (merged) console.log(`[case] start-up sweep folded ${merged} WhatsApp chat(s) into verified students`);
+  if (merged) appLog.log(`[case] start-up sweep folded ${merged} WhatsApp chat(s) into verified students`);
 }
 
 /**
@@ -1523,7 +1524,7 @@ export async function nudgeStalledIntakes(now = new Date(), { settings = null, i
       await patchConversation(conv, { intake_nudges: n + 1, intake_nudged_at: now.toISOString() });
       sent += 1;
     } catch (error) {
-      console.error("[case] intake nudge failed:", error?.message || error);
+      appLog.error("[case] intake nudge failed:", error?.message || error);
     }
   }
   return sent;
@@ -1611,7 +1612,7 @@ router.get("/api/case/me/unread", anySession, requireStudent, async (req, res) =
     const unread = msgs.filter((m) => m.sender_role !== "student" && sentAt(m) > readAt).length;
     res.json({ unread });
   } catch (error) {
-    console.error("[case] unread failed:", error);
+    appLog.error("[case] unread failed:", error);
     res.json({ unread: 0 });
   }
 });
@@ -1720,7 +1721,7 @@ router.get("/api/case/me", anySession, requireStudent, advisorTurn(async (req, r
       messages: (await rawMessages(conversation.id)).filter(visibleTurn).map((m) => publicMessage(m)),
     });
   } catch (error) {
-    console.error("[case] load failed:", error);
+    appLog.error("[case] load failed:", error);
     res.status(500).json({ error: "Could not load your conversation." });
   }
 }));
@@ -1752,7 +1753,7 @@ router.get("/api/case/me/recommendations", anySession, requireStudent, async (re
       universities,
     });
   } catch (error) {
-    console.error("[case] recommendations failed:", error);
+    appLog.error("[case] recommendations failed:", error);
     res.status(500).json({ error: "Could not load your recommendations." });
   }
 });
@@ -1999,7 +2000,7 @@ export async function notifyStaffOfChat(conversation, lead, text) {
       }, { client });
     });
   } catch (error) {
-    console.error("[case] chat notification failed:", error.message || error);
+    appLog.error("[case] chat notification failed:", error.message || error);
   }
 }
 
@@ -2013,7 +2014,7 @@ router.post("/api/case/me/notifications", anySession, requireStudent, async (req
     const { queuedForAdmin } = await notifyStaffAboutStudent(req.user.id, lead, { title, message });
     res.json({ ok: true, queued_for_admin: queuedForAdmin });
   } catch (error) {
-    console.error("[case] event notification failed:", error);
+    appLog.error("[case] event notification failed:", error);
     res.status(500).json({ error: "Could not notify the assigned staff." });
   }
 });
@@ -2119,11 +2120,11 @@ router.post("/api/case/me/shortlists/:id/decision", anySession, requireStudent, 
       await notifyStaffAboutStudent(req.user.id, lead, accepted
         ? { title: "Student accepted a university", message: `${who} accepted ${shortlistLabel(row)}. Start the application from Shortlists.`, counselorUrl: "/counselor/shortlists" }
         : { title: "Student declined a university", message: `${who} is not interested in ${shortlistLabel(row)}.`, counselorUrl: "/counselor/shortlists" },
-      ).catch((error) => console.error("[shortlist] staff notify failed:", error));
+      ).catch((error) => appLog.error("[shortlist] staff notify failed:", error));
     }
     res.json({ ok: true, shortlist: next });
   } catch (error) {
-    console.error("[shortlist] decision failed:", error);
+    appLog.error("[shortlist] decision failed:", error);
     res.status(500).json({ error: "Could not save your choice." });
   }
 });
@@ -2154,10 +2155,10 @@ router.post("/api/case/me/shortlists/:id/request-application", anySession, requi
       title: "Student asked to start an application",
       message: `${who} gave consent and asked you to start the application for ${shortlistLabel(row)}.`,
       counselorUrl: "/counselor/shortlists",
-    }).catch((error) => console.error("[shortlist] staff notify failed:", error));
+    }).catch((error) => appLog.error("[shortlist] staff notify failed:", error));
     res.json({ ok: true, shortlist: next });
   } catch (error) {
-    console.error("[shortlist] application request failed:", error);
+    appLog.error("[shortlist] application request failed:", error);
     res.status(500).json({ error: "Could not send your request." });
   }
 });
@@ -2236,7 +2237,7 @@ router.get("/api/case/me/shortlist-details", anySession, requireStudent, async (
     }
     res.json({ details });
   } catch (error) {
-    console.error("[shortlist] details failed:", error);
+    appLog.error("[shortlist] details failed:", error);
     res.status(500).json({ error: "Could not load the university details." });
   }
 });
@@ -2290,10 +2291,10 @@ router.post("/api/case/me/shortlists", anySession, requireStudent, async (req, r
       title: "Student shortlisted a university",
       message: `${who} wants to apply to ${shortlistLabel(next)}. Start the application from Shortlists.`,
       counselorUrl: "/counselor/shortlists",
-    }).catch((error) => console.error("[shortlist] staff notify failed:", error));
+    }).catch((error) => appLog.error("[shortlist] staff notify failed:", error));
     res.json({ ok: true, shortlist: next });
   } catch (error) {
-    console.error("[shortlist] student pick failed:", error);
+    appLog.error("[shortlist] student pick failed:", error);
     res.status(500).json({ error: "Could not add it to your shortlist." });
   }
 });
@@ -2339,7 +2340,7 @@ router.post("/api/case/me/messages", anySession, requireStudent, advisorTurn(asy
     const created = [message, ...newMessages.filter((m) => m.id !== message.id)].filter(visibleTurn).map((m) => publicMessage(m));
     res.json({ owner, ...studentIntakeState(conversation), messages: created });
   } catch (error) {
-    console.error("[case] send failed:", error);
+    appLog.error("[case] send failed:", error);
     res.status(500).json({ error: "Could not send your message." });
   }
 }));
@@ -2421,7 +2422,7 @@ router.get("/api/case/inbox", anySession, requireStaff, branchScope, async (req,
     items.sort((a, b) => String(b.last_message_at || "").localeCompare(String(a.last_message_at || "")));
     res.json({ conversations: items, ai_enabled: geminiConfigured() });
   } catch (error) {
-    console.error("[case] inbox failed:", error);
+    appLog.error("[case] inbox failed:", error);
     res.status(500).json({ error: "Could not load conversations." });
   }
 });
@@ -2551,7 +2552,7 @@ router.get("/api/case/lead/:leadId", anySession, requireStaff, branchScope, asyn
         .map((m) => publicMessage(m, { staff: true })),
     });
   } catch (error) {
-    console.error("[case] staff load failed:", error);
+    appLog.error("[case] staff load failed:", error);
     res.status(500).json({ error: "Could not load the conversation." });
   }
 });
@@ -2598,7 +2599,7 @@ router.post("/api/case/lead/:leadId/messages", anySession, requireStaff, branchS
     await deliverToWhatsApp(conversation, [message]);
     res.json({ message: publicMessage(message, { staff: true }) });
   } catch (error) {
-    console.error("[case] staff send failed:", error);
+    appLog.error("[case] staff send failed:", error);
     res.status(500).json({ error: "Could not send the message." });
   }
 });
@@ -2637,7 +2638,7 @@ router.post("/api/case/lead/:leadId/messages/:messageId/review", anySession, req
     }
     res.json({ message: publicMessage(saved, { staff: true }) });
   } catch (error) {
-    console.error("[case] review failed:", error);
+    appLog.error("[case] review failed:", error);
     res.status(500).json({ error: "Could not save the review." });
   }
 });

@@ -1,3 +1,4 @@
+import { appLog } from "./log.mjs";
 /**
  * Express 4 does not catch an error thrown (or a promise rejected) inside an async route handler. On Node 20 that
  * is an unhandled rejection and the whole server exits, so one database hiccup in one route took everybody down.
@@ -25,8 +26,8 @@ if (!Layer.prototype.__asyncSafe) {
 }
 
 process.on("unhandledRejection", (reason) => {
-  console.error("[unhandledRejection]", reason instanceof Error ? reason.stack || reason.message : reason);
+  appLog.error("[unhandledRejection]", reason instanceof Error ? reason.message : reason);
 });
 process.on("uncaughtException", (error) => {
-  console.error("[uncaughtException]", error?.stack || error);
+  appLog.error("[uncaughtException]", error);
 });

@@ -1,3 +1,4 @@
+import {environment} from './opsSafety.mjs';
 import {readFileSync} from "node:fs";
 import {randomUUID,randomInt,createHash} from "node:crypto";
 import {studentCaseEvents} from "./stateCache.mjs";
@@ -67,7 +68,7 @@ export async function confirmDeletion(db,id,code,phone){
   });
 }
 export async function checkDelivery(to,db){
-  if ((process.env.RAILWAY_ENVIRONMENT_NAME || process.env.RAILWAY_ENVIRONMENT || process.env.APP_ENV || process.env.NODE_ENV)?.toLowerCase() === "staging") {
+  if (environment(process.env) === "staging") {
     const allowed = process.env.STAGING_WHATSAPP_TEST_NUMBER;
     if (!allowed || !/^\+?\d{8,15}$/.test(allowed) || String(to).replace(/^\+/,"") !== allowed.replace(/^\+/,""))
       throw new Error("Staging delivery restricted to the test recipient");
