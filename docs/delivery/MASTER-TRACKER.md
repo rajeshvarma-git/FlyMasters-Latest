@@ -1,6 +1,6 @@
 # FlyMasters — Master Tracker (single source of truth)
 
-**Last updated:** 21 Dec 2026, 14:45 IST · **Maintained by:** Claude (review/merge/QA) · **Update rule:** every batch report, merge, deploy, decision or deviation adds a line here in the same PR.
+**Last updated:** 21 Dec 2026, 15:30 IST · **Maintained by:** Claude (review/merge/QA) · **Update rule:** every batch report, merge, deploy, decision or deviation adds a line here in the same PR.
 
 Read this file first. Detailed history stays in [README.md](README.md) (changelog) and [evidence.md](evidence.md) (test proof).
 
@@ -12,7 +12,7 @@ Read this file first. Detailed history stays in [README.md](README.md) (changelo
 |---|---|
 | Production URL | https://flymasters-latest-production.up.railway.app |
 | Production (main) | `4d3663a` — PR #55 OPS-A, deployed 21 Dec, `/ready` OK |
-| Development head (`fix/student-atomic-intake`) | `fbb31c0` — JOURNEY-2 + review fixes + JOURNEY-2b, **awaiting Claude review** |
+| Development head (`fix/student-atomic-intake`) | `db9490a` (code `fbb31c0`) — JOURNEY-2 + 2b reviewed: 1,127/1,127 clean, build OK; **1 fix needed (CSP)** before merge |
 | Redesign branch (`feat/student-redesign`) | Lane B — to be started (R1–R6) |
 | Launch | **25 Dec 2026, 10:00 IST** — web portals + signed Android APK download link |
 | Not in this launch | Google Play / App Store listing, iOS app (January) |
@@ -75,8 +75,8 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | JOURNEY-3 | Catalogue import 707 files | Done in production | — | Yes (189,899 programs) |
 | AI-1 + STORE-1 | Grounded AI, live chat, SDK 36/AAB, reviewer login, deletion | Merged | #54 `200b2f4` | Yes (chat ≤5 s, delete dialog); AI country bug found |
 | OPS-A | Request IDs, Pino, Sentry ×3, /health /ready, backup job, staging guard | Merged | #55 `4d3663a` | Yes (`/ready`, request IDs, server traces in Sentry) |
-| JOURNEY-2 | Phone sign-in, OTP limits/lockout, onboarding resume, referral, reviewer limit, Sentry test button, DB report, purge preview, catalogue normaliser | Built, awaiting review | `49afb43`…`fbb31c0` | — |
-| JOURNEY-2b | AI country/subject, token out of URL, universities pagination, CSP, duplicate fetch, profile scroll | Built, awaiting review | `b4e26ed`, `a8a0d41` | — |
+| JOURNEY-2 | Phone sign-in, OTP limits/lockout, onboarding resume, referral, reviewer limit, Sentry test button, DB report, purge preview, catalogue normaliser | Reviewed 21 Dec — OK (limits 30/IP, login credit, no per-row cleanup) | `49afb43`…`fbb31c0` | — |
+| JOURNEY-2b | AI country/subject, token out of URL, universities pagination, CSP, duplicate fetch, profile scroll | Reviewed 21 Dec — CSP blocks counselor PDF preview (data: iframe), public YouTube embeds and Finance print; fix requested | `b4e26ed`, `a8a0d41` | — |
 | LAUNCH-A | J6 core (alerts, reminders, dead links) + J7 core (branch isolation on API) + J8 core (360 px, speed, APK) + k6 | Not started | — | — |
 | REDESIGN R1–R6 | Student app new design (30 screens) | Not started | Lane B | — |
 | OPS-B | Restore rehearsal, rollback runbook, env checks, npm audit, source-map alignment | Not started (parts pulled into launch night) | — | — |
@@ -145,6 +145,7 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | 21 Dec | JOURNEY-2 v1: per-IP OTP limit 5, catalogue clean-up per row (+0.3–1.9 s search), login successes counted | Tight limits, read-time function | Fixed in `51a530e`/`a8a0d41` (to verify) |
 | 21 Dec | Live QA: AI answered Australia for a Canada question; session token in URL; 2,093 university cards rendered; no CSP | Profile-first matching; legacy student auth; no pagination | JOURNEY-2b (to verify) |
 | 21 Dec | Railway backups can't be enabled | Hobby plan | Client to upgrade to Pro |
+| 21 Dec | JOURNEY-2b CSP too strict: frame-src 'self' blob: blocks data:application/pdf previews (counselor Documents), YouTube iframes (public pages) and Finance print window | Policy written without an inventory of embeds | Add data: for PDF preview frames (or switch preview to blob:), youtube-nocookie/youtube frames; CSP report-only first for 24 h |
 | 21 Dec | Database 76% full | Raw import files + base64 documents in Postgres | DB report + purge preview built; resize/purge decision pending |
 
 ## 9. QA plan and bug rules
@@ -213,6 +214,7 @@ flowchart TD
 | Need | File |
 |---|---|
 | Changelog per batch | [README.md](README.md) |
+| Old plans and snapshots (do not plan from these) | [../archive/README.md](../archive/README.md) |
 | Test proof | [evidence.md](evidence.md) |
 | Requirements / feature status | [requirements.md](requirements.md), [feature-status.md](feature-status.md) |
 | Client guide / admin guide | [client-guide.md](client-guide.md), [admin-features-guide.md](admin-features-guide.md) |

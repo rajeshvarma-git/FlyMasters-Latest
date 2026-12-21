@@ -10,20 +10,9 @@
 
 [Architecture](production-architecture.md) · [Operations](operations-runbook.md) · [Staging](environments.md) · [Monitoring](observability.md) · [Recovery](backup-recovery.md) · [Evidence](evidence.md#ops-a)
 
-## Current Release 1 order
+## Current plan
 
-This order supersedes earlier open lists. Review each batch before starting the next.
-
-1. OPS-A live at 4d3663a per owner. Server transactions reported. Backup and staging verification remain open. Availability target 99.5%.
-2. JOURNEY-2 awaits review. Hold the next batch until requested.
-3. JOURNEY-4 and 5 cover conversion, transfers, history, documents and applications.
-4. JOURNEY-6 and 7 cover notifications, AI, chat, permissions, deletion and limits for AI, search, uploads, exports and imports.
-5. JOURNEY-8 and IOS-1 cover mobile, measured performance and iOS.
-6. REDESIGN R1–R6 covers the student app.
-7. OPS-B covers 50-user k6, timed recovery, rollback, environment checks, shutdown and PR checks for dependencies and migrations. Upload private web source maps from the exact build Railway deploys or inject Sentry debug IDs so a separately built CI bundle cannot cause mismatched stack traces. Verify with a symbolicated test error.
-8. JOURNEY-9 is the release candidate.
-
-Use one instance and PostgreSQL including app_storage. Defer Redis until scaling or measurements warrant it. No new analytics or log platform, queues, Slack or bundle gate in this release.
+The current plan, launch schedule, batch order, pending work and decisions are kept in one place only: **[MASTER-TRACKER.md](MASTER-TRACKER.md)**. This file is the dated changelog of each batch.
 
 **20 December 2026 · STORE-1 deletion · 9a9d2ae.** Profile confirmation, public phone OTP, session revocation, Super Admin queue and erasure built and locally tested in both branches. [QA evidence](evidence.md#student-erasure). Browser, device, provider delivery and client acceptance pending. Retention wording review is non-blocking.
 
@@ -64,7 +53,7 @@ Use one instance and PostgreSQL including app_storage. Defer Redis until scaling
 
 **18 December 2026 · Development review · Release on hold**
 
-[Complete project status · 18 December 2026](project-status-2026-12-18.md) covers all portals, shared workflows, test results and the Phase 1 and Phase 2 plans. This snapshot preserves the original 17-section update at [c1cfb29](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c1cfb29c3f1724b8f79222fbd18b1e7655f6a4ba).
+[Complete project status · 18 December 2026](../archive/2026-12-delivery/project-status-2026-12-18.md) covers all portals, shared workflows, test results and the Phase 1 and Phase 2 plans. This snapshot preserves the original 17-section update at [c1cfb29](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c1cfb29c3f1724b8f79222fbd18b1e7655f6a4ba).
 
 The student journey is the active scope. Complete the existing journey and its shared handoffs in the order below. Keep new ideas in the decision log until the current scope has been accepted.
 

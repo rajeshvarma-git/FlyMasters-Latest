@@ -9,7 +9,7 @@ import { appLog } from "../lib/log.mjs";
  *
  * Rather than rewrite the student frontend during a consolidation, its handler
  * is mounted here unchanged so the merge is behaviour-preserving. Moving these
- * paths onto the shared JWT session is Phase 1 work, tracked in ROLLOUT.md.
+ * paths onto the shared JWT session is Phase 1 work, tracked in docs/archive/2026-09-root/ROLLOUT.md.
  *
  * Run under tsx so the original TypeScript modules load without a build step.
  */
