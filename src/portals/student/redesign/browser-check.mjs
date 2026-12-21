@@ -66,6 +66,7 @@ try{
     if(url.pathname==='/api/student/checklists')return reply(empty?{activated:false,checklists:[]}:{activated:true,checklists:[{country:'Canada',items:['Passport','Transcripts','IELTS'].map(document_type=>({
       id:document_type,document_type,country:document_type==='Transcripts'?'Canada':'All countries',is_required:true,already_available:document_type==='IELTS',status:document_type==='IELTS'?'not_required':'pending',upload_allowed:true,allowed_file_types:['pdf','jpg'],max_file_size_mb:20
     }))}]});
+    if(url.pathname.startsWith('/api/university-info/'))return reply({info:{programs:[{degree_level:url.pathname.endsWith('uni')?'Masters':'Bachelors'}],intakes:[{period:'September'}]}});
     if(url.pathname==='/api/case/me')return reply({owner:{role:'counselor',id:'staff',name:'Preview Counselor'},messages:[],intake_complete:true});
     if(url.pathname.endsWith('/recommendations'))return reply({known:{country:'Canada'},missing:[],universities:[]});
     if(/^\/(api\/|__)/.test(url.pathname))return reply({});
@@ -147,9 +148,11 @@ try{
       await shot(route+'-'+width);
     }
     await page.getByRole('button',{name:/^Filters/}).click();
-    await page.getByRole('button',{name:'Show matches'}).waitFor();
+    for(const name of ['Masters','Sep'])await page.getByRole('button',{name,exact:true}).click();
+    await page.getByRole('button',{name:'Show 1',exact:true}).waitFor();
     await shot('filters-'+width);
-    await page.keyboard.press('Escape');
+    await page.getByRole('button',{name:'Clear',exact:true}).click();
+    await page.getByRole('button',{name:'Show 2',exact:true}).click();
     await page.locator('nav.fm-tabs a[href="/student/messages"]').click();
     const input=page.locator('.fm-chat-composer :is(input,textarea)').first();
     await input.waitFor();
