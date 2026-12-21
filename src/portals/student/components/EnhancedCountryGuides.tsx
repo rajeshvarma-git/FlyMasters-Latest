@@ -126,7 +126,7 @@ const EnhancedCountryGuides = () => {
                   <Card className="h-full bg-card/80 backdrop-blur-sm border-primary/20 hover:border-primary/40 transition-all duration-300 group relative overflow-hidden">
                     {/* Hover gradient effect */}
                     <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-accent/10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                    
+
                     <CardHeader className="relative z-10">
                       <motion.div
                         whileHover={{ rotate: [0, -10, 10, -10, 0] }}
@@ -142,7 +142,7 @@ const EnhancedCountryGuides = () => {
                         {content?.description || 'Discover amazing opportunities in this destination.'}
                       </p>
                     </CardHeader>
-                    
+
                     <CardContent className="space-y-6 relative z-10">
                       {/* Quick Stats with 3D effect */}
                       <div className="grid grid-cols-2 gap-4">
@@ -151,14 +151,14 @@ const EnhancedCountryGuides = () => {
                           { icon: DollarSign, label: 'Annual Fees', value: content?.average_fees },
                           { icon: Clock, label: 'Duration', value: content?.study_duration },
                           { icon: Users, label: 'Work Permit', value: content?.work_permit_duration }
-                        ].map((stat, idx) => (
+                        ].filter(stat=>stat.value && !/^(?:N\/A|\[.*\])$/i.test(String(stat.value).trim())).map((stat, idx) => (
                           <motion.div
                             key={idx}
                             whileHover={{ scale: 1.05, rotateY: 5 }}
                             className="text-center p-3 bg-primary/5 rounded-lg"
                           >
                             <stat.icon className="w-5 h-5 text-primary mx-auto mb-1" />
-                            <div className="text-sm font-medium">{stat.value || 'N/A'}</div>
+                            <div className="text-sm font-medium">{stat.value}</div>
                             <div className="text-xs text-muted-foreground">{stat.label}</div>
                           </motion.div>
                         ))}

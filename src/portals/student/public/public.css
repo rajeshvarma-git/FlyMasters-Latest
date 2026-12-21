@@ -76,3 +76,11 @@ main.pt-14:has(.public-site){padding-top:0}
 .public-site[data-page="Universities"] .pub-metrics .gradient-text{font:var(--section)}
 .public-site[data-page="Universities"] .flex.justify-between{flex-wrap:wrap;gap:8px}
 .public-site[data-page="Universities"] .pub-links a{font:var(--label);color:var(--link-dark)}
+
+
+.public-site[data-page="CountryDetail"] .min-h-screen{background:var(--paper)}
+.public-site[data-page="CountryDetail"] .container{max-width:1050px}
+.public-site[data-page="CountryDetail"] .glass-card svg{color:var(--link)}
+.public-site .pub-content .bg-gradient-primary :is(h2,h3){color:inherit}
+.public-site .pub-content .bg-gradient-primary .border-white{background:transparent;color:var(--surface)}
+.public-site iframe{max-width:100%;border-radius:var(--radius)}
