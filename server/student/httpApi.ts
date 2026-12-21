@@ -223,6 +223,9 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
       return;
     }
 
+    if(url==="/__auth" && parsed.searchParams.has("token")){
+      sendJson(res,400,{error:"Use the Authorization header."});return;
+    }
     if (url === "/__auth" && req.method === "GET") {
       const session = await getSessionByToken(readBearerToken(req));
       sendJson(res, 200, { session });
@@ -469,6 +472,15 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
           return;
         }
         sendJson(res, 200, await readAppState({ includeStorage: false }));
+        return;
+      }
+      if(table==="universities" && parsed.searchParams.has("offset")){
+        if(!viewer){sendJson(res,401,{error:"Sign in required."});return;}
+        const params=parsed.searchParams;
+        const offset=Number(params.get("offset"));
+        if(!Number.isSafeInteger(offset)||offset<0){sendJson(res,400,{error:"Invalid offset."});return;}
+        const {universityPage}=await import("../lib/catalog/page.mjs");
+        sendJson(res,200,await universityPage(getPool(),viewer.userId,params.getAll("country"),params.get("q")||"",offset));
         return;
       }
       const state = await readAppState({ table, includeStorage: false });

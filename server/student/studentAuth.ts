@@ -463,10 +463,5 @@ export async function updatePasswordForToken(token: string, password: string) {
 export function readBearerToken(req: { headers?: Record<string, any>; url?: string }) {
   const header = String(req.headers?.authorization || req.headers?.Authorization || "");
   if (header.toLowerCase().startsWith("bearer ")) return header.slice(7).trim();
-  try {
-    const parsed = new URL(req.url || "/", "http://localhost");
-    return parsed.searchParams.get("token") || "";
-  } catch {
-    return "";
-  }
+  return "";
 }

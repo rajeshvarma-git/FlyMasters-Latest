@@ -56,3 +56,38 @@ test("Nexus nested Skipped directories only",()=>{
   assert.equal(accepts("Courses K",file),true);
   assert.equal(accepts("Nexus Courses",{...file,webkitRelativePath:"NotSkipped/test.csv"}),true);
 });
+
+const questions=[
+ ['QA test: suggest universities in Canada for MS in Computer Science','Canada','Computer Science'],
+ ['Canada lo MS Computing universities cheppandi','Canada','Computing'],
+ ['జర్మనీలో డేటా సైన్స్ యూనివర్సిటీలు చెప్పండి','Germany','Data Science'],
+ ['UK Software Engineering courses','UK','Software Engineering'],
+ ['Australia lo Mechanical Engineering colleges','Australia','Mechanical Engineering'],
+ ['Canada mein Nursing courses','Canada','Nursing'],
+ ['USA MS Civil Engineering universities','USA','Civil Engineering'],
+ ['Nepal lo Finance courses','Nepal','Finance'],
+ ['UK universities for psychology','UK','Psychology'],
+ ['India colleges for Marketing','India','Marketing'],
+ ['Australia colleges for Architecture','Australia','Architecture'],
+ ['Any country MS Computer Science universities','','Computer Science'],
+ ['Any country Data Science courses','','Data Science'],
+ ['UK mein Electrical Engineering universities','UK','Electrical Engineering'],
+ ['Ireland lo Cybersecurity courses','Ireland','Cybersecurity'],
+ ['Germany mein Artificial Intelligence courses','Germany','Artificial Intelligence'],
+ ['Canada universities for Business Administration','Canada','Business Administration'],
+ ['USA universities for CSE','USA','Computer Science'],
+ ['UK lo Bachelors in Nursing courses','UK','Nursing'],
+ ['France universities for Masters in Finance','France','Finance']
+];
+for(const [question,country,subject] of questions)test('advisor scope '+question,async()=>{
+  const {namedDestinations}=await import('../server/routes/cases.mjs');
+  const degree=question.includes('Bachelors')?'Bachelors':'Masters';
+  const row={id:'real',country:country||'Germany',program_name:subject,degree,university_name:'School'};
+  const result=await catalogueAnswer({...p,interested_countries:['Australia','Canada']},{async searchUniversityPrograms(query){
+    assert.deepEqual([query.country,query.degree,query.q],[country,degree,subject]);
+    return {rows:[{...row,id:'wrong',program_name:'Bioinformatics'},{...row,id:'level',degree:'PhD'},
+      ...(country?[{...row,id:'away',country:'Other'}]:[]),row]};
+  }},question,namedDestinations(question));
+  assert.deepEqual(result.sources,['real']);
+  assert.doesNotMatch(result.reply,/95%|10th|12th/);
+});

@@ -41,7 +41,15 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), ...(mode === "student-native" ? [{
       name: "student-only-entry",
       transformIndexHtml: { order: "pre" as const, handler: (html:string) =>
-        html.replace("/src/main.tsx", "/src/student-native.tsx") },
+        html.replace("/src/main.tsx", "/src/student-native.tsx").replace("<head>",()=>{
+          const api=env.VITE_API_BASE_URL || env.VITE_API_URL || env.VITE_API_TARGET;
+          const origin=api ? new URL(api).origin : "";
+          const policy="default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; "+
+            "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; "+
+            "img-src 'self' data: blob: https:; media-src 'self' data: blob:; frame-src 'self' blob:; worker-src 'self' blob:; "+
+            "connect-src 'self' https://*.ingest.us.sentry.io https://*.ingest.sentry.io "+origin;
+          return '<head><meta http-equiv="Content-Security-Policy" content="'+policy+'">';
+        }) },
     }] : [])],
     resolve: {
       alias: {

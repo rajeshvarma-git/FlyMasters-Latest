@@ -5,7 +5,15 @@ import cors from "cors";
 export function protectHttp(app, origins, limit="20mb") {
   app.disable("x-powered-by");
   app.use(helmet({
-    contentSecurityPolicy:{reportOnly:true},
+    contentSecurityPolicy:{directives:{
+      defaultSrc:["'self'"],scriptSrc:["'self'"],scriptSrcAttr:["'none'"],
+      connectSrc:["'self'","https://*.ingest.us.sentry.io","https://*.ingest.sentry.io"],
+      imgSrc:["'self'","data:","blob:","https:"],mediaSrc:["'self'","blob:","data:"],
+      frameSrc:["'self'","blob:"],frameAncestors:["'none'"],workerSrc:["'self'","blob:"],
+      styleSrc:["'self'","'unsafe-inline'","https://fonts.googleapis.com"],
+      fontSrc:["'self'","data:","https://fonts.gstatic.com"],
+      upgradeInsecureRequests:process.env.NODE_ENV==="production"?[]:null,
+    }},
     frameguard:{action:"deny"},
     crossOriginResourcePolicy:{policy:"cross-origin"},
     referrerPolicy:{policy:"strict-origin-when-cross-origin"},

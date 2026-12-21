@@ -2,7 +2,7 @@ import { universityLink } from "@student/lib/universityBrowser";
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@student/hooks/useAuth';
-import { supabase } from '@student/integrations/supabase/client';
+import { supabase, universityPage } from '@student/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@student/components/ui/card';
 import { Input } from '@student/components/ui/input';
 import { Button } from '@student/components/ui/button';
@@ -41,6 +41,14 @@ export function StudentUniversities() {
   const [universities, setUniversities] = useState<University[]>([]);
   const [preferredCountries, setPreferredCountries] = useState<string[]>([]);
   const [favoriteIds, setFavoriteIds] = useState<Set<string>>(new Set());
+  const [ready,setReady]=useState(false);
+  const [more,setMore]=useState(false);
+  const [offset,setOffset]=useState(0);
+  const [busy,setBusy]=useState(false);
+  const [failed,setFailed]=useState(false);
+  const [retry,setRetry]=useState(0);
+  const [countries,setCountries]=useState<string[]>([]);
+  const [names,setNames]=useState<Record<string,string>>({});
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCountry, setSelectedCountry] = useState('profile');
@@ -67,14 +75,13 @@ export function StudentUniversities() {
   };
 
   useEffect(() => {
-    fetchPageData();
-  }, [user]);
+    if(user) fetchPageData();
+  }, [user?.id]);
 
   const fetchPageData = async () => {
     try {
       setLoading(true);
-      const [{ data: catalog }, leadResult, profileResult] = await Promise.all([
-        supabase.from('universities').select('*').order('ranking', { ascending: true }),
+      const [leadResult, profileResult] = await Promise.all([
         user
           ? supabase.from('student_leads').select('preferred_countries, preferences').eq('user_id', user.id).maybeSingle()
           : Promise.resolve({ data: null }),
@@ -90,12 +97,12 @@ export function StudentUniversities() {
       const destinations = Array.from(new Set((saved || []).map((item) => normalizeCountry(item)).filter(Boolean)));
 
       setPreferredCountries(destinations);
-      setUniversities((catalog || []).filter(u => String(u.is_active ?? true) === "true"));
+
       setSelectedCountry(destinations.length > 0 ? 'profile' : '');
     } catch (error) {
       console.error('Error fetching universities:', error);
     } finally {
-      setLoading(false);
+      setReady(true);
     }
   };
 
@@ -113,7 +120,7 @@ export function StudentUniversities() {
 
   useEffect(() => {
     if (user) fetchFavorites();
-  }, [user]);
+  }, [user?.id]);
 
   const toggleFavorite = async (universityId: string) => {
     if (!user) {
@@ -161,26 +168,25 @@ export function StudentUniversities() {
     }
   };
 
-  const filteredUniversities = universities.filter((uni) => {
-    const matchesSearch = !searchTerm ||
-      uni.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      uni.country.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (searchTerm.trim().length >= 2 && matchesAnyCountry(uni.country, [searchTerm])) ||
-      (uni.city || '').toLowerCase().includes(searchTerm.toLowerCase());
-
-    const matchesCountry =
-      selectedCountry === 'profile'
-        ? matchesAnyCountry(uni.country, preferredCountries)
-        : !selectedCountry || matchesAnyCountry(uni.country, [selectedCountry]);
-
-    return matchesSearch && matchesCountry;
-  }).sort((a, b) => {
-    const aMatch = matchesAnyCountry(a.country, preferredCountries) ? 0 : 1;
-    const bMatch = matchesAnyCountry(b.country, preferredCountries) ? 0 : 1;
-    return aMatch - bMatch;
-  });
-
-  const countries = Array.from(new Set(universities.map((uni) => uni.country))).sort();
+  useEffect(()=>{
+    if(!ready)return;
+    let stale=false;
+    setBusy(true);setFailed(false);
+    const timer=setTimeout(async()=>{
+      try{
+        const filter=selectedCountry==='profile'?preferredCountries:selectedCountry?[selectedCountry]:[];
+        const page=await universityPage(filter,searchTerm,offset);
+        if(stale)return;
+        if(page.countries)setCountries(page.countries);
+        setNames(old=>({...old,...page.saved,...Object.fromEntries(page.rows.map((u:University)=>[u.id,u.name]))}));
+        setUniversities(old=>offset?[...old,...page.rows]:page.rows);
+        setMore(page.more);
+      }catch{if(!stale)setFailed(true);}
+      finally{if(!stale){setBusy(false);setLoading(false);}}
+    },searchTerm&&!offset?250:0);
+    return ()=>{stale=true;clearTimeout(timer);};
+  },[ready,preferredCountries,selectedCountry,searchTerm,offset,retry]);
+  function resetPage(){setOffset(0);setUniversities([]);setMore(false);}
 
   if (loading) {
     return (
@@ -212,7 +218,7 @@ export function StudentUniversities() {
           <p className="text-sm text-muted-foreground">Rank your choices here. Adding a choice does not start an application.</p>
           <ol className="space-y-2" aria-live="polite">
             {[...favoriteIds].map((id, i) => {
-              const name = universities.find(u => u.id === id)?.name || 'Unavailable university';
+              const name = names[id] || 'Unavailable university';
               return <li key={id} className="flex items-center gap-2">
                 <span className="flex-1">{i + 1}. {name}</span>
                 {[-1, 1].map(delta => (
@@ -239,14 +245,14 @@ export function StudentUniversities() {
                 <Input
                   placeholder="Search universities or countries..."
                   value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
+                  onChange={(e) => {resetPage();setSearchTerm(e.target.value);}}
                   className="pl-10"
                 />
               </div>
             </div>
             <select
               value={selectedCountry}
-              onChange={(e) => setSelectedCountry(e.target.value)}
+              onChange={(e) => {resetPage();setSelectedCountry(e.target.value);}}
               className="px-3 py-2 border rounded-md bg-background"
             >
               {preferredCountries.length > 0 && (
@@ -261,7 +267,8 @@ export function StudentUniversities() {
         </CardContent>
       </Card>
 
-      {filteredUniversities.length === 0 ? (
+      {failed && <Button onClick={()=>setRetry(n=>n+1)}>Could not load universities. Retry</Button>}
+      {universities.length === 0 ? (busy ? <p>Loading universities…</p> : failed ? null :
         <Card className="glass-card">
           <CardContent className="text-center py-12">
             <GraduationCap className="w-16 h-16 mx-auto mb-4 opacity-50" />
@@ -269,7 +276,7 @@ export function StudentUniversities() {
               {universities.length === 0 ? 'No Universities Yet' : 'No Universities Found'}
             </h3>
             <p className="text-muted-foreground">
-              {selectedCountry === 'profile' && !universities.some(u=>matchesAnyCountry(u.country,preferredCountries))
+              {selectedCountry === 'profile' && !searchTerm && !universities.some(u=>matchesAnyCountry(u.country,preferredCountries))
                 ? 'Catalogue being added for these countries: ' + preferredCountries.join(', ')
                 : preferredCountries.length === 0
                 ? 'Add interested countries on My Profile to see matching universities.'
@@ -286,7 +293,7 @@ export function StudentUniversities() {
                 <Button
                   variant="outline"
                   onClick={() => {
-                    setSearchTerm('');
+                    resetPage();setSearchTerm('');
                     setSelectedCountry('');
                   }}
                 >
@@ -298,7 +305,7 @@ export function StudentUniversities() {
         </Card>
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filteredUniversities.map((university) => {
+          {universities.map((university) => {
             const isFavorite = favoriteIds.has(university.id);
             return (
               <Card key={university.id} className="glass-card hover:shadow-lg transition-shadow">
@@ -374,6 +381,7 @@ export function StudentUniversities() {
         </div>
       )}
 
+      {more && !failed && <Button disabled={busy} onClick={()=>setOffset(universities.length)}>{busy?'Loading…':'Load more'}</Button>}
       <Dialog open={Boolean(viewing)} onOpenChange={(open) => { if (!open) setViewing(null); }}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl" data-testid="university-panel">
           {viewing ? (

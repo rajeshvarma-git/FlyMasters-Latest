@@ -663,7 +663,8 @@ function studyLevel(qualification) {
 }
 
 export function namedDestinations(text) {
-  const words = String(text).match(/[A-Za-z]+/g) || [];
+  const words = String(text).replace(/కెనడా/g,"Canada ").replace(/జర్మనీ/g,"Germany ")
+    .replace(/ఆస్ట్రేలియా/g,"Australia ").replace(/అమెరికా/g,"USA ").match(/[A-Za-z]+/g) || [];
   const result = new Set();
   for (let i = 0; i < words.length; i++) {
     for (let size = Math.min(4, words.length - i); size > 0; size--) {
@@ -895,7 +896,10 @@ const ANSWER_SCHEMA = {
 // Prefer approved content. Keep general planning separate from individual decisions.
 async function advisorAnswer(text, studentUserId) {
   const profile=studentUserId ? await jsonFind("profiles","user_id",studentUserId) : null;
-  const personal=await personalAnswer(text,profile||{},pool,UNI_INTENT.test(text))
+  const named=namedDestinations(text);
+  const search=UNI_INTENT.test(text) || /యూనివర్సిటీ|కాలేజీ|కోర్సు/.test(text) ||
+    (/\b(?:ms|msc|masters?|bachelors?|phd)\b/i.test(text) && named.length>0);
+  const personal=await personalAnswer(text,profile||{},pool,search,named)
     .catch(()=>({reply:"I couldn't check the catalogue. Your counselor will confirm.",sources:[]}));
   if (personal) return personal;
   if (!looksLikeQuestion(text) && !generalAdvice(text) && text.split(/\s+/).length<4) return null;

@@ -43,11 +43,17 @@ export function catalogReads(pool){
     degree = "",
     course = "",
     limit = 100,
-    offset = 0,
+    offset = 0, advisor,
   } = {}) {
     const safeLimit = Math.min(Math.max(Number(limit) || 100, 1), 500);
     const safeOffset = Math.max(Number(offset) || 0, 0);
-    const { where, params } = catalogFilters({ q, country, university, degree, course });
+    let { where, params } = catalogFilters({ q, country, university, degree, course });
+    let order="";
+    if(advisor){
+      params=[country,advisor.aliases,advisor.terms];
+      where="AND is_active AND ($1='' OR lower(country)=lower($1)) AND lower(degree)=ANY($2::text[]) AND EXISTS (SELECT 1 FROM unnest($3::text[]) t WHERE strpos(lower(concat_ws(' ',program_name,course,specialization)),t)>0)";
+      order="CASE WHEN strpos(lower(concat_ws(' ',program_name,course,specialization)),($3::text[])[1])>0 THEN 0 ELSE 1 END,";
+    }
     const listParams = [...params, safeLimit, safeOffset];
     const limitIndex = params.length + 1;
     const offsetIndex = params.length + 2;
@@ -59,11 +65,11 @@ export function catalogReads(pool){
          FROM catalog_search
          WHERE true
          ${where}
-         ORDER BY lower(course), lower(specialization), lower(program_name),id
+         ORDER BY ${order}lower(course), lower(specialization), lower(program_name),id
          LIMIT $${limitIndex} OFFSET $${offsetIndex}`,
         listParams,
       ),
-      pool.query(
+      advisor ? Promise.resolve({rows:[{count:0}]}) : pool.query(
         onlyCountry ? `SELECT coalesce(sum(n),0)::int AS count FROM catalog_school_totals WHERE true ${where}` :
         `SELECT COUNT(*)::int AS count
          FROM catalog_search

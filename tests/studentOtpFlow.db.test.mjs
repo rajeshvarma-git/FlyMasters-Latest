@@ -550,6 +550,7 @@ test(
           await call(wa+'send-otp',{phone_number:'+91990000770'+i});
           assert.notEqual(await call('/__auth',{action:'reset_request',email:'missing'+i+'@example.test'},null),429);
         }
+        await call('/__auth?token=synthetic',undefined,400);
         testIp=71;
         token=registration.session.access_token;
         await pool.query("UPDATE auth_sessions SET last_seen_at=now()-interval '25 minutes' WHERE token=$1",[token]);

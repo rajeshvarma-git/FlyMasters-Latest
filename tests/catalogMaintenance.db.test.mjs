@@ -30,6 +30,15 @@ test('catalogue dry runs count changes, preserve bytes and require aged applied 
     assert.equal((await pool.query('SELECT octet_length(content) n FROM catalog_files')).rows[0].n,4);
     await pool.query("INSERT INTO catalog_universities(id,country_code,country,name,normalized,slug,city,priority) VALUES ('u','US','USA',$1,'school','school','Evanston, Evanston',1)",["'School'"]);
     await pool.query("INSERT INTO catalog_programs(id,university_id,name,normalized,source_file,source_sheet,source_row,import_id,priority,fingerprint) VALUES ('p','u',$1,'course','file','sheet',1,$2,1,'x')",['"Course"',id]);
+    const {universityPage}=await import('../server/lib/catalog/page.mjs');
+    await pool.query("INSERT INTO app_records(id,table_name,data) SELECT 'legacy'||i,'universities',jsonb_build_object('name','College '||i,'country','United Kingdom','city','London') FROM generate_series(1,51)i");
+    const first=await universityPage(pool,'student',['UK'],'London',0);
+    const last=await universityPage(pool,'student',['UK'],'London',50);
+    assert.equal(first.rows.length,25);
+    assert.ok(first.more && !last.more);
+    assert.equal(last.rows.length,1);
+    assert.ok(!first.rows.some(u=>u.id===last.rows[0].id));
+    assert.equal((await universityPage(pool,'student',['Canada'],'London',0)).rows.length,0);
     const counts=await normalizeCatalogue(pool);
     assert.deepEqual([counts.catalog_universities,counts.catalog_programs,counts.applied],[1,1,false]);
     assert.deepEqual((await pool.query("SELECT name,fm_display(name) label,fm_display(city,true) city,fm_display('Illinois , Chicago',true) place FROM catalog_universities")).rows[0],
