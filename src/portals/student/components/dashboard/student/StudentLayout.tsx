@@ -82,7 +82,7 @@ export function StudentLayout() {
   }
 
   return (
-    <div className="fm fm-shell">
+    <div className={`fm fm-shell${/\/messages\/?$/.test(location.pathname) ? ' fm-chat-shell' : ''}`}>
       <StudentNavigation unread={unreadCount} chats={chatUnread}/>
       <main>
 
@@ -131,9 +131,7 @@ export function StudentLayout() {
             </div>
           } />
           <Route path="messages" element={
-            <div className="mobile-page-content">
-              <StudentMessages defaultTab="ai" />
-            </div>
+            <StudentMessages defaultTab="ai" />
           } />
           <Route path="chat" element={<Navigate replace to="/student/messages"/>}/>
           <Route path="telecaller-chat" element={<Navigate replace to="/student/messages"/>}/>

@@ -16,7 +16,7 @@ interface StudentMessagesProps {
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function StudentMessages(_props: StudentMessagesProps = {}) {
   return (
-    <div className="space-y-4">
+    <div className="h-full min-h-0">
       <StudentCaseChat />
     </div>
   );

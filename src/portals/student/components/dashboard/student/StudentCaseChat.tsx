@@ -312,7 +312,9 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
             </div>
           )}
           {/* Discard a draft if polling replaces the question or summary in another tab. */}
-          <ChatInput key={summary.current ?? field.current ?? 'advisor'} onSendMessage={send} isLoading={sending} otpMode={false} phoneNumber="" />
+          <div className="fm-chat-composer">
+            <ChatInput key={summary.current ?? field.current ?? 'advisor'} onSendMessage={send} isLoading={sending} otpMode={false} phoneNumber="" />
+          </div>
     </>
   );
 
@@ -321,7 +323,7 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
   }
 
   return (
-    <div className="max-w-4xl mx-auto p-2 sm:p-4 h-[600px] sm:h-[700px] flex flex-col animate-scale-in" role="main">
+    <div className={`max-w-4xl mx-auto p-2 sm:p-4 ${onboarding ? 'h-[600px] sm:h-[700px]' : 'h-full min-h-0'} flex flex-col animate-scale-in`} role="main">
       <Card className="flex-1 flex flex-col shadow-hover backdrop-blur-sm border-border/50 min-h-0">
         <CardContent className="flex-1 flex flex-col p-0 min-h-0">{body}</CardContent>
       </Card>

@@ -55,7 +55,18 @@ try{
     await page.waitForURL(origin+'/student');
     await page.getByText('Do this next',{exact:true}).first().waitFor();
     await shot('home-'+width);
-    // More checks run within the same synthetic session.
+    await page.locator('nav.fm-tabs a[href="/student/messages"]').click();
+    const input=page.locator('.fm-chat-composer :is(input,textarea)').first();
+    await input.waitFor();
+    for(const h of width===390?[667,844]:[720,800]){
+      await page.setViewportSize({width,height:h});
+      await shot('chat-'+width+'x'+h);
+      assert.ok(await input.evaluate(el=>{
+        const rect=el.getBoundingClientRect();
+        return rect.bottom<=document.querySelector('nav.fm-tabs').getBoundingClientRect().top &&
+          document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2)===el;
+      }), 'Covered composer at '+width+'x'+h);
+    }
   }
   assert.deepEqual(errors,[]);
 }finally{

@@ -79,7 +79,7 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | JOURNEY-2b | AI country/subject, token out of URL, universities pagination, CSP, duplicate fetch, profile scroll | CSP correction built and tested locally. Re-review and 24-hour live observation pending | `b4e26ed`, `a8a0d41`, `4585afd` | — |
 | LAUNCH-A | J6 core (alerts, reminders, dead links) + J7 core (branch isolation on API) + J8 core (360 px, speed, APK) + k6 | Not started | — | — |
 | REDESIGN R1–R6 | Original 30 student references | Reviewed at f107387, advisor labels updated | feat/student-redesign | Seven review findings passed at 390 and 1280 per reviewer |
-| REDESIGN-2 / UI-1 | Signed-in student app and account flows, design d77c1bc | Partial, see implementation notes below | Shared tokens 3bf9db7 | New visual review pending |
+| REDESIGN-2 / UI-1 | Student Batch 1 · D1 local Latin fonts, D2 viewport-sized chat | Chrome with synthetic review student, Google font hosts blocked · Auth and Home at 390/1280, chat hit tests at 390×667, 390×844, 1280×720 and 1280×800 passed | Design d77c1bc · tokens 3bf9db7 | Home loading, header, colours and full visual recheck pending. No deployment. |
 | OPS-B | Restore rehearsal, rollback runbook, env checks, npm audit, source-map alignment | Not started (parts pulled into launch night) | — | — |
 | JOURNEY-9 | Release candidate, UAT script, cleanup script | Not started | — | — |
 
