@@ -43,3 +43,28 @@ main.pt-14:has(.public-site){padding-top:0}
 .public-site .pub-content .container{padding-inline:16px}
 }
 @media(prefers-reduced-motion:reduce){.public-site *{animation:none!important;transition:none!important;scroll-behavior:auto}}
+
+
+.public-site .pub-home section{padding-block:clamp(32px,5vw,68px);background-image:none}
+.public-site .pub-home .pub-hero{background:var(--surface);padding-block:clamp(42px,6vw,86px) 0;border-bottom:1px solid var(--line)}
+.public-site .pub-hero h1{font-size:clamp(32px,5.3vw,68px);margin:16px 0;line-height:1.12;letter-spacing:-.05em}
+.public-site .pub-hero h1 span{display:block;color:var(--link-dark)}
+.public-site .pub-hero h1+p,.public-site .pub-intro p{max-width:56ch;font-size:clamp(16px,1.5vw,20px);color:var(--muted-ink);margin:14px 0 22px}
+.public-site .pub-kicker{font:var(--chip-font);color:var(--link-dark);background:var(--blue-tint);display:inline-block;padding:8px 12px;border-radius:var(--pill)}
+.public-site .pub-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;padding:24px 0;border-top:1px solid var(--line);margin-top:32px;font:var(--label)}
+.public-site .pub-metrics div{display:flex;flex-direction:column-reverse}
+.public-site .pub-metrics dd{font:var(--title)}
+.public-site .pub-metrics dt{font:var(--help);color:var(--muted-ink)}
+.public-site .pub-features{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:16px;margin-top:24px}
+.public-site .pub-features article{padding:22px}
+.public-site .pub-features h3{font-size:18px;margin-block:12px 8px}
+.public-site .pub-features svg,.public-site .pub-intro a{color:var(--link)}
+.public-site .pub-features p{color:var(--muted-ink)}
+.public-site .pub-home section :is(.text-4xl,.text-5xl){font-size:clamp(22px,3vw,36px)}
+.public-site .pub-home section :is(.shadow-lg,.shadow-xl,.shadow-2xl){box-shadow:none}
+.public-site .pub-home section .blur-3xl{display:none}
+@media(max-width:600px){
+.public-site .pub-metrics{grid-template-columns:1fr 1fr}
+.public-site .pub-hero .pub-links a{width:100%}
+.public-site .pub-home section .p-8{padding:16px}
+}

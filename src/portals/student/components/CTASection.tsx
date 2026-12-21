@@ -22,10 +22,10 @@ interface CTASectionProps {
   variant?: 'primary' | 'secondary' | 'gradient';
 }
 
-const CTASection: React.FC<CTASectionProps> = ({ 
-  sectionKey, 
-  className = "", 
-  variant = 'primary' 
+const CTASection: React.FC<CTASectionProps> = ({
+  sectionKey,
+  className = "",
+  variant = 'primary'
 }) => {
   const [content, setContent] = useState<WebsiteContent | null>(null);
 
@@ -39,7 +39,7 @@ const CTASection: React.FC<CTASectionProps> = ({
       .select('*')
       .eq('section_key', sectionKey)
       .single();
-    
+
     if (data) setContent(data);
   };
 
@@ -73,18 +73,18 @@ const CTASection: React.FC<CTASectionProps> = ({
                 <Sparkles className="absolute top-8 right-16 w-6 h-6 text-white/30 float-animation" style={{animationDelay: '1s'}} />
               </>
             )}
-            
+
             <div className="relative z-10">
               <h2 className="text-4xl font-bold mb-4">
                 {content.title}
               </h2>
-              
+
               {content.subtitle && (
                 <h3 className="text-2xl font-semibold mb-6 text-primary">
                   {content.subtitle}
                 </h3>
               )}
-              
+
               {content.content && (
                 <p className={`text-xl leading-relaxed mb-8 max-w-3xl mx-auto ${
                   variant === 'gradient' ? 'text-white/90' : 'text-muted-foreground'
@@ -100,8 +100,8 @@ const CTASection: React.FC<CTASectionProps> = ({
                     {content.cta_link === '/chat' ? (
                       <ChatButton />
                     ) : (
-                      <Button 
-                        size="xl" 
+                      <Button
+                        size="xl"
                         variant={getButtonVariant()}
                         className="group shadow-lg hover:shadow-xl transition-all duration-300"
                         asChild
@@ -117,27 +117,27 @@ const CTASection: React.FC<CTASectionProps> = ({
 
                 {/* Secondary CTAs */}
                 <div className="flex gap-4">
-                  <Button 
-                    variant={variant === 'gradient' ? 'outline' : 'outline'} 
+                  <Button
+                    variant={variant === 'gradient' ? 'outline' : 'outline'}
                     size="lg"
                     className={`group ${variant === 'gradient' ? 'border-white/30 text-white hover:bg-white/20' : ''}`}
                     asChild
                   >
-                    <a href="tel:+919502127788" className="flex items-center gap-2">
+                    <a href="tel:+919010425365" className="flex items-center gap-2">
                       <Phone className="w-4 h-4" />
                       Call Now
                     </a>
                   </Button>
-                  
-                  <Button 
-                    variant={variant === 'gradient' ? 'outline' : 'outline'} 
+
+                  <Button
+                    variant={variant === 'gradient' ? 'outline' : 'outline'}
                     size="lg"
                     className={`group ${variant === 'gradient' ? 'border-white/30 text-white hover:bg-white/20' : ''}`}
                     asChild
                   >
-                    <a 
-                      href={whatsappLink("Hi, I'm interested in studying abroad. Can you help me?")} 
-                      target="_blank" 
+                    <a
+                      href={whatsappLink("Hi, I'm interested in studying abroad. Can you help me?")}
+                      target="_blank"
                       rel="noopener noreferrer"
                       className="flex items-center gap-2"
                     >

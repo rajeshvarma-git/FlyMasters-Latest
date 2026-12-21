@@ -1,11 +1,7 @@
-import { motion } from 'framer-motion';
-import { Card, CardContent } from '@student/components/ui/card';
-import { 
-  Brain, Target, FileCheck, GraduationCap, 
-  Globe2, Users, Award, TrendingUp 
+import {
+  Brain, Target, FileCheck, GraduationCap,
+  Globe2, Users, Award, TrendingUp
 } from 'lucide-react';
-import { useTouchOptimized } from '@student/hooks/useTouchOptimized';
-
 const features = [
   {
     icon: Brain,
@@ -57,143 +53,15 @@ const features = [
   }
 ];
 
-export default function Enhanced3DFeatures() {
-  const { isMobile } = useTouchOptimized();
-
-  return (
-    <section className="py-20 bg-gradient-to-b from-background to-primary/5 relative overflow-hidden">
-      {/* Animated background */}
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <motion.div
-          className="absolute top-0 left-1/4 w-96 h-96 bg-primary/10 rounded-full blur-3xl"
-          animate={{
-            scale: [1, 1.2, 1],
-            opacity: [0.3, 0.5, 0.3],
-          }}
-          transition={{
-            duration: 8,
-            repeat: Infinity,
-            ease: "easeInOut"
-          }}
-        />
-      </div>
-
-      <div className="container mx-auto px-6 relative z-10">
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-16"
-        >
-          <h2 className="text-4xl md:text-5xl font-bold mb-4">
-            Why Choose <span className="gradient-text">Fly Masters</span>
-          </h2>
-          <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-            Comprehensive support at every step of your study abroad journey
-          </p>
-        </motion.div>
-
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
-          {features.map((feature, idx) => (
-            <motion.div
-              key={idx}
-              initial={{ opacity: 0, y: 50 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, margin: "-50px" }}
-              transition={{ duration: 0.5, delay: idx * 0.1 }}
-            >
-              <motion.div
-                whileHover={!isMobile ? { 
-                  y: -10, 
-                  scale: 1.05,
-                  rotateY: 5,
-                  transition: { type: "spring", stiffness: 300 }
-                } : {}}
-                whileTap={{ scale: 0.95 }}
-                className="h-full"
-              >
-                <Card className="h-full glass-card border-primary/20 hover:border-primary/40 transition-all duration-300 group relative overflow-hidden">
-                  {/* Hover gradient effect */}
-                  <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-accent/5 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                  
-                  <CardContent className="p-6 relative z-10">
-                    <motion.div
-                      whileHover={{ rotate: [0, -10, 10, -10, 0], scale: 1.1 }}
-                      transition={{ duration: 0.5 }}
-                      className="mb-4"
-                    >
-                      <div className={`w-14 h-14 rounded-2xl bg-primary/10 flex items-center justify-center group-hover:scale-110 transition-transform`}>
-                        <feature.icon className={`w-7 h-7 ${feature.color}`} />
-                      </div>
-                    </motion.div>
-                    
-                    <h3 className="text-xl font-bold mb-2 group-hover:text-primary transition-colors">
-                      {feature.title}
-                    </h3>
-                    
-                    <p className="text-muted-foreground leading-relaxed">
-                      {feature.description}
-                    </p>
-
-                    {/* Animated bottom border */}
-                    <motion.div
-                      className="absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r from-primary to-accent"
-                      initial={{ scaleX: 0 }}
-                      whileInView={{ scaleX: 1 }}
-                      viewport={{ once: true }}
-                      transition={{ duration: 0.6, delay: idx * 0.1 }}
-                    />
-                  </CardContent>
-                </Card>
-              </motion.div>
-            </motion.div>
-          ))}
-        </div>
-
-        {/* Stats banner with parallax effect */}
-        <motion.div
-          initial={{ opacity: 0, y: 50 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.8, delay: 0.4 }}
-          className="mt-20"
-        >
-          <motion.div
-            whileHover={!isMobile ? { scale: 1.02 } : {}}
-            className="glass-card p-8 md:p-12 bg-gradient-to-r from-primary/10 via-accent/10 to-primary/10"
-          >
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 text-center">
-              {[
-                { value: '98%', label: 'Success Rate' },
-                { value: '50K+', label: 'Students Guided' },
-                { value: '1K+', label: 'Universities' },
-                { value: '30+', label: 'Countries' }
-              ].map((stat, idx) => (
-                <motion.div
-                  key={idx}
-                  initial={{ scale: 0 }}
-                  whileInView={{ scale: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ 
-                    type: "spring", 
-                    stiffness: 200, 
-                    delay: 0.6 + idx * 0.1 
-                  }}
-                  whileHover={{ scale: 1.1 }}
-                >
-                  <div className="text-4xl md:text-5xl font-bold text-primary mb-2">
-                    {stat.value}
-                  </div>
-                  <div className="text-sm md:text-base text-muted-foreground font-medium">
-                    {stat.label}
-                  </div>
-                </motion.div>
-              ))}
-            </div>
-          </motion.div>
-        </motion.div>
-      </div>
-    </section>
-  );
+export default function Features(){
+  return <section className="pub-wrap">
+    <h2>Why Choose Fly Masters</h2>
+    <p>Comprehensive support at every step of your study abroad journey</p>
+    <div className="pub-features">
+      {features.map(({icon:Icon,title,description})=><article key={title} className="pub-panel">
+        <Icon aria-hidden/><h3>{title}</h3><p>{description}</p>
+      </article>)}
+    </div>
+    <ul className="pub-metrics">{['98% Success Rate','50K+ Students Guided','1K+ Universities','30+ Countries'].map(text=><li key={text}>{text}</li>)}</ul>
+  </section>
 }

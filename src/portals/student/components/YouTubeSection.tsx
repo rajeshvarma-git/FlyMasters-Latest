@@ -1,3 +1,4 @@
+import {publicImage, publicVideo} from '@shared/publicMedia';
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@student/components/ui/card';
 import { Button } from '@student/components/ui/button';
@@ -50,7 +51,7 @@ const YouTubeSection = () => {
       .eq('is_active', true)
       .order('display_order')
       .limit(6);
-    
+
     if (data) setVideos(data);
   };
 
@@ -60,16 +61,16 @@ const YouTubeSection = () => {
       .select('*')
       .eq('section_key', 'youtube_section')
       .single();
-    
+
     if (data) setContent(data);
   };
 
   const getYouTubeThumbnail = (videoId: string) => {
-    return `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
+    return publicVideo(videoId,true);
   };
 
   const openVideo = (videoUrl: string) => {
-    window.open(videoUrl, '_blank', 'noopener,noreferrer');
+    const video=publicVideo(videoUrl); if(video)window.open(video,'_blank','noopener,noreferrer');
   };
 
   if (!content || videos.length === 0) return null;
@@ -108,15 +109,15 @@ const YouTubeSection = () => {
             <CarouselContent className="-ml-2 md:-ml-4">
               {videos.map((video, index) => (
                 <CarouselItem key={video.id} className="pl-2 md:pl-4 md:basis-1/2 lg:basis-1/3">
-                  <Card 
-                    className="glass-card group hover-scale cursor-pointer animate-fade-in" 
+                  <Card
+                    className="glass-card group hover-scale cursor-pointer animate-fade-in"
                     style={{animationDelay: `${index * 0.1}s`}}
                     onClick={() => openVideo(video.video_url)}
                   >
                     <CardHeader className="p-0">
                       <div className="relative aspect-video overflow-hidden rounded-t-lg">
                         <img
-                          src={video.thumbnail_url || getYouTubeThumbnail(video.video_id)}
+                          src={publicImage(video.thumbnail_url) || getYouTubeThumbnail(video.video_id)}
                           alt={video.title}
                           className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
                         />
@@ -130,8 +131,8 @@ const YouTubeSection = () => {
                             Featured
                           </Badge>
                         )}
-                        <Badge 
-                          variant="secondary" 
+                        <Badge
+                          variant="secondary"
                           className="absolute top-3 right-3 bg-black/50 text-white border-0"
                         >
                           {video.video_type}
@@ -169,17 +170,17 @@ const YouTubeSection = () => {
                 Join thousands of subscribers and get the latest study abroad tips, success stories, and expert guidance directly from our counselors.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <Button 
-                  size="lg" 
+                <Button
+                  size="lg"
                   className="bg-red-600 hover:bg-red-700 text-white"
                   onClick={() => window.open(content.cta_link || 'https://youtube.com/@flymasters', '_blank')}
                 >
                   <Youtube className="w-5 h-5 mr-2" />
                   {content.cta_text || 'Subscribe to Our Channel'}
                 </Button>
-                <Button 
-                  variant="outline" 
-                  size="lg" 
+                <Button
+                  variant="outline"
+                  size="lg"
                   className="group border-red-200 hover:border-red-300"
                   onClick={() => window.open(content.cta_link || 'https://youtube.com/@flymasters', '_blank')}
                 >
