@@ -30,6 +30,7 @@ export function StudentLayout() {
   const [unreadCount, setUnreadCount] = useState(0);
   const [chatUnread, setChatUnread] = useState(0);
   const isLoading = loading || roleLoading;
+  const profilePage=location.pathname.replace(/\/$/,"").endsWith("/profile");
   const header = getStudentHeaderTitle(location.pathname);
 
   useEffect(() => {
@@ -86,7 +87,7 @@ export function StudentLayout() {
   }
 
   return (
-    <div className="min-h-screen md:h-screen flex w-full max-w-full overflow-x-hidden bg-gradient-background">
+    <div className={profilePage?"min-h-screen flex w-full max-w-full overflow-x-clip bg-gradient-background":"min-h-screen md:h-screen flex w-full max-w-full overflow-x-hidden bg-gradient-background"}>
       <StudentSidebar />
       <StudentChatWidget unread={chatUnread} />
       <MobilePortalHeader
@@ -98,14 +99,14 @@ export function StudentLayout() {
         unreadCount={unreadCount}
         onNotificationsClick={() => navigate('/student/notifications')}
       />
-      <div className="flex min-w-0 flex-1 flex-col md:h-screen">
+      <div className={profilePage?"flex min-w-0 flex-1 flex-col":"flex min-w-0 flex-1 flex-col md:h-screen"}>
       <StudentTopBar messageCount={chatUnread} />
-      <main className="mobile-scroll-area flex-1 overflow-y-auto overflow-x-hidden md:pt-0 pt-[60px] pb-6 md:pb-0">
+      <main className={profilePage?"min-w-0 pt-[60px] md:pt-0 pb-8":"mobile-scroll-area flex-1 overflow-y-auto overflow-x-hidden md:pt-0 pt-[60px] pb-6 md:pb-0"}>
         <ScreenState><Routes>
           {["visa","enrolled","whatsapp-updates"].map(path=><Route key={path} path={path} element={<ReleaseGate portal="student" route={"/"+path}>{null}</ReleaseGate>}/>)}
           <Route index element={<StudentContent />} />
           <Route path="profile" element={
-            <div className="mobile-page-content">
+            <div className="min-w-0 p-3 md:p-6 pb-24">
               <div className="mb-6">
                 <h1 className="text-3xl font-bold flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-gradient-primary flex items-center justify-center">

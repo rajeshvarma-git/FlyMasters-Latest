@@ -11,12 +11,12 @@ Test names refer to files in [tests](../../tests). Revision links are indexed in
 | ID | Workbook scope | Engineering status | Evidence | Remaining check |
 |---|---|---|---|---|
 | S01 | Confirm source baseline | Baseline | cfd1a3a · original workbook | Re-pin candidate before release |
-| S02 | WhatsApp verification first | Partial | [AUTH ownership checks](evidence.md#auth-validation) and 4c93048 · studentOtpFlow.db | Real code, signed receipt, one verification |
-| S03 | New signup opens chat | Built | [AUTH duplicate matching](evidence.md#auth-validation), 2cfe593 and 4c93048 · studentChatVerification | Confirm every signup door, deep link and return |
-| S04 | Completed / intended study separation | Built | [Future intake](evidence.md#tabs-and-mobile) ·  0cd5e31 · studentIntake | Compare BTech and Masters after staff handoff |
-| S05 | Question order and intake | Built | studentIntake | Check order and intake on mobile |
-| S06 | Summary confirmation and edits | Built | 4c93048, studentOtpFlow.db, stale confirmation rejected | Repeat on mobile and in two visible tabs |
-| S07 | Resume and profile synchronization | Partial | 2cfe593 · studentOtpFlow.db | Resume each question and compare web with WhatsApp |
+| S02 | WhatsApp verification first | Partial | [JOURNEY-2](evidence.md#journey-2) · [AUTH ownership checks](evidence.md#auth-validation) and 4c93048 · studentOtpFlow.db | Real code, signed receipt, one verification |
+| S03 | New signup opens chat | Built | [JOURNEY-2](evidence.md#journey-2) · [AUTH duplicate matching](evidence.md#auth-validation), 2cfe593 and 4c93048 · studentChatVerification | Confirm every signup door, deep link and return |
+| S04 | Completed / intended study separation | Built | [JOURNEY-2](evidence.md#journey-2) · [Future intake](evidence.md#tabs-and-mobile) ·  0cd5e31 · studentIntake | Compare BTech and Masters after staff handoff |
+| S05 | Question order and intake | Built | [JOURNEY-2](evidence.md#journey-2) · studentIntake | Check order and intake on mobile |
+| S06 | Summary confirmation and edits | Built | [JOURNEY-2](evidence.md#journey-2) · 4c93048, studentOtpFlow.db, stale confirmation rejected | Repeat on mobile and in two visible tabs |
+| S07 | Resume and profile synchronization | Partial | [JOURNEY-2](evidence.md#journey-2) · 2cfe593 · studentOtpFlow.db | Resume each question and compare web with WhatsApp |
 | S08 | Transactional answer / profile saves | Built | f4804e9 · Staff academic edits, stale-save protection and audit. c20a3a3, studentAtomic and studentOtpFlow.db | Verify real disconnect recovery and conflict UI on staging |
 | S09 | Reconcile historical mixed fields | Partial | studentHandoff | Dry run historic ambiguous records without guessing a degree |
 | S10 | Staff displays and edit permissions | Partial | c20a3a3, caller and student edits in both branches [counselor profile isolation and rollback](evidence.md#dashboard-read-safety) | Caller edits, former caller write denial, [read-only conversion history](evidence.md#lead-history) and [caller credit and alerts](evidence.md#conversion-archive), [chat roles and counts](evidence.md#case-message-roles) and staff refresh |

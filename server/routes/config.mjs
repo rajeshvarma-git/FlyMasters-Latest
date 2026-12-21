@@ -89,6 +89,14 @@ router.get("/api/config/documents", staffAuth, async (req, res) => {
   } catch (error) { fail(res, error); }
 });
 
+router.post("/api/config/test-error", superOnly, async (req,res,next)=>{
+  const ref=res.getHeader("X-Request-Id");
+  await auditOn(pool,req,"system.manual_test","observability",ref,{signal:"manual_test"});
+  res.locals.manualTest=true;
+  res.setHeader("X-FM-Test","manual_test");
+  next(new Error("FlyMasters manual server test"));
+});
+
 router.post("/api/config/documents", superOnly, async (req, res) => {
   try {
     const body = req.body || {};

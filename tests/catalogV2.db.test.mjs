@@ -57,7 +57,7 @@ test("catalogue parity, country and file tallies, repeat headers, stale previews
  try{
   await db.query("CREATE SCHEMA "+schema+";SET search_path="+schema);
   await db.query("CREATE TABLE app_records(id text PRIMARY KEY,table_name text,data jsonb,branch_id uuid,created_at timestamptz,updated_at timestamptz)");
-  for(const m of ["019_catalog","020_catalog_reads","021_catalog_search"]) await db.query(await readFile(new URL("../server/migrations/"+m+".sql",import.meta.url),"utf8"));
+  for(const m of ["019_catalog","020_catalog_reads","021_catalog_search","025_catalog_maintenance","026_catalog_fast_reads","027_catalog_specialization"]) await db.query(await readFile(new URL("../server/migrations/"+m+".sql",import.meta.url),"utf8"));
   const api=catalogReads(db);
   assert.deepEqual(["USA","UK","AUS","oz","Canada","NZ","IR","FR","HUN","Germany","Italy"].map(c=>suggestCountry(c+"/Courses.xlsx")),
     ["US","GB","AU","AU","CA","NZ","IE","FR","HU","DE","IT"]);

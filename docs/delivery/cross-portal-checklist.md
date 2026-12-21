@@ -1,5 +1,11 @@
 # FlyMasters cross-portal delivery checklist
 
+**21 December 2026 · JOURNEY-2b CSP · 4585afd.** Counselor document preview, Finance invoices and public video embeds built. Node 20 focused checks passed 20/20. Visible browser, production reporting and owner approval pending.
+
+**21 December 2026 · JOURNEY-2 review and 2b · 51a530e, b4e26ed, a8a0d41.** Node 20 and PostgreSQL passed 1,127/1,127. Search took 332 ms on 190,000 synthetic rows. Shared connections, login credit, import cleanup, advisor filters, session headers, CSP, university pagination and profile scroll changes built on dev. Browser, device and owner acceptance pending.
+
+**21 December 2026 · JOURNEY-2 · 49afb43.** Phone and email sign-in, WhatsApp verification, guided resume, referral continuity and device sign-out tested locally with synthetic accounts. Super Admin diagnostics and catalogue maintenance built in 69cb6b7, 94ba5b8 and d2cbd98. Real phones, hosted Sentry and client acceptance remain pending.
+
 **21 December 2026 · OPS-A review · fb062f1.** Production accepts missing markers with a warning. Staging and previews require a staging marker. Separate reporting projects, scrubbed errors, endpoint traces and 5xx/network references built. Hosted and device checks pending. [Deployment order](environments.md)
 
 **21 December 2026 · OPS-A · 7617468.** All portals and student Android. Request references, restricted monitoring, readiness, staging checks and encrypted backup job built. Hosted configuration, restore rehearsal, browser/device QA and owner sign-off pending. JOURNEY-3 verified in production per owner report. [Evidence](evidence.md#ops-a)

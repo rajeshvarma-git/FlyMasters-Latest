@@ -1,5 +1,5 @@
 // Rebuild the envelope. Never forward SDK contexts, exception text, URLs, headers or breadcrumbs.
-export const signals = ['api_failure','error_rate','slow_api','otp_failure','upload_failure',
+export const signals = ['manual_test','api_failure','error_rate','slow_api','otp_failure','upload_failure',
   'application_failure','branch_denials','overdue_deletion','deletion_monitor_failed','process_failure'];
 
 export function scrub(value) {

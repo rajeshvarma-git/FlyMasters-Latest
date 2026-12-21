@@ -20,7 +20,7 @@ test('Pino and Sentry omit personal fields, raw URLs, request and response bodie
   const server = app.listen(0,'127.0.0.1');
   t.after(()=>server.close());
   await new Promise(resolve=>server.once('listening',resolve));
-  const response = await fetch('http://127.0.0.1:'+server.address().port+'/api/applications/private.pdf?otp=123456',{
+  const response = await fetch('http://127.0.0.1:'+server.address().port+'/api/applications/private.pdf?otp=123456&token=private-query',{
     method:'POST',headers:{authorization:'private-token','x-request-id':'private-id'},body:'private-chat'
   });
   const id = response.headers.get('x-request-id');
@@ -142,7 +142,7 @@ test('Pino preserves levels and messages while stripping sensitive patterns', as
   const log=createLogger({write:s=>lines.push(JSON.parse(s))});
   log.info('Database migrated');
   log.warn('OTP 123456 user@example.test');
-  log.error('send failed +91 98765 43210 Bearer secret123 token=hidden', {body:'sensitive'});
+  log.error('send failed +91 98765 43210 Bearer secret123 token=hidden /__auth?token=hidden', {body:'sensitive'});
   assert.deepEqual(lines.map(l=>l.level),[30,40,50]);
   assert.equal(lines[0].msg,'Database migrated');
   assert.match(lines[2].msg,/send failed .*phone/);

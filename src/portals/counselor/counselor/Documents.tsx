@@ -1,4 +1,5 @@
-import { useMemo, useState } from "react";
+import { frameFile } from "@shared/lib/frameFiles";
+import { useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
 import { Link } from "react-router-dom";
 import { ClipboardList, Download, FileText, Search } from "lucide-react";
@@ -33,7 +34,8 @@ export default function Documents() {
   const [studentId, setStudentId] = useState("all");
   const [statusFilter, setStatusFilter] = useState("uploaded");
   const [reviewId, setReviewId] = useState<string | null>(null);
-  const [preview, setPreview] = useState<{id: string; url: string} | null>(null);
+  const [preview, setPreview] = useState<{id:string; data:string} | null>(null);
+  const [fileFrame,setFileFrame]=useState<ReturnType<typeof frameFile>|null>(null);
   const [comments, setComments] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -67,11 +69,22 @@ export default function Documents() {
 
   const reviewDoc = docs.find((doc) => doc.id === reviewId) || null;
 
+  const previewData=reviewDoc && preview?.id===reviewDoc.id ? preview.data : null;
+  useEffect(()=>{
+    setFileFrame(null);
+    if(!previewData)return;
+    try{
+      const file=frameFile(previewData);
+      setFileFrame(file);
+      return file.release;
+    }catch{window.alert("Unable to preview this file.");}
+  },[previewData]);
+
   const openFile = async (id: string, inline = false) => {
     try {
       const file = await fetchDocumentFile(id);
       if (inline && /^data:(application\/pdf|image\/(png|jpeg));base64,/i.test(file.dataUrl)) {
-        setPreview({ id, url: file.dataUrl });
+        setPreview({ id, data: file.dataUrl });
         return;
       }
       const link = document.createElement("a");
@@ -218,10 +231,10 @@ export default function Documents() {
             </p>
             <div className="mt-4">
               <Label>Counselor note (shown to the student)</Label>
-              {preview?.id === reviewDoc.id && (
-                preview.url.startsWith("data:application/pdf")
-                  ? <iframe title="Document preview" className="h-72 w-full" src={preview.url} />
-                  : <img alt="Document preview" className="max-h-72 w-full object-contain" src={preview.url} />
+              {previewData && fileFrame && (
+                fileFrame.pdf
+                  ? <iframe title="Document preview" className="h-72 w-full" src={fileFrame.url} />
+                  : <img alt="Document preview" className="max-h-72 w-full object-contain" src={fileFrame.url} />
               )}
               <Textarea value={comments} onChange={(e) => setComments(e.target.value)} placeholder="Reason required for rejection" />
             </div>

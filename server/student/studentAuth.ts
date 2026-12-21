@@ -56,6 +56,11 @@ function checkRateLimit(key: string, limit = 12, windowMs = 10 * 60 * 1000) {
 async function findAuthUser(emailInput: string) {
   const email = normalizeEmail(emailInput);
   if (!email) return { user: null as any, ambiguous: false };
+  const phone=normalizePhone(email);
+  if(phone) {
+    const matches=await getPool().query("SELECT id,email,password,user_metadata FROM auth_users WHERE normalized_phone=$1",[phone]);
+    return {user:matches.rows[0] || null,ambiguous:matches.rows.length>1};
+  }
   const local = emailLocalPart(email);
   const result = await getPool().query(
     `SELECT id, email, password, user_metadata
@@ -71,6 +76,11 @@ async function findAuthUser(emailInput: string) {
   if (localMatches.length === 1) return { user: localMatches[0], ambiguous: false };
   if (localMatches.length > 1) return { user: null, ambiguous: true };
   return { user: null, ambiguous: false };
+}
+
+export async function loginBucket(input:string) {
+  const {user}=await findAuthUser(input);
+  return user?.id || normalizePhone(input) || normalizeEmail(input);
 }
 
 async function createSession(user: PublicUser): Promise<AuthSession> {
@@ -232,7 +242,7 @@ export async function signUpUser(input: {
   }
 
   const existing = await getPool().query("SELECT id FROM auth_users WHERE lower(email) = $1 LIMIT 1", [email]);
-  if (existing.rows[0]) return { error: "Could not create this account - try signing in", status: 409 };
+  if (existing.rows[0]) return { error: "This email or phone is already registered. Sign in or reset your password.", status: 409 };
 
   const user = {
     id: crypto.randomUUID(),
@@ -296,7 +306,7 @@ export async function signUpUser(input: {
       if (match.ambiguous || !expected || (phone && expected !== phone) || match.data.entity_type === "student" ||
           (await client.query("SELECT id FROM auth_users WHERE id=$1",[match.data.user_id])).rowCount) {
         await client.query("ROLLBACK");
-        return {status:409,error:"Could not create this account - try signing in"};
+        return {status:409,error:"This email or phone is already registered. Sign in or reset your password."};
       }
       await client.query("UPDATE auth_users SET user_metadata=user_metadata || jsonb_build_object('pending_case', $2::text,'pending_mobile',$3::text,'pending_referral',$4::text) WHERE id=$1",[user.id,match.id,expected,referralCode.toUpperCase()]);
     }
@@ -307,7 +317,7 @@ export async function signUpUser(input: {
     await client.query("COMMIT");
   } catch (error: any) {
     await client.query("ROLLBACK").catch(() => {});
-    if (String(error?.code) === "23505") return { error: "Could not create this account - try signing in", status: 409 };
+    if (String(error?.code) === "23505") return { error: "This email or phone is already registered. Sign in or reset your password.", status: 409 };
     throw error;
   } finally {
     client.release();
@@ -453,10 +463,5 @@ export async function updatePasswordForToken(token: string, password: string) {
 export function readBearerToken(req: { headers?: Record<string, any>; url?: string }) {
   const header = String(req.headers?.authorization || req.headers?.Authorization || "");
   if (header.toLowerCase().startsWith("bearer ")) return header.slice(7).trim();
-  try {
-    const parsed = new URL(req.url || "/", "http://localhost");
-    return parsed.searchParams.get("token") || "";
-  } catch {
-    return "";
-  }
+  return "";
 }

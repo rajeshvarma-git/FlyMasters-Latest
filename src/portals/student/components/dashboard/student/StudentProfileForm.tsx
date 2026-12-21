@@ -564,6 +564,7 @@ export function StudentProfileForm() {
                 <SelectValue placeholder="e.g. Masters — not the degree you already have" />
               </SelectTrigger>
               <SelectContent>
+                {formData.degree_level && !DEGREE_LEVELS.includes(formData.degree_level) && <SelectItem value={formData.degree_level}>{formData.degree_level}</SelectItem>}
                 {DEGREE_LEVELS.map((level) => (
                   <SelectItem key={level} value={level}>{level}</SelectItem>
                 ))}

@@ -1,3 +1,4 @@
+import {publicVideos} from "../lib/publicVideos.mjs";
 import {storeLogin} from "./store";
 import {publicPolicy,sendDeletionCode,confirmDeletion,requestErasure} from "../lib/erasure.mjs";
 import {normalizeWhatsAppPhone} from "./whatsapp";
@@ -25,7 +26,7 @@ import {
   destroySession,
   getSessionByToken,
   readBearerToken,
-  signInUser,
+  signInUser, loginBucket,
   completeMfaSignIn,
   signUpUser,
   updatePasswordForToken,
@@ -223,6 +224,9 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
       return;
     }
 
+    if(url==="/__auth" && parsed.searchParams.has("token")){
+      sendJson(res,400,{error:"Use the Authorization header."});return;
+    }
     if (url === "/__auth" && req.method === "GET") {
       const session = await getSessionByToken(readBearerToken(req));
       sendJson(res, 200, { session });
@@ -231,12 +235,21 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
 
     if (url === "/__auth" && req.method === "POST") {
       const body = JSON.parse((await readBody(req)) || "{}");
+      let signinBucket="";
       if (["signin","reset_request","reset_confirm","mfa_verify","mfa_resend"].includes(body.action)) {
         const identifier = body.action.startsWith("mfa_") ? body.challengeId :
           body.action==="reset_confirm" ? body.reset_token : body.email;
-        const identity = String(identifier || "").trim().toLowerCase();
-        if (!await allowedAttempt(getPool(),body.action+"-ip",clientIp(req),30) ||
-            !await allowedAttempt(getPool(),body.action,identity,8)) {
+        const raw = String(identifier || "").trim().toLowerCase();
+        const reviewer=body.action==="signin" && process.env.STORE_REVIEW_ENABLED==="1" &&
+          raw && raw===process.env.STORE_REVIEW_EMAIL?.trim().toLowerCase();
+        if(reviewer && !await allowedAttempt(getPool(),"review-ip",clientIp(req),5)){
+          sendJson(res,429,{error:"Too many reviewer attempts. Wait 15 minutes."}); return;
+        }
+        const identity=body.action==="signin" ? await loginBucket(raw) : raw;
+        if(body.action==="signin") signinBucket=identity;
+        const recovery=body.action==="reset_request";
+        if (!await allowedAttempt(getPool(),body.action+"-ip",clientIp(req),recovery?20:30) ||
+            (!reviewer && !await allowedAttempt(getPool(),body.action,identity,recovery?3:8))) {
           sendJson(res,429,{error:"Too many attempts. Try again in 15 minutes."});
           return;
         }
@@ -282,7 +295,8 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
             .catch(() => null);
         if (!result.error) {
           await creditSuccess(getPool(),"signin-ip",clientIp(req));
-          await creditSuccess(getPool(),"signin",email);
+          await creditSuccess(getPool(),"signin",signinBucket);
+
         }
         if (result.error) await log("auth.signin_failed", null, { email, reason: result.error });
         else if (result.mfa) await log("auth.code_sent", null, { email, to: result.mfa.masked });
@@ -461,13 +475,22 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
         sendJson(res, 200, await readAppState({ includeStorage: false }));
         return;
       }
+      if(table==="universities" && parsed.searchParams.has("offset")){
+        if(!viewer){sendJson(res,401,{error:"Sign in required."});return;}
+        const params=parsed.searchParams;
+        const offset=Number(params.get("offset"));
+        if(!Number.isSafeInteger(offset)||offset<0){sendJson(res,400,{error:"Invalid offset."});return;}
+        const {universityPage}=await import("../lib/catalog/page.mjs");
+        sendJson(res,200,await universityPage(getPool(),viewer.userId,params.getAll("country"),params.get("q")||"",offset));
+        return;
+      }
       const state = await readAppState({ table, includeStorage: false });
       const rows = await visibleRows(viewer, table, state.tables[table] || []);
       if (rows === null) {
         sendJson(res, viewer ? 403 : 401, { error: viewer ? "Not allowed." : "Sign in required." });
         return;
       }
-      sendJson(res, 200, { rows });
+      sendJson(res, 200, { rows:publicVideos(table,rows) });
       return;
     }
 

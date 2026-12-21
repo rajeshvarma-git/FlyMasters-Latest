@@ -32,6 +32,8 @@ export type WhatsAppVerificationStatus = {
   user_id?: string;
   portal_required?: boolean;
   code_pending?: boolean;
+  delivery_notice?:string;
+  retry_after_seconds?: number;
   verified: boolean;
   phone_number: string | null;
   verified_at: string | null;

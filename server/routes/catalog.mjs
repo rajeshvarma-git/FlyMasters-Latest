@@ -6,6 +6,7 @@ import {once} from "node:events";
 import {pool} from "../lib/db.mjs";
 import {superAdminAuth} from "../lib/auth.mjs";
 import {upload,stage,skip,confirm,preview,reject,transaction} from "../lib/catalog/pipeline.mjs";
+import {purgeImport} from "../lib/catalog/purge.mjs";
 import {apply,rollback,alias} from "../lib/catalog/apply.mjs";
 import {fields} from "../lib/catalog/parser.mjs";
 
@@ -61,7 +62,7 @@ router.post("/imports",superAdminAuth,handle(async req=>{
 }));
 router.get("/imports",superAdminAuth,handle(async()=>{
   void drainQueue();
-  const jobs=await pool.query("SELECT id,file_name,dataset,status,created_at,applied_at,counts,priority FROM catalog_imports ORDER BY created_at DESC");
+  const jobs=await pool.query("SELECT id,file_name,dataset,status,created_at,applied_at,purged_at,counts,priority FROM catalog_imports ORDER BY created_at DESC");
   return {jobs:jobs.rows,fields,showQS:(await pool.query("SELECT show_qs FROM catalog_settings")).rows[0].show_qs};
 }));
 router.get("/imports/:id",superAdminAuth,handle(async req=>{
@@ -73,6 +74,7 @@ router.post("/imports/:id/confirm",superAdminAuth,handle(req=>confirm(pool,req.p
 router.post("/imports/:id/skip",superAdminAuth,handle(req=>skip(pool,req.params.id)));
 router.post("/imports/:id/preview",superAdminAuth,handle(req=>preview(pool,req.params.id,req.body.retire)));
 router.post("/imports/:id/apply",superAdminAuth,handle(req=>apply(pool,req.params.id,req.body)));
+router.post("/imports/:id/purge",superAdminAuth,handle(req=>purgeImport(pool,req)));
 router.post("/imports/:id/rollback",superAdminAuth,handle(req=>rollback(pool,req.params.id)));
 router.post("/aliases",superAdminAuth,handle(req=>alias(pool,req.body.target,req.body.name)));
 router.post("/ranking-visibility",superAdminAuth,handle(async req=>{

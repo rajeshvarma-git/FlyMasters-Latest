@@ -1,5 +1,5 @@
 export function catalogReads(pool){
-  function catalogFilters({ q = "", country = "", university = "", degree = "", course = "" } = {}) {
+  function catalogFilters({ country = "", university = "", degree = "", course = "" } = {}) {
     const clauses = [];
     const params = [];
     let index = 1;
@@ -18,20 +18,6 @@ export function catalogReads(pool){
       index += 1;
     }
 
-    const needle = String(q || "").trim().toLowerCase();
-    if (needle) {
-      clauses.push(`(
-        university_name ILIKE $${index} OR
-        program_name ILIKE $${index} OR
-        country ILIKE $${index} OR
-        course ILIKE $${index} OR
-        specialization ILIKE $${index} OR
-        location ILIKE $${index}
-      )`);
-      params.push(`%${needle}%`);
-      index += 1;
-    }
-
     const where = clauses.length ? `AND ${clauses.join(" AND ")}` : "";
     return { where, params };
   }
@@ -43,11 +29,30 @@ export function catalogReads(pool){
     degree = "",
     course = "",
     limit = 100,
-    offset = 0,
+    offset = 0, advisor,
   } = {}) {
     const safeLimit = Math.min(Math.max(Number(limit) || 100, 1), 500);
     const safeOffset = Math.max(Number(offset) || 0, 0);
-    const { where, params } = catalogFilters({ q, country, university, degree, course });
+    let { where, params } = catalogFilters({ country, university, degree, course });
+    let order="",source="catalog_search";
+    // Separate program and school predicates so PostgreSQL can use trigram
+    // indexes before joining schools. UNION removes a hit matching both.
+    if(!advisor && String(q||"").trim()){
+      params.push("%"+String(q).trim()+"%");
+      const term="$"+params.length;
+      source=`(
+        SELECT * FROM catalog_search
+        WHERE program_name ILIKE ${term} OR course ILIKE ${term} OR specialization ILIKE ${term}
+        UNION
+        SELECT * FROM catalog_search
+        WHERE university_name ILIKE ${term} OR country ILIKE ${term} OR location ILIKE ${term}
+      ) hits`;
+    }
+    if(advisor){
+      params=[country,advisor.aliases,advisor.terms];
+      where="AND is_active AND ($1='' OR lower(country)=lower($1)) AND lower(degree)=ANY($2::text[]) AND EXISTS (SELECT 1 FROM unnest($3::text[]) t WHERE strpos(lower(concat_ws(' ',program_name,course,specialization)),t)>0)";
+      order="CASE WHEN strpos(lower(concat_ws(' ',program_name,course,specialization)),($3::text[])[1])>0 THEN 0 ELSE 1 END,";
+    }
     const listParams = [...params, safeLimit, safeOffset];
     const limitIndex = params.length + 1;
     const offsetIndex = params.length + 2;
@@ -56,17 +61,17 @@ export function catalogReads(pool){
     const [rowsResult, countResult] = await Promise.all([
       pool.query(
         `SELECT id
-         FROM catalog_search
+         FROM ${source}
          WHERE true
          ${where}
-         ORDER BY lower(course), lower(specialization), lower(program_name),id
+         ORDER BY ${order}lower(course), lower(specialization), lower(program_name),id
          LIMIT $${limitIndex} OFFSET $${offsetIndex}`,
         listParams,
       ),
-      pool.query(
+      advisor ? Promise.resolve({rows:[{count:0}]}) : pool.query(
         onlyCountry ? `SELECT coalesce(sum(n),0)::int AS count FROM catalog_school_totals WHERE true ${where}` :
         `SELECT COUNT(*)::int AS count
-         FROM catalog_search
+         FROM ${source}
          WHERE true
          ${where}`,
         params,

@@ -123,7 +123,7 @@ async function readAuth() {
   const local = readBrowserSession();
   if (!local?.access_token) return { session: null };
   try {
-    const payload = await fetchJson(`${apiUrl('/__auth')}?token=${encodeURIComponent(local.access_token)}`);
+    const payload = await fetchJson(apiUrl("/__auth"));
     if (payload.session?.user) {
       writeBrowserSession(payload.session);
       return { session: payload.session as Session };
@@ -153,7 +153,7 @@ function readBrowserSession(): Session | null {
 }
 
 function writeBrowserSession(session: Session | null) {
-  if (!session) ["profiles","user_roles","recommendations","student-inbox"].forEach(forgetScreen);
+  if (!session) ["profiles","student_leads","user_roles","recommendations","student-inbox"].forEach(forgetScreen);
   if (isStudentPreview()) return;
   try {
     if (!session?.user) localStorage.removeItem(SESSION_KEY);
@@ -167,7 +167,7 @@ async function loadTable(table: string) {
   if (isStudentPreview()) return previewRows(table);
   const load = () => fetchJson(`${apiUrl('/__local_db')}?table=${encodeURIComponent(table)}`);
   const owner = readBrowserSession()?.user?.id;
-  const payload = owner && ["profiles","user_roles"].includes(table)
+  const payload = owner && ["profiles","student_leads","user_roles"].includes(table)
     ? await screenRead(table,owner,load) : await load();
   return Array.isArray(payload.rows) ? payload.rows : [];
 }
@@ -739,3 +739,9 @@ export const supabase = {
     },
   },
 };
+
+export async function universityPage(countries:string[],search:string,offset:number){
+  const params=new URLSearchParams({table:"universities",offset:String(offset),q:search});
+  for(const country of countries)params.append("country",country);
+  return fetchJson(apiUrl("/__local_db")+"?"+params);
+}

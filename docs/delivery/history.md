@@ -1,6 +1,6 @@
 # Change history
 
-Through [fb062f1](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fb062f163b0eaaa4a2a190dd46d988455762a525) · compared with [main 200b2f4](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/200b2f469c75a85c6a984e8f7eb35b391dcc7e60) · 436 commits · 53 distinct PR numbers in commit titles.
+Through [4585afd](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4585afd694bbdd744f31068121f1f55aec10cea6) · compared with [main 4d3663a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4d3663a759d82bc93d4a81eede0ad3db813b58cc) · 454 commits · 55 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 199 | 10 |
+| 2026-12 | 217 | 10 |
 
 ## Areas changed
 
@@ -21,14 +21,14 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 228 |
-| tests | 176 |
-| src/portals/admin | 118 |
-| Other and shared files | 107 |
-| docs | 103 |
-| src/portals/student | 77 |
-| src/portals/counselor | 59 |
-| scripts | 40 |
+| server | 237 |
+| tests | 183 |
+| src/portals/admin | 121 |
+| Other and shared files | 114 |
+| docs | 111 |
+| src/portals/student | 79 |
+| src/portals/counselor | 60 |
+| scripts | 43 |
 | src/portals/telecaller | 34 |
 | src/portals/partner | 14 |
 
@@ -36,9 +36,27 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
-| 2026-12-21 | [fb062f1](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fb062f163b0eaaa4a2a190dd46d988455762a525) |  | dev | OPS-A review: allow unmarked production, redact diagnostics and separate Sentry projects |
-| 2026-12-21 | [1b55852](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/1b558521713c22cf093b5b8ba2b765165bb6ea4a) |  | dev | OPS-A: record verification, owner setup, recovery and revised release order |
-| 2026-12-21 | [7617468](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7617468cdff57cb7a15681404ba87f3f6efc5274) |  | dev | OPS-A: trace API failures, isolate staging and add encrypted nightly backup job |
+| 2026-12-21 | [4585afd](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4585afd694bbdd744f31068121f1f55aec10cea6) |  | dev | JOURNEY-2b CSP: use blob previews, normalize YouTube embeds and report violations before enforcement |
+| 2026-12-21 | [07a650a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/07a650a51179ad90221ea894add2f0dbbca409fd) | [#57](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/57) | dev | Merge pull request #57 from rajeshvarma-git/docs/one-direction |
+| 2026-12-21 | [ad94c42](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/ad94c421f9f4a269bbf0574eb0a19452b24cb788) |  | dev | docs: one direction — archive superseded plans, point README/HANDOFF/changelog to MASTER-TRACKER, record JOURNEY-2 review |
+| 2026-12-21 | [db9490a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/db9490a1fdaba98e381c6ad0ec2263e6c856547b) | [#56](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/56) | dev | Merge pull request #56 from rajeshvarma-git/docs/master-tracker |
+| 2026-12-21 | [2c2fef8](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/2c2fef83c399199395c1fb43cead0b3c46eebf84) |  | dev | docs: master tracker (status, launch plan, pending by owner, decisions, deviations, QA plan, flows, infra) |
+| 2026-12-21 | [fbb31c0](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fbb31c0b89a448e5e1b79122850b04e82827ba88) |  | dev | Record JOURNEY-2 review, clean regression and benchmark evidence |
+| 2026-12-21 | [a8a0d41](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a8a0d419e532fee8b6794c106e5643550dfbde29) |  | dev | JOURNEY-2: split school and program filters for indexed free-text search |
+| 2026-12-21 | [b4e26ed](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b4e26edd72f1b1d2c0a013212766ccf9c56cfb08) |  | dev | JOURNEY-2b: scope advisor matches, protect sessions and CSP, page universities and unify profile scrolling |
+| 2026-12-21 | [51a530e](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/51a530e384f6a3e01ebb5b73027b6d4ae7947326) |  | dev | JOURNEY-2 review: separate shared IP limits, credit logins and move catalogue cleanup off reads |
+| 2026-12-21 | [38cfa39](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/38cfa39b2d67bcd1d1a560b7e301b8e2d9c64c8e) |  | dev | Record JOURNEY-2 checks, limits, workflow and remaining device verification |
+| 2026-12-21 | [d2cbd98](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/d2cbd98eb85b6a2ae875795b12572c1340cdd86c) |  | dev | C: Clean legacy catalogue labels and Super Admin search results on read |
+| 2026-12-21 | [49afb43](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/49afb43d7c9740ff2ccffacb4bbc5f5550f1906d) |  | dev | JOURNEY-2: Share phone sign-in limits, handle OTP failures and resume guided onboarding |
+| 2026-12-21 | [94ba5b8](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/94ba5b888ba3f2d5609079ef6d76aea4e6ec8794) |  | dev | B/C: Preview protected import cleanup, report storage and normalize catalogue labels |
+| 2026-12-21 | [69cb6b7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/69cb6b7e0ef9932f4986b1933ef84abc3dc981a7) |  | dev | A: Audit Super Admin manual Sentry tests in the server and web portal |
+| 2026-12-21 | [e779102](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e7791022b11e2c939190cf12d2ef356e13a5e073) |  | shared | Record clean install evidence and queue source map alignment for OPS-B |
+| 2026-12-21 | [01fb20a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/01fb20abfb695869a0e8a25996c72e16f973aa5b) |  | shared | OPS-A: pin Sentry siblings at 10.76.2 for clean Capacitor installs |
+| 2026-12-21 | [36d9bad](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/36d9bad1c1483a50a5b9b886a3fe2c463764c9c7) |  | shared | docs: record all 12 student stages at 6f92e37 and separate local checks from acceptance |
+| 2026-12-21 | [6f92e37](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/6f92e374ea8c3cca475fabde331eb2f79c58858e) |  | shared | OPS-A review: record verification and Shiva's deployment order |
+| 2026-12-21 | [fb062f1](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fb062f163b0eaaa4a2a190dd46d988455762a525) |  | shared | OPS-A review: allow unmarked production, redact diagnostics and separate Sentry projects |
+| 2026-12-21 | [1b55852](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/1b558521713c22cf093b5b8ba2b765165bb6ea4a) |  | shared | OPS-A: record verification, owner setup, recovery and revised release order |
+| 2026-12-21 | [7617468](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7617468cdff57cb7a15681404ba87f3f6efc5274) |  | shared | OPS-A: trace API failures, isolate staging and add encrypted nightly backup job |
 | 2026-12-20 | [200b2f4](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/200b2f469c75a85c6a984e8f7eb35b391dcc7e60) | [#54](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/54) | shared | Merge pull request #54 from rajeshvarma-git/fix/student-atomic-intake |
 | 2026-12-20 | [7fe6700](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7fe67008120abedc4f63aa136f485ca3bb00f299) |  | shared | release status - register admin deletion-requests route (Super Admin only) |
 | 2026-12-20 | [726f5c8](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/726f5c8b6095e063d75e1e4a81253b1226338c7b) |  | shared | docs: trace STORE-1 deletion policy, workflow and two-branch QA |
