@@ -44,7 +44,7 @@ try{
     student_leads:[{...profile,id:'lead',assigned_counselor_id:'staff'}],
     applications:[{id:'app',user_id:id,status:'offer_received',university_name:'Example University',course_name:'MSc Computing'}],
     university_shortlists:[{id:'pick',student_id:id,status:'recommended',university_id:'uni',university_name:'Example University',counselor_id:'staff',source_counselor_id:'staff'}],
-    universities:[{id:'uni',name:'Example University',country:'Canada',city:'Toronto'},{id:'uni2',name:'Example College',country:'Canada',city:'Ottawa'}],
+    universities:[{id:'uni',fit_band:'Safe',name:'Example University',country:'Canada',city:'Toronto'},{id:'uni2',name:'Example College',country:'Canada',city:'Ottawa'}],
   };
   await page.route('**/*',async route=>{
     const url=new URL(route.request().url());
@@ -123,11 +123,19 @@ try{
     await shot('me-'+width);
     for(const [route,ready] of [
       ['documents','Upload'],['applications','You have an offer'],['shortlists','Give Consent'],
-      ['universities','Add']
+      ['universities','View University']
     ]){
       await page.locator('.fm-tabs a[href*="view=me"]').click();
       await page.locator('main a[href="/student/'+route+'"], .fm-tabs a[href="/student/'+route+'"]').first().click();
       await page.getByText(ready,{exact:true}).first().waitFor();
+      if(route==='universities'){
+        assert.equal(await page.getByRole('button',{name:'Add',exact:true}).count(),0);
+        await page.getByRole('button',{name:'Save university: Example University'}).waitFor();
+        await page.getByRole('button',{name:'Safe',exact:true}).click();
+        assert.equal(await page.getByText('Example College',{exact:true}).count(),0);
+        await shot('safe-'+width);
+        await page.getByRole('button',{name:'All',exact:true}).click();
+      }
       if(route==='documents'){
         const passport=page.getByRole('heading',{name:'Passport',exact:true});
         assert.equal(await passport.count(),1);

@@ -1,3 +1,4 @@
+import {bands,bandFor} from '../../../redesign/matches.mjs';
 import { universityLink } from "@student/lib/universityBrowser";
 import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
@@ -56,6 +57,8 @@ export function StudentUniversities() {
   const [savingId, setSavingId] = useState<string | null>(null);
   const [ranking, setRanking] = useState(false);
   const viewing=universities.find(row=>row.id===params.get('school'));
+  const [band,setBand]=useState('All');
+  const matching=universities.filter(row=>band==='All'||bandFor(row)===band);
   const [filters,setFilters]=useState(false);
 
   const move = async (index: number, delta: number) => {
@@ -296,6 +299,13 @@ export function StudentUniversities() {
         </CardContent>
       </Card>
 
+      <div role="group" aria-label="Academic fit" className="flex flex-wrap gap-2">
+        {['All',...bands,'Unrated'].map(label=><button key={label} type="button" aria-pressed={label===band}
+          className="fm-secondary aria-pressed:!bg-[var(--ink)] aria-pressed:!text-[var(--surface)]"
+          onClick={()=>setBand(label)}>{label}</button>)}
+      </div>
+      <p className="fm-help">Unrated universities have no published fit assessment. Your counselor can review them with you.</p>
+      {!busy && !!universities.length && !matching.length && <p role="status">No matches in the loaded results. Try another group or filter.</p>}
       {failed && <Button className="fm-primary" onClick={()=>setRetry(n=>n+1)}>Could not load universities. Retry</Button>}
       {universities.length === 0 ? (busy ? <p>Loading universities…</p> : failed ? null :
         <Card className="glass-card">
@@ -334,14 +344,14 @@ export function StudentUniversities() {
         </Card>
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {universities.map((university) => {
+          {matching.map((university) => {
             const isFavorite = favoriteIds.has(university.id);
             return (
               <Card key={university.id} className="glass-card hover:shadow-lg transition-shadow">
                 <CardHeader className="pb-3">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
-                      <CardTitle className="text-lg line-clamp-2">{university.name}</CardTitle>
+                      <span className="fm-chip">{bandFor(university)}</span><CardTitle className="text-lg line-clamp-2">{university.name}</CardTitle>
                       <CardDescription className="flex items-center gap-1 mt-1">
                         <MapPin className="w-3 h-3" />
                         {university.city ? `${university.city}, ` : ''}{university.country}
@@ -352,7 +362,8 @@ export function StudentUniversities() {
                       size="sm"
                       disabled={ranking || !!savingId}
                       onClick={() => toggleFavorite(university.id)}
-                      aria-label={isFavorite ? 'Remove from favorites' : 'Save university'}
+                      aria-pressed={isFavorite} className="min-w-12"
+                      aria-label={(isFavorite ? 'Remove from favorites: ' : 'Save university: ')+university.name}
                     >
                       <Heart className={`w-4 h-4 ${isFavorite ? 'fill-red-500 text-red-500' : ''}`} />
                     </Button>
@@ -367,7 +378,7 @@ export function StudentUniversities() {
                       <Badge variant="outline">{university.university_type}</Badge>
                     ) : null}
                     {matchesAnyCountry(university.country, preferredCountries) ? (
-                      <Badge>Matches your profile</Badge>
+                      <Badge>Matches your destination</Badge>
                     ) : null}
                   </div>
 
@@ -382,10 +393,6 @@ export function StudentUniversities() {
                   )}
 
                   <div className="flex gap-2 pt-2">
-                    <Button size="sm" className={isFavorite ? "flex-1 fm-secondary" : "flex-1 fm-primary"} disabled={isFavorite || ranking || !!savingId}
-                      onClick={() => void toggleFavorite(university.id)}>
-                      {isFavorite ? 'Added' : 'Add'}
-                    </Button>
                     <Button
                       variant="outline"
                       size="sm"
@@ -397,7 +404,7 @@ export function StudentUniversities() {
                     </Button>
                     {university.website_url ? (
                       <Button variant="ghost" size="sm" asChild>
-                        <a onClick={universityLink} href={university.website_url} target="_blank" rel="noopener noreferrer">
+                        <a aria-label={`Website of ${university.name}`} onClick={universityLink} href={university.website_url} target="_blank" rel="noopener noreferrer">
                           <ExternalLink className="w-4 h-4" />
                         </a>
                       </Button>
