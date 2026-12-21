@@ -36,6 +36,8 @@ try{
   const session={access_token:'fixture',expires_at:new Date(Date.now()+3600000).toISOString(),
     user:{id,email:'student@example.test',user_metadata:profile}};
   const tables={
+    documents:[{id:'file',user_id:id,document_type:'Passport',request_id:'req',file_name:'synthetic.pdf',status:'approved'}],
+    document_requests:[{id:'req',student_id:id,document_type:'Passport',is_mandatory:true,status:'uploaded'}],
     student_country_document_approvals:[{student_id:id,enabled:true}],
     student_document_upload_authorizations:[{student_id:id,enabled:true,scope:'all'}],
     profiles:[profile],user_roles:[{user_id:id,role:'student'}],
@@ -57,12 +59,12 @@ try{
         delayed.add(table);
         await new Promise(done=>setTimeout(done,delay));
       }
-      const rows=empty && ['applications','universities','university_shortlists'].includes(table) ? [] : tables[table] || [];
+      const rows=empty && ['student_document_upload_authorizations','documents','document_requests','applications','universities','university_shortlists'].includes(table) ? [] : tables[table] || [];
       return reply({rows,countries:['Canada'],more:false,saved:[]});
     }
     if(url.pathname.endsWith('/verification-status'))return reply({verified:true,user_id:id,portal_required:false});
-    if(url.pathname==='/api/student/checklists')return reply({activated:true,checklists:[{country:'Canada',items:['Passport','Transcripts'].map(document_type=>({
-      id:document_type,document_type,country:'Canada',is_required:true,status:'pending',upload_allowed:true,allowed_file_types:['pdf','jpg'],max_file_size_mb:20
+    if(url.pathname==='/api/student/checklists')return reply(empty?{activated:false,checklists:[]}:{activated:true,checklists:[{country:'Canada',items:['Passport','Transcripts','IELTS'].map(document_type=>({
+      id:document_type,document_type,country:document_type==='Transcripts'?'Canada':'All countries',is_required:true,already_available:document_type==='IELTS',status:document_type==='IELTS'?'not_required':'pending',upload_allowed:true,allowed_file_types:['pdf','jpg'],max_file_size_mb:20
     }))}]});
     if(url.pathname==='/api/case/me')return reply({owner:{role:'counselor',id:'staff',name:'Preview Counselor'},messages:[],intake_complete:true});
     if(url.pathname.endsWith('/recommendations'))return reply({known:{country:'Canada'},missing:[],universities:[]});
@@ -126,6 +128,14 @@ try{
       await page.locator('.fm-tabs a[href*="view=me"]').click();
       await page.locator('main a[href="/student/'+route+'"], .fm-tabs a[href="/student/'+route+'"]').first().click();
       await page.getByText(ready,{exact:true}).first().waitFor();
+      if(route==='documents'){
+        const passport=page.getByRole('heading',{name:'Passport',exact:true});
+        assert.equal(await passport.count(),1);
+        assert.equal(await passport.locator('xpath=../../..').locator('input[type=file],button:has-text("Delete"),button:has-text("Replace")').count(),0);
+        await page.getByText('2 of 3 required done').waitFor();
+        await page.getByText('Already with us',{exact:true}).waitFor();
+        assert.deepEqual(await page.locator('main h3').allTextContents(),['Needed for every country','Canada only']);
+      }
       await shot(route+'-'+width);
     }
     await page.getByRole('button',{name:/^Filters/}).click();
@@ -145,9 +155,14 @@ try{
       }), 'Covered composer at '+width+'x'+h);
     }
     empty=true;
-    for(const [path,label] of [['applications','No applications yet'],['shortlists','Browse universities'],['universities','Show all']]){
+    for(const [path,label] of [['documents','Finish my shortlist'],['applications','No applications yet'],['shortlists','Browse universities'],['universities','Show all']]){
       await page.goto(origin+'/student/'+path);
       await page.getByText(label,{exact:true}).first().waitFor();
+      if(path==='documents'){
+        assert.equal(await page.locator('[data-testid=documents-not-enabled]').count(),1);
+        assert.equal(await page.getByText(label).getAttribute('href'),'/student/shortlists');
+        assert.equal(await page.locator('main input[type=file]').count(),0);
+      }
       await shot(path+'-empty-'+width);
     }
     await page.evaluate(()=>{localStorage.clear();sessionStorage.clear()});

@@ -1,5 +1,6 @@
 import {FileGuidance} from '../../../redesign/Review';
-import { documentSummary } from "@shared/documentSummary.mjs";
+import {documentRows} from '../../../redesign/documentRows.mjs';
+import {Link} from 'react-router-dom';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@student/hooks/useAuth';
 import { supabase } from '@student/integrations/supabase/client';
@@ -16,14 +17,13 @@ import {
   Clock,
   Download,
   Trash2,
-  AlertTriangle,
   Lock
 } from 'lucide-react';
 import { validateDocumentFile } from '@student/lib/documentTypeValidation';
 import { notifyCounselorsOfStudentDocument } from '@student/lib/notifyCounselorsOfStudentDocument';
 import { normalizeCountry } from '@student/lib/universityRecommendations';
 import { filterDocumentChecklistsForProfile, normalizeDegreeLevel } from '@student/lib/documentChecklistMatching';
-import { requiredDocumentProgress, fetchAssignedChecklists, type AssignedChecklist, type AssignedChecklistResponse } from '@student/lib/crmApi';
+import { fetchAssignedChecklists, type AssignedChecklist, type AssignedChecklistResponse } from '@student/lib/crmApi';
 
 interface Document {
   id: string;
@@ -105,8 +105,6 @@ export function StudentDocuments() {
    * with nothing activated yet.
    */
   const [assigned, setAssigned] = useState<AssignedChecklist[]>([]);
-  const [assignedLoaded, setAssignedLoaded] = useState(false);
-  const [countryDocumentsEnabled, setCountryDocumentsEnabled] = useState(false);
   /**
    * Whether the counselor has enabled uploads for this student. Missing,
    * unreadable or disabled all mean "not enabled": nothing is assumed. The
@@ -134,16 +132,15 @@ export function StudentDocuments() {
       if (data.activated) {
         // Feed the existing checklist UI the same shape it already expects.
         setChecklist(
-          (documentSummary(data.checklists.flatMap((list) => list.items)) as unknown as DocumentChecklist[]),
+          data.checklists.flatMap(list => list.items.map(item=>({...item,country:'country' in item ? item.country : list.country}))) as unknown as DocumentChecklist[],
         );
       }
       return data;
     } catch (error: any) {
+      setAssigned([]);
       // A student with no CRM record yet is normal, not an error to shout about.
       console.error('Could not load the assigned checklist:', error?.message || error);
       return { activated: false, checklists: [] };
-    } finally {
-      setAssignedLoaded(true);
     }
   };
 
@@ -153,24 +150,11 @@ export function StudentDocuments() {
     await Promise.all([
       fetchDocuments(),
       fetchDocumentRequests(),
-      fetchCountryDocumentApproval(),
       fetchUploadAuthorization(),
       // Once a checklist is activated, that replaces the profile-derived one.
       assignedData.activated ? Promise.resolve() : fetchChecklistFromProfile(),
     ]);
     if (!silent) setLoading(false);
-  };
-
-  const fetchCountryDocumentApproval = async () => {
-    if (!user) return;
-    const { data, error } = await supabase
-      .from('student_country_document_approvals')
-      .select('enabled')
-      .eq('student_id', user.id)
-      .maybeSingle();
-    // Missing or unreadable approval is intentionally not enabled. The server
-    // separately filters document rows and rejects a direct submission.
-    setCountryDocumentsEnabled(!error && data?.enabled === true);
   };
 
   const fetchUploadAuthorization = async () => {
@@ -308,7 +292,7 @@ export function StudentDocuments() {
   const uploadFile = async (file: File, documentType: string, requestId?: string) => {
     if (!user) return;
 
-    if (!canUploadType(documentType)) {
+    if (complete(documentType) || !canUploadType(documentType)) {
       toast({
         title: 'Uploads are not enabled yet',
         description: 'Your counselor must enable uploads for this document first. Please contact your assigned counselor.',
@@ -374,10 +358,7 @@ export function StudentDocuments() {
 
       setUploadProgress({ ...uploadProgress, [documentType]: 50 });
 
-      const existing = documents.find((doc) =>
-        sameType(doc.document_type, documentType) &&
-        (!requestId || doc.request_id === requestId)
-      );
+      const existing = documents.find(doc => sameType(doc.document_type, documentType));
 
       const submittedAt = new Date().toISOString();
       const savedId = existing?.id || crypto.randomUUID();
@@ -494,7 +475,7 @@ export function StudentDocuments() {
   };
 
   const deleteDocument = async (document: Document) => {
-    if (!canUploadType(document.document_type)) {
+    if (document.status==='approved' || complete(document.document_type) || !canUploadType(document.document_type)) {
       toast({
         title: 'Not enabled',
         description: 'Your counselor has not enabled changes to this document.',
@@ -540,16 +521,6 @@ export function StudentDocuments() {
     }
   };
 
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'approved': return <CheckCircle className="w-4 h-4 text-success" />;
-      case 'rejected': return <AlertCircle className="w-4 h-4 text-destructive" />;
-      case 'pending':
-      case 'uploaded': return <Clock className="w-4 h-4 text-warning" />;
-      default: return <FileText className="w-4 h-4" />;
-    }
-  };
-
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'approved':
@@ -559,11 +530,6 @@ export function StudentDocuments() {
       default:
         return <Badge variant="outline" className="bg-success/10 text-success border-success/20"><CheckCircle className="w-3 h-3 mr-1" />Submitted</Badge>;
     }
-  };
-
-  const getUploadedDocument = (documentType: string) => {
-    return documents.find((doc) => sameType(doc.document_type, documentType) && doc.status !== 'rejected')
-      || documents.find((doc) => sameType(doc.document_type, documentType));
   };
 
   // Upload permission, in the same terms the server uses: a document request
@@ -579,39 +545,10 @@ export function StudentDocuments() {
   // Activated lists are visible even when the upload controls are locked.
   const shownChecklist = assigned.length || uploadAuth.enabled ? checklist : checklist.filter(namedForMe);
 
-  const activeCountries = new Set(assigned.map(list=>list.country).filter(Boolean));
-  const sections = new Map<string,typeof shownChecklist>();
-  for(const item of shownChecklist){
-    const country=item.country?.trim();
-    const places=country?.split(', ').filter(Boolean) || [];
-    const shared=places.length>1 && activeCountries.size>1 && [...activeCountries].every(name=>places.includes(name));
-    const title=item.already_available?'Already with us':!country || shared || /^(all|all countries|common)$/i.test(country)?'Needed for every country':country+' only';
-    if(!sections.has(title))sections.set(title,[]);
-    sections.get(title)!.push(item);
-  }
-  const requiredTypes = new Set([
-    ...shownChecklist.filter((item) => item.is_required).map((item) => item.document_type),
-    ...requests.filter((req) => req.is_mandatory).map((req) => req.document_type),
-  ]);
-  const submittedTypes = new Set(
-    documents
-      .filter((doc) => doc.status !== 'rejected' && requiredTypes.has(doc.document_type))
-      .map((doc) => doc.document_type)
-  );
-  const submittedCount = assigned.length ? shownChecklist.filter(item => item.is_required && ["accepted","not_required"].includes(item.status || "")).length : submittedTypes.size;
-  const rejectedCount = documents.filter((doc) => doc.status === 'rejected' && !submittedTypes.has(doc.document_type)).length;
-  const totalRequired = shownChecklist.filter((item) => item.is_required).length + (assigned.length ? 0 : requests.filter((req) => req.is_mandatory).length);
-  const remainingCount = Math.max(totalRequired - submittedCount, 0);
-  const completionPercentage = assigned.length ? requiredDocumentProgress(assigned) : totalRequired > 0 ? (submittedCount / totalRequired) * 100 : submittedCount > 0 ? 100 : 0;
-  // A request's own status stays 'pending'/'uploaded' even after the linked
-  // document is approved or rejected — nothing writes the approval decision
-  // back onto the document_requests row. Derive "still needed" from the
-  // linked document's actual status instead of trusting the request row's
-  // stale one, so an approved document's request card disappears here
-  // instead of sticking around forever.
-  const visibleRequests = requests.filter(
-    (request) => !shownChecklist.some(item => item.request_id === request.id) && !documents.some((doc) => doc.request_id === request.id && doc.status === 'approved')
-  );
+  const model = documentRows(shownChecklist,requests,documents);
+  const sections = model.sections as Map<string, (DocumentChecklist & {file?:Document;complete:boolean;label:string})[]>;
+  const locked = !uploadAuth.enabled && !model.rows.length;
+  const complete = (type:string) => model.rows.some(row=>sameType(row.document_type,type) && row.complete);
 
   if (loading) {
     return (
@@ -625,181 +562,31 @@ export function StudentDocuments() {
     <div className="space-y-4 md:space-y-6 min-w-0 max-w-full">
       {uploadErrorText && <p role="alert" className="rounded bg-red-50 p-3 text-red-800">{uploadErrorText}</p>}
       <h1 className="text-2xl font-bold">My documents</h1>
-      <Card className="glass-card">
-        <CardHeader className="p-4 md:p-6">
-          <CardTitle className="text-base md:text-lg">Country-wise common documents</CardTitle>
-          <CardDescription>
-            {countryDocumentsEnabled
-              ? 'Enabled by your counselor. Documents that match your country are available below.'
-              : 'Not Enabled — Your country-wise common documents will become available after your counselor approves them.'}
-          </CardDescription>
-        </CardHeader>
-      </Card>
-
-      {/* Progress Overview — only once there is a list or request to track */}
-      {(shownChecklist.length > 0 || visibleRequests.length > 0) && (
-      <Card className="glass-card overflow-hidden">
-        <CardHeader className="p-4 md:p-6">
-          <CardTitle className="flex items-center gap-2 text-base md:text-lg">
-            <CheckCircle className="w-5 h-5 shrink-0" />
-            Document Progress
-          </CardTitle>
-          <CardDescription className="text-xs md:text-sm">
-            Upload each file, then your counselor reviews it and marks it approved or rejected.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4 p-4 pt-0 md:p-6 md:pt-0">
-          <div className="space-y-2">
-            <div className="flex justify-between text-sm">
-              <span>Overall Progress</span>
-              <span>{Math.round(completionPercentage)}%</span>
-            </div>
-            <Progress value={completionPercentage} className="h-2" />
+      {model.rows.length>0 && <>
+        <section className="fm-panel space-y-3" aria-label="Document progress">
+          <div className="flex flex-wrap justify-between gap-2">
+            <strong>{model.done} of {model.total} required done</strong>
+            <span>{model.rows.length-model.total} optional</span>
           </div>
-
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4 text-center">
-            <div>
-              <div className="text-2xl font-bold text-primary">{totalRequired}</div>
-              <div className="text-xs text-muted-foreground">Required</div>
-            </div>
-            <div>
-              <div className="text-2xl font-bold text-success">{submittedCount}</div>
-              <div className="text-xs text-muted-foreground">{assigned.length ? 'Approved or waived' : 'Submitted'}</div>
-            </div>
-            <div>
-              <div className="text-2xl font-bold text-warning">{remainingCount}</div>
-              <div className="text-xs text-muted-foreground">Remaining</div>
-            </div>
-            <div>
-              <div className="text-2xl font-bold text-destructive">{rejectedCount}</div>
-              <div className="text-xs text-muted-foreground">Rejected</div>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-      )}
-
-      {/* Additional Document Requests */}
-      {visibleRequests.length > 0 && (
-        <Card className="glass-card border-warning/50 overflow-hidden">
-          <CardHeader className="p-4 md:p-6">
-            <CardTitle className="flex items-center gap-2 text-warning text-base md:text-lg">
-              <AlertTriangle className="w-5 h-5 shrink-0" />
-              Additional Documents Requested
-            </CardTitle>
-            <CardDescription className="text-xs md:text-sm">Your counselor has requested these additional documents</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3 p-4 pt-0 md:p-6 md:pt-0">
-            {visibleRequests.map((request) => {
-              const uploadedDoc = documents.find(doc => doc.request_id === request.id);
-
-              return (
-                <div
-                  key={request.id}
-                  className="flex flex-col gap-3 p-3 md:p-4 border border-warning/20 rounded-lg bg-warning/5 sm:flex-row sm:items-start sm:justify-between"
-                >
-                  <div className="flex-1 min-w-0">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h4 className="font-medium text-sm md:text-base break-words">{request.document_type}</h4>
-                      {request.is_mandatory && (
-                        <Badge variant="outline" className="text-xs bg-destructive/10 text-destructive border-destructive/20 shrink-0">
-                          Required
-                        </Badge>
-                      )}
-                      {uploadedDoc && getStatusIcon(uploadedDoc.status)}
-                    </div>
-                    <p className="text-xs md:text-sm text-muted-foreground mt-1 break-words">{request.description}</p>
-
-                    <div className="flex flex-col gap-0.5 sm:flex-row sm:gap-4 text-xs text-muted-foreground mt-2">
-                      <span>Max size: {request.max_file_size_mb}MB</span>
-                      <span>Types: {request.allowed_file_types.join(', ')}</span>
-                    </div>
-
-                    {uploadedDoc && (
-                      <div className="mt-3 space-y-2">
-                        {getStatusBadge(uploadedDoc.status)}
-                        {uploadedDoc.admin_comments && (
-                          <div className="p-2 bg-muted/30 rounded text-xs md:text-sm break-words">
-                            <strong>Counselor Note:</strong> {uploadedDoc.admin_comments}
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap gap-2 w-full sm:w-auto sm:shrink-0">
-                    {!uploadedDoc || uploadedDoc.status === 'rejected' ? (
-                      <div className="relative w-full sm:w-auto">
-                        <input
-                          type="file"
-                          id={`request-${request.id}`}
-                          accept={request.allowed_file_types.map(type => `.${type}`).join(',')}
-                          onChange={(e) => handleFileUpload(e, request.document_type, request.id)}
-                          className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
-                          disabled={uploading === request.document_type}
-                        />
-                        <Button
-                          size="sm"
-                          disabled={uploading === request.document_type}
-                          className="w-full sm:w-auto fm-primary"
-                        >
-                          <Upload className="w-4 h-4 mr-2" />
-                          {uploading === request.document_type ? 'Uploading...' : uploadedDoc ? 'Re-upload' : 'Upload'}
-                        </Button>
-                      </div>
-                    ) : (
-                      <Button variant="outline" size="sm" className="w-full sm:w-auto" onClick={() => downloadFile(uploadedDoc)}>
-                        <Download className="w-4 h-4 mr-2" />
-                        Download
-                      </Button>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Required Documents Checklist */}
-      {shownChecklist.length > 0 && (
-        <Card className="glass-card overflow-hidden">
-          <CardHeader className="p-4 md:p-6">
-            <CardTitle className="text-base md:text-lg">
-              {assigned.length > 0 ? `Documents for ${assigned.map((list) => list.country).join(' and ')}` : 'Required Documents'}
-            </CardTitle>
-            <CardDescription className="text-xs md:text-sm">
-              {assigned.length > 0
-                ? 'Your counselor set this list up for you. Upload each document and they will review it.'
-                : profileSummary.countries.length > 0
-                  ? `Based on your profile: ${profileSummary.countries.join(', ')}${profileSummary.degreeLevel ? ` · ${profileSummary.degreeLevel}` : ''}. Upload the matching document for each item.`
-                  : 'Upload the matching document for each item. A resume cannot be submitted as Original Degree (OD).'}
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-3 p-4 pt-0 md:p-6 md:pt-0">
+          <Progress value={model.percent} aria-label="Approved or waived" />
+          <p className="fm-help">{model.percent}% approved or waived</p>
+        </section>
             {Array.from(sections,([title,items])=><section key={title} className="space-y-3">
               <h3 className="fm-section">{title}</h3>
               {items.map((item) => {
-              const uploadedDoc = getUploadedDocument(item.document_type);
+              const uploadedDoc = item.file;
               const isUploaded = !!uploadedDoc;
-              const uploadsEnabled = item.status !== "not_required" && canUploadType(item.document_type);
+              const uploadsEnabled = !item.complete && canUploadType(item.document_type);
 
               return (
                 <div
                   key={[item.country,item.id].join("-")}
-                  className="flex flex-col gap-3 p-3 md:p-4 border border-border/20 rounded-lg hover:bg-muted/50 transition-colors sm:flex-row sm:items-start sm:justify-between"
+                  className="fm-panel flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between"
                 >
                   <div className="flex-1 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <h4 className="font-medium text-sm md:text-base break-words">{item.document_type}</h4>
-                      {item.country && <Badge variant="outline">{item.country}</Badge>}
-                      {item.status === "not_required" && <Badge>{item.already_available ? "Already available" : "Not required"}</Badge>}
-                      {item.is_required && (
-                        <Badge variant="outline" className="text-xs bg-destructive/10 text-destructive border-destructive/20 shrink-0">
-                          Required
-                        </Badge>
-                      )}
-                      {isUploaded && getStatusIcon(uploadedDoc.status)}
+                      <span className="fm-chip" data-tone={item.complete?'success':item.label==='Needs a fix'?'danger':'neutral'}>{item.label}</span>
                     </div>
                     <p className="text-xs md:text-sm text-muted-foreground mt-1 break-words">{item.description}</p>
 
@@ -814,7 +601,7 @@ export function StudentDocuments() {
                         <span>Already uploaded for another country — you don't need to send this again.</span>
                       </div>
                     )}
-                    {!item.already_available && item.status !== 'accepted' && item.status !== 'not_required' && (!isUploaded || uploadedDoc.status==='rejected') &&
+                    {!item.complete && (!isUploaded || uploadedDoc.status==='rejected') &&
                       <FileGuidance enabled={uploadsEnabled} reason={item.rejection_reason || uploadedDoc?.admin_comments}/>}
                     {item.next_step_note && (
                       <div className="mt-2 flex items-start gap-2 rounded-md bg-muted/40 p-2 text-xs">
@@ -826,7 +613,7 @@ export function StudentDocuments() {
                     {uploadedDoc && (
                       <div className="flex flex-col gap-2 mt-3">
                         <div className="flex flex-wrap items-center gap-2">
-                          {getStatusBadge(uploadedDoc.status)}
+
                           <span className="text-xs text-muted-foreground break-all">
                             {uploadedDoc.file_name}
                           </span>
@@ -871,7 +658,7 @@ export function StudentDocuments() {
                           className="flex-1 sm:flex-none hover:bg-primary/10"
                         >
                           <Download className="w-4 h-4 sm:mr-0 mr-2" />
-                          <span className="sm:hidden">Download</span>
+                          <span>Download</span>
                         </Button>
                         {uploadsEnabled && (
                           <Button
@@ -881,12 +668,12 @@ export function StudentDocuments() {
                             className="flex-1 sm:flex-none hover:bg-destructive/10 hover:text-destructive"
                           >
                             <Trash2 className="w-4 h-4 sm:mr-0 mr-2" />
-                            <span className="sm:hidden">Delete</span>
+                            <span>Delete</span>
                           </Button>
                         )}
                       </div>
                     )}
-                    {!uploadsEnabled && isUploaded && uploadedDoc.status !== "rejected" && item.status !== "not_required" && (
+                    {!item.complete && !uploadsEnabled && isUploaded && uploadedDoc.status !== "rejected" && item.status !== "not_required" && (
                       <div className="flex items-center gap-2 rounded-md bg-muted/40 px-3 py-2 text-xs text-muted-foreground sm:max-w-[220px]" data-testid="upload-not-enabled">
                         <Lock className="h-3.5 w-3.5 shrink-0" />
                         <span>Uploads for this document are not enabled yet. Contact your assigned counselor.</span>
@@ -896,15 +683,17 @@ export function StudentDocuments() {
                     <div className="relative w-full sm:w-auto">
                       <input
                         type="file"
+                        aria-label={`Choose file for ${item.document_type}`}
                         id={`file-${item.document_type}`}
                         accept={item.allowed_file_types.map(type => /^(jpg|jpeg)$/i.test(type) ? '.jpg,.jpeg' : `.${type}`).join(',')}
                         onChange={(e) => handleFileUpload(e, item.document_type, item.request_id || undefined)}
-                        className="absolute inset-0 w-full h-full opacity-0 cursor-pointer"
+                        className="sr-only" tabIndex={-1}
                         disabled={uploading === item.document_type}
                       />
                       <Button
                         size="sm"
                         disabled={uploading === item.document_type}
+                        onClick={()=>document.getElementById(`file-${item.document_type}`)?.click()}
                         className="w-full sm:w-auto fm-primary"
                       >
                         <Upload className="w-4 h-4 mr-2" />
@@ -922,29 +711,16 @@ export function StudentDocuments() {
                 </div>
               );
             })}</section>)}
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Nothing is actionable yet: the counselor has not enabled uploads for this student. */}
-      {!uploadAuth.enabled && shownChecklist.length === 0 && visibleRequests.length === 0 && (
-        <Card className="glass-card" data-testid="documents-not-enabled">
-          <CardContent className="p-8 md:p-12 text-center">
-            <Lock className="w-14 h-14 text-muted-foreground mx-auto mb-4 opacity-50" />
-            <h3 className="text-xl font-semibold mb-2">Document uploads are not enabled yet</h3>
-            <p className="text-muted-foreground max-w-xl mx-auto">
-              Your counselor needs to review your profile first and then enable document uploads for you.
-              Once they do, the documents you need to provide will appear here.
-            </p>
-            <p className="text-muted-foreground max-w-xl mx-auto mt-3">
-              Please contact your assigned counselor if you would like to start uploading documents.
-            </p>
-          </CardContent>
-        </Card>
-      )}
+      </>}
+      {locked && <section className="fm-panel text-center space-y-4" data-testid="documents-not-enabled">
+        <Lock aria-hidden className="mx-auto" />
+        <h2 className="fm-section">Uploads open after your shortlist</h2>
+        <p>Your counselor will open your checklist once you agree on your shortlist.</p>
+        <Link className="fm-action" to="/student/shortlists">Finish my shortlist</Link>
+      </section>}
 
       {/* Documents already on file stay visible (download only) when uploads are not enabled. */}
-      {!uploadAuth.enabled && shownChecklist.length === 0 && visibleRequests.length === 0 && documents.length > 0 && (
+      {locked && documents.length > 0 && (
         <Card className="glass-card overflow-hidden">
           <CardHeader className="p-4 md:p-6">
             <CardTitle className="text-base md:text-lg">Documents on file</CardTitle>
@@ -967,7 +743,7 @@ export function StudentDocuments() {
         </Card>
       )}
 
-      {uploadAuth.enabled && shownChecklist.length === 0 && visibleRequests.length === 0 && (
+      {uploadAuth.enabled && !model.rows.length && (
         <Card className="glass-card">
           <CardContent className="p-12 text-center">
             <FileText className="w-16 h-16 text-muted-foreground mx-auto mb-4 opacity-50" />
