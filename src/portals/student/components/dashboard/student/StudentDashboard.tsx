@@ -88,17 +88,18 @@ export function StudentDashboard() {
   const {search}=useLocation();
   const [contact,setContact]=useState('');
   const [updates,setUpdates]=useState<string[]>([]);
-  const { user, userProfile } = useAuth();
+  const { user, userProfile, profileLoading } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   const [rec, setRec] = useState<MyRecommendations | null>(null);
   const [recError, setRecError] = useState('');
   const [applicationLabels, setApplicationLabels] = useState<string[]>([]);
   const [counts, setCounts] = useState<Counts | null>(null);
+  const [overviewFailed, setOverviewFailed] = useState(false);
   const [leadName,setLeadName]=useState<{id:string;first_name:string}|null>(null);
   const name = studentFirstName(user, userProfile) || studentFirstName(user,leadName?.id===user?.id?leadName:null);
 
-  const loadCounts = useCallback(async () => {
+  const loadCounts = useCallback(async (active: () => boolean) => {
     if (!user) return;
     const [choices, favRes, docRes, appRes, assigned, lead] = await Promise.all([
       supabase.from('university_shortlists').select('student_consent,student_decision,status,application_id'),
@@ -108,6 +109,11 @@ export function StudentDashboard() {
       fetchAssignedChecklists().catch(() => null),
       supabase.from('student_leads').select('assigned_counselor_id,first_name').eq('user_id',user.id).maybeSingle(),
     ]);
+    if (!active()) return;
+    if (choices.error || appRes.error) {
+      setOverviewFailed(true);
+      return;
+    }
     setLeadName({id:user.id,first_name:lead.data?.first_name || ""});
     const consent = (choices.data || []).some(row => !row.student_consent && !row.application_id &&
       row.student_decision !== 'declined' && !['consented','applied','declined'].includes(row.status || ''));
@@ -131,7 +137,9 @@ export function StudentDashboard() {
     screenRead("recommendations" , user.id, getMyRecommendations)
       .then(setRec)
       .catch((e) => setRecError(e instanceof Error ? e.message : 'Could not load your recommendations'));
-    loadCounts().catch(() => {});
+    setCounts(null);
+    setOverviewFailed(false);
+    loadCounts(() => active).catch(() => { if (active) setOverviewFailed(true); });
     return ()=>{active=false};
   }, [user?.id, loadCounts]);
 
@@ -157,7 +165,13 @@ export function StudentDashboard() {
     } finally { setSaving(false); }
   };
 
-  const step = counts?.step;
+  if (overviewFailed) return <LoadFailure message="Your study progress could not be loaded."/>;
+  if (profileLoading || !counts) return (
+    <div role="status" aria-label="Loading study progress" className="space-y-5 motion-safe:animate-pulse">
+      {[72,112,196].map(height => <div key={height} className="rounded-2xl bg-[var(--line)]" style={{height}}/>)}
+    </div>
+  );
+  const step = counts.step;
   const known = rec?.known;
   const plan = known
     ? [

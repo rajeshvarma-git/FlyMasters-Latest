@@ -24,36 +24,83 @@ const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL || 'chro
 try{
   await new Promise(r=>server.listen(0,'127.0.0.1',r));
   const origin='http://127.0.0.1:'+server.address().port;
-  const page=await browser.newPage();
-  page.setDefaultTimeout(12000);
+  // Keep synthetic API responses under Playwright routing on every navigation.
+  const page=await browser.newPage({serviceWorkers:'block'});
+  page.setDefaultTimeout(30000);
   const errors=[];
+  let empty=false;
   page.on('pageerror',e=>errors.push(e.message));
-  await page.route('**/*',route=>{
+  const delayed=new Set();
+  const id='qa-student';
+  const profile={user_id:id,first_name:'Asha',full_name:'Asha Example',interested_countries:['Canada']};
+  const session={access_token:'fixture',expires_at:new Date(Date.now()+3600000).toISOString(),
+    user:{id,email:'student@example.test',user_metadata:profile}};
+  const tables={
+    student_country_document_approvals:[{student_id:id,enabled:true}],
+    student_document_upload_authorizations:[{student_id:id,enabled:true,scope:'all'}],
+    profiles:[profile],user_roles:[{user_id:id,role:'student'}],
+    student_leads:[{...profile,id:'lead',assigned_counselor_id:'staff'}],
+    applications:[{id:'app',user_id:id,status:'offer_received',university_name:'Example University',course_name:'MSc Computing'}],
+    university_shortlists:[{id:'pick',student_id:id,status:'recommended',university_id:'uni',university_name:'Example University',counselor_id:'staff',source_counselor_id:'staff'}],
+    universities:[{id:'uni',name:'Example University',country:'Canada',city:'Toronto'},{id:'uni2',name:'Example College',country:'Canada',city:'Ottawa'}],
+  };
+  await page.route('**/*',async route=>{
     const url=new URL(route.request().url());
     if(['fonts.googleapis.com','fonts.gstatic.com'].includes(url.hostname))return route.abort();
     if(url.origin!==origin)return route.abort();
-    if(url.pathname==='/__auth' && route.request().method()==='POST' && route.request().postDataJSON()?.action==='signin')
-      return route.fulfill({json:{storeReview:true}});
-    if(/^\/(api\/|__)/.test(url.pathname))return route.fulfill({json:{}});
+    const reply=json=>route.fulfill({json});
+    if(url.pathname==='/__auth')return reply({session});
+    if(url.pathname==='/__local_db'){
+      const table=url.searchParams.get('table');
+      const delay={profiles:800,university_shortlists:900,applications:1800}[table];
+      if(delay){
+        delayed.add(table);
+        await new Promise(done=>setTimeout(done,delay));
+      }
+      const rows=empty && ['applications','universities','university_shortlists'].includes(table) ? [] : tables[table] || [];
+      return reply({rows,countries:['Canada'],more:false,saved:[]});
+    }
+    if(url.pathname.endsWith('/verification-status'))return reply({verified:true,user_id:id,portal_required:false});
+    if(url.pathname==='/api/student/checklists')return reply({activated:true,checklists:[{country:'Canada',items:['Passport','Transcripts'].map(document_type=>({
+      id:document_type,document_type,country:'Canada',is_required:true,status:'pending',upload_allowed:true,allowed_file_types:['pdf','jpg'],max_file_size_mb:20
+    }))}]});
+    if(url.pathname==='/api/case/me')return reply({owner:{role:'counselor',id:'staff',name:'Preview Counselor'},messages:[],intake_complete:true});
+    if(url.pathname.endsWith('/recommendations'))return reply({known:{country:'Canada'},missing:[],universities:[]});
+    if(/^\/(api\/|__)/.test(url.pathname))return reply({});
     return route.continue();
   });
   const shot=async name=>{
     await page.evaluate(()=>document.fonts.ready);
     await page.waitForTimeout(350);
     assert.doesNotMatch(await page.locator('body').innerText(),/Something went wrong/i);
-    await page.screenshot({path:output+'/'+name+'.png',fullPage:true});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' overflows');
+    await page.screenshot({path:output+'/'+name+'.png'});
     console.log('PASS',name);
   };
   for(const [width,height] of [[390,844],[1280,800]]){
+    empty=false;
     await page.setViewportSize({width,height});
     await page.goto(origin+'/auth');
     await page.locator('#signin-email').waitFor();
     await shot('auth-'+width);
+    delayed.clear();
+    await page.evaluate(()=>{
+      window.observed={stale:false,loading:false};
+      new MutationObserver(()=>{
+        window.observed.stale ||= /Review your shortlist|Step 2 of 5/i.test(document.body.innerText);
+        window.observed.loading ||= !!document.querySelector('[aria-label="Loading study progress"]');
+      }).observe(document.body,{subtree:true,childList:true,characterData:true});
+    });
     await page.locator('#signin-email').fill('student@example.test');
     await page.locator('#signin-password').fill('SampleOnly!2026');
     await page.locator('form:has(#signin-password) button[type=submit]').click();
     await page.waitForURL(origin+'/student');
+    await page.getByRole('status',{name:'Loading study progress'}).waitFor();
+    await shot('home-loading-'+width);
     await page.getByText('Do this next',{exact:true}).first().waitFor();
+    await page.getByText(/Step 4 of 5/).first().waitFor();
+    assert.deepEqual(await page.evaluate(()=>window.observed),{stale:false,loading:true});
+    for(const table of ['profiles','university_shortlists','applications'])assert.ok(delayed.has(table),table);
     await shot('home-'+width);
     await page.locator('nav.fm-tabs a[href="/student/messages"]').click();
     const input=page.locator('.fm-chat-composer :is(input,textarea)').first();
@@ -67,8 +114,13 @@ try{
           document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2)===el;
       }), 'Covered composer at '+width+'x'+h);
     }
+    await page.evaluate(()=>{localStorage.clear();sessionStorage.clear()});
   }
   assert.deepEqual(errors,[]);
+}catch(error){
+  for(const context of browser.contexts())for(const page of context.pages())
+    console.error(page.url(),(await page.locator('body').innerText()).slice(0,420));
+  throw error;
 }finally{
   await browser.close();
   server.close();

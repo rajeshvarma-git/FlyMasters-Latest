@@ -6,6 +6,8 @@ export function nextStep(assigned: Awaited<ReturnType<typeof fetchAssignedCheckl
   const track = { action: 'View applications', to: '/student/applications' };
   if (statuses.some(s => ['offer_accepted','enrolled'].includes(s)))
     return { ...track, title: 'Offer accepted', detail: 'You have completed the application journey.' };
+  if (statuses.includes('offer_received'))
+    return { ...track, title: 'Track your applications', detail: 'Review your offer and respond to your counselor.' };
   const available = assigned?.checklists.flatMap(list => list.items).filter(item => item.upload_allowed && !item.already_available);
   const rejected = available?.find(item => item.status === 'resubmit');
   const upload = { action: 'Open documents', to: '/student/documents' };

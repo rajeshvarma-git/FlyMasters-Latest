@@ -13,6 +13,9 @@ for(const [label,args,match] of [
  ['Application',[null,['submitted'],false],/Track your applications/],
  ['Offer',[null,['offer_accepted'],false],/Offer accepted/]
 ])test(label,()=>assert.match(render(React.createElement(ActionCard,{step:nextStep(...args)})),match));
+test('A received offer takes priority over outstanding shortlist consent',()=>{
+  assert.equal(nextStep(null,['offer_received'],true).to,'/student/applications');
+});
 test('Journey retains all stages including unavailable visa',()=>{
  const html=render(React.createElement(Journey,{statuses:['offer_received']}));
  assert.match(html,/Step 4 of 5/);assert.match(html,/Coming soon/);
