@@ -122,6 +122,10 @@ try{
     await page.locator('.fm-tabs a[href*="view=me"]').click();
     await page.getByRole('button',{name:'Sign out'}).waitFor();
     await shot('me-'+width);
+    await page.goto(origin+'/student/profile');
+    await page.getByText('Save changes',{exact:true}).first().waitFor();
+    assert.equal(await page.locator('#phone').isEditable(),false);
+    await shot('profile-'+width);
     for(const [route,ready] of [
       ['documents','Upload'],['applications','You have an offer'],['shortlists','Not for me'],
       ['universities','View University']
