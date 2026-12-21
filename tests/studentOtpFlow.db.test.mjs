@@ -501,6 +501,8 @@ test(
         await pool.query("ALTER TABLE app_records DROP CONSTRAINT reject_lead_update");
         const verify = () => call(wa + "verify-otp", { phone_number, code }, null);
         assert.deepEqual((await Promise.all([verify(), verify()])).sort(), [200, 400]);
+        delete process.env.STUDENT_WHATSAPP_RESET;
+        await call("/__auth",{action:"whatsapp_reset_request",phone:phone_number},404);
         const originalNumber=(await call(wa+"verification-status")).phone_number;
         const other = { phone_number: "+14165550124", change_number:true };
         await call(wa + "send-otp", other);

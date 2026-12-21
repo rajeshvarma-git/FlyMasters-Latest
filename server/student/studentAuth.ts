@@ -2,7 +2,7 @@ import { appLog } from "../lib/log.mjs";
 import { strongPassword, passwordMessage } from "../../src/shared/identity.mjs";
 import { personMatch } from "../lib/personMatch.mjs";
 import { normalizeEmail, validEmail, normalizePhone } from "../../src/shared/identity.mjs";
-import { createHash, randomBytes } from "crypto";
+import { createHash, randomBytes, randomInt } from "crypto";
 import { isEmailConfigured, sendVerificationEmail } from "./emailVerification";
 import { hashPassword, needsRehash, verifyPassword } from "./password";
 import { ensureSchema, getPool } from "./postgres";
@@ -410,10 +410,32 @@ export async function requestPasswordReset(emailInput: string, fallbackHost?: st
   return { ok: true };
 }
 
-export async function resetPasswordWithToken(token: string, password: string): Promise<{ ok?: boolean; error?: string; status?: number }> {
+export const whatsappResetEnabled = () => process.env.STUDENT_WHATSAPP_RESET === "1";
+
+export async function requestMobileReset(phone:string,send:SendCode) {
+  if(!whatsappResetEnabled())return {status:404,error:"Unavailable"};
+  await ensureResetTable();
+  const challengeId=randomBytes(24).toString('hex');
+  const code=String(randomInt(100000,1000000));
+  const tokenHash=sha256("mobile:"+phone+":"+challengeId+":"+code);
+  const result=await getPool().query(`INSERT INTO auth_password_resets(token_hash,user_id,expires_at)
+    SELECT $1,u.id,now()+interval '5 minutes' FROM auth_users u
+    JOIN user_roles r ON r.user_id=u.id AND r.role='student' AND r.is_active IS NOT FALSE
+    WHERE u.normalized_phone=$2 AND EXISTS(SELECT FROM app_records p WHERE p.table_name='profiles'
+      AND p.data->>'user_id'=u.id AND p.data->>'whatsapp_verified'='true'
+      AND fm_mobile(p.data->>'whatsapp_number')=$2) RETURNING user_id`,[tokenHash,"+"+phone]);
+  if(result.rowCount) {
+    try {await send(phone,code);}
+    catch {await getPool().query('UPDATE auth_password_resets SET used_at=now() WHERE token_hash=$1',[tokenHash]);}
+  }
+  return {status:200,challengeId,message:"If eligible, a code will arrive on your verified WhatsApp number."};
+}
+
+export async function resetPasswordWithToken(token: string, password: string, verifiedPhone?:string): Promise<{ ok?: boolean; error?: string; status?: number }> {
   await ensureSchema();
   await ensureResetTable();
   if (!password || !strongPassword(password)) return { error: passwordMessage, status: 400 };
+  if(!verifiedPhone && String(token).startsWith("mobile:")) return {error:"Invalid reset token.",status:400};
   const hash = sha256(String(token || ""));
   const client = await getPool().connect();
   try {
@@ -422,8 +444,10 @@ export async function resetPasswordWithToken(token: string, password: string): P
     const { rows } = await client.query(
       `UPDATE auth_password_resets SET used_at = now()
         WHERE token_hash = $1 AND used_at IS NULL AND expires_at > now()
+          AND ($2::text IS NULL OR EXISTS(SELECT FROM auth_users u JOIN user_roles r ON r.user_id=u.id
+            WHERE u.id=auth_password_resets.user_id AND u.normalized_phone=$2 AND r.role='student' AND r.is_active IS NOT FALSE))
         RETURNING user_id`,
-      [hash],
+      [hash,verifiedPhone || null],
     );
     if (!rows[0]) {
       await client.query("ROLLBACK");

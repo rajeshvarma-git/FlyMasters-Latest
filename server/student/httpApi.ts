@@ -32,7 +32,7 @@ import {
   signUpUser,
   updatePasswordForToken,
   requestPasswordReset,
-  resetPasswordWithToken,
+  resetPasswordWithToken, requestMobileReset, whatsappResetEnabled,
 } from "./studentAuth";
 import { studentPortalAccess, ONBOARDING_REQUIRED, PORTAL_VERIFICATION_REQUIRED } from "../lib/studentChatVerification.mjs";
 import { chooseBranchForStudent, listChoosableBranches } from "../lib/studentBranchChoice.mjs";
@@ -345,6 +345,18 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
         await destroySession(body.token || readBearerToken(req));
         sendJson(res, 200, { ok: true, session: null });
         return;
+      }
+      if (["whatsapp_reset_request","whatsapp_reset_confirm"].includes(body.action)) {
+        if(!whatsappResetEnabled()) return sendJson(res,404,{error:"Unavailable"});
+        const phone=(normalizeWhatsAppPhone(String(body.phone||""))||"").replace(/^\+/,"");
+        const issue=body.action==="whatsapp_reset_request";
+        if(!/^\d{10,15}$/.test(phone)) return sendJson(res,400,{error:"Check the phone number."});
+        if(!await allowedAttempt(getPool(),body.action+"-ip",clientIp(req),20) ||
+           !await allowedAttempt(getPool(),body.action,phone,issue?3:5))
+          return sendJson(res,429,{error:"Try again in 15 minutes."});
+        if(issue) return sendJson(res,200,await requestMobileReset(phone,sendWhatsAppOtpTemplate));
+        const result=await resetPasswordWithToken("mobile:"+phone+":"+body.challengeId+":"+body.code,body.password,"+"+phone);
+        return sendJson(res,result.status||200,result);
       }
       if (body.action === "reset_request") {
         const result = await requestPasswordReset(body.email, String(req.headers.host || ""));
