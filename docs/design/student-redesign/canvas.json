@@ -10,80 +10,199 @@
 },
 "pages": [],
 "boards": {
-"SignIn.dc.html": {
+"DesignSystem.dc.html": {
 "x": 0,
 "y": 0,
 "w": 390,
+"h": 1180,
+"title": "Design system"
+},
+"Landing.dc.html": {
+"x": 0,
+"y": 1550,
+"w": 390,
 "h": 844,
-"title": "1 \u00b7 Sign in with WhatsApp"
+"title": "Home"
+},
+"CountryGuide.dc.html": {
+"x": 470,
+"y": 1550,
+"w": 390,
+"h": 844,
+"title": "Country guide"
+},
+"ServiceDetail.dc.html": {
+"x": 940,
+"y": 1550,
+"w": 390,
+"h": 844,
+"title": "Service"
+},
+"PublicUniversities.dc.html": {
+"x": 1410,
+"y": 1550,
+"w": 390,
+"h": 844,
+"title": "Find universities"
+},
+"PublicChat.dc.html": {
+"x": 1880,
+"y": 1550,
+"w": 390,
+"h": 844,
+"title": "Ask the assistant"
+},
+"Travel.dc.html": {
+"x": 2350,
+"y": 1550,
+"w": 390,
+"h": 844,
+"title": "Travel (client to confirm)"
+},
+"PublicInfo.dc.html": {
+"x": 2820,
+"y": 1550,
+"w": 390,
+"h": 844,
+"title": "Privacy / Terms"
+},
+"PublicDelete.dc.html": {
+"x": 3290,
+"y": 1550,
+"w": 390,
+"h": 844,
+"title": "Delete account (no app)"
+},
+"NotFound.dc.html": {
+"x": 3760,
+"y": 1550,
+"w": 390,
+"h": 844,
+"title": "404"
+},
+"ReferralLanding.dc.html": {
+"x": 0,
+"y": 2700,
+"w": 390,
+"h": 844,
+"title": "Partner referral link"
+},
+"SignIn.dc.html": {
+"x": 470,
+"y": 2700,
+"w": 390,
+"h": 844,
+"title": "Sign in with WhatsApp"
+},
+"SignUp.dc.html": {
+"x": 940,
+"y": 2700,
+"w": 390,
+"h": 844,
+"title": "Create account"
+},
+"ResetPassword.dc.html": {
+"x": 1410,
+"y": 2700,
+"w": 390,
+"h": 844,
+"title": "Reset password"
 },
 "Otp.dc.html": {
-"x": 470,
-"y": 0,
+"x": 1880,
+"y": 2700,
 "w": 390,
 "h": 844,
-"title": "2 \u00b7 Code (wrong-code state)"
+"title": "Code (wrong-code state)"
 },
 "AboutYou.dc.html": {
-"x": 940,
-"y": 0,
+"x": 2350,
+"y": 2700,
 "w": 390,
 "h": 844,
-"title": "3 \u00b7 About you"
+"title": "About you"
+},
+"BranchPicker.dc.html": {
+"x": 2820,
+"y": 2700,
+"w": 390,
+"h": 844,
+"title": "Nearest branch"
 },
 "Welcome.dc.html": {
-"x": 1410,
-"y": 0,
+"x": 3290,
+"y": 2700,
 "w": 390,
 "h": 844,
-"title": "4 \u00b7 Goals: 3 taps",
+"title": "Goals: 3 taps",
 "is_interactive": true
 },
 "Studies.dc.html": {
-"x": 1880,
-"y": 0,
+"x": 3760,
+"y": 2700,
 "w": 390,
 "h": 844,
-"title": "5 \u00b7 What you finished"
+"title": "What you finished"
 },
 "Summary.dc.html": {
-"x": 2350,
-"y": 0,
+"x": 4230,
+"y": 2700,
 "w": 390,
 "h": 844,
-"title": "6 \u00b7 Check and confirm"
+"title": "Check and confirm"
+},
+"VerifyEmail.dc.html": {
+"x": 4700,
+"y": 2700,
+"w": 390,
+"h": 844,
+"title": "Verify email + banner"
 },
 "Main.dc.html": {
 "x": 0,
-"y": 1150,
+"y": 3850,
 "w": 390,
 "h": 844,
 "title": "Home: one next step"
 },
-"Waiting.dc.html": {
+"HomeFull.dc.html": {
 "x": 470,
-"y": 1150,
+"y": 3850,
+"w": 390,
+"h": 844,
+"title": "Home: costs + recommended"
+},
+"Waiting.dc.html": {
+"x": 940,
+"y": 3850,
 "w": 390,
 "h": 844,
 "title": "Home: no counselor yet"
 },
 "Notifications.dc.html": {
-"x": 940,
-"y": 1150,
+"x": 1410,
+"y": 3850,
 "w": 390,
 "h": 844,
 "title": "Updates"
 },
 "Journey.dc.html": {
-"x": 1410,
-"y": 1150,
+"x": 1880,
+"y": 3850,
 "w": 390,
 "h": 844,
 "title": "My journey (5 stages)"
 },
+"SearchAll.dc.html": {
+"x": 2350,
+"y": 3850,
+"w": 390,
+"h": 844,
+"title": "Search everything"
+},
 "Matches.dc.html": {
 "x": 0,
-"y": 2300,
+"y": 5000,
 "w": 390,
 "h": 844,
 "title": "Matches: Safe / Good fit / Stretch",
@@ -91,161 +210,218 @@
 },
 "Search.dc.html": {
 "x": 470,
-"y": 2300,
+"y": 5000,
 "w": 390,
 "h": 844,
 "title": "Search + filters"
 },
 "University.dc.html": {
 "x": 940,
-"y": 2300,
+"y": 5000,
 "w": 390,
 "h": 844,
 "title": "University"
 },
-"Program.dc.html": {
+"UniversityDetails.dc.html": {
 "x": 1410,
-"y": 2300,
+"y": 5000,
+"w": 390,
+"h": 844,
+"title": "Costs & intake tab"
+},
+"Program.dc.html": {
+"x": 1880,
+"y": 5000,
 "w": 390,
 "h": 844,
 "title": "Program + your fit"
 },
 "MyList.dc.html": {
-"x": 1880,
-"y": 2300,
+"x": 2350,
+"y": 5000,
 "w": 390,
 "h": 844,
 "title": "My list: ranked + counselor picks"
 },
+"ConsentList.dc.html": {
+"x": 2820,
+"y": 5000,
+"w": 390,
+"h": 844,
+"title": "Consent to apply"
+},
 "Chat.dc.html": {
 "x": 0,
-"y": 3450,
+"y": 6150,
 "w": 390,
 "h": 844,
 "title": "Chat with counselor"
 },
 "ChatCatalogue.dc.html": {
 "x": 470,
-"y": 3450,
+"y": 6150,
 "w": 390,
 "h": 844,
 "title": "AI answer: catalogue + FAQ labels"
 },
+"CallRequested.dc.html": {
+"x": 940,
+"y": 6150,
+"w": 390,
+"h": 844,
+"title": "Call requested"
+},
 "Documents.dc.html": {
 "x": 0,
-"y": 4600,
+"y": 7300,
 "w": 390,
 "h": 844,
 "title": "Checklist + progress"
 },
-"Upload.dc.html": {
+"DocumentsCommon.dc.html": {
 "x": 470,
-"y": 4600,
+"y": 7300,
+"w": 390,
+"h": 844,
+"title": "Common + already with us"
+},
+"Upload.dc.html": {
+"x": 940,
+"y": 7300,
 "w": 390,
 "h": 844,
 "title": "Upload: camera / file, errors"
 },
 "DocRejected.dc.html": {
-"x": 940,
-"y": 4600,
+"x": 1410,
+"y": 7300,
 "w": 390,
 "h": 844,
 "title": "Needs a fix + versions"
 },
 "DocsLocked.dc.html": {
-"x": 1410,
-"y": 4600,
+"x": 1880,
+"y": 7300,
 "w": 390,
 "h": 844,
 "title": "Locked until shortlist"
 },
 "Applications.dc.html": {
 "x": 0,
-"y": 5750,
+"y": 8450,
 "w": 390,
 "h": 844,
-"title": "All applications"
+"title": "In progress"
+},
+"ApplicationsFinished.dc.html": {
+"x": 470,
+"y": 8450,
+"w": 390,
+"h": 844,
+"title": "Finished"
 },
 "Application.dc.html": {
-"x": 470,
-"y": 5750,
+"x": 940,
+"y": 8450,
 "w": 390,
 "h": 844,
 "title": "Timeline with reference"
 },
 "Offer.dc.html": {
-"x": 940,
-"y": 5750,
+"x": 1410,
+"y": 8450,
 "w": 390,
 "h": 844,
 "title": "Offer received"
 },
 "Me.dc.html": {
 "x": 0,
-"y": 6900,
+"y": 9600,
 "w": 390,
 "h": 844,
 "title": "Me hub"
 },
 "EditProfile.dc.html": {
 "x": 470,
-"y": 6900,
+"y": 9600,
 "w": 390,
 "h": 844,
 "title": "Edit profile (error state)"
 },
 "DeleteAccount.dc.html": {
 "x": 940,
-"y": 6900,
+"y": 9600,
 "w": 390,
 "h": 844,
 "title": "Delete account"
 },
 "DeleteDone.dc.html": {
 "x": 1410,
-"y": 6900,
+"y": 9600,
 "w": 390,
 "h": 844,
 "title": "Request received"
 },
 "Offline.dc.html": {
 "x": 0,
-"y": 8050,
+"y": 10750,
 "w": 390,
 "h": 844,
 "title": "Offline + paused upload"
 },
 "LoadError.dc.html": {
 "x": 470,
-"y": 8050,
+"y": 10750,
 "w": 390,
 "h": 844,
 "title": "Load error"
 }
 },
 "order": [
+"DesignSystem.dc.html",
+"Landing.dc.html",
+"CountryGuide.dc.html",
+"ServiceDetail.dc.html",
+"PublicUniversities.dc.html",
+"PublicChat.dc.html",
+"Travel.dc.html",
+"PublicInfo.dc.html",
+"PublicDelete.dc.html",
+"NotFound.dc.html",
+"ReferralLanding.dc.html",
 "SignIn.dc.html",
+"SignUp.dc.html",
+"ResetPassword.dc.html",
 "Otp.dc.html",
 "AboutYou.dc.html",
+"BranchPicker.dc.html",
 "Welcome.dc.html",
 "Studies.dc.html",
 "Summary.dc.html",
+"VerifyEmail.dc.html",
 "Main.dc.html",
+"HomeFull.dc.html",
 "Waiting.dc.html",
 "Notifications.dc.html",
 "Journey.dc.html",
+"SearchAll.dc.html",
 "Matches.dc.html",
 "Search.dc.html",
 "University.dc.html",
+"UniversityDetails.dc.html",
 "Program.dc.html",
 "MyList.dc.html",
+"ConsentList.dc.html",
 "Chat.dc.html",
 "ChatCatalogue.dc.html",
+"CallRequested.dc.html",
 "Documents.dc.html",
+"DocumentsCommon.dc.html",
 "Upload.dc.html",
 "DocRejected.dc.html",
 "DocsLocked.dc.html",
 "Applications.dc.html",
+"ApplicationsFinished.dc.html",
 "Application.dc.html",
 "Offer.dc.html",
 "Me.dc.html",
@@ -259,86 +435,100 @@
 "s0": {
 "x": 0,
 "y": -150,
-"text": "Get started",
+"text": "0 \u00b7 Design system \u2014 colours, type, buttons, chips, icons",
 "kind": "title1",
-"maxW": 2800
+"maxW": 5200
 },
 "s1": {
 "x": 0,
-"y": 1000,
-"text": "Home",
+"y": 1400,
+"text": "1 \u00b7 Public website (before sign-in)",
 "kind": "title1",
-"maxW": 2800
+"maxW": 5200
 },
 "s2": {
 "x": 0,
-"y": 2150,
-"text": "Universities",
+"y": 2550,
+"text": "2 \u00b7 Get started",
 "kind": "title1",
-"maxW": 2800
+"maxW": 5200
 },
 "s3": {
 "x": 0,
-"y": 3300,
-"text": "Chat",
+"y": 3700,
+"text": "3 \u00b7 Home",
 "kind": "title1",
-"maxW": 2800
+"maxW": 5200
 },
 "s4": {
 "x": 0,
-"y": 4450,
-"text": "Documents",
+"y": 4850,
+"text": "4 \u00b7 Universities",
 "kind": "title1",
-"maxW": 2800
+"maxW": 5200
 },
 "s5": {
 "x": 0,
-"y": 5600,
-"text": "Applications",
+"y": 6000,
+"text": "5 \u00b7 Chat",
 "kind": "title1",
-"maxW": 2800
+"maxW": 5200
 },
 "s6": {
 "x": 0,
-"y": 6750,
-"text": "Me",
+"y": 7150,
+"text": "6 \u00b7 Documents",
 "kind": "title1",
-"maxW": 2800
+"maxW": 5200
 },
 "s7": {
 "x": 0,
-"y": 7900,
-"text": "States",
+"y": 8300,
+"text": "7 \u00b7 Applications",
 "kind": "title1",
-"maxW": 2800
+"maxW": 5200
+},
+"s8": {
+"x": 0,
+"y": 9450,
+"text": "8 \u00b7 Me",
+"kind": "title1",
+"maxW": 5200
+},
+"s9": {
+"x": 0,
+"y": 10600,
+"text": "9 \u00b7 States",
+"kind": "title1",
+"maxW": 5200
 },
 "t1": {
 "x": 0,
 "y": -420,
-"text": "Fly Masters student app: Release 1 redesign (every screen)",
+"text": "Fly Masters student journey \u2014 every screen (52), Release 1",
 "kind": "title1",
-"maxW": 2800
+"maxW": 5200
 },
 "p1": {
-"x": 2900,
+"x": 5230,
 "y": 0,
-"w": 380,
+"w": 400,
 "fill": "blue",
-"text": "Rules\n\n1. One primary action per screen (orange).\n2. 4 tabs: Home, Matches, Chat, Me. Documents and Applications live under Me and are linked from Home's next step.\n3. 5 stages always visible: Profile, Shortlist, Apply, Offer, Visa (Visa = coming soon).\n4. Money in \u20b9 lakhs, plain words.\n5. Every empty, locked, error and offline state says what happens next and who does it.\n6. 48px touch targets, actions in the thumb zone.\n7. Labels on AI answers: 'From our university catalogue' / 'From Fly Masters FAQs'."
+"text": "Rules\n\n1. Only the colours, type, buttons, chips and icons in section 0.\n2. One orange primary action per screen.\n3. Signed-in app: 4 tabs (Home, Matches, Chat, Me). Documents, Applications, Updates sit under Me.\n4. 5 stages: Profile, Shortlist, Apply, Offer, Visa (coming soon).\n5. 48 px touch targets; plain words; money in \u20b9 lakhs.\n6. AI labels: 'From our university catalogue' / 'From Fly Masters FAQs'.\n7. Public website uses the same tokens with a simple header + Sign in."
 },
 "p2": {
-"x": 2900,
-"y": 620,
-"w": 380,
+"x": 5230,
+"y": 700,
+"w": 400,
 "fill": "orange",
-"text": "Sample data only (Dasari, counselor 'Ananya'). [\u20b9 fee] = real fee from catalogue when present; hide the row when missing. Parent access is NOT in Release 1."
+"text": "Sample data only (Dasari, counselor 'Ananya'). [\u20b9 fee] / [count] / [client] = real value from data or the client; hide when missing. Parent access is not in Release 1. Travel stays only if the client confirms."
 },
 "p3": {
-"x": 2900,
-"y": 1150,
-"w": 380,
+"x": 5230,
+"y": 1300,
+"w": 400,
 "fill": "green",
-"text": "Not inside the signed-in app: marketing home sections, 3D hero, YouTube/testimonials. Travel packages (/travel): keep on the public website only if the client confirms."
+"text": "Single source: GitHub docs/design/student-redesign/. This canvas and the zip are copies of it."
 }
 },
 "designSystems": []
