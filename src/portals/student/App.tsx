@@ -1,3 +1,8 @@
+import "@fontsource/plus-jakarta-sans/latin-400.css";
+import "@fontsource/plus-jakarta-sans/latin-500.css";
+import "@fontsource/plus-jakarta-sans/latin-600.css";
+import "@fontsource/plus-jakarta-sans/latin-700.css";
+import "@fontsource/plus-jakarta-sans/latin-800.css";
 import {isStoreReview} from "./lib/studentPreviewMock";
 import {PublicInfo} from "./components/StoreInfo";
 import { lazy } from "react";
