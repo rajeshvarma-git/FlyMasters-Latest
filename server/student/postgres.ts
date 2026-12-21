@@ -24,8 +24,8 @@ export function getPool() {
   if (!pool) {
     pool = new Pool({
       connectionString: url,
-      max: 25,
-      connectionTimeoutMillis: 8000,
+      max: Number(process.env.STUDENT_PG_POOL_MAX || 5),
+      connectionTimeoutMillis: 5000,
       idleTimeoutMillis: 15000,
     });
     timePool(pool);

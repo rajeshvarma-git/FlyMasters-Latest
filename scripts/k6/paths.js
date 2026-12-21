@@ -7,6 +7,6 @@ export default {
   partner:['partner','/api/partner/referrals'],
   universities:['student','/__local_db?table=universities&offset=0'],
   chat:['student','/api/case/me/unread'],
-  inbox:['counselor','/api/case/inbox'],
+  ...((typeof __ENV === 'undefined' ? process.env : __ENV).ORIGINAL_MIX === '1' ? {} : {inbox:['counselor','/api/case/inbox']}),
   documents:['student','/__local_db?table=documents']
 };

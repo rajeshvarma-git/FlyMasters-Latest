@@ -1,8 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fixture} from '../scripts/k6/fixture.mjs';
-test('LAUNCH-A HYD and VZG staff reads, updates, HR and partner boundaries',{skip:!process.env.TEST_DATABASE_URL},()=>fixture(async({teams,call,pool})=>{
+function isolated() {
+  try {return process.env.NODE_ENV==='test' && new URL(process.env.TEST_DATABASE_URL).hostname==='127.0.0.1';}
+  catch {return false;}
+}
+test('LAUNCH-A HYD and VZG staff reads, updates, HR and partner boundaries',{skip:!isolated()},()=>fixture(async({teams,call,pool})=>{
   for(const team of teams){
+    const coverage=await call(team.tokens.super_admin,'/api/super/admin-coverage');
+    assert.equal(coverage.status,200);
+    assert.deepEqual(JSON.parse(coverage.text).summary,{scoped:true,total:2,unassigned:0,missingMembership:0});
+    await pool.query('DELETE FROM user_branches WHERE user_id=$1',[team.admin]);
+    const gap=JSON.parse((await call(team.tokens.super_admin,'/api/super/admin-coverage')).text);
+    assert.equal(gap.summary.missingMembership,1);
+    await pool.query('INSERT INTO user_branches(user_id,branch_id) VALUES($1,$2)',[team.admin,team.branch]);
     const other=teams.find(t=>t!==team);
     for(const [role,path] of Object.entries({admin:'/api/state',branch_head:'/api/state',counselor:'/api/counselor/state',telecaller:'/api/telecaller/state',accountant:'/api/hr/state',partner:'/api/partner/referrals'})){
       const request=(...args)=>call(team.tokens[role],...args);
@@ -21,6 +32,7 @@ test('LAUNCH-A HYD and VZG staff reads, updates, HR and partner boundaries',{ski
         assert.ok(hr.text.includes(team.telecaller));
         assert.ok(!hr.text.includes(other.telecaller));
       }
+      await denied('/api/super/admin-coverage');
       await denied('/api/catalog/imports/1/rows?format=csv');
       await denied('/api/case/lead/'+other.studentLead);
       await denied('/api/documents/'+other.doc+'/file');

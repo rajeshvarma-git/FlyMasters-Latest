@@ -3,7 +3,7 @@
 //
 //   node scripts/admin-scope-check.mjs
 //
-// Nothing is changed. Fix every "NO BRANCH" line (Users -> branches) BEFORE enabling the switch;
+// Nothing is changed. Fix every "NO BRANCH" line (Users -> branches) BEFORE removing the global override;
 // the intended branches must be confirmed by a person, never guessed.
 import pg from "pg";
 import { DATABASE_URL } from "../server/lib/env.mjs";
@@ -31,7 +31,7 @@ try {
     console.log(`${has ? "ok       " : "NO BRANCH"}  ${mask(a.email)}  ${a.is_active === false ? "(disabled) " : ""}branches: ${a.branches.join(", ") || "none"}`);
   }
   console.log(`\n${rows.length} admin account(s); ${none} would have NO branch access with ADMIN_ALL_BRANCHES=false.`);
-  console.log(none ? "Do not enable the switch yet." : "Every admin has a branch. Review the lists above, then the switch can be enabled on staging.");
+  console.log(none ? "Do not remove global access yet." : "Every admin has a branch. Review the lists above, then test scoped access on staging.");
 } finally {
   await client.end();
 }

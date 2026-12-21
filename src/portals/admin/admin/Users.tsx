@@ -73,6 +73,22 @@ export default function UsersPage() {
   const store = useAdminStore();
   const { user: currentUser } = useAuth();
   const isSuperAdmin = currentUser?.role === "super_admin";
+  type Coverage = {
+    summary:{scoped:boolean;total:number;unassigned:number;missingMembership:number};
+    admins:Array<{id:string;email:string;branches:string[];memberships:number;is_active:boolean}>;
+  };
+  const [coverage,setCoverage] = useState<Coverage | null>(null);
+  const [coverageError,setCoverageError] = useState(false);
+  useEffect(()=>{
+    if (!isSuperAdmin) return;
+    let active=true;
+    setCoverage(null);
+    setCoverageError(false);
+    void api<Coverage>("/super/admin-coverage")
+      .then(result=>{if(active)setCoverage(result);})
+      .catch(()=>{if(active)setCoverageError(true);});
+    return ()=>{active=false;};
+  },[isSuperAdmin,store.users]);
   const canManage = isSuperAdmin || currentUser?.role === "admin";
   const ordinary = (r: Role) => ["student","telecaller","counselor","accountant"].includes(r);
   const editableRoles = isSuperAdmin ? ROLES : ROLES.filter(ordinary);
@@ -241,6 +257,15 @@ export default function UsersPage() {
         </div>
       </div>
 
+      {isSuperAdmin && <details className="mb-4 rounded-xl border p-4">
+        <summary className="cursor-pointer font-semibold">Admin branch coverage {coverage && (' · '+coverage.summary.unassigned+' without a branch')}</summary>
+        {coverage ? <>
+          <p>{coverage.summary.scoped ? 'Assigned branches only' : 'Global Admin access'} · {coverage.summary.total} Admins · {coverage.summary.missingMembership} without explicit memberships</p>
+          <ul>{coverage.admins.map(a=><li key={a.id} className="border-t py-2">
+            {a.email} {a.is_active===false && '(disabled)'} — {a.branches.join(', ') || 'No branch'} {a.branches.length>0 && !a.memberships && '(home only)'}
+          </li>)}</ul>
+        </> : coverageError ? 'Coverage unavailable. Refresh before changing access.' : 'Checking assignments…'}
+      </details>}
       {canManage && <Card className="mb-4 p-5">
         <p className="font-semibold">Create account</p>
         <p className="mt-1 text-sm text-slate-500">

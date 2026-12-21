@@ -584,3 +584,25 @@ Clean start at 07a650a on fix/student-atomic-intake against main 4d3663a. Typech
 | 228.32 | 211.64 | 95.94 | 188.17 | 52.93 | 62.18 | 121.23 | 81.54 | 144.39 | 132.85 |
 
 The first run lacked status diagnostics and used a different mix. Its failure cause remains unconfirmed. Confirm connection headroom and full dashboard render time on the launch environment.
+
+### LAUNCH-A re-review · 21 Dec · HOLD
+
+Super Admin → Users → Admin branch coverage shows individual memberships and missing counts. Startup logs aggregates only. See HANDOFF for the temporary override. Node 20 focused tests 23/23, both unsafe fixture environments skipped as intended. Typecheck and both builds passed during review. Full suite pending after corrections.
+
+The default local database reported 20 slots. Original mix, 10 staff + up to 25 student connections, 59/1,067 requests failed. A controlled run with one harness session and ten staff connections reproduced PostgreSQL 53300 at the old student limit. With five student slots all ten student operations completed. The original HTTP errors were scrubbed, so this cannot prove every original failure had that cause.
+
+New defaults 10 staff + 5 student, 5 s acquisition timeout. Retest during other work 43/1,427 errors. First isolated run 0/2,588 but all p95 targets missed. Final isolated k6 run on this host, 50 VUs for 5 minutes, ORIGINAL_MIX=1, 20 database slots, 17/2,275 failed (0.74%). Connection acquisition failures occurred without 53300. This supersedes the earlier green run for readiness. No production measurement.
+
+| API | p95 seconds | Errors |
+|---|---:|---:|
+| Admin | 18.52 | 1.89% |
+| Branch Head | 17.65 | 0.80% |
+| Counselor | 12.64 | 2.91% |
+| Caller | 11.47 | 0.81% |
+| HR | 5.04 | 0% |
+| Partner | 5.90 | 0% |
+| Universities | 9.37 | 0.39% |
+| Chat unread | 6.85 | 0% |
+| Documents | 12.16 | 0% |
+
+Measure query concurrency, pool waits and host capacity before rollout. The terminal k6 threshold result controls acceptance even when the PostgreSQL cleanup command exits successfully.

@@ -54,6 +54,18 @@ export async function fixture(work,large=false){
       await pool.query('ANALYZE catalog_universities; ANALYZE app_records');
     }
     const app=express();
+    // Observe the driver code before the HTTP error scrubber removes it.
+    if(large) for(const [name,db] of [['staff',pool],['student',getPool()]]){
+      const connect=db.connect.bind(db);
+      db.connect=function(callback){
+        const report=err=>{
+          if(err)console.warn('fixture connection failure',name,
+            err.code==='53300'?'53300':'other',pool.totalCount,getPool().totalCount);
+        };
+        if(callback)return connect((err,...args)=>{report(err);callback(err,...args);});
+        return connect().catch(err=>{report(err);throw err;});
+      };
+    }
     (await import('../../server/lib/httpProtection.mjs')).protectHttp(app,[]);
     app.use((await import('../../server/lib/releaseGate.mjs')).releaseGate);
     app.use((await import('../../server/lib/identityInput.mjs')).identityInput);

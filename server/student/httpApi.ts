@@ -1,3 +1,4 @@
+import { databaseBusy, busyResponse } from "../lib/dbCapacity.mjs";
 import {publicVideos} from "../lib/publicVideos.mjs";
 import {storeLogin} from "./store";
 import {publicPolicy,sendDeletionCode,confirmDeletion,requestErasure} from "../lib/erasure.mjs";
@@ -550,6 +551,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
 
     sendJson(res, 405, { error: "Method not allowed" });
   } catch (error: any) {
+    if (databaseBusy(error)) return busyResponse(res);
     sendJson(res, 500, { error: error.message });
   }
 }

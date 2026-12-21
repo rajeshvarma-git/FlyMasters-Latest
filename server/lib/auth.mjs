@@ -1,3 +1,4 @@
+import {databaseBusy,busyResponse} from "./dbCapacity.mjs";
 import { appLog } from "./log.mjs";
 /**
  * ONE auth realm for every portal.
@@ -137,6 +138,7 @@ export async function session(req, res, next) {
     next();
   } catch (error) {
     // A failed permission lookup is a service error, never a fallback to access.
+    if (databaseBusy(error)) return busyResponse(res);
     res.status(500).json({ error: error.message || "Could not verify session" });
   }
 }
@@ -179,6 +181,7 @@ export async function anySession(req, res, next) {
       // A valid JWT for a disabled or misconfigured account is refused outright.
       if (result.status !== 401) return res.status(result.status).json({ error: result.error, code: result.code });
     } catch (error) {
+      if (databaseBusy(error)) return busyResponse(res);
       return res.status(500).json({ error: error.message || "Could not verify session" });
     }
   }
@@ -214,6 +217,7 @@ export async function anySession(req, res, next) {
     req.studentRealm = true;
     return next();
   } catch (error) {
+    if (databaseBusy(error)) return busyResponse(res);
     return res.status(500).json({ error: error.message || "Could not verify session" });
   }
 }
@@ -254,6 +258,7 @@ export async function partnerScope(req, res, next) {
     req.scope = { allBranches: false, branchIds: [], branchId: partner.branch_id || null, partnerId: partner.id };
     next();
   } catch (error) {
+    if (databaseBusy(error)) return busyResponse(res);
     res.status(500).json({ error: error.message || "Could not verify partner account" });
   }
 }

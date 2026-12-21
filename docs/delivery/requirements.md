@@ -1,5 +1,8 @@
 # Scope and acceptance register
 
+**Admin rollout · LAUNCH-A.** Admin access defaults to assigned branches. Super Admin stays global. Before deploying to an environment with global Admin access, set `ADMIN_ALL_BRANCHES=true` on the application service to preserve that access temporarily. Leave it off in already scoped environments. In Super Admin → Users → Admin branch coverage, review every account, assign explicit memberships and confirm zero missing with the owner. After approval remove the override, restart and verify both branches. An unassigned scoped Admin can lose access. The former enforcement setting has no effect.
+
+
 **21 Dec 2026 · LAUNCH-A (development only).** Branch access, reminders, staff mobile and APK workflow changes. Local Node 20 suite passed 1,134/1,134. Visual 360 px QA, signed artifact and live timings pending. [Evidence](evidence.md#launch-a).
 
 **Review date 18 December 2026 · Development 1dd5204 · Main ee34431 · Release on hold**
@@ -100,7 +103,7 @@ These decisions supersede earlier assumptions. Recording a decision does not cer
 | CRM §§1.1, 2.4 and 2.5 allow configurable distribution, pools and automation | Ordinary flow uses manual assignment and one active counselor per student. Every counselor can call. Preserve the caller’s role and historical work | Retain this owner decision when reviewing any broader CRM wording |
 | Workbook S16 and S17 describe the standard manual journey | Owner explicitly allows Super Admin direct conversion and exceptional preselection. A failed selection returns to manual assignment | Demonstrate the alert to the appropriate managers and log the actor and receiver. Record formal exception acceptance separately |
 | CRM and owner follow-up discussion | Use supplied outcomes and reasons plus typed Other. No fixed timelines agreed for unreachable or not interested | Future intake rules and split credit stay deferred |
-| Roles and branch enforcement | Super Admin is global. Admin isolation requires ADMIN_SCOPE_ENFORCED. Branch Head, Counselor, Telecaller and Accountant retain role-specific scope | Confirm enforcement and account coverage on test environment. Global Admin visibility cannot prove isolation |
+| Roles and branch enforcement | Super Admin is global. Admin isolation applies unless ADMIN_ALL_BRANCHES=true. Branch Head, Counselor, Telecaller and Accountant retain role-specific scope | Confirm enforcement and account coverage on test environment. Global Admin visibility cannot prove isolation |
 | Temporary access defaults | 10 valid searches per minute per Admin, 24-hour single-case summary, same-role coverage up to 30 days | Implementation defaults pending client confirmation |
 | Original role matrix | Agent and Freelancer use partner access. Associate is absent from the current role list | Confirm whether Associate belongs in contracted scope. Do not create it during student acceptance |
 | 11 December handover describes sequential profile writes and India-only validation | Later transactional profile and lead saves and international handling supersede those descriptions | Keep limitations on shorter numbers, cross-channel writes and concurrency visible |

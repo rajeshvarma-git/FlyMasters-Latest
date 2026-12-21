@@ -1,3 +1,4 @@
+import {databaseBusy,busyResponse} from "../lib/dbCapacity.mjs";
 import { appLog } from "../lib/log.mjs";
 import {catalogReads} from "../lib/catalog/reads.mjs";
 import { normalizePhone } from "../../src/shared/identity.mjs";
@@ -722,6 +723,7 @@ router.get("/api/counselor/state", counselorAuth, (req, res) =>
     const kind = error instanceof TypeError ? "TypeError" : error instanceof RangeError ? "RangeError" : "Error";
     const code = typeof error?.code === "string" && /^[0-9A-Z]{5}$/.test(error.code) ? error.code : undefined;
     appLog.error("[counselor/state] load failed", { kind, code });
+    if (databaseBusy(error)) return busyResponse(res);
     return res.status(500).json({ error: "Could not load counselor state" });
   }));
 

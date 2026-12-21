@@ -11,6 +11,7 @@ export const pool = new pg.Pool({
       ? { rejectUnauthorized: false }
       : undefined,
   max: Number(process.env.PG_POOL_MAX || 10),
+  connectionTimeoutMillis: 5000,
   idleTimeoutMillis: 30000,
 });
 

@@ -1,3 +1,4 @@
+import { databaseBusy, busyResponse } from "../lib/dbCapacity.mjs";
 import { allowedAttempt, creditSuccess } from "../lib/authAttempts.mjs";
 import { appLog } from "../lib/log.mjs";
 import {enrichAdminActivity,timeline} from "../lib/leadActivity.mjs";
@@ -2394,6 +2395,7 @@ router.get("/api/telecaller/state", telecallerAuth, async (req, res) => {
       whatsappMessages: waMsg.filter((row) => myWhatsAppIds.has(String(row.conversation_id))),
     });
   } catch (error) {
+    if (databaseBusy(error)) return busyResponse(res);
     res.status(500).json({ error: error.message || "Could not load your leads" });
   }
 });
@@ -3032,6 +3034,7 @@ router.get("/api/state", auth, coverScope, async (req, res) => {
     if (typeof res.set === "function") res.set("Server-Timing", [`total;dur=${Date.now() - started}`, stateTimingHeader()].filter(Boolean).join(", "));
     res.json(state);
   } catch (error) {
+    if (databaseBusy(error)) return busyResponse(res);
     res.status(500).json({ error: error.message || "Could not load admin data" });
   }
 });
@@ -4200,6 +4203,14 @@ router.post("/api/transfer-requests", staffMoveAuth, async (req, res) => {
     });
     res.json({ok:true,requestId:id,count:lead_ids.length});
   } catch(error) { res.status(error.status || 400).json({error:error.status?error.message:"Could not send the transfer request."}); }
+});
+
+import {adminCoverage} from "../lib/adminCoverage.mjs";
+
+router.get("/api/super/admin-coverage", superAdminAuth, async (_req,res)=>{
+  res.set("Cache-Control","private, no-store");
+  try { res.json(await adminCoverage(pool)); }
+  catch { res.status(503).json({error:"Cannot check branch coverage. Please retry."}); }
 });
 
 router.get("/api/super/transfer-requests", superAdminAuth, async (req, res) => {
@@ -5427,6 +5438,7 @@ router.get("/api/hr/state", [session, requireRole([ROLES.ACCOUNTANT, ...ADMIN_RO
       checklists: [],
     });
   } catch (error) {
+    if (databaseBusy(error)) return busyResponse(res);
     res.status(500).json({ error: error.message || "Could not load finance data" });
   }
 });

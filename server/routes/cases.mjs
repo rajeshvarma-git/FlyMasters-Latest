@@ -1,3 +1,4 @@
+import { databaseBusy, busyResponse } from "../lib/dbCapacity.mjs";
 import { appLog } from "../lib/log.mjs";
 import { personalAnswer } from "../lib/catalog/advisor.mjs";
 import { futureIntake, intakeError } from "../../src/shared/intakeMonth.mjs";
@@ -1636,6 +1637,7 @@ router.get("/api/case/me/unread", anySession, requireStudent, async (req, res) =
     const unread = msgs.filter((m) => m.sender_role !== "student" && sentAt(m) > readAt).length;
     res.json({ unread });
   } catch (error) {
+    if (databaseBusy(error)) return busyResponse(res);
     appLog.error("[case] unread failed:", error);
     res.json({ unread: 0 });
   }
@@ -2455,6 +2457,7 @@ router.get("/api/case/inbox", anySession, requireStaff, branchScope, async (req,
     items.sort((a, b) => String(b.last_message_at || "").localeCompare(String(a.last_message_at || "")));
     res.json({ conversations: items, ai_enabled: geminiConfigured() });
   } catch (error) {
+    if (databaseBusy(error)) return busyResponse(res);
     appLog.error("[case] inbox failed:", error);
     res.status(500).json({ error: "Could not load conversations." });
   }
