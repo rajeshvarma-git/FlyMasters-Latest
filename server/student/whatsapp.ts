@@ -612,7 +612,7 @@ async function handleSendOtp(req: IncomingMessage, res: ServerResponse) {
         phone_number: formatDisplayPhone(phone),
       };
     }
-    if (!await allowedAttempt(client,"otp-ip",clientIp(req),5) ||
+    if (!await allowedAttempt(client,"otp-ip",clientIp(req),30) ||
         !await allowedAttempt(client,"otp-mobile",mobile,5) ||
         !await allowedAttempt(client,"otp-user",user.id,10))
       return {error:"Too many code requests. Try again in 15 minutes.",retry_after_seconds:900};

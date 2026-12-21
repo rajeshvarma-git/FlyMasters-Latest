@@ -1,4 +1,4 @@
-import { allowedAttempt } from "../lib/authAttempts.mjs";
+import { allowedAttempt, creditSuccess } from "../lib/authAttempts.mjs";
 import { appLog } from "../lib/log.mjs";
 import {enrichAdminActivity,timeline} from "../lib/leadActivity.mjs";
 import {catalogReads} from "../lib/catalog/reads.mjs";
@@ -1874,7 +1874,8 @@ router.post("/api/auth/signin", async (req, res) => {
     }
     const found = await pool.query("SELECT * FROM auth_users WHERE lower(email) = $1", [email]);
     const row = found.rows[0];
-    if (row && (await pool.query("SELECT 1 FROM user_roles WHERE user_id=$1 AND role='student'",[row.id])).rowCount &&
+    const studentLogin=row && (await pool.query("SELECT 1 FROM user_roles WHERE user_id=$1 AND role='student'",[row.id])).rowCount;
+    if (studentLogin &&
         !await allowedAttempt(pool,"signin",row.id,8)) {
       return res.status(429).json({error:"Too many sign-in attempts. Wait 15 minutes."});
     }
@@ -1891,6 +1892,7 @@ router.post("/api/auth/signin", async (req, res) => {
       row.password = next;
     }
     const outcome = await signInOutcome(row);
+    if(studentLogin && !outcome.error) await creditSuccess(pool,"signin",row.id);
     if (outcome.error) {
       await logSignIn(req, "auth.signin_blocked", { id: row.id, role: null }, { email, reason: outcome.code || outcome.error });
       return res.status(outcome.status).json({ error: outcome.error, code: outcome.code });

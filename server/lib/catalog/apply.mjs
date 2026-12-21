@@ -33,12 +33,12 @@ export async function apply(pool,id,approval){
     await db.query(`CREATE TEMP TABLE schools ON COMMIT DROP AS
       SELECT DISTINCT ON (uid) uid,m FROM winners ORDER BY uid,sheet,row_no`);
     await snapshot(db,"universities","id IN (SELECT uid FROM schools) AND priority<=$2",[id,priority]);
-    await db.query(upsert("universities",`SELECT uid,m->>'country_code',m->>'country',m->>'university',m->>'university_key',
-      regexp_replace(m->>'university_key','[^a-z0-9]+','-','g')||'-'||right(uid,8),m->>'city',m->>'website',m->>'type',true,$2,$1,now()
+    await db.query(upsert("universities",`SELECT uid,m->>'country_code',m->>'country',fm_display(m->>'university'),m->>'university_key',
+      regexp_replace(m->>'university_key','[^a-z0-9]+','-','g')||'-'||right(uid,8),fm_display(m->>'city',true),m->>'website',m->>'type',true,$2,$1,now()
       FROM schools WHERE NOT EXISTS (SELECT 1 FROM catalog_universities u WHERE u.id=uid AND u.normalized<>m->>'university_key')`)+` WHERE catalog_universities.priority<=excluded.priority AND catalog_universities.normalized=excluded.normalized`,[id,priority]);
     await snapshot(db,"programs","id IN (SELECT pid FROM winners)",[id]);
     const attrs=specs.programs.cols.split(" ").slice(1,-9);
-    const columns=attrs.map(c=>c==="intakes"?"ARRAY(SELECT jsonb_array_elements_text(m->'intakes'))":
+    const columns=attrs.map(c=>c==="name"?"fm_display(m->>'name')":c==="intakes"?"ARRAY(SELECT jsonb_array_elements_text(m->'intakes'))":
       c==="fee_amount"?"(m->>'fee_amount')::numeric":"m->>'"+c+"'").join(",");
     await db.query(upsert("programs","SELECT pid,uid,"+columns+",true,file,sheet,row_no,$1,$2,fingerprint,m - ARRAY['rankings','university','city','website'],now() FROM winners"),[id,priority]);
     await db.query(`CREATE TEMP TABLE ranks ON COMMIT DROP AS SELECT DISTINCT ON (uid,r->>'source',r->>'year')

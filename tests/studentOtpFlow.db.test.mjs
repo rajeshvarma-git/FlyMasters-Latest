@@ -543,6 +543,13 @@ test(
         await call(wa+"verify-otp",{phone_number:laterPhone,code});
         const linked = await pool.query("SELECT id,data->>'assigned_telecaller_id' AS caller FROM app_records WHERE table_name='student_leads' AND data->>'user_id'=$1",[late.session.user.id]);
         assert.deepEqual(linked.rows,[{id:laterId,caller:"caller"}]);
+        testIp=70;
+        for(let i=0;i<10;i++){
+          const email='wifi'+i+'@example.test';
+          token=(await call('/__auth',{action:'signup',email,password})).session.access_token;
+          await call(wa+'send-otp',{phone_number:'+91990000770'+i});
+          assert.notEqual(await call('/__auth',{action:'reset_request',email:'missing'+i+'@example.test'},null),429);
+        }
         testIp=71;
         token=registration.session.access_token;
         await pool.query("UPDATE auth_sessions SET last_seen_at=now()-interval '25 minutes' WHERE token=$1",[token]);
@@ -554,7 +561,8 @@ test(
         assert.equal((await call('/__auth')).session,null);
         token=registration.session.access_token;
         assert.ok((await call('/__auth')).session);
-        for(let i=0;i<8;i++) await call("/__auth",{action:"signin",email:i%2?email:"+91 99000 09991",password:"wrong"},i===7?429:401);
+        for(let i=0;i<10;i++) await call('/__auth',{action:'signin',email,password});
+        for(let i=0;i<9;i++) await call("/__auth",{action:"signin",email:i%2?email:"+91 99000 09991",password:"wrong"},i===8?429:401);
         await call('/api/auth/signin',{email,password},429);
         for(let i=0;i<4;i++) assert.equal((await call('/__auth',{action:'reset_request',email:'unknown@example.test'},null))===429,i===3);
         const reviewer="reviewer@example.test";
@@ -567,7 +575,7 @@ test(
         missingId=true;
         assert.match((await call(wa+'send-otp',{phone_number:'+447700900123'},502)).error,/call you/i);
         for(let i=1;i<5;i++) await call(wa+'send-otp',{phone_number:'+447700900123'},502);
-        await call(wa+'send-otp',{phone_number:'+447700900124'},429);
+        await call(wa+'send-otp',{phone_number:'+447700900123'},429);
         testIp=72;
         await call(wa+'send-otp',{phone_number:'+447700900123'},429);
         missingId=false;

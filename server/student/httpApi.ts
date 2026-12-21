@@ -231,6 +231,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
 
     if (url === "/__auth" && req.method === "POST") {
       const body = JSON.parse((await readBody(req)) || "{}");
+      let signinBucket="";
       if (["signin","reset_request","reset_confirm","mfa_verify","mfa_resend"].includes(body.action)) {
         const identifier = body.action.startsWith("mfa_") ? body.challengeId :
           body.action==="reset_confirm" ? body.reset_token : body.email;
@@ -241,8 +242,9 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
           sendJson(res,429,{error:"Too many reviewer attempts. Wait 15 minutes."}); return;
         }
         const identity=body.action==="signin" ? await loginBucket(raw) : raw;
+        if(body.action==="signin") signinBucket=identity;
         const recovery=body.action==="reset_request";
-        if (!await allowedAttempt(getPool(),body.action+"-ip",clientIp(req),recovery?3:30) ||
+        if (!await allowedAttempt(getPool(),body.action+"-ip",clientIp(req),recovery?20:30) ||
             (!reviewer && !await allowedAttempt(getPool(),body.action,identity,recovery?3:8))) {
           sendJson(res,429,{error:"Too many attempts. Try again in 15 minutes."});
           return;
@@ -289,6 +291,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
             .catch(() => null);
         if (!result.error) {
           await creditSuccess(getPool(),"signin-ip",clientIp(req));
+          await creditSuccess(getPool(),"signin",signinBucket);
 
         }
         if (result.error) await log("auth.signin_failed", null, { email, reason: result.error });

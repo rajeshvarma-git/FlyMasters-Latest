@@ -81,7 +81,7 @@ router.post("/ranking-visibility",superAdminAuth,handle(async req=>{
   if(typeof req.body.showQS!=="boolean") reject("Set QS visibility.");
   await pool.query("UPDATE catalog_settings SET show_qs=$1",[req.body.showQS]);
 }));
-router.get("/universities",superAdminAuth,handle(async req=>(await pool.query(`SELECT id,country,fm_display(name) AS name FROM catalog_universities WHERE active AND name ILIKE $1 ORDER BY name LIMIT 100`,["%"+String(req.query.q||"")+"%"])).rows));
+router.get("/universities",superAdminAuth,handle(async req=>(await pool.query(`SELECT id,country,name FROM catalog_universities WHERE active AND name ILIKE $1 ORDER BY name LIMIT 100`,["%"+String(req.query.q||"")+"%"])).rows));
 router.get("/programs/:id/sources",superAdminAuth,handle(async req=>(await pool.query(`SELECT file,sheet,row_no,s.status,reasons,raw,mapped,i.dataset,i.status AS batch_status
  FROM catalog_source_rows s JOIN catalog_imports i ON s.import_id=i.id WHERE program_id=$1 ORDER BY i.created_at DESC`,[req.params.id])).rows));
 const quote=value=>{
