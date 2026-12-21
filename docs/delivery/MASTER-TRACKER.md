@@ -80,6 +80,7 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | LAUNCH-A | J6 core (alerts, reminders, dead links) + J7 core (branch isolation on API) + J8 core (360 px, speed, APK) + k6 | Not started | — | — |
 | REDESIGN R1–R6 | Student app new design (30 screens) | Not started | Lane B | — |
 | OPS-B | Restore rehearsal, rollback runbook, env checks, npm audit, source-map alignment | Not started (parts pulled into launch night) | — | — |
+| DOCS-V2 (Claude) | One source of truth for document status: checklist items derived from the student's files (+ Admin waiver); approved files counted at checklist activation (BUG-16/D16); deleting one file no longer resets an approved type; students cannot replace or delete approved files (D3 server); history script `scripts/documents-reconcile.mjs` (dry run default) | Built and tested locally, PR open, not merged. Release target 26 Dec | `feat/documents-v2` (see PR) | Script run on production only after a backup and Shiva's yes, dry run first. Plan: docs/delivery/DOCUMENTS-V2.md |
 | JOURNEY-9 | Release candidate, UAT script, cleanup script | Not started | — | — |
 
 ## 6. Pending — by owner
