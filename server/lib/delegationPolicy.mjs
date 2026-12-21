@@ -35,7 +35,7 @@ export function grantIsLive(grant, now = Date.now()) {
 /**
  * actor:        { id, role, branchIds }   branchIds = the actor's canonical memberships read from SQL.
  *                An Admin's delegation power is bounded by THESE, whatever the rollout switch says:
- *                scope.allBranches (Admin unrestricted while ADMIN_SCOPE_ENFORCED is off) is never consulted.
+ *                scope.allBranches (Admin unrestricted while ADMIN_ALL_BRANCHES is enabled) is never consulted.
  * grantee:      { id, role, branchIds }                 (loaded from SQL)
  * requested:    { action, roles, branchIds, reason, expiresAt? }
  * parentGrants: the actor's own grants.manage grants     (loaded from SQL)

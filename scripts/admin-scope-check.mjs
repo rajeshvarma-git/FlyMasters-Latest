@@ -1,5 +1,5 @@
 // ACCESS-03B rollout check (read-only): which Admin accounts would lose all branch access if
-// ADMIN_SCOPE_ENFORCED were switched on, and what each Admin would see.
+// ADMIN_ALL_BRANCHES were off, and what each Admin would see.
 //
 //   node scripts/admin-scope-check.mjs
 //
@@ -30,7 +30,7 @@ try {
     if (!has) none++;
     console.log(`${has ? "ok       " : "NO BRANCH"}  ${mask(a.email)}  ${a.is_active === false ? "(disabled) " : ""}branches: ${a.branches.join(", ") || "none"}`);
   }
-  console.log(`\n${rows.length} admin account(s); ${none} would have NO branch access once ADMIN_SCOPE_ENFORCED=true.`);
+  console.log(`\n${rows.length} admin account(s); ${none} would have NO branch access with ADMIN_ALL_BRANCHES=false.`);
   console.log(none ? "Do not enable the switch yet." : "Every admin has a branch. Review the lists above, then the switch can be enabled on staging.");
 } finally {
   await client.end();

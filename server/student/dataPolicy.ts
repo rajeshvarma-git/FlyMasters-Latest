@@ -37,7 +37,7 @@ export type Viewer = {
   /** user id plus the ids of their own student_leads rows */
   keys: Set<string>;
   /**
-   * Set only for an Admin limited to assigned branches (ADMIN_SCOPE_ENFORCED on): the branches they
+   * Set only for an Admin limited to assigned branches (ADMIN_ALL_BRANCHES off): the branches they
    * manage, possibly none. Such a viewer is not `admin` (global) and is not judged by student
    * ownership either; they reach exactly the records of students in these branches.
    */
@@ -111,7 +111,7 @@ export async function viewerFromRequest(req: { headers?: Record<string, any>; ur
   ]);
   const role: string = access.identity.role;
   (req as any).opsActor = {id:userId,role,branch_id:access.identity.branch_id};
-  // Admins only see everything while ADMIN_SCOPE_ENFORCED is off; once on, only Super Admin does.
+  // Admins only see everything while ADMIN_ALL_BRANCHES is enabled; by default, only Super Admin does.
   const admin = ADMIN_ROLES.has(role) && !isBranchLimited(role);
   const keys = new Set([userId, ...leads.rows.map((r) => String(r.id))]);
   // A limited Admin gets branch-aware access instead of falling back to student-only ownership.

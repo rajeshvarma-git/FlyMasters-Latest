@@ -113,7 +113,7 @@ test("account creation: several narrow creation grants are judged one at a time,
 });
 
 test("an Admin's delegation power is bounded by their canonical memberships, even while the rollout switch makes them unrestricted", () => {
-  // ADMIN_SCOPE_ENFORCED off => req.scope.allBranches is true for an Admin; memberships are still only A.
+  // ADMIN_ALL_BRANCHES off => req.scope.allBranches is true for an Admin; memberships are still only A.
   const unrestrictedAdmin = { id: "adminA", role: "admin", branchIds: [A], scope: { allBranches: true, branchIds: [] } };
   const manageAB = { ...manageA, branch_ids: [A, B] };
   const bhB = { id: "bhB", role: "branch_head", branchIds: [B] };

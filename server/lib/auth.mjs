@@ -260,7 +260,7 @@ export async function partnerScope(req, res, next) {
 
 /**
  * Attaches req.scope — the branch filter every data route must apply.
- *   { allBranches: true }                -> super_admin (and admin while ADMIN_SCOPE_ENFORCED is off): no filter
+ *   { allBranches: true }                -> super_admin (and admin while ADMIN_ALL_BRANCHES is enabled): no filter
  *   { allBranches: false, branchId: id } -> everyone else: WHERE branch_id = id
  *
  * A branch-scoped user with no branch assigned is refused rather than silently

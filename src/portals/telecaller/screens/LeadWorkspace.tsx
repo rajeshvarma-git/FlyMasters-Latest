@@ -38,7 +38,9 @@ export default function LeadWorkspace() {
           <ArrowLeft className="h-4 w-4" /> Back to my queue
         </Link>
         <Card className="p-8 text-center text-sm text-slate-500">
-          This lead is not in your queue. It may have been reassigned to someone else.
+          {id && store.callingHistory?.some(event => event.leadId === id)
+            ? <LeadTimeline key={id} leadId={id} inline />
+            : 'This lead is not in your queue. It may have been reassigned to someone else.'}
         </Card>
       </div>
     );

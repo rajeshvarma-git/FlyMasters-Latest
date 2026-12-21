@@ -89,9 +89,9 @@ const person = (email, extra = {}) => ({ email, password: "secret12", firstName:
 // ---- allowed creation ------------------------------------------------------------------------------------
 
 test("a Super Admin creates an Admin: login, role and profile exist", { skip }, async () => {
-  const r = await createUser(SUPER, person("admin.a@x.test", { role: "admin" }));
+  const r = await createUser(SUPER, person("admin.a@x.test", { role: "admin", branchId: B1 }));
   assert.equal(r.code, 200, JSON.stringify(r.body));
-  assert.deepEqual(await rowsFor("admin.a@x.test"), { login: 1, role: 1, memberships: 0, profile: 1 });
+  assert.deepEqual(await rowsFor("admin.a@x.test"), { login: 1, role: 1, memberships: 1, profile: 1 });
   assert.equal(await n("SELECT count(*) AS n FROM user_roles WHERE role = 'admin' AND user_id = $1", [r.body.id]), 1);
 });
 

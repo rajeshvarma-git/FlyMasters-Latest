@@ -1,5 +1,7 @@
 # FlyMasters · Client walkthrough and training guide
 
+**21 Dec 2026 · LAUNCH-A (development only).** Branch access, reminders, staff mobile and APK workflow changes. Local Node 20 suite passed 1,134/1,134. Visual 360 px QA, signed artifact and live timings pending. [Evidence](evidence.md#launch-a).
+
 ### Finding universities
 
 Ask the advisor for a specific country, level and subject, for example “Suggest universities in Canada for MS in Computer Science.” The advisor uses saved preferences for missing criteria. Ask for “any country” to widen the search. Confirm fees and eligibility with your counselor.

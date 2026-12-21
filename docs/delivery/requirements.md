@@ -1,5 +1,7 @@
 # Scope and acceptance register
 
+**21 Dec 2026 · LAUNCH-A (development only).** Branch access, reminders, staff mobile and APK workflow changes. Local Node 20 suite passed 1,134/1,134. Visual 360 px QA, signed artifact and live timings pending. [Evidence](evidence.md#launch-a).
+
 **Review date 18 December 2026 · Development 1dd5204 · Main ee34431 · Release on hold**
 
 The [11 December workbook](https://docs.google.com/spreadsheets/d/1-BvvoYzjuIEPLEvDa83ZH89h2ciw0mHA/edit?usp=drivesdk&ouid=110006050793238486613&rtpof=true&sd=true) names 28 tasks and 14 acceptance scenarios. Its only closed task is S01. This register retains its identifiers and titles and adds the later engineering evidence. The source workbook has not been edited. A built item has implementation evidence for the stated behavior. Partial means additional work or verification remains. Review means coverage has not been established. Only a dated acceptance decision closes a journey.

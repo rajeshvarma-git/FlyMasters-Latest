@@ -1584,7 +1584,7 @@ async function canStaffAccess(req, lead) {
   const role = req.user.role;
   if (BRANCH_SCOPED_MANAGERS.has(role)) {
     // Admin and Branch Head share one rule: the lead's branch must be inside req.scope.
-    // Super Admin (and Admin while ADMIN_SCOPE_ENFORCED is off) arrive with allBranches.
+    // Super Admin (and Admin while ADMIN_ALL_BRANCHES is enabled) arrive with allBranches.
     // A missing scope is a refusal, never a pass.
     if (role === ROLES.SUPER_ADMIN) return true;
     return Boolean(req.scope?.allBranches)

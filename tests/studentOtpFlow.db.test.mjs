@@ -17,7 +17,7 @@ test(
     await admin.query("CREATE SCHEMA " + schema);
     process.env.DATABASE_URL = url + (url.includes("?") ? "&" : "?") + "options=-c%20search_path%3D" + schema;
     Object.assign(process.env, {
-      ADMIN_SCOPE_ENFORCED: "true",
+      ADMIN_ALL_BRANCHES: "false",
       STATE_CACHE_MS: process.env.FM_SCOPE_CACHE_MS || "100",
       WHATSAPP_API_KEY: "simulation",
       WHATSAPP_PHONE_NUMBER_ID: "test",
