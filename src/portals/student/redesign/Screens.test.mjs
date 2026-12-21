@@ -77,7 +77,7 @@ screen('AboutYou','Intake',{field:'home_city'},'Where do you live?');
 screen('Welcome','Intake',{field:'target_degree'},'Your goals','Not sure');
 screen('Studies','Intake',{field:'qualification'},'What have you finished?','Diploma');
 screen('Summary','Intake',{field:'confirm'},'Edit an answer','Confirm my answers');
-screen('ChatCatalogue','AdvisorAnswer',{source:'catalogue',body:'Example College'},'Catalogue','Example College');
+screen('ChatCatalogue','AdvisorAnswer',{source:'catalogue',body:'Example College'},'From our university catalogue','Example College');
 screen('DocsLocked','FileGuidance',{enabled:false},'Uploads locked');
 screen('Upload','FileGuidance',{enabled:true},'Ready to upload');
 screen('DocRejected','FileGuidance',{enabled:true,reason:'Missing page'},'Missing page','corrected file');

@@ -37,9 +37,14 @@ test("review login is gated, audited and never issues a student token",async()=>
 });
 test("chat polling, scroll and source UI contracts",()=>{
   for(const file of ["src/shared/components/CaseInbox.tsx","src/portals/student/components/dashboard/student/StudentCaseChat.tsx"]){
-    const s=read(file);for(const part of ["4000","document.hidden","New messages ↓","catalogue","useChatScroll"])assert.ok(s.includes(part));
+    const s=read(file);for(const part of ["4000","document.hidden","New messages ↓","useChatScroll"])assert.ok(s.includes(part));
   }
   assert.match(read("src/shared/components/CaseInbox.tsx"),/15000/);
+  assert.match(read("src/shared/components/CaseInbox.tsx"),/catalogue/);
+  assert.match(read("src/portals/student/components/dashboard/student/StudentCaseChat.tsx"),/<AdvisorAnswer[^>]+source=\{m.source\}/);
+  const answer=read("src/portals/student/redesign/AdvisorAnswer.tsx");
+  assert.match(answer,/From our university catalogue/);
+  assert.match(answer,/From Fly Masters FAQs/);
 });
 test("Android release, public pages, deletion and document fallback",()=>{
   assert.match(read("android/variables.gradle"),/compileSdkVersion = 36[\s\S]*targetSdkVersion = 36/);
