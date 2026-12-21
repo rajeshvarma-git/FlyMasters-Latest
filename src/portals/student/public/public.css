@@ -84,3 +84,10 @@ main.pt-14:has(.public-site){padding-top:0}
 .public-site .pub-content .bg-gradient-primary :is(h2,h3){color:inherit}
 .public-site .pub-content .bg-gradient-primary .border-white{background:transparent;color:var(--surface)}
 .public-site iframe{max-width:100%;border-radius:var(--radius)}
+
+
+.public-site[data-page="ServiceDetail"] .pub-content .min-h-screen{background:var(--paper);min-height:54dvh}
+.public-site .pub-service-heading{display:grid;gap:14px;margin-bottom:28px}
+.public-site .pub-service-heading>div:first-child{background:var(--blue-tint);border-radius:var(--radius)}
+.public-site .pub-service-heading p{font:var(--body);max-width:62ch;margin-top:12px}
+.public-site[data-page="ServiceDetail"] .pub-content .flex.gap-2{flex-wrap:wrap}
