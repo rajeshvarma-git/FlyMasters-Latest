@@ -1,0 +1,49 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+.fm {
+  --ink:#0f1b2d; --muted-ink:#536178; --paper:#f6f8fb; --line:#e2e7ef;
+  --action:#c2410c; --link:#1d5fd1; --primary:218 76% 46%;
+  --foreground:216 50% 12%; --muted-foreground:217 18% 40%; --background:216 38% 97%;
+  font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+  color:var(--ink);background:var(--paper);min-height:100dvh;
+  font-size:15px;line-height:1.55;overflow-wrap:anywhere;
+}
+.fm :is(button,select,input:not([type=checkbox],[type=radio],[type=hidden],[type=file]),[role=tab]) {min-height:48px}
+.fm :is(button,a):focus-visible {outline:3px solid var(--link);outline-offset:3px}
+.fm :is(button,input,select,textarea){border-radius:14px}
+.fm :is(input,select,textarea){background:white;border-color:#c6d0de;font-size:16px}
+.fm :is(h1,h2,h3){letter-spacing:-.035em;line-height:1.22;font-weight:800}
+.fm .fm-logo {display:grid;place-items:center;background:var(--ink);color:white;font-size:20px;font-weight:800;width:56px;height:56px;border-radius:16px}
+.fm .fm-action,.fm-access form button[type=submit],.fm-access button[type=submit] {
+  display:flex;align-items:center;justify-content:center;gap:8px;
+  background:var(--action);color:white;font-weight:700;font-size:16px;
+  min-height:52px;border-radius:14px;width:100%;box-shadow:none;
+}
+.fm .fm-action:hover,.fm-access form button[type=submit]:hover{background:#9a3412}
+.fm :disabled{opacity:.55;cursor:not-allowed}
+.fm-access {padding:calc(28px + env(safe-area-inset-top)) 20px calc(24px + env(safe-area-inset-bottom))}
+.fm-access>div {max-width:440px;margin:auto}
+.fm-access h1,.fm-entry h2{font-size:clamp(26px,5vw,32px);margin:20px 0 10px}
+.fm-access [role=tablist]{height:auto;background:#e7ecf4;border-radius:16px;padding:4px;margin:22px 0 12px}
+.fm-access [role=tab][data-state=active]{background:white;color:var(--ink)}
+.fm-access [role=tabpanel] {margin-top:8px}
+.fm-access a,.fm-entry a {color:var(--link);font-weight:700}
+.fm-entry{width:100%;max-width:640px;margin:auto;display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.fm-entry>header,.fm-header{display:flex;align-items:center;gap:12px;padding:10px 20px;background:white;border-bottom:1px solid var(--line)}
+.fm-entry>header button,.fm-header button{color:var(--link);font-weight:700}
+.fm-panel{background:white;border:1px solid var(--line);border-radius:18px;padding:18px}
+.fm-options{display:flex;gap:8px;flex-wrap:wrap}
+.fm-options button{background:white;color:var(--link);border:1px solid #cedaf0;padding:8px 14px;font-weight:700}
+.fm-options button:hover{background:#e9f1ff}
+.fm-shell{padding:env(safe-area-inset-top) 0 calc(84px + env(safe-area-inset-bottom))}
+.fm-shell main,.fm-header{width:100%;max-width:1100px;margin:auto}
+.fm-header{justify-content:space-between}
+.fm-header>a,.fm-header summary{display:flex;align-items:center;gap:6px;min-height:48px;cursor:pointer;font-weight:700}
+.fm-header details{position:relative}
+.fm-header details>div{position:absolute;right:0;z-index:45;width:min(300px,85vw);box-shadow:0 12px 40px #0f1b2d22}
+.fm-header details :is(a,button){display:flex;align-items:center;min-height:48px}
+.fm-tabs{position:fixed;inset:auto 0 0;display:flex;justify-content:center;background:white;border-top:1px solid var(--line);z-index:40;padding-bottom:env(safe-area-inset-bottom)}
+.fm-tabs a{flex:1;max-width:190px;display:grid;justify-items:center;align-content:center;gap:3px;min-height:68px;font-weight:700;font-size:12px;color:var(--muted-ink)}
+.fm-tabs a[aria-current]{color:var(--link);box-shadow:inset 0 3px var(--link)}
+.fm-shell .mobile-page-content{padding:20px;overflow:visible}
+.fm-shell .glass-card{background:white;border:1px solid var(--line);border-radius:18px;box-shadow:none}
+@media(min-width:768px){.fm-access>div{margin:4vh auto;background:white;padding:36px;border-radius:24px;max-width:520px;border:1px solid var(--line)}.fm-shell .mobile-page-content{padding:32px}.fm-header{border-radius:0 0 18px 18px}}

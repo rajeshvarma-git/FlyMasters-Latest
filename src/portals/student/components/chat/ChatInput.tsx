@@ -63,7 +63,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
 
   return (
     <div className="border-t bg-background p-4">
-      <div className="flex space-x-2 max-w-4xl mx-auto">
+      <div className={otpMode?"grid gap-4":"flex space-x-2 max-w-4xl mx-auto"}>
         <Input
           ref={inputRef}
           value={currentInput}
@@ -76,15 +76,15 @@ const ChatInput: React.FC<ChatInputProps> = ({
           maxLength={otpMode ? 6 : undefined}
           pattern={otpMode ? '\\d{6}' : undefined}
           aria-label={placeholder}
-          autoComplete="off"
+          autoComplete={otpMode?"one-time-code":"off"} inputMode={otpMode?"numeric":"text"}
         />
         <Button
           onClick={() => void handleSend()}
           disabled={isLoading || !isValid || disabled}
-          className="px-4"
-          aria-label="Send message"
+          className={otpMode?"fm-action":"px-4"}
+          aria-label={otpMode?"Verify code":"Send message"}
         >
-          {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Send className="h-4 w-4" />}
+          {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : otpMode?"Verify":<Send className="h-4 w-4" />}
         </Button>
       </div>
 

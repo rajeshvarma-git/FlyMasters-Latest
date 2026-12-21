@@ -1,3 +1,4 @@
+import '../../redesign/student.css';
 import { studentOtpPhone } from '@shared/studentOtpPhone';
 import { useEffect, useState } from 'react';
 import { Loader2, MessageCircle } from 'lucide-react';
@@ -124,6 +125,7 @@ export function WhatsAppVerificationGate({ children, portalUserId, onSignOut, ad
         setStep(saved.portal_required === false ? 'verified' : 'advisor');
         return;
       }
+      setWait(60);
       setDisplayPhone(result.phone_number);
       setStep('verified');
     } catch (error: any) {
@@ -155,9 +157,9 @@ export function WhatsAppVerificationGate({ children, portalUserId, onSignOut, ad
   if (step === 'verified') return <>{children}</>;
 
   return (
-    <section className={portalUserId ? "mx-auto flex h-dvh max-w-3xl flex-col bg-background shadow-lg" : "flex min-h-0 flex-col overflow-auto"}>
+    <section className={portalUserId ? "fm fm-entry" : "flex min-h-0 flex-col overflow-auto"}>
       {portalUserId && (
-        <header className="flex items-center gap-3 bg-gradient-to-r from-blue-600 to-sky-600 px-5 py-4 text-white">
+        <header className="shrink-0">
           <MessageCircle aria-hidden />
           <div className="flex-1">
             <h1 className="font-semibold">Fly Masters Advisor</h1>
@@ -168,12 +170,11 @@ export function WhatsAppVerificationGate({ children, portalUserId, onSignOut, ad
       )}
       {step === 'advisor' ? advisor : (
         <div className="flex flex-1 flex-col gap-4 overflow-auto p-4">
-          {portalUserId && <AdvisorOpening />}
-          {step === 'otp' && <div className="self-end rounded-2xl bg-primary px-4 py-2 text-primary-foreground">{displayPhone}</div>}
-          <div className="self-start rounded-2xl rounded-tl-sm bg-muted p-4 text-sm">
-            {step === 'otp' ? 'Enter the six-digit code I sent to your WhatsApp. It won’t be saved in this chat.' : 'What’s your WhatsApp number?'}
+          <div aria-live="polite">
+            <h2>{step==='otp'?'Enter the code':'Verify your WhatsApp number'}</h2>
+            <p>{step==='otp'?'We sent a six-digit code to '+displayPhone+'.':'Your advisor will help you build your study plan after verification.'}</p>
           </div>
-          <div className="mt-auto space-y-3 border-t pt-4">
+          <div className="space-y-3">
         {step === 'phone' ? (
           <>
             <div className="flex gap-2">
@@ -194,7 +195,7 @@ export function WhatsAppVerificationGate({ children, portalUserId, onSignOut, ad
               />
             </div>
             <p className="text-xs text-muted-foreground">India: 10 digits. Elsewhere: include + and your country code (11–15 digits total).</p>
-            <Button onClick={() => void requestCode()} disabled={sending || !studentOtpPhone(phone)}>
+            <Button className="fm-action" onClick={() => void requestCode()} disabled={sending || !studentOtpPhone(phone)}>
               {sending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
               Send WhatsApp code
             </Button>
@@ -217,7 +218,7 @@ export function WhatsAppVerificationGate({ children, portalUserId, onSignOut, ad
             </div>
           </div>
         )}
-        {status ? <p className="text-sm text-destructive">{status}</p> : null}
+        {status ? <p role="alert" className="text-sm text-destructive">{status}</p> : null}
           </div>
         </div>
       )}

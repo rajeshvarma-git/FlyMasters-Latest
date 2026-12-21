@@ -1,3 +1,4 @@
+import '../redesign/student.css';
 import { normalizePhone } from "@shared/identity.mjs";
 import { strongPassword } from "@shared/identity.mjs";
 import { useState, useEffect, useRef } from 'react';
@@ -357,43 +358,11 @@ const Auth = () => {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-background flex items-center justify-center p-6">
-      {/* Background Elements */}
-      <div className="absolute top-20 left-10 w-20 h-20 rounded-full bg-gradient-primary opacity-20 float-animation" />
-      <div className="absolute bottom-32 right-16 w-16 h-16 rounded-full bg-accent-cyan opacity-30 float-animation" style={{animationDelay: '2s'}} />
-      
-      <div className="w-full max-w-md">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <Link to="/" className="inline-flex items-center gap-2 text-muted-foreground hover:text-primary transition-colors mb-4">
-            <ArrowLeft className="w-4 h-4" />
-            Back to Home
-          </Link>
-          
-          <div className="flex items-center justify-center gap-3 mb-4">
-            <div className="w-12 h-12 rounded-full bg-gradient-primary flex items-center justify-center">
-              <GraduationCap className="w-8 h-8 text-white" />
-            </div>
-            <div>
-              <h1 className="font-bold text-xl">Fly AI Pathfinder</h1>
-              <p className="text-sm text-muted-foreground">University Selection</p>
-            </div>
-          </div>
-        </div>
-
-        <Card className="glass-card border-white/20">
-          <CardHeader className="text-center">
-            <CardTitle className="text-2xl">
-              {redirectTo === CHAT_PATH ? 'Sign in to use AI Chat' : 'Welcome'}
-            </CardTitle>
-            <CardDescription>
-              {redirectTo === CHAT_PATH
-                ? 'Please sign in or create an account to start chatting with our AI advisor'
-                : 'Sign in to your account or create a new one to get started'}
-            </CardDescription>
-          </CardHeader>
-          
-          <CardContent>
+    <div className="fm fm-access">
+      <div>
+        <Link to="/" aria-label="Fly Masters home"><span className="fm-logo">FM</span></Link>
+        <h1>Study abroad, one step at a time</h1>
+        <p className="text-muted-foreground">Sign in or create your account. We’ll verify your WhatsApp number in the advisor chat.</p>
             <Tabs value={tab} onValueChange={value=>{setTab(value);setError(null);}} className="w-full">
               <TabsList className="grid w-full grid-cols-3">
                 <TabsTrigger value="signin">Sign In</TabsTrigger>
@@ -457,6 +426,8 @@ const Auth = () => {
                 )}
 
                 <form onSubmit={handleSignUp} className="space-y-4">
+                  <h2 className="text-xl">Tell us about you</h2>
+                  <p className="text-sm">Use your name as it appears on your passport.</p>
                   {identityField}
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-2">
@@ -602,11 +573,8 @@ const Auth = () => {
                 </form>
               </TabsContent>
             </Tabs>
-          </CardContent>
-        </Card>
-
         <p className="text-center text-sm text-muted-foreground mt-6">
-          By continuing, you agree to our Terms of Service and Privacy Policy.
+          By continuing, you agree to our <Link to="/terms">Terms</Link> and <Link to="/privacy">Privacy Policy</Link>.
         </p>
       </div>
     </div>
