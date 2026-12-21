@@ -741,7 +741,7 @@ export function StudentDocuments() {
                         <Button
                           size="sm"
                           disabled={uploading === request.document_type}
-                          className="w-full sm:w-auto bg-primary hover:bg-primary/90"
+                          className="w-full sm:w-auto fm-primary"
                         >
                           <Upload className="w-4 h-4 mr-2" />
                           {uploading === request.document_type ? 'Uploading...' : uploadedDoc ? 'Re-upload' : 'Upload'}
@@ -905,7 +905,7 @@ export function StudentDocuments() {
                       <Button
                         size="sm"
                         disabled={uploading === item.document_type}
-                        className="w-full sm:w-auto bg-primary hover:bg-primary/90"
+                        className="w-full sm:w-auto fm-primary"
                       >
                         <Upload className="w-4 h-4 mr-2" />
                         {uploading === item.document_type

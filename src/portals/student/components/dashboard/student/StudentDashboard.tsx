@@ -208,7 +208,7 @@ export function StudentDashboard() {
         <button
           type="button"
           onClick={() => navigate('/student/messages')}
-          className="inline-flex items-center gap-2 rounded-xl bg-gradient-primary px-4 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-95"
+          className="fm-secondary inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold"
         >
           <Sparkles className="h-4 w-4" /> Ask your AI advisor
         </button>

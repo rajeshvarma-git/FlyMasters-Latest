@@ -79,7 +79,7 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | JOURNEY-2b | AI country/subject, token out of URL, universities pagination, CSP, duplicate fetch, profile scroll | CSP correction built and tested locally. Re-review and 24-hour live observation pending | `b4e26ed`, `a8a0d41`, `4585afd` | — |
 | LAUNCH-A | J6 core (alerts, reminders, dead links) + J7 core (branch isolation on API) + J8 core (360 px, speed, APK) + k6 | Not started | — | — |
 | REDESIGN R1–R6 | Original 30 student references | Reviewed at f107387, advisor labels updated | feat/student-redesign | Seven review findings passed at 390 and 1280 per reviewer |
-| REDESIGN-2 / UI-1 | Student Batch 1 · D1 local Latin fonts, D2 viewport-sized chat | Chrome with synthetic review student, Google font hosts blocked · Auth and Home at 390/1280, chat hit tests at 390×667, 390×844, 1280×720 and 1280×800 passed | Design d77c1bc · tokens 3bf9db7 | Home loading, header, colours and full visual recheck pending. No deployment. |
+| REDESIGN-2 / UI-1 | 21 Dec 2026 · Student Batch 1 · D1 local Latin fonts, D2 chat, D4 Home loading, D5 accessible header, action colours | Node 20 and PostgreSQL 1,212/1,212 then 1,213/1,213. Clean installs, typecheck, web and student-native builds passed twice. | Design d77c1bc · tokens 3bf9db7 · [Playwright checks](../../src/portals/student/redesign/browser-check.mjs) | Targeted Chrome checks passed. Batch 2, device QA and full 39-screen review pending. No deployment. |
 | OPS-B | Restore rehearsal, rollback runbook, env checks, npm audit, source-map alignment | Not started (parts pulled into launch night) | — | — |
 | JOURNEY-9 | Release candidate, UAT script, cleanup script | Not started | — | — |
 
@@ -226,6 +226,8 @@ flowchart TD
 | Roles and flows | [../ROLES-AND-FLOWS.md](../ROLES-AND-FLOWS.md) |
 
 ## REDESIGN-2 implementation notes
+
+**21 Dec 2026 · Student Batch 1.** After rebasing on ea0b6ae, D1 bb2d4c6 and D2 50558e9 passed with Google font hosts blocked. Chat hit tests passed at 390×667, 390×844, 1280×720 and 1280×800. D4 307db34 showed the offer stage after delayed profile, shortlist and application responses. D5 78461c9 retained support and sign-out under Me. The final colour pass covered repeated actions and empty states. Local Playwright used synthetic API responses with service workers blocked for fixture isolation. Evidence includes 8 initial and 31 final screenshots. Document rules, server work, client acceptance and the 14-workflow retest remain separate.
 
 Node 20.20.2 passed 1,212 of 1,212 tests on isolated PostgreSQL, including 48 screen checks. Typecheck, web build and student-native web assets passed. Browser and device acceptance remain pending.
 

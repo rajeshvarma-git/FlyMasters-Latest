@@ -75,6 +75,15 @@ try{
     assert.doesNotMatch(await page.locator('body').innerText(),/Something went wrong/i);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' overflows');
     await page.screenshot({path:output+'/'+name+'.png'});
+    const primary=page.locator('[role=dialog]:visible .fm-primary, main .fm-primary:visible');
+    if(await primary.count() && !name.startsWith('filters')){
+      const colors=await primary.evaluateAll(els=>els.map(el=>getComputedStyle(el).backgroundColor));
+      assert.equal(colors.filter(c=>c==='rgb(194, 65, 12)').length,1,name+' should have one orange action');
+      if(await primary.first().evaluate(el=>el.getBoundingClientRect().bottom>innerHeight-72)){
+        await primary.first().evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+        await page.screenshot({path:output+'/'+name+'-action.png'});
+      }
+    }
     console.log('PASS',name);
   };
   for(const [width,height] of [[390,844],[1280,800]]){
@@ -110,6 +119,19 @@ try{
     await page.locator('.fm-tabs a[href*="view=me"]').click();
     await page.getByRole('button',{name:'Sign out'}).waitFor();
     await shot('me-'+width);
+    for(const [route,ready] of [
+      ['documents','Upload'],['applications','You have an offer'],['shortlists','Give Consent'],
+      ['universities','Add']
+    ]){
+      await page.locator('.fm-tabs a[href*="view=me"]').click();
+      await page.locator('main a[href="/student/'+route+'"], .fm-tabs a[href="/student/'+route+'"]').first().click();
+      await page.getByText(ready,{exact:true}).first().waitFor();
+      await shot(route+'-'+width);
+    }
+    await page.getByRole('button',{name:/^Filters/}).click();
+    await page.getByRole('button',{name:'Show matches'}).waitFor();
+    await shot('filters-'+width);
+    await page.keyboard.press('Escape');
     await page.locator('nav.fm-tabs a[href="/student/messages"]').click();
     const input=page.locator('.fm-chat-composer :is(input,textarea)').first();
     await input.waitFor();
@@ -121,6 +143,12 @@ try{
         return rect.bottom<=document.querySelector('nav.fm-tabs').getBoundingClientRect().top &&
           document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2)===el;
       }), 'Covered composer at '+width+'x'+h);
+    }
+    empty=true;
+    for(const [path,label] of [['applications','No applications yet'],['shortlists','Browse universities'],['universities','Show all']]){
+      await page.goto(origin+'/student/'+path);
+      await page.getByText(label,{exact:true}).first().waitFor();
+      await shot(path+'-empty-'+width);
     }
     await page.evaluate(()=>{localStorage.clear();sessionStorage.clear()});
   }

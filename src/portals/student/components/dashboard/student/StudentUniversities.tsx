@@ -274,7 +274,7 @@ export function StudentUniversities() {
             </div>
             <button className="fm-secondary" onClick={()=>setFilters(true)}>Filters · {selectedCountry==='profile'?'My destinations':selectedCountry||'All countries'}</button>
             <Dialog open={filters} onOpenChange={setFilters}>
-              <DialogContent className="fm-sheet">
+              <DialogContent className="fm fm-sheet">
                 <DialogHeader><DialogTitle>Filters</DialogTitle><DialogDescription>Choose your destination</DialogDescription></DialogHeader>
             <select
               aria-label="Destination" value={selectedCountry}
@@ -289,14 +289,14 @@ export function StudentUniversities() {
                 <option key={country} value={country}>{country}</option>
               ))}
             </select>
-                <Button onClick={()=>setFilters(false)}>Show matches</Button>
+                <Button className="fm-primary" onClick={()=>setFilters(false)}>Show matches</Button>
               </DialogContent>
             </Dialog>
           </div>
         </CardContent>
       </Card>
 
-      {failed && <Button onClick={()=>setRetry(n=>n+1)}>Could not load universities. Retry</Button>}
+      {failed && <Button className="fm-primary" onClick={()=>setRetry(n=>n+1)}>Could not load universities. Retry</Button>}
       {universities.length === 0 ? (busy ? <p>Loading universities…</p> : failed ? null :
         <Card className="glass-card">
           <CardContent className="text-center py-12">
@@ -315,12 +315,12 @@ export function StudentUniversities() {
             </p>
             <div className="flex justify-center gap-2 mt-4">
               {preferredCountries.length === 0 ? (
-                <Button asChild>
+                <Button asChild className="fm-primary">
                   <Link to="/student/profile">Update My Profile</Link>
                 </Button>
               ) : (
                 <Button
-                  variant="outline"
+                  className="fm-primary"
                   onClick={() => {
                     resetPage();setSearchTerm('');
                     setSelectedCountry('');
@@ -382,7 +382,7 @@ export function StudentUniversities() {
                   )}
 
                   <div className="flex gap-2 pt-2">
-                    <Button size="sm" className="flex-1" disabled={isFavorite || ranking || !!savingId}
+                    <Button size="sm" className={isFavorite ? "flex-1 fm-secondary" : "flex-1 fm-primary"} disabled={isFavorite || ranking || !!savingId}
                       onClick={() => void toggleFavorite(university.id)}>
                       {isFavorite ? 'Added' : 'Add'}
                     </Button>
@@ -410,7 +410,7 @@ export function StudentUniversities() {
         </div>
       )}
 
-      {more && !failed && <Button disabled={busy} onClick={()=>setOffset(universities.length)}>{busy?'Loading…':'Load more'}</Button>}
+      {more && !failed && <Button className="fm-secondary" disabled={busy} onClick={()=>setOffset(universities.length)}>{busy?'Loading…':'Load more'}</Button>}
 
     </div>
   );

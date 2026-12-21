@@ -325,7 +325,7 @@ export function UniversityShortlists() {
                   aria-label="Go ahead with this university"
                   title="Go ahead — my counsellor can start the application"
                   disabled={busy}
-                  className="h-9 w-9 rounded-full bg-emerald-600 text-white hover:bg-emerald-700"
+                  className="fm-primary min-w-12"
                   onClick={() => void accept(item)}
                 >
                   <Check className="h-5 w-5" />
@@ -335,7 +335,7 @@ export function UniversityShortlists() {
                   aria-label="Not interested"
                   title="Not interested"
                   disabled={busy}
-                  className="h-9 w-9 rounded-full bg-rose-600 text-white hover:bg-rose-700"
+                  className="fm-secondary min-w-12"
                   onClick={() => void decline(item)}
                 >
                   <X className="h-5 w-5" />
@@ -369,7 +369,7 @@ export function UniversityShortlists() {
           <Card className="glass-card">
             <CardContent className="flex flex-wrap items-center justify-between gap-3 py-6">
               <p className="text-sm text-muted-foreground">Universities you save with the heart, or pick yourself, appear here.</p>
-              <Button asChild variant="outline" size="sm"><Link to="/student/universities">Browse universities</Link></Button>
+              <Button asChild className={groups.recommended.length ? 'fm-secondary' : 'fm-primary'} size="sm"><Link to="/student/universities">Browse universities</Link></Button>
             </CardContent>
           </Card>
         ) : <Results items={groups.mine} card={renderCard}/>}

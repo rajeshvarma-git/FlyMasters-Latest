@@ -233,7 +233,7 @@ export function StudentApplications() {
             <h3 className="mb-2 text-lg font-semibold">No applications yet</h3>
             <p className="mb-4 text-muted-foreground">When your counselor starts an application for you it appears here, with every step.</p>
             <div className="flex flex-wrap justify-center gap-2">
-              <Button asChild><Link to="/student/shortlists">Go to My Shortlists</Link></Button>
+              <Button asChild className="fm-primary"><Link to="/student/shortlists">Go to My Shortlists</Link></Button>
               <Button asChild variant="outline"><Link to="/student/messages">Message your advisor</Link></Button>
             </div>
           </CardContent>
