@@ -15,14 +15,17 @@ const entry=screens.filter(name=>name!=='StudentCaseChat').map(name=>'export {'+
 const result=await build({
   stdin:{resolveDir:fileURLToPath(new URL('.',import.meta.url)),contents:entry+`
     export {StudentTabs} from './StudentNavigation';
-    export {VerifiedStudentCaseChat,ChatHeading} from '../components/dashboard/student/StudentCaseChat';
+    export {default as ReferralLanding} from '../../../shared/ReferralLanding';
+    export {BranchChange} from './BranchChange';
+    export {StudentNavigation} from './StudentNavigation';
+    export {VerifiedStudentCaseChat,ChatHeading,CallReceipt} from '../components/dashboard/student/StudentCaseChat';
     export {Intake} from './Intake';
-    export {Me,Connectivity} from './Me';
+    export {Me,Connectivity,EmailDetails} from './Me';
     export {AdvisorAnswer} from './AdvisorAnswer';
     export {FileGuidance} from './Review';
     export {default as Auth,DeletionReceipt} from '../pages/Auth';
     export {DeleteAccount} from '../components/StoreInfo';
-    export {default as Code} from '../../../shared/components/WhatsAppCodeStep';
+    export {default as Code} from '../components/chat/ChatInput';
     export {LoadFailure} from '../../../shared/ScreenState';
   `},
   bundle:true,write:false,platform:'node',format:'cjs',jsx:'automatic',loader:{'.css':'empty'},
@@ -48,13 +51,13 @@ const covered=[];
 function screen(name,component,props,...expected){
   covered.push(name);
   test(name,()=>{
-    const html=renderToStaticMarkup(React.createElement(StaticRouter,{location:"/student"},React.createElement(mod.exports[component],props)));
+    const html=renderToStaticMarkup(React.createElement(StaticRouter,{location:name==='SignUp'?'/auth?mode=signup':name==='ResetPassword'?'/auth?mode=reset':'/student'},React.createElement(mod.exports[component],props)));
     if(component==='UniversityInfoView')assert.doesNotMatch(html,/Tuition:/);
     for(const text of expected)assert.ok(html.includes(text),name+' missing '+text);
   });
 }
-screen('SignIn','Auth',{},'Sign In','signin-password');
-screen('Otp','Code',{masked:'***1234'},'1234','one-time-code');
+screen('SignIn','Auth',{},'Sign In','signin-password','Phone, email or student login');
+screen('Otp','Code',{otpMode:true,phoneNumber:'***1234',isLoading:false},'1234','one-time-code','grid-cols-6','Verify code');
 screen('Notifications','StudentNotifications',{},'Updates','No notifications yet');
 screen('Applications','StudentApplications',{},'My Applications','Example College','Your counselor applies for you. You see every step here.');
 screen('Application','StudentApplications',{},'Application progress','Engineering');
@@ -66,11 +69,11 @@ screen('Chat','VerifiedStudentCaseChat',{},'Send message','Fly Masters assistant
 screen('EditProfile','StudentProfileForm',{},'Personal Information','Save Profile');
 screen('Documents','StudentDocuments',{},'My documents');
 screen('Matches','StudentUniversities',{},'Matches','My list');
-screen('Search','StudentUniversities',{},'Search universities','Destination');
+screen('Search','StudentUniversities',{},'Search universities','Filters');
 screen('Waiting','StudentDashboard',{},'Finding your counselor');
 screen('Journey','StudentDashboard',{},'Your journey','Coming soon');
 screen('MyList','UniversityShortlists',{},'My list','Put your favourite first. Your counselor applies in this order.');
-screen('DeleteAccount','DeleteAccount',{expanded:true},'Type DELETE','disabled','Cancel');
+screen('DeleteAccount','DeleteAccount',{expanded:true},'We delete','We keep','Type DELETE','disabled','Cancel');
 screen('DeleteDone','DeletionReceipt',{receipt:'Request received.'},'Deletion requested','Request received.');
 screen('LoadError','LoadFailure',{message:'Unable to load'},'role="alert"','Unable to load','Retry');
 screen('AboutYou','Intake',{field:'home_city'},'Where do you live?');
@@ -83,16 +86,20 @@ screen('Upload','FileGuidance',{enabled:true},'Ready to upload');
 screen('DocRejected','FileGuidance',{enabled:true,reason:'Missing page'},'Missing page','corrected file');
 screen('Me','Me',{},'Edit profile','Delete my account');
 screen('Offline','Connectivity',{initiallyOffline:true},'Reconnect');
-test('All original 30 screens have a reference and render case, with later designs tracked separately',async()=>{
+screen('VerifyEmail','EmailDetails',{email:'student@example.test'},'student@example.test','verification by code is unavailable');
+screen('ReferralLanding','ReferralLanding',{},'Checking your link');
+screen('SignUp','Auth',{},'Create account','signup-password','WhatsApp number');
+screen('ResetPassword','Auth',{},'Forgot password','reset-email');
+screen('UniversityDetails','UniversityInfoView',{universityId:'u1'},'Costs &amp; intake','All programmes');
+screen('ConsentList','UniversityShortlists',{},'Review consent');
+screen('CallRequested','CallReceipt',{},'Your call request');
+screen('BranchPicker','BranchChange',{},'Change branch','transfer');
+screen('SearchAll','StudentNavigation',{unread:0,chats:0},'Search everything','Updates');
+test('Release 1 screen map',async()=>{
   const names=await readdir(new URL('../../../../docs/design/student-redesign/',import.meta.url));
-  // Additional references as of 7dd554b. Remove entries as each gains a render case.
-  const pending=[
-    'BranchPicker','CallRequested','ConsentList','CountryGuide',
-    'Landing','NotFound','PublicChat','PublicDelete',
-    'PublicInfo','PublicUniversities','ReferralLanding','SearchAll',
-    'ServiceDetail','Travel','UniversityDetails','VerifyEmail',
-  ];
-  assert.ok(covered.length >= 30);
+  const pending=['CountryGuide','Landing','NotFound','PublicChat','PublicDelete',
+    'PublicInfo','PublicUniversities','ServiceDetail','Travel'];
+  assert.equal(covered.length,39);
   assert.deepEqual([...covered,...pending,'DesignSystem'].map(name=>name+'.dc.html').sort(),
     names.filter(n=>n.endsWith('.dc.html')).sort());
 });

@@ -27,10 +27,10 @@ const stages=[
  ['Offer','Review conditions with your counselor and tell them your decision.'],
  ['Visa','Coming soon']
 ];
-export function Journey({statuses}:{statuses:string[]}){
+export function Journey({statuses,expanded=false}:{statuses:string[];expanded?:boolean}){
   const accepted=statuses.some(s=>['offer_accepted','enrolled'].includes(s));
   const stage=accepted||statuses.includes('offer_received')?3:statuses.some(s=>!['draft','withdrawn','rejected'].includes(s))?2:1;
-  return <details className="fm-panel">
+  return <details open={expanded} className="fm-panel">
     <summary className="cursor-pointer list-none">
       <span className="flex justify-between font-bold">Your journey <span className="text-sm text-blue-700">Step {stage+1} of 5 ›</span></span>
       <span className="grid grid-cols-5 gap-1 text-center text-xs mt-4">

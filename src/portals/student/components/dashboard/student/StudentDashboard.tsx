@@ -1,10 +1,12 @@
+import {getMyCase} from '../../../lib/caseChatApi';
+import {loadStudentInbox} from '../../../lib/studentInbox';
 import {Journey,ActionCard,nextStep,type Step} from '../../../redesign/Journey';
 import { universityLink } from "@student/lib/universityBrowser";
 import { LoadFailure } from "@shared/ScreenState";
 import { statusInfo } from '@shared/applicationJourney';
 import { fetchAssignedChecklists, requiredDocumentProgress } from '@student/lib/crmApi';
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
   Clock,
@@ -83,6 +85,9 @@ function UniversityCard({ uni, onToggle, saving }: { saving:boolean; uni: Recomm
 }
 
 export function StudentDashboard() {
+  const {search}=useLocation();
+  const [contact,setContact]=useState('');
+  const [updates,setUpdates]=useState<string[]>([]);
   const { user, userProfile } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
@@ -118,10 +123,16 @@ export function StudentDashboard() {
 
   useEffect(() => {
     if (!user) return;
-    screenRead("recommendations", user.id, getMyRecommendations)
+    let active=true;
+    getMyCase().then(({owner})=>{if(active)setContact(owner?.role==='counselor'?owner.name:'')}).catch(()=>{});
+    loadStudentInbox(user.id).then(rows=>{
+      if(active)setUpdates(rows.filter(row=>Date.parse(row.created_at)>=Date.now()-7*86400000).slice(0,3).map(row=>row.title));
+    }).catch(()=>{});
+    screenRead("recommendations" , user.id, getMyRecommendations)
       .then(setRec)
       .catch((e) => setRecError(e instanceof Error ? e.message : 'Could not load your recommendations'));
     loadCounts().catch(() => {});
+    return ()=>{active=false};
   }, [user?.id, loadCounts]);
 
   const [saving,setSaving]=useState(false);
@@ -189,8 +200,21 @@ export function StudentDashboard() {
         </button>
       </div>
 
-      {counts && <Journey statuses={counts.statuses}/>}
+      {counts && <Journey statuses={counts.statuses} expanded={search==="?journey=open"}/>}
       {step && <Link className="block" to={step.to}><ActionCard step={step}/></Link>}
+      {user?.email && <Link className="block rounded-xl bg-blue-50 p-4 text-blue-900" to="/student/profile?section=email">Check your email for offer letters →</Link>}
+      {contact && <Link className="block fm-panel" to="/student/messages"><p className="fm-help">Your counselor</p><strong>{contact} · Chat →</strong></Link>}
+      {!!updates.length && <Link className="block fm-panel" to="/student/notifications"><h2 className="fm-section">This week</h2>
+        {updates.map((title,index)=><p className="mt-2" key={index}>{title}</p>)}</Link>}
+      {unis.some(uni=>/\d/.test(uni.tuitionFee || "")) && (
+        <section className="rounded-xl border border-border/60 bg-card p-4 sm:p-5">
+          <h2 className="font-semibold">Study costs</h2>
+          {unis.filter(uni=>/\d/.test(uni.tuitionFee || "")).map(uni=>(
+            <p key={uni.id} className="mt-2 text-sm">{uni.name} · Tuition {uni.tuitionFee}</p>
+          ))}
+          <Link to="/student/messages" className="mt-3 inline-flex text-sm font-medium text-primary hover:underline">Ask your advisor for a cost breakdown</Link>
+        </section>
+      )}
       {/* 2. Recommended universities (same as the chat) */}
       <section>
         <div className="mb-3 flex items-end justify-between gap-2">
@@ -237,15 +261,7 @@ export function StudentDashboard() {
         )}
       </section>
 
-      {unis.some(uni=>/\d/.test(uni.tuitionFee || "")) && (
-        <section className="rounded-xl border border-border/60 bg-card p-4 sm:p-5">
-          <h2 className="font-semibold">Study costs</h2>
-          {unis.filter(uni=>/\d/.test(uni.tuitionFee || "")).map(uni=>(
-            <p key={uni.id} className="mt-2 text-sm">{uni.name} · Tuition {uni.tuitionFee}</p>
-          ))}
-          <Link to="/student/messages" className="mt-3 inline-flex text-sm font-medium text-primary hover:underline">Ask your advisor for a cost breakdown</Link>
-        </section>
-      )}
+
 
       {/* 4. Counters */}
       <div className="grid grid-cols-3 gap-3">

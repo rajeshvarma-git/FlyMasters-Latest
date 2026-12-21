@@ -93,7 +93,8 @@ const Auth = () => {
 
   const [dial,setDial]=useState("+91");
   const [login,setLogin]=useState("");
-  const [tab,setTab]=useState(readReferral() ? "signup" : "signin");
+  const mode=new URLSearchParams(location.search).get('mode');
+  const [tab,setTab]=useState(mode==='reset'?'reset':mode==='signup'||readReferral()?'signup':'signin');
   const phoneLogin = /^[+0-9 ()-]+$/.test(login.trim());
   const number=normalizePhone(login.trim().startsWith("+") || dial==="+91" ? login : dial+login.trim().replace(/^0/,""));
   const identityField = <div className="space-y-2">
@@ -370,13 +371,13 @@ const Auth = () => {
       <div>
         <Link to="/" aria-label="Fly Masters home"><span className="fm-logo">FM</span></Link>
         {receipt && <DeletionReceipt receipt={receipt}/>}
-        <h1>Study abroad, one step at a time</h1>
-        <p className="text-muted-foreground">Sign in or create your account. We’ll verify your WhatsApp number in the advisor chat.</p>
+        <h1>{tab==='signup'?'Create account':tab==='reset'?'Forgot password?':'Sign in'}</h1>
+        <p className="text-muted-foreground">{tab==='signup'?'Verify your WhatsApp number once after creating your account.':tab==='reset'?'Use your registered email to reset your password.':'Use your WhatsApp number or email and password.'}</p>
             <Tabs value={tab} onValueChange={value=>{setTab(value);setError(null);}} className="w-full">
-              <TabsList className="grid h-auto w-full grid-cols-3">
+              <TabsList className="grid h-auto w-full grid-cols-[1fr_1fr_auto]">
                 <TabsTrigger value="signin">Sign In</TabsTrigger>
                 <TabsTrigger value="signup">Sign Up</TabsTrigger>
-                <TabsTrigger value="reset">Reset</TabsTrigger>
+                <TabsTrigger value="reset">Forgot password</TabsTrigger>
               </TabsList>
               
               <TabsContent value="signin" className="space-y-4">

@@ -28,7 +28,7 @@ const ChatInput: React.FC<ChatInputProps> = ({
   }, [isLoading]);
 
   const handleSend = async () => {
-    if (!currentInput.trim() || isLoading || disabled) return;
+    if (!currentInput.trim() || isLoading || disabled || (otpMode && !/^\d{6}$/.test(currentInput))) return;
     const message = currentInput.trim();
     setCurrentInput('');
     await onSendMessage(message);
@@ -64,6 +64,10 @@ const ChatInput: React.FC<ChatInputProps> = ({
   return (
     <div className="border-t bg-background p-4">
       <div className={otpMode?"grid gap-4":"flex space-x-2 max-w-4xl mx-auto"}>
+        <div className={otpMode?'relative focus-within:ring-2 focus-within:ring-blue-700 rounded-xl':'min-w-0 flex-1'}>
+          {otpMode && <div aria-hidden className="grid grid-cols-6 gap-1 pointer-events-none">
+            {Array.from({length:6},(_,i)=><span key={i} className={'grid h-14 place-items-center rounded-xl border bg-white text-xl font-bold '+(i===currentInput.length?'border-blue-700':'border-slate-300')}>{currentInput[i]}</span>)}
+          </div>}
         <Input
           ref={inputRef}
           value={currentInput}
@@ -71,13 +75,14 @@ const ChatInput: React.FC<ChatInputProps> = ({
           onKeyPress={handleKeyPress}
           placeholder={placeholder}
           disabled={isLoading || disabled}
-          className="flex-1 focus-visible:ring-2 focus-visible:ring-primary"
+          className={otpMode?"absolute inset-0 w-full h-full opacity-0":"w-full focus-visible:ring-2 focus-visible:ring-primary"}
           type={otpMode ? 'tel' : 'text'}
           maxLength={otpMode ? 6 : undefined}
           pattern={otpMode ? '\\d{6}' : undefined}
           aria-label={placeholder}
           autoComplete={otpMode?"one-time-code":"off"} inputMode={otpMode?"numeric":"text"}
         />
+        </div>
         <Button
           onClick={() => void handleSend()}
           disabled={isLoading || !isValid || disabled}

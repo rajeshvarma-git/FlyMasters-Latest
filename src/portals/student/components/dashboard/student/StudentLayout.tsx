@@ -1,4 +1,5 @@
-import { Me, Connectivity } from '../../../redesign/Me';
+import {BranchChange} from '../../../redesign/BranchChange';
+import { Me, EmailDetails } from '../../../redesign/Me';
 import { DeleteAccount } from '../../StoreInfo';
 import { StudentNavigation } from '../../../redesign/StudentNavigation';
 import { ScreenState, ScreenLoading, LoadFailure } from "@shared/ScreenState";
@@ -84,11 +85,13 @@ export function StudentLayout() {
     <div className="fm fm-shell">
       <StudentNavigation unread={unreadCount} chats={chatUnread}/>
       <main>
-        <Connectivity/>
+
         <ScreenState><Routes>
           {["visa","enrolled","whatsapp-updates"].map(path=><Route key={path} path={path} element={<ReleaseGate portal="student" route={"/"+path}>{null}</ReleaseGate>}/>)}
           <Route index element={<StudentContent />} />
           <Route path="profile" element={
+            location.search==='?section=email'?<EmailDetails email={user.email}/>:
+            location.search==='?section=branch'?<BranchChange/>:
             location.search==='?view=me'?<Me/>:
             location.search==='?section=delete'?<section className="mobile-page-content"><h1 className="text-2xl mb-4">Account deletion</h1><DeleteAccount expanded/></section>:
             <div className="mobile-page-content">
@@ -97,10 +100,10 @@ export function StudentLayout() {
                   <div className="w-10 h-10 rounded-full bg-gradient-primary flex items-center justify-center">
                     <User className="w-5 h-5 text-white" />
                   </div>
-                  My Profile
+                  Edit profile
                 </h1>
                 <p className="text-muted-foreground mt-2">
-                  Fill personal details, academics, and the countries you want to study in — then click Save Profile.
+                  Keep your contact details, studies and plans up to date.
                 </p>
               </div>
               <StudentProfileForm />
@@ -132,17 +135,8 @@ export function StudentLayout() {
               <StudentMessages defaultTab="ai" />
             </div>
           } />
-          {/* Old direct links to a single channel still work — they open Messages on the merged Team tab. */}
-          <Route path="chat" element={
-            <div className="mobile-page-content">
-              <StudentMessages defaultTab="team" />
-            </div>
-          } />
-          <Route path="telecaller-chat" element={
-            <div className="mobile-page-content">
-              <StudentMessages defaultTab="team" />
-            </div>
-          } />
+          <Route path="chat" element={<Navigate replace to="/student/messages"/>}/>
+          <Route path="telecaller-chat" element={<Navigate replace to="/student/messages"/>}/>
           <Route path="notifications" element={
             <div className="mobile-page-content">
               <StudentNotifications />

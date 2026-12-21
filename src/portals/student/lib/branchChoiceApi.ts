@@ -31,7 +31,7 @@ export async function fetchBranchOptions(): Promise<BranchOption[]> {
 
 /** branchId null = the student skipped, which means Head Office. */
 export function saveBranchChoice(branchId: string | null) {
-  return call<{ ok: boolean; branch: { id: string; name: string }; skipped: boolean }>('/__branch_choice', {
+  return call<{ ok: boolean; branch: { id: string; name: string }; skipped: boolean; changed:number }>('/__branch_choice', {
     method: 'POST',
     body: JSON.stringify({ branchId }),
   });

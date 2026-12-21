@@ -72,3 +72,8 @@
 .fm .fm-chip[data-tone=warning]{background:var(--warning-tint);color:var(--warning)}
 .fm .fm-chip[data-tone=danger]{background:var(--danger-tint);color:var(--danger)}
 .fm .fm-chip[data-tone=neutral]{background:var(--paper);color:var(--muted-ink)}
+
+.fm-sheet select,.fm-sheet button{min-height:48px}
+.fm-sheet select{width:100%;min-width:0}
+@media(max-width:639px){.fm-sheet[role=dialog]{top:auto;bottom:0;left:0;transform:none;max-width:none;border-radius:22px 22px 0 0;padding-bottom:calc(24px + env(safe-area-inset-bottom))}}
+.fm-shell main .mobile-page-content>div>header h1{font:var(--title)}

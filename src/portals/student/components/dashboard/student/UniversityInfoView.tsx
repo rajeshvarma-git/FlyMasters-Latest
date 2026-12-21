@@ -35,6 +35,7 @@ function Text({ label, value }: { label?: string; value: string }) {
  * made up to fill a gap.
  */
 export function UniversityInfoView({ universityId }: { universityId: string | null | undefined }) {
+  const [tab,setTab]=useState(0);
   const [state, setState] = useState<{ loading: boolean; error: string; data: PublishedUniversity | null }>({ loading: Boolean(universityId), error: '', data: null });
 
   useEffect(() => {
@@ -87,6 +88,11 @@ export function UniversityInfoView({ universityId }: { universityId: string | nu
         </div>
       </div>
 
+      <nav aria-label="University information" className="grid grid-cols-3 gap-1">
+        {['Overview','Costs & intake','All programmes'].map((label,index)=>
+          <button key={label} aria-pressed={tab===index} className="font-bold aria-pressed:bg-blue-50 aria-pressed:text-blue-800" onClick={()=>setTab(index)}>{label}</button>)}
+      </nav>
+      <div hidden={tab!==0} className="space-y-4">
       {info.basic.overview ? (
         <Block title="Overview" testId="info-overview"><Text value={info.basic.overview} /></Block>
       ) : null}
@@ -104,6 +110,17 @@ export function UniversityInfoView({ universityId }: { universityId: string | nu
         </Block>
       ) : null}
 
+      {hasAdmission ? (
+        <Block title="Admission requirements" testId="info-admission">
+          <Text label="Academic" value={info.admission.academic} />
+          <Text label="English language" value={info.admission.english} />
+          <Text label="Other" value={info.admission.other} />
+        </Block>
+      ) : null}
+
+      </div>
+      <div hidden={tab!==2}>
+        {!info.programs.length && <p>Programmes have not been published yet.</p>}
       {info.programs.length ? (
         <Block title="Programmes" testId="info-programs">
           <ul className="space-y-2">
@@ -118,18 +135,13 @@ export function UniversityInfoView({ universityId }: { universityId: string | nu
         </Block>
       ) : null}
 
+      </div>
+      <div hidden={tab!==1} className="space-y-4">
+        {!feeLine && !info.fees.other_costs && !info.intakes.length && !info.important_dates.length && <p>Ask your counselor for current costs and intake dates.</p>}
       {feeLine || info.fees.other_costs ? (
         <Block title="Fees" testId="info-fees">
           {feeLine ? <p className="font-medium">Tuition: {feeLine}</p> : null}
           <Text value={info.fees.other_costs} />
-        </Block>
-      ) : null}
-
-      {hasAdmission ? (
-        <Block title="Admission requirements" testId="info-admission">
-          <Text label="Academic" value={info.admission.academic} />
-          <Text label="English language" value={info.admission.english} />
-          <Text label="Other" value={info.admission.other} />
         </Block>
       ) : null}
 
@@ -181,6 +193,7 @@ export function UniversityInfoView({ universityId }: { universityId: string | nu
           </ul>
         </Block>
       ) : null}
+      </div>
     </div>
   );
 }

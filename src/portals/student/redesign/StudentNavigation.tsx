@@ -1,6 +1,6 @@
 import './student.css';
 import {Link,useLocation} from 'react-router-dom';
-import {Bell,House,GraduationCap,MessagesSquare,UserRound,Menu} from 'lucide-react';
+import {Bell,House,GraduationCap,MessagesSquare,UserRound,Menu,Search} from 'lucide-react';
 import {useAuth} from '@student/hooks/useAuth';
 
 import {GlobalSearch} from '@student/components/GlobalSearch';
@@ -28,11 +28,11 @@ export function StudentNavigation({unread,chats}:{unread:number;chats:number}){
   return <>
     <header className="fm-header">
       <Link to="/student" className="mr-auto">Fly Masters</Link>
+      <button className="min-w-12 grid place-items-center" aria-label="Search everything" onClick={()=>setSearch(true)}><Search size={20}/></button>
       <Link className="min-w-12 justify-center" aria-label={'Updates, '+unread+' unread'} to="/student/notifications"><Bell size={21}/>{unread||null}</Link>
       <details ref={menu} onKeyDown={e=>{if(e.key==='Escape')e.currentTarget.open=false;}}>
         <summary aria-label="More student links" className="min-w-12 justify-center"><Menu/></summary>
         <div className="fm-panel">
-          <button type="button" onClick={()=>{if(menu.current)menu.current.open=false;setSearch(true);}}>Search everything</button>
           <Link to="/student/shortlists">My list</Link>
           <Link to="/student/documents">Documents</Link>
           <Link to="/student/applications">Applications</Link>
@@ -53,7 +53,7 @@ export function StudentTabs({pathname,chats}:{pathname:string;chats:number}){
   const current=['shortlists','universities'].includes(section)?'universities':
     ['messages','chat','telecaller-chat'].includes(section)?'messages':
     ['profile','me','documents','applications','notifications'].includes(section)?'profile':'';
-  return     <nav className="fm-tabs" aria-label="Student">
+  return <nav className="fm-tabs" aria-label="Student">
       {items.map(([label,path,Icon])=><Link key={label} to={path==='profile'?'/student/profile?view=me':path?'/student/'+path:'/student'}
         aria-current={current===path?'page':undefined}><Icon aria-hidden size={22}/>
         <span>{label}{path==='messages' && chats>0?' ('+chats+')':''}</span></Link>)}

@@ -1,6 +1,6 @@
 import { universityLink } from "@student/lib/universityBrowser";
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@student/hooks/useAuth';
 import { supabase, universityPage } from '@student/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@student/components/ui/card';
@@ -50,11 +50,13 @@ export function StudentUniversities() {
   const [countries,setCountries]=useState<string[]>([]);
   const [names,setNames]=useState<Record<string,string>>({});
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [params,setParams]=useSearchParams();
+  const [searchTerm, setSearchTerm] = useState(params.get('q') || '');
   const [selectedCountry, setSelectedCountry] = useState('profile');
   const [savingId, setSavingId] = useState<string | null>(null);
   const [ranking, setRanking] = useState(false);
-  const [viewing, setViewing] = useState<University | null>(null);
+  const viewing=universities.find(row=>row.id===params.get('school'));
+  const [filters,setFilters]=useState(false);
 
   const move = async (index: number, delta: number) => {
     const before = [...favoriteIds];
@@ -78,6 +80,15 @@ export function StudentUniversities() {
     if(user) fetchPageData();
   }, [user?.id]);
 
+  const incomingQuery=params.get('q');
+  useEffect(()=>{
+    if(incomingQuery && incomingQuery!==searchTerm){
+      resetPage();
+      setSearchTerm(incomingQuery);
+      setSelectedCountry('');
+    }
+  },[incomingQuery]);
+
   const fetchPageData = async () => {
     try {
       setLoading(true);
@@ -98,7 +109,7 @@ export function StudentUniversities() {
 
       setPreferredCountries(destinations);
 
-      setSelectedCountry(destinations.length > 0 ? 'profile' : '');
+      setSelectedCountry(!params.has('q') && destinations.length > 0 ? 'profile' : '');
     } catch (error) {
       console.error('Error fetching universities:', error);
     } finally {
@@ -196,6 +207,19 @@ export function StudentUniversities() {
     );
   }
 
+  if(viewing)return <article className="fm-panel space-y-4" data-testid="university-panel">
+    <button className="text-blue-700 font-bold" onClick={()=>setParams({}, {replace:true})}>← Matches</button>
+    <h1 className="fm-title">{viewing.name}</h1>
+    <p>{[viewing.city,viewing.country].filter(Boolean).join(', ')}</p>
+    <UniversityInfoView key={viewing.id} universityId={viewing.id}/>
+    {viewing.website_url && /^https?:\/\//i.test(viewing.website_url) &&
+      <a className="block py-3 text-blue-700" onClick={universityLink} href={viewing.website_url} target="_blank" rel="noopener noreferrer">University website ↗</a>}
+    <button className="fm-action" disabled={ranking||!!savingId} onClick={()=>void toggleFavorite(viewing.id)}>
+      {favoriteIds.has(viewing.id)?'Remove from My list':'Save to My list'}
+    </button>
+    <Link className="block py-3 text-blue-700" to="/student/shortlists">My list →</Link>
+  </article>;
+
   return (
     <div className="space-y-6">
       <header>
@@ -248,6 +272,10 @@ export function StudentUniversities() {
                 />
               </div>
             </div>
+            <button className="fm-secondary" onClick={()=>setFilters(true)}>Filters · {selectedCountry==='profile'?'My destinations':selectedCountry||'All countries'}</button>
+            <Dialog open={filters} onOpenChange={setFilters}>
+              <DialogContent className="fm-sheet">
+                <DialogHeader><DialogTitle>Filters</DialogTitle><DialogDescription>Choose your destination</DialogDescription></DialogHeader>
             <select
               aria-label="Destination" value={selectedCountry}
               onChange={(e) => {resetPage();setSelectedCountry(e.target.value);}}
@@ -261,6 +289,9 @@ export function StudentUniversities() {
                 <option key={country} value={country}>{country}</option>
               ))}
             </select>
+                <Button onClick={()=>setFilters(false)}>Show matches</Button>
+              </DialogContent>
+            </Dialog>
           </div>
         </CardContent>
       </Card>
@@ -360,7 +391,7 @@ export function StudentUniversities() {
                       size="sm"
                       className="flex-1"
                       data-testid="view-university"
-                      onClick={() => setViewing(university)}
+                      onClick={() => { setParams({school:university.id,...(searchTerm?{q:searchTerm}:{})}); window.scrollTo(0,0); }}
                     >
                       View University
                     </Button>
@@ -380,29 +411,7 @@ export function StudentUniversities() {
       )}
 
       {more && !failed && <Button disabled={busy} onClick={()=>setOffset(universities.length)}>{busy?'Loading…':'Load more'}</Button>}
-      <Dialog open={Boolean(viewing)} onOpenChange={(open) => { if (!open) setViewing(null); }}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl" data-testid="university-panel">
-          {viewing ? (
-            <>
-              <DialogHeader>
-                <DialogTitle>{viewing.name}</DialogTitle>
-                <DialogDescription className="flex items-center gap-1">
-                  <MapPin className="w-3 h-3" />
-                  {viewing.city ? `${viewing.city}, ` : ''}{viewing.country}
-                </DialogDescription>
-              </DialogHeader>
-              <section data-testid="published-university-info">
-                <UniversityInfoView universityId={viewing.id} />
-              </section>
-              {viewing.website_url && /^https?:\/\//i.test(viewing.website_url) ? (
-                <a onClick={universityLink} href={viewing.website_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-primary underline">
-                  <ExternalLink className="w-4 h-4" /> University website
-                </a>
-              ) : null}
-            </>
-          ) : null}
-        </DialogContent>
-      </Dialog>
+
     </div>
   );
 }

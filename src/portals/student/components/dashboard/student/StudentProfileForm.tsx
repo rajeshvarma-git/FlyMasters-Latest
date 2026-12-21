@@ -262,6 +262,10 @@ export function StudentProfileForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
+      {user?.email && <section className="fm-panel">
+        <h2 className="fm-section">Account email</h2><p>{user.email}</p>
+        <p className="fm-help">Contact your counselor if this address needs to change.</p>
+      </section>}
       {/* Personal Information */}
       <Card>
         <CardHeader>

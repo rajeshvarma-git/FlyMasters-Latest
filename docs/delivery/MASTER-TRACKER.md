@@ -78,7 +78,8 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | JOURNEY-2 | Phone sign-in, OTP limits/lockout, onboarding resume, referral, reviewer limit, Sentry test button, DB report, purge preview, catalogue normaliser | Reviewed 21 Dec — OK (limits 30/IP, login credit, no per-row cleanup) | `49afb43`…`fbb31c0` | — |
 | JOURNEY-2b | AI country/subject, token out of URL, universities pagination, CSP, duplicate fetch, profile scroll | CSP correction built and tested locally. Re-review and 24-hour live observation pending | `b4e26ed`, `a8a0d41`, `4585afd` | — |
 | LAUNCH-A | J6 core (alerts, reminders, dead links) + J7 core (branch isolation on API) + J8 core (360 px, speed, APK) + k6 | Not started | — | — |
-| REDESIGN R1–R6 | Student app new design (30 screens) | Not started | Lane B | — |
+| REDESIGN R1–R6 | Original 30 student references | Reviewed at f107387, advisor labels updated | feat/student-redesign | Seven review findings passed at 390 and 1280 per reviewer |
+| REDESIGN-2 / UI-1 | Signed-in student app and account flows, design d77c1bc | Partial, see implementation notes below | Shared tokens 3bf9db7 | New visual review pending |
 | OPS-B | Restore rehearsal, rollback runbook, env checks, npm audit, source-map alignment | Not started (parts pulled into launch night) | — | — |
 | JOURNEY-9 | Release candidate, UAT script, cleanup script | Not started | — | — |
 
@@ -223,3 +224,30 @@ flowchart TD
 | Ops | [production-architecture.md](production-architecture.md), [observability.md](observability.md), [operations-runbook.md](operations-runbook.md), [backup-recovery.md](backup-recovery.md), [environments.md](environments.md) |
 | Student redesign mockups | `docs/design/student-redesign/` (Lane B adds) |
 | Roles and flows | [../ROLES-AND-FLOWS.md](../ROLES-AND-FLOWS.md) |
+
+## REDESIGN-2 implementation notes
+
+Node 20.20.2 passed 1,212 of 1,212 tests on isolated PostgreSQL, including 48 screen checks. Typecheck, web build and student-native web assets passed. Browser and device acceptance remain pending.
+
+The design has 49 HTML files. UI-1 tracks 39 student and account states. UI-2 owns the nine public screens. DesignSystem supplies tokens in student.css. React render tests check content and controls, including placeholders. They do not establish visual parity.
+
+| Reference | Component | Behaviour |
+|---|---|---|
+| ReferralLanding, SignIn, SignUp, ResetPassword | ReferralLanding, Auth | Referral link continues to signup. Existing phone, email and student login credentials are preserved. |
+| Otp, AboutYou, Welcome, Studies, Summary | WhatsAppVerificationGate, ChatInput, Intake, StudentCaseChat | One accessible six-digit field. The advisor controls the order of questions and edits. |
+| Main, Waiting, Journey, Notifications, SearchAll | StudentDashboard, Journey, StudentNotifications, StudentNavigation, GlobalSearch | Saved data drives next actions, recent updates, counselor and tuition. Search covers student links, chat excerpts, documents and paged universities. |
+| VerifyEmail | EmailDetails | Read-only saved address with a counselor link. No verification transaction. |
+| Matches, Search, University, UniversityDetails, Program | StudentUniversities, UniversityInfoView, Program | Country filter sheet, paged search, inline university page and three tabs. Published courses only. Saving remains university-level. |
+| MyList, ConsentList | UniversityShortlists | Counselor picks share the existing per-choice consent actions. |
+| Chat, ChatCatalogue, CallRequested | StudentMessages, StudentCaseChat, AdvisorAnswer, CallReceipt | One conversation and callback request. No promised call time. |
+| Documents, Upload, DocRejected, DocsLocked | StudentDocuments, FileGuidance | Country and shared requirements use existing permissions and review status. |
+| Applications, Application, Offer | StudentApplications, Offer | Active and finished applications share one view. |
+| Me, EditProfile, BranchPicker | Me, StudentProfileForm, BranchChange | Branch choices use active branches and report when staff ownership prevents a change. |
+| DeleteAccount, DeleteDone, Offline, LoadError | DeleteAccount, DeletionReceipt, Connectivity, ScreenState | Existing deletion request, one offline indicator and retry. |
+
+### Outstanding differences
+
+- Signup still collects email and name before verification. The server requires a valid email. Moving these fields after verification needs an account API change. Returning students keep password login and existing server challenges.
+- Recovery uses the existing email reset link. No student WhatsApp recovery or email code verification API was found. Profile contact editing does not verify a new login number.
+- Review with populated student data at 390 and 1280. Check data-dependent empty states, filters, consent, branch assignment and uploaded files. Do not infer programme fees, eligibility or counselor availability from mock data.
+- Removed unused StudentChatWidget, StudentPrivateChat, StudentTelecallerChat, StudentUnifiedChat and OfflineIndicator. Old chat links redirect to Messages. Matches no longer uses a detail dialog.

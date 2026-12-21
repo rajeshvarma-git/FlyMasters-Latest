@@ -579,6 +579,16 @@ export function StudentDocuments() {
   // Activated lists are visible even when the upload controls are locked.
   const shownChecklist = assigned.length || uploadAuth.enabled ? checklist : checklist.filter(namedForMe);
 
+  const activeCountries = new Set(assigned.map(list=>list.country).filter(Boolean));
+  const sections = new Map<string,typeof shownChecklist>();
+  for(const item of shownChecklist){
+    const country=item.country?.trim();
+    const places=country?.split(', ').filter(Boolean) || [];
+    const shared=places.length>1 && activeCountries.size>1 && [...activeCountries].every(name=>places.includes(name));
+    const title=item.already_available?'Already with us':!country || shared || /^(all|all countries|common)$/i.test(country)?'Needed for every country':country+' only';
+    if(!sections.has(title))sections.set(title,[]);
+    sections.get(title)!.push(item);
+  }
   const requiredTypes = new Set([
     ...shownChecklist.filter((item) => item.is_required).map((item) => item.document_type),
     ...requests.filter((req) => req.is_mandatory).map((req) => req.document_type),
@@ -767,7 +777,9 @@ export function StudentDocuments() {
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-3 p-4 pt-0 md:p-6 md:pt-0">
-            {shownChecklist.map((item) => {
+            {Array.from(sections,([title,items])=><section key={title} className="space-y-3">
+              <h3 className="fm-section">{title}</h3>
+              {items.map((item) => {
               const uploadedDoc = getUploadedDocument(item.document_type);
               const isUploaded = !!uploadedDoc;
               const uploadsEnabled = item.status !== "not_required" && canUploadType(item.document_type);
@@ -909,7 +921,7 @@ export function StudentDocuments() {
                   </div>
                 </div>
               );
-            })}
+            })}</section>)}
           </CardContent>
         </Card>
       )}

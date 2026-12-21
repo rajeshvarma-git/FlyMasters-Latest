@@ -12,6 +12,8 @@ export function Me(){
     <nav className="fm-panel divide-y" aria-label="My account">
       {['My list','Documents','Applications','Updates'].map((label,i)=>
         <Link key={label} className="flex justify-between items-center min-h-14 font-bold" to={'/student/'+['shortlists','documents','applications','notifications'][i]}>{label}<span aria-hidden>›</span></Link>)}
+      <Link className="flex items-center min-h-14 font-bold" to="/student?journey=open">My journey</Link>
+      <Link className="flex items-center min-h-14 font-bold" to="/student/profile?section=branch">Change branch</Link>
       <Link className="flex items-center min-h-14 text-red-700" to="/student/profile?section=delete">Delete my account</Link>
     </nav>
     <footer className="flex gap-5 text-blue-700">
@@ -27,7 +29,17 @@ export function Connectivity({initiallyOffline=typeof navigator!=='undefined' &&
     window.addEventListener('offline',sync);
     return ()=>{window.removeEventListener('online',sync);window.removeEventListener('offline',sync)};
   },[]);
-  return offline?<aside role="status" className="fm-panel bg-amber-50">
+  return offline?<aside role="status" className="sticky top-0 z-50 border-b bg-amber-50 p-3 text-center text-sm">
     <strong>You’re offline</strong><p>Reconnect before sending a message or saving changes.</p>
   </aside>:null;
+}
+
+export function EmailDetails({email}:{email?:string}){
+  return <section className="mobile-page-content space-y-4">
+    <h1 className="fm-title">Email for offer letters</h1>
+    {email&&<p className="fm-panel">{email}</p>}
+    <p>Email verification by code is unavailable. If this address needs changing, contact your counselor.</p>
+    <Link className="fm-action" to="/student/messages">Open chat</Link>
+    <Link className="block py-4" to="/student">Back to Home</Link>
+  </section>;
 }

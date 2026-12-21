@@ -1,3 +1,4 @@
+import {Phone} from 'lucide-react';
 import {AdvisorAnswer} from '../../../redesign/AdvisorAnswer';
 import {Intake} from '../../../redesign/Intake';
 import {isStoreReview} from "@student/lib/studentPreviewMock";
@@ -306,7 +307,8 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
             <div className="flex flex-wrap gap-3 px-4 py-2 text-sm">
               {onboarding && <a className="rounded-full bg-primary px-4 py-2 text-primary-foreground" href="/student">Open dashboard</a>}
               <button type="button" className="rounded-full border px-4 py-2" disabled={sending || requested}
-                onClick={() => send(CALL_REQUEST)}>{requested ? 'Call requested' : 'Request a call'}</button>
+                onClick={() => send(CALL_REQUEST)}><Phone aria-hidden className="inline mr-2" size={18}/>{requested ? 'Call requested' : 'Request a call'}</button>
+              {requested && <CallReceipt/>}
             </div>
           )}
           {/* Discard a draft if polling replaces the question or summary in another tab. */}
@@ -333,4 +335,8 @@ export function ChatHeading({owner}:{owner:CaseOwner|null}){
     <h1 className="text-lg">{staff?.name || 'Fly Masters assistant'}</h1>
     <p className="text-sm text-slate-600">{staff ? 'Your '+ROLE_LABEL[staff.role].toLowerCase() : 'Your counselor reads this chat'}</p>
   </header>;
+}
+
+export function CallReceipt(){
+  return <p role="status">Your call request is in this chat. You can keep asking questions here.</p>;
 }

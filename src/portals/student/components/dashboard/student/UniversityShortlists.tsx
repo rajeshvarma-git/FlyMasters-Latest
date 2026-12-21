@@ -375,7 +375,9 @@ export function UniversityShortlists() {
         ) : <Results items={groups.mine} card={renderCard}/>}
       </section>
 
-      <section className="space-y-3" aria-labelledby="shortlist-recommended">
+      <details className="space-y-3 fm-panel" open={groups.recommended.length>0}>
+        <summary className="min-h-12 font-bold cursor-pointer">Counselor picks · Review consent ({groups.recommended.length})</summary>
+        <section className="space-y-3" aria-labelledby="shortlist-recommended">
         <h2 id="shortlist-recommended" className="text-lg font-semibold">Recommended by your counselor ({groups.recommended.length})</h2>
         {groups.recommended.length === 0 ? (
           <Card className="glass-card">
@@ -385,7 +387,8 @@ export function UniversityShortlists() {
             </CardContent>
           </Card>
         ) : <Results items={groups.recommended} card={renderRecommended}/>}
-      </section>
+        </section>
+      </details>
 
       <UniversityDetailsDialog
         open={Boolean(viewing)}
