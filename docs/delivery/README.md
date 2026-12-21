@@ -1,5 +1,7 @@
 # FlyMasters · Delivery record
 
+**21 December 2026 · JOURNEY-2 · 49afb43.** Phone and email sign-in, WhatsApp verification, guided resume, referral continuity and device sign-out tested locally with synthetic accounts. Super Admin diagnostics and catalogue maintenance built in 69cb6b7, 94ba5b8 and d2cbd98. Real phones, hosted Sentry and client acceptance remain pending.
+
 **21 December 2026 · OPS-A review · fb062f1.** Production accepts missing markers with a warning. Staging and previews require a staging marker. Separate reporting projects, scrubbed errors, endpoint traces and 5xx/network references built. Hosted and device checks pending. [Deployment order](environments.md)
 
 **21 December 2026 · OPS-A · 7617468.** All portals and student Android. Request references, restricted monitoring, readiness, staging checks and encrypted backup job built. Hosted configuration, restore rehearsal, browser/device QA and owner sign-off pending. JOURNEY-3 verified in production per owner report.
@@ -10,8 +12,8 @@
 
 This order supersedes earlier open lists. Review each batch before starting the next.
 
-1. OPS-A pending review and hosted setup. Availability target 99.5%.
-2. JOURNEY-2 covers sign-in, OTP, onboarding and recovery with PostgreSQL limits.
+1. OPS-A live at 4d3663a per owner. Server transactions reported. Backup and staging verification remain open. Availability target 99.5%.
+2. JOURNEY-2 awaits review. Hold the next batch until requested.
 3. JOURNEY-4 and 5 cover conversion, transfers, history, documents and applications.
 4. JOURNEY-6 and 7 cover notifications, AI, chat, permissions, deletion and limits for AI, search, uploads, exports and imports.
 5. JOURNEY-8 and IOS-1 cover mobile, measured performance and iOS.

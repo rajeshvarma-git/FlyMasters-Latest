@@ -528,3 +528,21 @@ Pending full regression, visible browser verification and client approval. After
 - Student profile, public deletion, access, communications, Super Admin queue and staff records. Typed DELETE or verified public WhatsApp challenge. One pending request per account. Immediate session revocation and routine message suppression. Deadline in red when overdue. Approval runs separately from recoverable staff deletion.
 - Local Node 20 and disposable PostgreSQL. Initial test harness sent a GET body. Corrected and passed. Focused regression 47/47, followed by 15/15 overlapping deletion checks after named-target and legacy deletion safeguards. No skips. Typecheck, web build and native student bundle passed. Hyderabad used profile confirmation and Vizag used simulated public OTP. Confirmed one final simulated email per approval, duplicate approval refusal, Admin denial, zero remaining target files, unrelated file preservation, anonymised application and payment retention and 404 on staff reopen.
 - Live messaging, restored backups and legacy unlinked records were not exercised. Test public and in-app wording, all-device logout, red overdue state and delivery in a controlled browser and device run. Monitor the queue to meet the 30-day deadline. No automatic approval or retry after provider failure. No production changes.
+
+## JOURNEY-2
+
+21 December 2026 · Started clean on fix/student-atomic-intake at e779102, identical tree to main 4d3663a. Development only.
+
+| Scope | Revision | Local check |
+| --- | --- | --- |
+| 1–3 | 49afb43 | studentOtpFlow.db.test.mjs checks canonical login, duplicate contacts, cooldown, expiry, five wrong codes, send limits by phone and IP, simulated international refusal and failed delivery receipt. |
+| 4–7 | 49afb43 | studentOtpFlow.db.test.mjs and studentIntake.test.mjs cover resume at Goals and confirmation, edits, custom answers, separate qualifications, scoped staff access and locked features. |
+| 8–10 | 49afb43 | Same database journey covers idle session, second sign-in and independent logout, partner referral, login and recovery limits and five reviewer attempts per IP. |
+| A | 69cb6b7 | studentOtpFlow.db.test.mjs checks Admin rejection, Super Admin intentional 500, manual_test marker and audit. Verify both real projects after release. |
+| B/C | 94ba5b8, d2cbd98 | catalogMaintenance.db.test.mjs tests migration 025, report, applied and age guards, preview and preservation of raw bytes, display and dry-run counts. |
+
+Use an explicitly configured DATABASE_URL with a read-only user and migration 025 installed. Run `node scripts/db-size-report.mjs` for the top 15 tables and MIME groups. Run `node scripts/catalog-normalize.mjs` for a preview. The fixture had one university and one program to change. No connected catalogue was available for actual counts. Legacy display cleanup is read-only. No purge or normalizer apply ran. Purge estimates represent stored payload bytes, not guaranteed volume shrinkage.
+
+Pending real WhatsApp delivery, recovery email, physical reinstall and second phone, visible portal QA, Sentry receipt and owner approval. No merge or deployment.
+
+Node 20.20.2 and isolated PostgreSQL 16 passed 1,107/1,107 with zero skips. The full run overlapped final edits. Focused onboarding checks passed 8/8 after delivery changes and catalogue tests passed 4/4 after the legacy display change. Typecheck, web build and student build passed.

@@ -1,5 +1,22 @@
 # FlyMasters · Client walkthrough and training guide
 
+### Student sign-in and advisor setup
+
+Use your phone and password, or continue with the same number to register. India is the default. For other countries use the picker or a full international number. Use your registered email for password recovery.
+
+```mermaid
+flowchart TD
+  A[Sign in or register] --> B{Verified and confirmed?}
+  B -->|Yes| H[Student home]
+  B -->|No| C[Resume advisor chat at first unfinished step]
+  C --> D[Verify WhatsApp if needed]
+  D --> E[About you] --> F[Goals] --> G[What you finished] --> I[Check your answers]
+  I -->|Edit any row| I
+  I -->|Confirm| H
+```
+
+You can ask the advisor a question during setup. Choose **Not sure** when undecided. Keep completed qualifications separate from the degree you want next. A referral remains attached when you return. Signing out ends only the current device session.
+
 ### Counselor calls and advisor chat
 
 In **Admin → Telecallers**, “Counselor · can call” identifies a counselor handling calling work. Their counseling role is unchanged. The advisor prioritizes active articles, offers general study guidance and acknowledges questions that need staff. Requesting another call during the next 24 hours keeps the original request open. The window starts at the first request.
