@@ -1,6 +1,8 @@
 // Use the student's pinned version, including after revision or retirement.
 export async function syncChecklistFile(client, doc, { previous, remove = false, studentId } = {}) {
   const owner = doc.user_id;
+  if (studentId && (previous?.status==='approved' || (remove && doc.status==='approved')))
+    throw Object.assign(new Error("Approved documents cannot be changed or deleted."),{code:"APPROVED_DOCUMENT"});
   if (studentId && previous && (previous.user_id !== owner || previous.document_type !== doc.document_type))
     invalid("The document owner and type must match.");
   const { rows } = await client.query(

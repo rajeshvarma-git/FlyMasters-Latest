@@ -501,6 +501,8 @@ export async function checkMutation(viewer: Viewer | null, mutation: Mutation, m
   if (!viewer) return "Sign in required.";
   if (isBranchAdmin(viewer)) return branchAdminMutationError(viewer, mutation, matching);
   if (!OWNED.has(table) || READ_ONLY_OWNED.has(table)) return "Not allowed.";
+  if (table === "documents" && matching.some(row=>row.status==="approved" && row.user_id===viewer.userId))
+    return "Approved documents cannot be changed or deleted.";
   if (table === "user_favorites") {
     if (mutation.action === "insert") {
       const rows = mutation.rows;

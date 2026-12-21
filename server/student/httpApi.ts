@@ -516,7 +516,13 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
           matching = (await rowsForFilters(table, undefined, rowMatches)).filter((r) => wanted.has(String(r[key] ?? "")));
         }
       }
+      const blocked = async () => {
+        await getPool().query("INSERT INTO audit_log(actor_id,actor_role,action,entity,entity_id,detail) VALUES($1,'student','document.approved_change_denied','documents',$2,$3)",
+          [viewer?.userId,matching.find(r=>r.status==='approved' && r.user_id===viewer?.userId)?.id || null,JSON.stringify({operation:mutation.action})]);
+        sendJson(res,403,{error:"Approved documents cannot be changed or deleted."});
+      };
       const denied = await checkMutation(viewer, mutation, matching);
+      if (denied==="Approved documents cannot be changed or deleted.") return await blocked();
       if (denied) {
         sendJson(res, viewer ? 403 : 401, { error: denied });
         return;
@@ -525,6 +531,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
       try {
         result = await mutateAppState(mutation, viewer?.role === "student" ? viewer.userId : undefined);
       } catch (error: any) {
+        if (error?.code === "APPROVED_DOCUMENT") return await blocked();
         if (error?.code === "INVALID_DOCUMENT") return sendJson(res, 400, { error: error.message });
         // The whole mutation was rolled back; nothing was saved.
         if (error?.code === "RECORD_TYPE_CONFLICT" || error?.code === "UNAVAILABLE_UNIVERSITY") {

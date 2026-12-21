@@ -197,6 +197,9 @@ for (const branch of ["Hyderabad", "Vizag"]) {
     await db.mutateAppState({ table: "documents", action: "update", filters: [{ column: "id", op: "eq", value: doc.id }],
       payload: { status: "uploaded", file_path: replacement, admin_comments: null } }, student.id);
     await ok(h.review, other, doc, { status: "approved" });
+    for (const action of ["delete","update","upsert","insert"]) {
+      assert.match(await policy.checkMutation(viewer,{table:"documents",action,rows:[doc]},[{...doc,status:"approved"}]),/Approved documents/);
+    }
     assert.equal(await count("notifications"), 2);
     assert.equal(await count("document_notifications"), 0);
     assert.equal(await policy.canUseFile(viewer, doc.file_path, "write"), false);
