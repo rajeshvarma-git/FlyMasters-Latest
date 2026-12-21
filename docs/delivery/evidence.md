@@ -1,5 +1,10 @@
 # Dated development and verification log
 
+## OPS-A clean installation
+
+**21 December 2026 · OPS-A install correction · 7387c35.** Local development only. Node 20 clean install and web build passed with Capacitor postinstall enabled. No feature status or client acceptance change.
+Started clean at 6f92e37 on fix/student-atomic-intake. Exact browser, Node and React Sentry versions are 10.76.2. In a fresh temporary directory without node_modules or UPDATE_SENTRY_CAPACITOR, Node 20.20.2 and npm 11.12.1 installed 849 packages with npm ci --include=dev. Capacitor 4.6.0 check-siblings exited 0. npm run build passed in 68 seconds. Both package file hashes matched. Docker unavailable, so only the equivalent build steps ran on Windows. No application tests rerun. Helmet 9 declares Node 22 or newer. npm reported 15 moderate, six high and one critical advisory across the install. Review separately. Source map alignment is queued for OPS-B. Next check is independent clean install before promotion.
+
 ## OPS-A review
 
 21 December 2026 · [fb062f1](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fb062f1) · clean dev start 1b55852 compared to main 200b2f4. All portals, Node and Android. No business migrations or production changes.

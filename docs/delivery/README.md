@@ -16,7 +16,7 @@ This order supersedes earlier open lists. Review each batch before starting the 
 4. JOURNEY-6 and 7 cover notifications, AI, chat, permissions, deletion and limits for AI, search, uploads, exports and imports.
 5. JOURNEY-8 and IOS-1 cover mobile, measured performance and iOS.
 6. REDESIGN R1–R6 covers the student app.
-7. OPS-B covers 50-user k6, timed recovery, rollback, environment checks, shutdown and PR checks for dependencies and migrations.
+7. OPS-B covers 50-user k6, timed recovery, rollback, environment checks, shutdown and PR checks for dependencies and migrations. Upload private web source maps from the exact build Railway deploys or inject Sentry debug IDs so a separately built CI bundle cannot cause mismatched stack traces. Verify with a symbolicated test error.
 8. JOURNEY-9 is the release candidate.
 
 Use one instance and PostgreSQL including app_storage. Defer Redis until scaling or measurements warrant it. No new analytics or log platform, queues, Slack or bundle gate in this release.
