@@ -92,24 +92,24 @@
 "y": 2664,
 "w": 390,
 "h": 844,
-"title": "Sign in with WhatsApp"
+"title": "Sign in: number + password"
 },
 "Otp.dc.html": {
-"x": 940,
+"x": 1880,
 "y": 2664,
 "w": 390,
 "h": 844,
-"title": "Code (wrong-code state)"
+"title": "WhatsApp code (sign-up or reset only)"
 },
 "AboutYou.dc.html": {
-"x": 1410,
+"x": 2350,
 "y": 2664,
 "w": 390,
 "h": 844,
 "title": "About you"
 },
 "Welcome.dc.html": {
-"x": 1880,
+"x": 2820,
 "y": 2664,
 "w": 390,
 "h": 844,
@@ -117,21 +117,21 @@
 "is_interactive": true
 },
 "Studies.dc.html": {
-"x": 2350,
+"x": 3290,
 "y": 2664,
 "w": 390,
 "h": 844,
 "title": "What you finished"
 },
 "Summary.dc.html": {
-"x": 2820,
+"x": 3760,
 "y": 2664,
 "w": 390,
 "h": 844,
 "title": "Check and confirm"
 },
 "VerifyEmail.dc.html": {
-"x": 3290,
+"x": 4230,
 "y": 2664,
 "w": 390,
 "h": 844,
@@ -340,6 +340,20 @@
 "w": 390,
 "h": 844,
 "title": "Load error"
+},
+"SignUp.dc.html": {
+"x": 940,
+"y": 2664,
+"w": 390,
+"h": 844,
+"title": "Create account"
+},
+"ResetPassword.dc.html": {
+"x": 1410,
+"y": 2664,
+"w": 390,
+"h": 844,
+"title": "Forgot password"
 }
 },
 "order": [
@@ -355,6 +369,8 @@
 "NotFound.dc.html",
 "ReferralLanding.dc.html",
 "SignIn.dc.html",
+"SignUp.dc.html",
+"ResetPassword.dc.html",
 "Otp.dc.html",
 "AboutYou.dc.html",
 "Welcome.dc.html",
@@ -409,7 +425,7 @@
 "s2": {
 "x": 0,
 "y": 2514,
-"text": "2 \u00b7 Get started \u2014 one WhatsApp sign-in for new and returning students",
+"text": "2 \u00b7 Get started \u2014 WhatsApp code once at sign-up, then password",
 "kind": "title1",
 "maxW": 5200
 },
@@ -465,26 +481,26 @@
 "t1": {
 "x": 0,
 "y": -420,
-"text": "Fly Masters student journey \u2014 47 screens, Release 1",
+"text": "Fly Masters student journey \u2014 49 screens, Release 1",
 "kind": "title1",
 "maxW": 5200
 },
 "p1": {
-"x": 4290,
+"x": 4760,
 "y": 0,
 "w": 420,
 "fill": "blue",
 "text": "Rules\n\n1. Only what is in section 0.\n2. One orange primary action per screen.\n3. App has 4 tabs: Home, Matches, Chat, Me. Documents, Applications, Updates, branch and account live under Me / Home.\n4. One screen per job. States (error, empty, saved) are shown inside a screen, not as copies.\n5. 5 stages: Profile, Shortlist, Apply, Offer, Visa (coming soon).\n6. 48 px tap targets; plain words; money in \u20b9 lakhs.\n7. AI labels: 'From our university catalogue' / 'From Fly Masters FAQs'."
 },
 "p2": {
-"x": 4290,
+"x": 4760,
 "y": 760,
 "w": 420,
 "fill": "green",
-"text": "Navigation map\n\nPublic \u2192 Sign in (WhatsApp) \u2192 Code \u2192 About you \u2192 Goals \u2192 Studies \u2192 Check \u2192 Home\nReferral link \u2192 Sign in (partner kept)\nHome: next step card \u2192 Matches / Documents; search icon \u2192 Search everything; bell \u2192 Updates; email banner \u2192 Verify email\nMatches \u2192 University (tabs) \u2192 Program \u2192 Save \u2192 My list \u2192 Consent \u2192 Applications\nChat: phone icon \u2192 Call requested\nMe \u2192 Journey, Documents (\u2192 Upload / Fix), Applications (\u2192 Timeline \u2192 Offer), Edit profile, Change branch, Privacy, Delete account\nNo passwords: WhatsApp code only, so no separate sign-up or reset screens."
+"text": "Navigation map\n\nNew: Create account (number + password) \u2192 WhatsApp code (once) \u2192 About you \u2192 Goals \u2192 Studies \u2192 Check \u2192 Home\nReturning: Sign in (number + password) \u2192 Home\nForgot password \u2192 WhatsApp code \u2192 new password\nReferral link \u2192 Create account (partner kept)\nHome: next step card \u2192 Matches / Documents; search icon \u2192 Search everything; bell \u2192 Updates; email banner \u2192 Verify email\nMatches \u2192 University (tabs) \u2192 Program \u2192 Save \u2192 My list \u2192 Consent \u2192 Applications\nChat: phone icon \u2192 Call requested\nMe \u2192 Journey, Documents (\u2192 Upload / Fix), Applications (\u2192 Timeline \u2192 Offer), Edit profile, Change branch, Privacy, Delete account"
 },
 "p3": {
-"x": 4290,
+"x": 4760,
 "y": 1700,
 "w": 420,
 "fill": "orange",
