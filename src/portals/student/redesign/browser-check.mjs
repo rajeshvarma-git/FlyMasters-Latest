@@ -102,6 +102,14 @@ try{
     assert.deepEqual(await page.evaluate(()=>window.observed),{stale:false,loading:true});
     for(const table of ['profiles','university_shortlists','applications'])assert.ok(delayed.has(table),table);
     await shot('home-'+width);
+    const header=page.locator('header.fm-header');
+    assert.equal(await header.locator('button,a,summary').count(),3);
+    await header.getByRole('link',{name:'Fly Masters'}).waitFor();
+    await header.getByRole('button',{name:'Search everything'}).waitFor();
+    await header.getByRole('link',{name:/Updates, \d+ unread/}).waitFor();
+    await page.locator('.fm-tabs a[href*="view=me"]').click();
+    await page.getByRole('button',{name:'Sign out'}).waitFor();
+    await shot('me-'+width);
     await page.locator('nav.fm-tabs a[href="/student/messages"]').click();
     const input=page.locator('.fm-chat-composer :is(input,textarea)').first();
     await input.waitFor();

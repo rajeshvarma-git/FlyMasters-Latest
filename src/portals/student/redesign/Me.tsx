@@ -1,7 +1,10 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import {useAuth} from '@student/hooks/useAuth';
+import {whatsappLink} from '@student/lib/contact';
 
 export function Me(){
+  const {signOut}=useAuth();
   return <div className="mobile-page-content space-y-5">
     <h1 className="text-3xl">Me</h1>
     <section className="fm-panel space-y-4">
@@ -16,6 +19,11 @@ export function Me(){
       <Link className="flex items-center min-h-14 font-bold" to="/student/profile?section=branch">Change branch</Link>
       <Link className="flex items-center min-h-14 text-red-700" to="/student/profile?section=delete">Delete my account</Link>
     </nav>
+    <div className="flex flex-wrap gap-x-5 text-[var(--link)]">
+      <a className="py-4" href={whatsappLink('Hi, I need help with my study abroad application.')}>WhatsApp support</a>
+      <a className="py-4" href="tel:+919259597979">Call support</a>
+      <button className="py-4" type="button" onClick={()=>void signOut()}>Sign out</button>
+    </div>
     <footer className="flex gap-5 text-blue-700">
       <Link className="py-4" to="/privacy">Privacy</Link><Link className="py-4" to="/terms">Terms</Link>
     </footer>
