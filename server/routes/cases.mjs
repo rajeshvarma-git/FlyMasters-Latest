@@ -1667,7 +1667,8 @@ export async function saveStudentProfile(user, body) {
   const pick = keys => Object.fromEntries(keys.map(k => [k, body[k]]));
   return withStudentRecords(user.id, null, async (client, profile, lead) => {
     const registered = (await client.query("SELECT normalized_phone FROM auth_users WHERE id=$1",[user.id])).rows[0]?.normalized_phone;
-    if (body.phone && (!normalizePhone(body.phone) || normalizePhone(body.phone)!==registered))
+    if ([body.phone,body.whatsapp_number].some(value => value != null && value !== "" &&
+      (!normalizePhone(value) || normalizePhone(value)!==registered)))
       throw Object.assign(new Error("Verify the new mobile number with WhatsApp first."),{status:400});
     body = {...body,phone:registered || profile?.phone || null};
     const previous = profile?.updated_at ?? null;

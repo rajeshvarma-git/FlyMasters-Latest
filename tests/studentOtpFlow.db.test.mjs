@@ -501,8 +501,10 @@ test(
         await pool.query("ALTER TABLE app_records DROP CONSTRAINT reject_lead_update");
         const verify = () => call(wa + "verify-otp", { phone_number, code }, null);
         assert.deepEqual((await Promise.all([verify(), verify()])).sort(), [200, 400]);
+        const originalNumber=(await call(wa+"verification-status")).phone_number;
         const other = { phone_number: "+14165550124", change_number:true };
         await call(wa + "send-otp", other);
+        assert.equal((await call(wa+"verification-status")).phone_number,originalNumber);
         testIp=52;
         for (let i = 0; i < 5; i++) {
           const failed=await call(wa+"verify-otp",{...other,code:"000000"},i===4?429:400);
