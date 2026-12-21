@@ -116,20 +116,20 @@ export function StudentNotifications() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap gap-3 items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-gradient-primary flex items-center justify-center">
             <Bell className="w-5 h-5 text-white" />
           </div>
           <div>
-            <h1 className="text-2xl font-bold">Notifications</h1>
+            <h1 className="text-2xl font-bold">Updates</h1>
             <p className="text-muted-foreground">Stay updated on your application progress</p>
           </div>
         </div>
         <div className="flex gap-2">
           {unreadCount > 0 && (
             <Button variant="outline" size="sm" onClick={markAllAsRead}>
-              Mark All Read ({unreadCount})
+              Mark all read ({unreadCount})
             </Button>
           )}
         </div>
@@ -140,7 +140,7 @@ export function StudentNotifications() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Bell className="w-5 h-5" />
-            Recent Notifications
+            Recent updates
             {unreadCount > 0 && (
               <Badge variant="secondary" className="bg-primary/20 text-primary">
                 {unreadCount} new
@@ -187,7 +187,7 @@ export function StudentNotifications() {
                       <p className="text-sm text-muted-foreground">
                         {notification.message}
                       </p>
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap gap-3 items-center justify-between">
                         <span className="text-xs text-muted-foreground">
                           {format(new Date(notification.created_at), 'MMM dd, yyyy at HH:mm')}
                         </span>

@@ -1,3 +1,4 @@
+import {Journey,ActionCard,nextStep,type Step} from '../../../redesign/Journey';
 import { universityLink } from "@student/lib/universityBrowser";
 import { LoadFailure } from "@shared/ScreenState";
 import { statusInfo } from '@shared/applicationJourney';
@@ -24,31 +25,13 @@ import { screenRead } from "@shared/lib/screenReads";
 import { getMyRecommendations, type MyRecommendations, type RecommendedUniversity } from '@student/lib/caseChatApi';
 import { studentDisplayName } from './studentIdentity';
 
-type Counts = { step: Step; saved: number; documents: number | string; applications: number };
+type Counts = { statuses:string[]; step: Step; saved: number; documents: number | string; applications: number };
 
 function greeting() {
   const h = new Date().getHours();
   if (h < 12) return 'Good morning';
   if (h < 17) return 'Good afternoon';
   return 'Good evening';
-}
-
-type Step = { title: string; detail: string; action: string; to: string };
-
-function nextStep(assigned: Awaited<ReturnType<typeof fetchAssignedChecklists>> | null, statuses: string[], consent: boolean): Step {
-  const track = { action: 'View applications', to: '/student/applications' };
-  if (statuses.some(s => ['offer_accepted','enrolled'].includes(s)))
-    return { ...track, title: 'Offer accepted', detail: 'You have completed the application journey.' };
-  const available = assigned?.checklists.flatMap(list => list.items).filter(item => item.upload_allowed && !item.already_available);
-  const rejected = available?.find(item => item.status === 'resubmit');
-  const upload = { action: 'Open documents', to: '/student/documents' };
-  if (rejected) return { ...upload, title: 'Re-upload ' + rejected.document_type, detail: rejected.rejection_reason || 'Please provide a corrected file.' };
-  if (consent) return { title:'Review your shortlist', detail:'Your counselor needs your consent before applying.', action:'Review choices', to:'/student/shortlists' };
-  const missing = available?.filter(item => item.status === 'pending' && !item.document_id && item.is_required);
-  if (missing?.length) return { ...upload, title:'Upload your documents', detail:[...new Set(missing.map(item => item.document_type))].join(', ') };
-  if (statuses.some(s => !['withdrawn','rejected','draft'].includes(s)))
-    return { ...track, title:'Track your applications', detail:'See the latest status from your counselor.' };
-  return { title:'Build your shortlist', detail:'Save universities while you wait for your counselor.', action:'View shortlist', to:'/student/shortlists' };
 }
 
 function UniversityCard({ uni, onToggle, saving }: { saving:boolean; uni: RecommendedUniversity; onToggle: () => void }) {
@@ -111,18 +94,20 @@ export function StudentDashboard() {
 
   const loadCounts = useCallback(async () => {
     if (!user) return;
-    const [choices, favRes, docRes, appRes, assigned] = await Promise.all([
+    const [choices, favRes, docRes, appRes, assigned, lead] = await Promise.all([
       supabase.from('university_shortlists').select('student_consent,student_decision,status,application_id'),
       supabase.from('user_favorites').select('id', { count: 'exact' }).eq('user_id', user.id),
       supabase.from('documents').select('id', { count: 'exact' }).eq('user_id', user.id),
       supabase.from('applications').select('id, university_name, status', { count: 'exact' }).eq('user_id', user.id),
       fetchAssignedChecklists().catch(() => null),
+      supabase.from('student_leads').select('assigned_counselor_id').eq('user_id',user.id).maybeSingle(),
     ]);
     const consent = (choices.data || []).some(row => !row.student_consent && !row.application_id &&
       row.student_decision !== 'declined' && !['consented','applied','declined'].includes(row.status || ''));
     setApplicationLabels((appRes.data || []).map(app => [app.university_name, statusInfo(app.status).label].filter(Boolean).join(' — ')));
     setCounts({
-      step: nextStep(assigned, (appRes.data || []).map(app => app.status), consent),
+      statuses:(appRes.data||[]).map(app=>app.status),
+      step: nextStep(assigned, (appRes.data || []).map(app => app.status), consent, !lead.error && !lead.data?.assigned_counselor_id),
       saved: favRes.count || 0,
       documents: assigned?.activated ? requiredDocumentProgress(assigned.checklists) + "%" : docRes.count || 0,
       applications: appRes.count || 0,
@@ -164,7 +149,7 @@ export function StudentDashboard() {
   const plan = known
     ? [
         known.country && { label: 'Destination', value: known.country },
-        known.qualification && { label: 'Level', value: known.qualification },
+        known.qualification && { label: 'Completed', value: known.qualification },
         known.field && { label: 'Field', value: known.field },
       ].filter(Boolean) as { label: string; value: string }[]
     : [];
@@ -202,6 +187,8 @@ export function StudentDashboard() {
         </button>
       </div>
 
+      {counts && <Journey statuses={counts.statuses}/>}
+      {step && <Link className="block" to={step.to}><ActionCard step={step}/></Link>}
       {/* 2. Recommended universities (same as the chat) */}
       <section>
         <div className="mb-3 flex items-end justify-between gap-2">
@@ -256,25 +243,6 @@ export function StudentDashboard() {
           ))}
           <Link to="/student/messages" className="mt-3 inline-flex text-sm font-medium text-primary hover:underline">Ask your advisor for a cost breakdown</Link>
         </section>
-      )}
-
-      {/* 3. One next step */}
-      {step ? (
-        <Link
-          to={step.to}
-          className="flex items-center justify-between gap-4 rounded-2xl bg-gradient-to-r from-sky-600 to-indigo-600 p-5 text-white shadow-sm hover:opacity-95"
-        >
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wide text-white/75">Your next step</p>
-            <p className="mt-1 text-lg font-semibold">{step.title}</p>
-            <p className="mt-0.5 text-sm text-white/85">{step.detail}</p>
-          </div>
-          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-xl bg-white px-4 py-2 text-sm font-semibold text-indigo-700">
-            {step.action} <ArrowRight className="h-4 w-4" />
-          </span>
-        </Link>
-      ) : (
-        <div className="h-[104px] animate-pulse rounded-2xl bg-muted" />
       )}
 
       {/* 4. Counters */}
