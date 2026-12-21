@@ -29,6 +29,8 @@ test('catalogue dry runs count changes, preserve bytes and require aged applied 
     assert.equal((await pool.query('SELECT octet_length(content) n FROM catalog_files')).rows[0].n,4);
     await pool.query("INSERT INTO catalog_universities(id,country_code,country,name,normalized,slug,city,priority) VALUES ('u','US','USA',$1,'school','school','Evanston, Evanston',1)",["'School'"]);
     await pool.query("INSERT INTO catalog_programs(id,university_id,name,normalized,source_file,source_sheet,source_row,import_id,priority,fingerprint) VALUES ('p','u',$1,'course','file','sheet',1,$2,1,'x')",['"Course"',id]);
+    await pool.query("INSERT INTO app_records(id,table_name,data) VALUES ('old','universities',$1)",[{name:"'Legacy'",city:"City, City"}]);
+    assert.deepEqual((await pool.query("SELECT data FROM catalog_records WHERE id='old'")).rows[0].data,{name:'Legacy',city:'City'});
     const counts=await normalizeCatalogue(pool);
     assert.deepEqual([counts.catalog_universities,counts.catalog_programs,counts.applied],[1,1,false]);
     assert.deepEqual((await pool.query("SELECT name,fm_display(name) label,fm_display(city,true) city,fm_display('Illinois , Chicago',true) place FROM catalog_universities")).rows[0],

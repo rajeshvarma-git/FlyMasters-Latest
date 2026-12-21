@@ -45,7 +45,10 @@ SELECT p.id,'university_programs',
 FROM catalog_programs p JOIN catalog_school_keys k ON k.original=p.university_id
 JOIN catalog_universities u ON u.id=k.canonical WHERE p.active AND u.active
 UNION ALL
-SELECT r.id,r.table_name,r.data,r.branch_id,r.created_at,r.updated_at FROM app_records r
+SELECT r.id,r.table_name,r.data || jsonb_strip_nulls(jsonb_build_object(
+ 'name',fm_display(r.data->>'name'),'program_name',fm_display(r.data->>'program_name'),
+ 'university_name',fm_display(r.data->>'university_name'),'city',fm_display(r.data->>'city',true),
+ 'location',fm_display(r.data->>'location',true))),r.branch_id,r.created_at,r.updated_at FROM app_records r
 WHERE r.table_name IN ('universities','university_programs')
 AND NOT EXISTS (
  SELECT 1 FROM catalog_legacy_ids l
@@ -61,8 +64,8 @@ SELECT p.id,k.public_id university_id,fm_display(u.name) university_name,u.count
 FROM catalog_programs p JOIN catalog_school_keys k ON k.original=p.university_id
 JOIN catalog_universities u ON u.id=k.canonical WHERE p.active AND u.active
 UNION ALL
-SELECT id,data->>'university_id',data->>'university_name',data->>'country',data->>'location',
- data->>'degree',data->>'course',data->>'specialization',data->>'program_name',coalesce(data->>'is_active','true')='true'
+SELECT id,data->>'university_id',fm_display(data->>'university_name'),data->>'country',fm_display(data->>'location',true),
+ data->>'degree',data->>'course',data->>'specialization',fm_display(data->>'program_name'),coalesce(data->>'is_active','true')='true'
 FROM catalog_old_programs;
 
 CREATE OR REPLACE VIEW catalog_school_totals AS
@@ -71,5 +74,5 @@ FROM catalog_program_counts t
 JOIN catalog_school_keys k ON k.original=t.university_id
 JOIN catalog_universities u ON u.id=k.canonical WHERE u.active AND t.n>0
 UNION ALL
-SELECT data->>'country',data->>'university_name',data->>'university_id',data->>'location',1::bigint
+SELECT data->>'country',fm_display(data->>'university_name'),data->>'university_id',fm_display(data->>'location',true),1::bigint
 FROM catalog_old_programs;
