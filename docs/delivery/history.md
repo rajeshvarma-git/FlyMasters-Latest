@@ -1,6 +1,6 @@
 # Change history
 
-Through [7617468](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7617468cdff57cb7a15681404ba87f3f6efc5274) · compared with [main 200b2f4](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/200b2f469c75a85c6a984e8f7eb35b391dcc7e60) · 434 commits · 53 distinct PR numbers in commit titles.
+Through [fb062f1](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fb062f163b0eaaa4a2a190dd46d988455762a525) · compared with [main 200b2f4](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/200b2f469c75a85c6a984e8f7eb35b391dcc7e60) · 436 commits · 53 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 197 | 10 |
+| 2026-12 | 199 | 10 |
 
 ## Areas changed
 
@@ -21,11 +21,11 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 227 |
-| tests | 175 |
+| server | 228 |
+| tests | 176 |
 | src/portals/admin | 118 |
-| Other and shared files | 106 |
-| docs | 102 |
+| Other and shared files | 107 |
+| docs | 103 |
 | src/portals/student | 77 |
 | src/portals/counselor | 59 |
 | scripts | 40 |
@@ -36,6 +36,8 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
+| 2026-12-21 | [fb062f1](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fb062f163b0eaaa4a2a190dd46d988455762a525) |  | dev | OPS-A review: allow unmarked production, redact diagnostics and separate Sentry projects |
+| 2026-12-21 | [1b55852](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/1b558521713c22cf093b5b8ba2b765165bb6ea4a) |  | dev | OPS-A: record verification, owner setup, recovery and revised release order |
 | 2026-12-21 | [7617468](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7617468cdff57cb7a15681404ba87f3f6efc5274) |  | dev | OPS-A: trace API failures, isolate staging and add encrypted nightly backup job |
 | 2026-12-20 | [200b2f4](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/200b2f469c75a85c6a984e8f7eb35b391dcc7e60) | [#54](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/54) | shared | Merge pull request #54 from rajeshvarma-git/fix/student-atomic-intake |
 | 2026-12-20 | [7fe6700](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7fe67008120abedc4f63aa136f485ca3bb00f299) |  | shared | release status - register admin deletion-requests route (Super Admin only) |

@@ -1,5 +1,14 @@
 # Dated development and verification log
 
+## OPS-A review
+
+21 December 2026 · [fb062f1](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fb062f1) · clean dev start 1b55852 compared to main 200b2f4. All portals, Node and Android. No business migrations or production changes.
+
+- Supersedes the production marker prerequisite below. An unmarked production database warns. Cross-environment markers fail. PR previews follow staging checks including recipient restrictions.
+- Application logs retain redacted Pino messages without replacing global console methods. Error diagnostics include scrubbed stack frames and route context. A slow alert identifies the slowest sample. Expected 4xx and aborted requests avoid the popup.
+- Node 20.20.2 and isolated PostgreSQL 16 passed 1,099/1,099 without skips. Final focused checks passed 25/25 separately after adding slow sample coverage. In-memory SDK transport retained the endpoint and excluded test personal data. Typecheck, web, student and Android SDK 36 Java compilation passed. Vite warned about the student chunk size.
+- Initial builds exposed both public project identifiers in the Vite environment. Rebuilt with synthetic DSNs and verified only the correct one in each output. Private build generated 229 hidden maps and cleanup left zero. Actual GitHub upload, Sentry ingestion, physical crash test, visible browser and owner approval pending. Follow [Shiva's deployment order](environments.md). No merge or deployment.
+
 ## OPS-A
 
 21 December 2026 · [7617468](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7617468cdff57cb7a15681404ba87f3f6efc5274) · Development only. Clean checkout at 726f5c8 advanced to 7fe6700 and the supplied PR #54 baseline 200b2f4. No merge or deployment in this batch.
