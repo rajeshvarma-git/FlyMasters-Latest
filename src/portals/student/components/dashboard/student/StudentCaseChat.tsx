@@ -1,3 +1,4 @@
+import {AdvisorAnswer} from '../../../redesign/AdvisorAnswer';
 import {Intake} from '../../../redesign/Intake';
 import {isStoreReview} from "@student/lib/studentPreviewMock";
 import {useChatScroll} from "@shared/components/useChatScroll";
@@ -75,8 +76,8 @@ function Bubble({ m, onRetry }: { m: DisplayMessage; onRetry?: () => void }) {
             {m.sender_name || 'Fly Masters'} · {ROLE_LABEL[m.sender_role]}
           </p>
         )}
-        <p className="text-sm leading-relaxed whitespace-pre-wrap">{m.body}</p>
-        {m.source === 'catalogue' && <small>Catalogue</small>}
+        {m.sender_role==='ai' ? <AdvisorAnswer body={m.body} source={m.source}/> :
+          <p className="text-sm leading-relaxed whitespace-pre-wrap">{m.body}</p>}
         {m.source === 'faq' && (
           <p className="text-[11px] mt-2 text-muted-foreground flex items-center gap-1">
             {m.review_status === 'corrected' ? (
