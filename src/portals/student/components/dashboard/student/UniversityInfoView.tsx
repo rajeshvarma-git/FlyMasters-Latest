@@ -67,7 +67,7 @@ export function UniversityInfoView({ universityId }: { universityId: string | nu
   const asset = (file: string) => universityAssetUrl(universityId, file);
   const where = [info.basic.campus_location, [info.basic.city, info.basic.country].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
   const images = [...info.branding.campus_images, ...info.branding.gallery];
-  const feeLine = [info.fees.tuition, info.fees.currency, info.fees.period ? `per ${info.fees.period.replace(/^per\s+/i, '')}` : ''].filter(Boolean).join(' ');
+  const feeLine = info.fees.tuition.trim() && [info.fees.tuition, info.fees.currency, info.fees.period ? `per ${info.fees.period.replace(/^per\s+/i, '')}` : ''].filter(Boolean).join(' ');
   const hasAdmission = info.admission.academic || info.admission.english || info.admission.other;
   const webLinks = [
     info.links.website ? { label: 'Official website', url: info.links.website } : null,

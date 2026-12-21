@@ -92,7 +92,7 @@ export function StudentLayout() {
           <Route index element={<StudentContent />} />
           <Route path="profile" element={
             location.search==='?view=me'?<Me/>:
-            location.search==='?section=delete'?<section className="mobile-page-content"><h1 className="text-2xl mb-4">Account deletion</h1><DeleteAccount/></section>:
+            location.search==='?section=delete'?<section className="mobile-page-content"><h1 className="text-2xl mb-4">Account deletion</h1><DeleteAccount expanded/></section>:
             <div className="mobile-page-content">
               <div className="mb-6">
                 <h1 className="text-3xl font-bold flex items-center gap-3">

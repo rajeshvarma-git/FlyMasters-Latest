@@ -19,8 +19,8 @@ export function Me(){
     </footer>
   </div>;
 }
-export function Connectivity(){
-  const [offline,setOffline]=React.useState(()=>typeof navigator!=='undefined' && navigator.onLine===false);
+export function Connectivity({initiallyOffline=typeof navigator!=='undefined' && navigator.onLine===false}:{initiallyOffline?:boolean}={}){
+  const [offline,setOffline]=React.useState(initiallyOffline);
   React.useEffect(()=>{
     const sync=()=>setOffline(!navigator.onLine);
     window.addEventListener('online',sync);

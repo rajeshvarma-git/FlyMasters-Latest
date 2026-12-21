@@ -17,7 +17,15 @@ import { getDefaultRoute, resolvePostLoginRedirect, CHAT_PATH } from '@student/l
 import { supabase } from '@student/integrations/supabase/client';
 import { readReferral, clearReferral } from '@shared/ReferralLanding';
 
+export function DeletionReceipt({receipt}:{receipt:string}){
+  return <section className="fm-panel my-4" role="status">
+    <h2 className="text-xl">Deletion requested</h2><p>{receipt}</p>
+  </section>;
+}
+
 const Auth = () => {
+  const [receipt]=useState(()=>{try{return sessionStorage.getItem("fm.deletionReceipt")}catch{return null}});
+  useEffect(()=>{if(receipt)sessionStorage.removeItem("fm.deletionReceipt")},[receipt]);
   const navigate = useNavigate();
   const signingUp = useRef(false);
   const location = useLocation();
@@ -361,10 +369,11 @@ const Auth = () => {
     <div className="fm fm-access">
       <div>
         <Link to="/" aria-label="Fly Masters home"><span className="fm-logo">FM</span></Link>
+        {receipt && <DeletionReceipt receipt={receipt}/>}
         <h1>Study abroad, one step at a time</h1>
         <p className="text-muted-foreground">Sign in or create your account. We’ll verify your WhatsApp number in the advisor chat.</p>
             <Tabs value={tab} onValueChange={value=>{setTab(value);setError(null);}} className="w-full">
-              <TabsList className="grid w-full grid-cols-3">
+              <TabsList className="grid h-auto w-full grid-cols-3">
                 <TabsTrigger value="signin">Sign In</TabsTrigger>
                 <TabsTrigger value="signup">Sign Up</TabsTrigger>
                 <TabsTrigger value="reset">Reset</TabsTrigger>

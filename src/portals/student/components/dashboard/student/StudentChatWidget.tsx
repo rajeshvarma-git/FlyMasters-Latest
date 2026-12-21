@@ -30,7 +30,7 @@ function readPos(): Pos {
   } catch {
     /* storage blocked — use the default spot */
   }
-  return { right: 28, bottom: 28 };
+  return { right: 28, bottom: 88 };
 }
 
 function clampPos(p: Pos): Pos {
@@ -38,7 +38,7 @@ function clampPos(p: Pos): Pos {
   const maxBottom = Math.max(MARGIN, window.innerHeight - BUTTON - MARGIN);
   return {
     right: Math.min(Math.max(p.right, MARGIN), maxRight),
-    bottom: Math.min(Math.max(p.bottom, MARGIN), maxBottom),
+    bottom: Math.min(Math.max(p.bottom, 88), maxBottom),
   };
 }
 
@@ -122,15 +122,16 @@ export function StudentChatWidget({ unread }: { unread: number }) {
   // it — never on top of it.
   const vw = window.innerWidth;
   const vh = window.innerHeight;
-  const panelH = Math.min(600, vh - MARGIN * 2);
+  const usableHeight = Math.max(160, vh - 76);
+  const panelH = Math.min(600, usableHeight - MARGIN * 2);
   const btnLeft = vw - pos.right - BUTTON;
   const btnTop = vh - pos.bottom - BUTTON;
   const onRight = btnLeft + BUTTON / 2 > vw / 2;
   const onBottom = btnTop + BUTTON / 2 > vh / 2;
   const clampX = (x: number) => Math.min(Math.max(MARGIN, x), vw - PANEL_W - MARGIN);
-  const clampY = (y: number) => Math.min(Math.max(MARGIN, y), vh - panelH - MARGIN);
+  const clampY = (y: number) => Math.min(Math.max(MARGIN, y), usableHeight - panelH - MARGIN);
   const spaceAbove = btnTop - MARGIN - 12;
-  const spaceBelow = vh - (btnTop + BUTTON) - MARGIN - 12;
+  const spaceBelow = usableHeight - (btnTop + BUTTON) - MARGIN - 12;
   let panelLeft: number;
   let panelTop: number;
   if (onBottom && spaceAbove >= panelH) {
