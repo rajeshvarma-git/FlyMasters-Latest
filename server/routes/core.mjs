@@ -226,16 +226,24 @@ function coalesceLeadRow(a, b) {
 
 /** Merge SQL + JSON lead rows and dedupe portal duplicates keyed by user_id or email. */
 function mergeLeadSources(sqlRows, jsonRows) {
+  // Preserve the first matching row across all three identities, including
+  // when a later coalesce replaces an earlier email or id.
   const combined = [];
+  const index = new Map();
+  const keys = row => ['id:'+row.id, row.user_id && 'user:'+row.user_id,
+    sameMailbox(row.email) && 'mail:'+sameMailbox(row.email)].filter(Boolean);
   for (const row of [...sqlRows, ...jsonRows]) {
-    const idx = combined.findIndex(
-      (existing) =>
-        String(existing.id) === String(row.id)
-        || (row.user_id && existing.user_id && String(existing.user_id) === String(row.user_id))
-        || emailsMatch(existing.email, row.email),
-    );
-    if (idx < 0) combined.push({ ...row });
-    else combined[idx] = coalesceLeadRow(combined[idx], row);
+    const positions = keys(row).flatMap(k=>Array.from(index.get(k) || []));
+    const pos = positions.length ? Math.min(...positions) : combined.length;
+    const before = combined[pos];
+    if (before) for (const key of keys(before)) {
+      index.get(key)?.delete(pos);
+    }
+    combined[pos] = coalesceLeadRow(before,row);
+    for (const key of keys(combined[pos])) {
+      if (!index.has(key)) index.set(key,new Set());
+      index.get(key).add(pos);
+    }
   }
   return combined;
 }
@@ -494,11 +502,11 @@ async function ensureAdminUser() {
   }
 }
 
-async function studentDirectory() {
-  const profiles = await jsonTable("profiles");
+async function studentDirectory(reads = {}) {
+  const profiles = await (reads.profiles ??= jsonTable("profiles"));
   let users = [];
   try {
-    const result = await pool.query("SELECT id, email, user_metadata, created_at FROM auth_users");
+    const result = await (reads.auth ??= pool.query("SELECT id, email, user_metadata, created_at FROM auth_users ORDER BY created_at DESC"));
     users = result.rows;
   } catch {
     users = [];
@@ -533,13 +541,13 @@ function accountRole(roles, authUsers, userId, email) {
 
 // Directory reads never provision accounts or republish profiles. Only explicit
 // account and profile actions may change the identity behind an assignment.
-async function loadCounselors() {
+async function loadCounselors(reads = {}) {
   const [sqlUsers, jsonCounselors, roles, profiles, authUsers] = await Promise.all([
     pool.query("SELECT id, email, first_name, last_name, phone, bio, specializations, created_at FROM counselor_users ORDER BY created_at DESC"),
     jsonTable("counselors"),
-    loadRoleRows(),
-    jsonTable("profiles"),
-    pool.query("SELECT id, email, user_metadata, created_at FROM auth_users").catch(() => ({ rows: [] })),
+    (reads.roles ??= loadRoleRows()),
+    (reads.profiles ??= jsonTable("profiles")),
+    (reads.auth ??= pool.query("SELECT id, email, user_metadata, created_at FROM auth_users ORDER BY created_at DESC")).catch(() => ({ rows: [] })),
   ]);
 
   const counselorIds = new Set(
@@ -643,11 +651,11 @@ async function loadRoleRows() {
   ];
 }
 
-async function loadUsers() {
+async function loadUsers(reads = {}) {
   const [authUsers, roles, profiles, sqlCounselors, memberships] = await Promise.all([
-    pool.query("SELECT id, email, user_metadata, created_at FROM auth_users ORDER BY created_at DESC"),
-    loadRoleRows(),
-    jsonTable("profiles"),
+    (reads.auth ??= pool.query("SELECT id, email, user_metadata, created_at FROM auth_users ORDER BY created_at DESC")),
+    (reads.roles ??= loadRoleRows()),
+    (reads.profiles ??= jsonTable("profiles")),
     pool.query("SELECT id, email, first_name, last_name, phone, created_at FROM counselor_users").catch(() => ({ rows: [] })),
     // Which branches each person belongs to. Carried on the user object so
     // callers that are branch-scoped can filter the directory — without it an
@@ -1374,7 +1382,11 @@ function stateTimingHeader() {
   return lastStateTimings.filter((t) => t.ms != null).map((t) => `${t.name};dur=${t.ms}`).join(", ");
 }
 
-async function loadStateUncached(scope = null) {
+async function loadStateUncached(scope = null, view = 'full') {
+  const reads = {};
+  const caller = view === 'caller';
+  const compact = view !== 'full';
+  const none = {rows:[]};
   const [
     sqlLeads,
     jsonLeads,
@@ -1407,49 +1419,55 @@ async function loadStateUncached(scope = null) {
     users,
   ] = await timedAll(STATE_PARTS, [
     scopedRows("student_leads", "created_at DESC", scope),
-    jsonTable("student_leads", { scope }),
-    scopedRows("documents", "created_at DESC", scope),
-    jsonTable("documents", { scope }),
-    jsonTable("applications", { scope }),
-    jsonTable("application_status_updates"),
-    scopedRows("university_shortlists", "created_at DESC", scope),
-    jsonTable("university_shortlists", { scope }),
-    pool.query("SELECT * FROM private_conversations ORDER BY last_message_at DESC NULLS LAST").catch(() => ({ rows: [] })),
-    jsonTable("private_conversations", { scope }),
-    pool.query("SELECT * FROM private_messages ORDER BY created_at ASC").catch(() => ({ rows: [] })),
-    jsonTable("private_messages", { scope }),
-    scopedRows("counselor_leave_requests", "applied_on DESC", scope),
-    pool.query(
+    jsonTable("student_leads", { scope, dashboard: view === "dashboard" }),
+    caller ? none : scopedRows("documents", "created_at DESC", scope),
+    caller ? [] : jsonTable("documents", { scope, dashboard: compact }),
+    caller ? [] : jsonTable("applications", { scope, dashboard: compact }),
+    compact ? [] : jsonTable("application_status_updates"),
+    compact && !scope?.allBranches ? none : scopedRows("university_shortlists", "created_at DESC", scope),
+    compact && !scope?.allBranches ? [] : jsonTable("university_shortlists", { scope }),
+    compact ? none : pool.query("SELECT * FROM private_conversations ORDER BY last_message_at DESC NULLS LAST").catch(() => ({ rows: [] })),
+    compact ? [] : jsonTable("private_conversations", { scope }),
+    compact ? none : pool.query("SELECT * FROM private_messages ORDER BY created_at ASC").catch(() => ({ rows: [] })),
+    compact ? [] : jsonTable("private_messages", { scope }),
+    caller ? none : scopedRows("counselor_leave_requests", "applied_on DESC", scope),
+    caller ? none : pool.query(
       `SELECT id, counselor_id, date::text AS date, clock_in::text AS clock_in, clock_out::text AS clock_out, total_hours, status
        FROM counselor_attendance ORDER BY date DESC`,
     ).catch(() => ({ rows: [] })),
-    scopedRows("counselor_salary_records", "year DESC, month DESC", scope),
+    compact ? none : scopedRows("counselor_salary_records", "year DESC, month DESC", scope),
     // Not branch-scoped: a notification belongs to a person (the callers keep
     // only the signed-in user's). Most are written without a branch, so a
     // branch-scoped read hid them from branch staff, who then only ever saw
     // the SQL copy — which "mark read" never touched.
     jsonTable("notifications"),
     pool.query("SELECT * FROM notifications ORDER BY created_at DESC").catch(() => ({ rows: [] })),
-    jsonTable("universities"),
-    catalogProgramCount(),
-    jsonTable("document_checklists"),
-    jsonTable("chat_sessions"),
-    jsonTable("chat_messages"),
-    jsonTable("telecaller_conversations", { scope }),
-    jsonTable("telecaller_messages", { scope }),
-    jsonTable("whatsapp_conversations", { scope }),
-    jsonTable("whatsapp_messages", { scope }),
-    studentDirectory(),
-    loadCounselors(),
-    loadUsers(),
+    compact ? [] : jsonTable("universities"),
+    compact ? 0 : catalogProgramCount(),
+    compact ? [] : jsonTable("document_checklists"),
+    compact ? [] : jsonTable("chat_sessions"),
+    compact ? [] : jsonTable("chat_messages"),
+    compact ? [] : jsonTable("telecaller_conversations", { scope }),
+    compact ? [] : jsonTable("telecaller_messages", { scope }),
+    compact ? [] : jsonTable("whatsapp_conversations", { scope }),
+    compact ? [] : jsonTable("whatsapp_messages", { scope }),
+    studentDirectory(reads),
+    loadCounselors(reads),
+    loadUsers(reads),
   ]);
 
-  const referralMap = await loadReferralMap();
+  const people = new Map();
+  directory.forEach((p,i)=>{
+    for(const key of ['uid:'+p.user_id, sameMailbox(p.email) && 'email:'+sameMailbox(p.email)])
+      if(key && !people.has(key)) people.set(key,i);
+  });
+  const referralMap = view==='dashboard' ? new Map() : await loadReferralMap();
   const allLeads = mergeLeadSources(
     sqlLeads.rows.map(asLead),
     jsonLeads.map(asLead).map(lead => withReferral(lead, referralMap)),
   ).map((lead) => {
-    const person = directory.find((item) => item.user_id === String(lead.user_id) || emailsMatch(item.email, lead.email));
+    const person = directory[Math.min(people.get('uid:'+lead.user_id) ?? Infinity,
+      people.get('email:'+sameMailbox(lead.email)) ?? Infinity)];
     if (!person) return lead;
     return {
       ...lead,
@@ -1607,10 +1625,10 @@ async function loadStateUncached(scope = null) {
 const STATE_CACHE_MS = Number(
   process.env.STATE_CACHE_MS ?? (process.env.RAILWAY_GIT_COMMIT_SHA || process.env.NODE_ENV === "production" ? 4000 : 0),
 );
-const stateCache = createStateCache({ ttlMs: STATE_CACHE_MS, compute: (scope) => loadStateUncached(scope) });
+const stateCache = createStateCache({ ttlMs: STATE_CACHE_MS, compute: loadStateUncached });
 studentCaseEvents.on("changed", stateCache.invalidate);
-async function loadState(scope = null) {
-  return stateCache.get(scopeKey(scope), scope);
+async function loadState(scope = null, view = 'full') {
+  return stateCache.get(view+':'+scopeKey(scope), scope, view);
 }
 
 async function notify(userId, title, message, type = "info", actionUrl = "", leadId = null) {
@@ -2341,7 +2359,7 @@ function threadBelongsToLeads(conversation, leads) {
 
 router.get("/api/telecaller/state", telecallerAuth, async (req, res) => {
   try {
-    const state = await loadState(req.scope);
+    const state = await loadState(req.scope,"caller");
     // A lead is in this telecaller's queue only when BOTH hold: it is assigned to them AND it sits in a
     // branch they currently belong to (`state` is already filtered by req.scope). An old or wrong
     // assignment therefore cannot expose a lead from another branch, and a lead with no branch stays out of
@@ -2352,12 +2370,18 @@ router.get("/api/telecaller/state", telecallerAuth, async (req, res) => {
       (lead) => lead.entity_type !== "student" && lead.lead_status !== "converted",
     );
 
-    const [allConversations, allMessages, waConv, waMsg] = await Promise.all([
-      jsonTable("telecaller_conversations"),
-      jsonTable("telecaller_messages"),
+    // Fetch messages only after the existing ownership and scope checks.
+    const threadRows = async (table,field,ids) => {
+      if (!ids.length) return [];
+      const {rows}=await pool.query(
+        "SELECT id,data,branch_id,created_at FROM app_records WHERE table_name=$1 AND data->>$2::text=ANY($3::text[]) ORDER BY created_at DESC",
+        [table,field,ids]);
+      return rows.map(({id,data,branch_id,created_at})=>({id,...data,branch_id,created_at}));
+    };
+    const [allConversations,waConv] = mineOpen.length ? await Promise.all([
+      threadRows("telecaller_conversations","telecaller_id",[String(req.user.id)]),
       jsonTable("whatsapp_conversations"),
-      jsonTable("whatsapp_messages"),
-    ]);
+    ]) : [[],[]];
     // Chats and WhatsApp threads follow the same rule as the leads: only through a lead that is mine now and in scope.
     const myStudentKeys = new Set(mineOpen.flatMap((lead) => [String(lead.user_id || ""), String(lead.id)]).filter(Boolean));
     const myConversations = allConversations.filter(
@@ -2370,6 +2394,10 @@ router.get("/api/telecaller/state", telecallerAuth, async (req, res) => {
         threadBelongsToLeads(row, mineOpen),
     );
     const myWhatsAppIds = new Set(myWhatsAppConversations.map((row) => String(row.id)));
+    const [allMessages,waMsg] = await Promise.all([
+      threadRows("telecaller_messages","conversation_id",[...myConversationIds]),
+      threadRows("whatsapp_messages","conversation_id",[...myWhatsAppIds]),
+    ]);
     // Students they converted that a counselor now owns: listed (Converted, conversion rate) but not theirs,
     // so they give no access to the student's chats.
     const convertedByMe = state.leads.filter(lead => isConvertedForAssignment(lead)
@@ -2999,7 +3027,8 @@ router.get("/api/lead-activity/:id",staffChatAuth,coverScope,(req,res)=>{
 router.get("/api/state", auth, coverScope, async (req, res) => {
   try {
     const started = Date.now();
-    const state = {...await loadState(req.scope)};
+    const dashboard = req.query?.view === 'dashboard';
+    const state = {...await loadState(req.scope, dashboard ? 'dashboard' : 'full')};
     // Apply effective memberships before exposing staff or dual-role picker rows.
     // Keep the shared cache intact for other scopes and Super Admin.
     if (!req.scope.allBranches && req.user.role !== "super_admin") {
@@ -3015,7 +3044,7 @@ router.get("/api/state", auth, coverScope, async (req, res) => {
       state.temporaryCoverage=req.coverage;
     }
     if (["admin", "super_admin", "branch_head"].includes(req.user.role)) {
-      await enrichAdminActivity(state);
+      if (!dashboard) await enrichAdminActivity(state);
       const events = await pool.query(`SELECT a.id, a.actor_id, a.actor_role, a.created_at, a.entity_id, a.action, a.detail
         FROM audit_log a JOIN app_records l ON l.id=a.entity_id AND l.table_name='student_leads'
         WHERE a.entity='student_leads' AND a.action IN ('lead.initial_assignment','lead.telecaller','lead.counselor',
@@ -3032,6 +3061,17 @@ router.get("/api/state", auth, coverScope, async (req, res) => {
     }
     state.notifications = state.notifications.filter((row) => String(row.user_id) === String(req.user.id));
     if (typeof res.set === "function") res.set("Server-Timing", [`total;dur=${Date.now() - started}`, stateTimingHeader()].filter(Boolean).join(", "));
+    if (dashboard) {
+      const fields = names => row => Object.fromEntries(names.map(key=>[key,row[key]]));
+      state.leads = state.leads.map(fields(['id','first_name','last_name','email','created_at','conversion_date',
+        'entity_type','lead_stage','lead_status','assigned_counselor_id','assigned_telecaller_id','preferred_countries']));
+      state.users = state.users.map(fields(['id','first_name','last_name','email']));
+      state.documents = state.documents.map(fields(['status','archived']));
+      state.applications = state.applications.map(fields(['status']));
+      state.leave = state.leave.map(fields(['status']));
+      state.attendance = state.attendance.map(fields(['date','clock_in','clock_out']));
+      state.shortlists = [];
+    }
     res.json(state);
   } catch (error) {
     if (databaseBusy(error)) return busyResponse(res);

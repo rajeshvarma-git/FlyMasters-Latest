@@ -194,10 +194,11 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
     }
 
     // Authentication, OTP and role discovery must work before the portal unlocks.
+    let requestViewer: Awaited<ReturnType<typeof viewerFromRequest>> | undefined;
     const bootstrap = req.method === "GET" && parsed.searchParams.get("table") === "user_roles" && url === "/__local_db";
     if (!bootstrap && ["/__local_db", "/__storage", "/__branches", "/__branch_choice",
       "/api/whatsapp/my-thread", "/api/whatsapp/app-message"].includes(url)) {
-      const viewer = await viewerFromRequest(req);
+      const viewer = requestViewer = await viewerFromRequest(req);
       const access = viewer?.role === "student" ? await studentPortalAccess(getPool(), viewer.userId) : null;
       if (access?.required) {
         sendJson(res, 403, access.verified ? ONBOARDING_REQUIRED : PORTAL_VERIFICATION_REQUIRED);
@@ -464,7 +465,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
 
     if (url === "/__local_db" && req.method === "GET") {
       await ensureSchema();
-      const viewer = await viewerFromRequest(req);
+      const viewer = requestViewer === undefined ? await viewerFromRequest(req) : requestViewer;
       const table = parsed.searchParams.get("table") || undefined;
       if (!table) {
         // The whole database in one response (every table, every email):

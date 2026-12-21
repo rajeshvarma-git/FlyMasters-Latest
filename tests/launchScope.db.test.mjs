@@ -26,6 +26,18 @@ test('LAUNCH-A HYD and VZG staff reads, updates, HR and partner boundaries',{ski
         const r=await request(url,method,body);
         assert.ok([403,404].includes(r.status),role+' '+url+' '+r.status);
       };
+      if(role==='admin'||role==='branch_head'){
+        const dashboard=await request('/api/state?view=dashboard');
+        assert.equal(dashboard.status,200);
+        const compact=JSON.parse(dashboard.text), full=JSON.parse(list.text);
+        assert.deepEqual(compact.leads.map(r=>r.id),full.leads.map(r=>r.id));
+        for(const key of ['leads','documents','applications','attendance','leave']){
+          for(const [i,row] of compact[key].entries()) for(const [field,value] of Object.entries(row))
+            assert.deepEqual(value,full[key][i][field],key+'.'+field);
+        }
+        assert.ok(!dashboard.text.includes(other.code+'Scholar'));
+        assert.ok(dashboard.text.length<list.text.length);
+      }
       if(role==='accountant'||role==='admin'){
         const hr=await request('/api/hr/state');
         assert.equal(hr.status,200);

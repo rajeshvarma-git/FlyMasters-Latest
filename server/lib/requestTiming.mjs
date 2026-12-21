@@ -9,6 +9,17 @@ const requests = new AsyncLocalStorage();
 // Log a stable statement ID, never parameters, literal SQL, paths with IDs or bodies.
 export function timePool(pool) {
   if (process.env.PERF_LOG !== "1") return;
+  if (process.env.NODE_ENV === 'test' && typeof pool.connect === 'function') {
+    const connect=pool.connect.bind(pool);
+    pool.connect=function(callback) {
+      const stats=requests.getStore();
+      if (!stats) return connect(callback);
+      const started=performance.now();
+      const record=()=>{stats.poolWaitMs+=performance.now()-started;};
+      if (callback) return connect((...args)=>{record();callback(...args);});
+      return connect().finally(record);
+    };
+  }
   pool.on("connect", client => {
     const query = client.query;
     client.query = function (...args) {
@@ -36,6 +47,7 @@ export function timePool(pool) {
 
 export function requestTiming(req,res,next) {
   const stats = { queries:0, dbMs:0, slowest:[] };
+  if (process.env.NODE_ENV==='test') stats.poolWaitMs=0;
   const start = performance.now();
   res.once("finish", () => timingLog.info({
     requestId:res.getHeader?.("X-Request-Id"),

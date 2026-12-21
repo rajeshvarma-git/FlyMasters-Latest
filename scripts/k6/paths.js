@@ -1,6 +1,6 @@
 export default {
-  admin:['admin','/api/state'],
-  branch:['branch_head','/api/state'],
+  admin:['admin','/api/state?view=dashboard'],
+  branch:['branch_head','/api/state?view=dashboard'],
   counselor:['counselor','/api/counselor/state'],
   leads:['telecaller','/api/telecaller/state'],
   hr:['accountant','/api/hr/state'],

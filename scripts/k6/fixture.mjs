@@ -54,6 +54,7 @@ export async function fixture(work,large=false){
       await pool.query('ANALYZE catalog_universities; ANALYZE app_records');
     }
     const app=express();
+    if(process.env.PERF_LOG==='1') app.use((await import('../../server/lib/requestTiming.mjs')).requestTiming);
     // Observe the driver code before the HTTP error scrubber removes it.
     if(large) for(const [name,db] of [['staff',pool],['student',getPool()]]){
       const connect=db.connect.bind(db);
