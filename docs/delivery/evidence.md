@@ -566,3 +566,25 @@ Node 20.20.2, PostgreSQL 16, fresh npm ci --include=dev without UPDATE_SENTRY_CA
 **21 December 2026 · JOURNEY-2b CSP · 4585afd.** Counselor document preview, Finance invoices and public video embeds built. Node 20 focused checks passed 20/20. Visible browser, production reporting and owner approval pending.
 
 Clean start at 07a650a on fix/student-atomic-intake against main 4d3663a. Typecheck, web and native student bundle passed. Tests cspFrames, authHttp, operations and documentWorkflow.db used an isolated PostgreSQL database. Enforced header checks exercise blob lifecycle, a simulated popup and video URL mapping. The first run skipped a database marker test before the isolated rerun. Actual browser PDF rendering, printing and video playback remain open. No release action. Follow the [24-hour rollout](observability.md#csp) after re-review and Shiva's approval.
+
+## LAUNCH-A re-check (Claude Delivery Lead)
+
+21 Dec 2026, 21:15 IST · `c1abdde` · dev only, not a production measurement.
+
+Clean `npm ci`. Full Node 20 suite: 1,135 tests, 1,134 pass, 0 fail, 1 skipped. Typecheck pass. `build` and `build:student` pass.
+
+k6 v0.57.0, 50 VUs, 5 min, ORIGINAL_MIX=1, default pools 10 staff + 5 student, local PostgreSQL 16 with max_connections=100; server, k6 and database on one 2-core host (load average 3.9). 11,439 requests, **0 errors**.
+
+| API | p95 | Threshold 1 s |
+|---|---:|---|
+| Admin | 1.27 s | over |
+| Branch Head | 1.22 s | over |
+| Caller leads | 1.10 s | over |
+| Counselor | 865 ms | ok |
+| Universities | 728 ms | ok |
+| Documents | 699 ms | ok |
+| Chat unread | 615 ms | ok |
+| Partner | 487 ms | ok |
+| HR | 333 ms | ok |
+
+Active client connections, sampled every 10 s: 1–5 of 17, so the pool was not saturated. The 0.74% errors in the Codex run came from its 20-slot local database. The remaining latency is CPU and response size on Admin, Branch Head and leads (1.5 GB served in 5 minutes). Production max_connections unverified.
