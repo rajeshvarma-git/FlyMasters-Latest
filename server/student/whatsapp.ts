@@ -1,3 +1,4 @@
+import { appLog } from "../lib/log.mjs";
 import {checkDelivery} from "../lib/erasure.mjs";
 import { personMatch } from "../lib/personMatch.mjs";
 import { allowedAttempt, clientIp } from "../lib/authAttempts.mjs";
@@ -67,6 +68,7 @@ export function isWhatsAppConfigured() {
 }
 
 function sendJson(res: ServerResponse, status: number, payload: unknown) {
+  if (status >= 400 && payload && typeof payload === "object") payload = {...payload,requestId:res.getHeader?.("X-Request-Id")};
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json");
   res.end(JSON.stringify(payload));
@@ -380,6 +382,7 @@ async function requireSession(req: IncomingMessage) {
   const token = readBearerToken(req);
   const staffAuth = token ? await staffFromJwt(token).catch(() => null) : null;
   if (staffAuth) {
+    (req as any).opsActor = {id:staffAuth.user.id,role:staffAuth.role};
     return { session: null as any, role: staffAuth.role, user: staffAuth.user };
   }
 
@@ -390,6 +393,7 @@ async function requireSession(req: IncomingMessage) {
     throw error;
   }
   const role = await getUserRole(session.user.id);
+  (req as any).opsActor = {id:session.user.id,role};
   return { session, role, user: session.user };
 }
 
@@ -642,7 +646,7 @@ async function handleSendOtp(req: IncomingMessage, res: ServerResponse) {
   } catch (error: any) {
     const metaCode = error?.details?.error?.code;
     const metaDetail = error?.details?.error?.error_data?.details;
-    console.error("[whatsapp] OTP send failed:", error?.message, metaCode ? `(Meta code ${metaCode})` : "", metaDetail || "");
+    appLog.error("[whatsapp] OTP send failed:", error?.message, metaCode ? `(Meta code ${metaCode})` : "");
     await patchOtp(getPool(), id, {
       status: "failed", error: String(error?.message || "").slice(0, 300),
     }).catch(() => null);
@@ -695,11 +699,11 @@ async function handleVerifyOtp(req: IncomingMessage, res: ServerResponse) {
   if (result.error) return sendJson(res, result.status, { error: result.error });
 
   await connectVerifiedChat(user, phone, result.records)
-    .catch((error) => console.error("[whatsapp] chat link failed:", error.message));
+    .catch((error) => appLog.error("[whatsapp] chat link failed:", error.message));
   // Same person on the web app and WhatsApp: fold the WhatsApp-only lead into this account.
   await import("../routes/cases.mjs")
     .then(({ linkWhatsAppLeads }) => linkWhatsAppLeads(user.id, phone))
-    .catch((error: any) => console.error("[whatsapp] linking WhatsApp lead failed:", error?.message || error));
+    .catch((error: any) => appLog.error("[whatsapp] linking WhatsApp lead failed:", error?.message || error));
   sendJson(res, 200, { ok: true, verified: true, phone_number: formatDisplayPhone(phone) });
 }
 
@@ -1287,7 +1291,7 @@ async function storeInboundMessage(value: any, logEntry?: { result: string; deta
             : null;
         })
         .catch((error: any) => {
-          console.error("[whatsapp] case chat handling failed:", error?.message || error);
+          appLog.error("[whatsapp] case chat handling failed:", error?.message || error);
           if (logEntry) {
             logEntry.result = "error";
             logEntry.detail = String(error?.message || error).slice(0, 200);

@@ -1,3 +1,4 @@
+import { appLog } from "./log.mjs";
 // ACCESS-02C: one place that decides who an account is.
 //
 // Role, enabled state and branches come only from SQL: auth_users, user_roles and
@@ -76,6 +77,6 @@ export function noteWarnings(identity) {
     const key = `${identity.id}:${w}`;
     if (warned.has(key)) continue;
     warned.add(key);
-    console.warn(`[identity] account ${identity.id}: ${w}`);
+    appLog.warn(`[identity] account warning: ${w}`);
   }
 }

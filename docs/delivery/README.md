@@ -1,5 +1,26 @@
 # FlyMasters · Delivery record
 
+**21 December 2026 · OPS-A review · fb062f1.** Production accepts missing markers with a warning. Staging and previews require a staging marker. Separate reporting projects, scrubbed errors, endpoint traces and 5xx/network references built. Hosted and device checks pending. [Deployment order](environments.md)
+
+**21 December 2026 · OPS-A · 7617468.** All portals and student Android. Request references, restricted monitoring, readiness, staging checks and encrypted backup job built. Hosted configuration, restore rehearsal, browser/device QA and owner sign-off pending. JOURNEY-3 verified in production per owner report.
+
+[Architecture](production-architecture.md) · [Operations](operations-runbook.md) · [Staging](environments.md) · [Monitoring](observability.md) · [Recovery](backup-recovery.md) · [Evidence](evidence.md#ops-a)
+
+## Current Release 1 order
+
+This order supersedes earlier open lists. Review each batch before starting the next.
+
+1. OPS-A pending review and hosted setup. Availability target 99.5%.
+2. JOURNEY-2 covers sign-in, OTP, onboarding and recovery with PostgreSQL limits.
+3. JOURNEY-4 and 5 cover conversion, transfers, history, documents and applications.
+4. JOURNEY-6 and 7 cover notifications, AI, chat, permissions, deletion and limits for AI, search, uploads, exports and imports.
+5. JOURNEY-8 and IOS-1 cover mobile, measured performance and iOS.
+6. REDESIGN R1–R6 covers the student app.
+7. OPS-B covers 50-user k6, timed recovery, rollback, environment checks, shutdown and PR checks for dependencies and migrations. Upload private web source maps from the exact build Railway deploys or inject Sentry debug IDs so a separately built CI bundle cannot cause mismatched stack traces. Verify with a symbolicated test error.
+8. JOURNEY-9 is the release candidate.
+
+Use one instance and PostgreSQL including app_storage. Defer Redis until scaling or measurements warrant it. No new analytics or log platform, queues, Slack or bundle gate in this release.
+
 **20 December 2026 · STORE-1 deletion · 9a9d2ae.** Profile confirmation, public phone OTP, session revocation, Super Admin queue and erasure built and locally tested in both branches. [QA evidence](evidence.md#student-erasure). Browser, device, provider delivery and client acceptance pending. Retention wording review is non-blocking.
 
 **20 December 2026 · AI-1 and STORE-1 · 08fbafe.** Catalogue answers, case chat refresh, Nexus folder filtering, counselor document labels, reviewer demo and deletion requests built and locally tested. [Evidence and release holds](evidence.md#ai-1-and-store-1). Signing secrets, erasure policy, client copy, browser, device and client acceptance pending.
@@ -19,7 +40,7 @@
 
 **20 December 2026 · CAT7 · Development 4ab48dd.** [Local read benchmarks and workbook checks](evidence.md#cat7). Pending full 707-file reconciliation on a local copy, visible browser verification and client approval. Hold production imports.
 
-**20 December 2026 · Catalogue v2 · Development 231f2e9.** [Local import evidence](evidence.md#catalogue-v2). Before release, reconcile the three source datasets on a local copy, then check search, QS year, recommendations and saved IDs in Student, Counselor and Admin. Browser and client acceptance pending.
+**20 December 2026 · Catalogue v2 · Development 231f2e9.** Historical import checklist superseded by the 21 December JOURNEY-3 verification.
 
 **20 December 2026 · FIX-C1–C5 · Development only.** [Node 20 and chat regression evidence](evidence.md#counselor-and-chat-fixes). Retest counselor state, consecutive questions, one open callback within 24 hours and Admin labels after review. Browser and client acceptance pending.
 

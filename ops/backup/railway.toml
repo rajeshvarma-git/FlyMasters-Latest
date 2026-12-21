@@ -1,0 +1,7 @@
+[build]
+builder = "DOCKERFILE"
+dockerfilePath = "ops/backup/Dockerfile"
+
+[deploy]
+cronSchedule = "15 20 * * *"
+restartPolicyType = "NEVER"

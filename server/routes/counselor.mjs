@@ -1,3 +1,4 @@
+import { appLog } from "../lib/log.mjs";
 import {catalogReads} from "../lib/catalog/reads.mjs";
 import { normalizePhone } from "../../src/shared/identity.mjs";
 import { checkDocumentName } from "../lib/documentName.mjs";
@@ -720,7 +721,7 @@ router.get("/api/counselor/state", counselorAuth, (req, res) =>
     // Never log raw messages, request fields, SQL, parameter values or stacks.
     const kind = error instanceof TypeError ? "TypeError" : error instanceof RangeError ? "RangeError" : "Error";
     const code = typeof error?.code === "string" && /^[0-9A-Z]{5}$/.test(error.code) ? error.code : undefined;
-    console.error("[counselor/state] load failed", { kind, code });
+    appLog.error("[counselor/state] load failed", { kind, code });
     return res.status(500).json({ error: "Could not load counselor state" });
   }));
 
@@ -1139,7 +1140,7 @@ async function writeApplication(req, res, status = null) {
     res.json({ ok: true, application: asApplication(application), already: Boolean(already) });
   } catch (error) {
     if (error.httpStatus) return res.status(error.httpStatus).json({ error: error.message });
-    console.error("[application] save failed", error.code);
+    appLog.error("[application] save failed", error.code);
     res.status(500).json({ error: "Could not save the application. Please retry." });
   }
 }

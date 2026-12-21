@@ -1,5 +1,32 @@
 # Dated development and verification log
 
+## OPS-A clean installation
+
+**21 December 2026 · OPS-A install correction · 7387c35.** Local development only. Node 20 clean install and web build passed with Capacitor postinstall enabled. No feature status or client acceptance change.
+Started clean at 6f92e37 on fix/student-atomic-intake. Exact browser, Node and React Sentry versions are 10.76.2. In a fresh temporary directory without node_modules or UPDATE_SENTRY_CAPACITOR, Node 20.20.2 and npm 11.12.1 installed 849 packages with npm ci --include=dev. Capacitor 4.6.0 check-siblings exited 0. npm run build passed in 68 seconds. Both package file hashes matched. Docker unavailable, so only the equivalent build steps ran on Windows. No application tests rerun. Helmet 9 declares Node 22 or newer. npm reported 15 moderate, six high and one critical advisory across the install. Review separately. Source map alignment is queued for OPS-B. Next check is independent clean install before promotion.
+
+## OPS-A review
+
+21 December 2026 · [fb062f1](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fb062f1) · clean dev start 1b55852 compared to main 200b2f4. All portals, Node and Android. No business migrations or production changes.
+
+- Supersedes the production marker prerequisite below. An unmarked production database warns. Cross-environment markers fail. PR previews follow staging checks including recipient restrictions.
+- Application logs retain redacted Pino messages without replacing global console methods. Error diagnostics include scrubbed stack frames and route context. A slow alert identifies the slowest sample. Expected 4xx and aborted requests avoid the popup.
+- Node 20.20.2 and isolated PostgreSQL 16 passed 1,099/1,099 without skips. Final focused checks passed 25/25 separately after adding slow sample coverage. In-memory SDK transport retained the endpoint and excluded test personal data. Typecheck, web, student and Android SDK 36 Java compilation passed. Vite warned about the student chunk size.
+- Initial builds exposed both public project identifiers in the Vite environment. Rebuilt with synthetic DSNs and verified only the correct one in each output. Private build generated 229 hidden maps and cleanup left zero. Actual GitHub upload, Sentry ingestion, physical crash test, visible browser and owner approval pending. Follow [Shiva's deployment order](environments.md). No merge or deployment.
+
+## OPS-A
+
+21 December 2026 · [7617468](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7617468cdff57cb7a15681404ba87f3f6efc5274) · Development only. Clean checkout at 726f5c8 advanced to 7fe6700 and the supplied PR #54 baseline 200b2f4. No merge or deployment in this batch.
+
+- Every web portal and student Android share error references and scrubbed reporting. Added structured request logs, readiness, startup database marker checks, staging recipient restrictions, alert signals and a separate encrypted backup cron. Documents remain in Postgres. No business migration.
+- Node 20.20.2 with isolated PostgreSQL 16 passed 1,093/1,093, zero skipped. The Windows shell needed explicit test files. A later in-memory Sentry check caught an email canary in a separate session envelope. Session integrations are disabled and the transport filters envelopes. The final focused run passed 20/20 including the new transport regression. Counts overlap and the full run did not include that last test.
+- Typecheck and web and student builds passed. Android SDK 36 debug Java compilation passed with temporary Gradle output outside OneDrive after the first build directory was locked. Five Python backup tests passed with simulated subprocess, storage and webhook behavior.
+- Next gate is owner review and isolated staging verification. Configure [database markers](environments.md) before deploying. Confirm [alerts](observability.md), mobile device and browser references, webhook delivery and a real encrypted test copy. [Backups and recovery](backup-recovery.md) remain unprovisioned by this batch. Restore rehearsal belongs to OPS-B. No hosted delivery, uptime, client acceptance or restore result inferred.
+
+## JOURNEY-3 verified
+
+21 December 2026 · Production catalogue verification supplied by the owner with the PR #54 update. **11 countries, 2,475 universities and 189,899 programs.** Closed in the release order. No production query or reimport performed by Codex.
+
 ## 19 December 2026 · F1–F3 and D1
 
 Started clean at 6a6eac0. F1 (77202d7) limits referral rows to a name and the permitted overall stage. Detailed student progress is unavailable to partners even with the old detail flags enabled. F2 (8f60c84) excludes unasked library items until activated. Both branches tested the mandatory Resume alongside a country checklist, refusal of submission and stopping the request. F3 (b02361f) groups scoped lead IDs by account and keeps same-name people separate.

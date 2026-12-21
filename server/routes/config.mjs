@@ -1,3 +1,4 @@
+import { appLog } from "../lib/log.mjs";
 import {pendingRequests,approveErasure} from "../lib/erasure.mjs";
 import {sendVerificationEmail} from "../student/emailVerification.ts";
 import { statusInfo } from "../../src/shared/applicationJourney.ts";
@@ -1361,7 +1362,7 @@ router.post("/api/config/deletion-requests/:id/approve",superOnly,async (req,res
     if(!result) return res.status(409).json({error:"Request no longer pending or account role changed."});
     res.json(result);
   } catch(error) {
-    console.error("Erasure failed",error.code);
+    appLog.error("Erasure failed",error.code);
     res.status(500).json({error:"Could not complete erasure. Refresh the queue before retrying."});
   }
 });

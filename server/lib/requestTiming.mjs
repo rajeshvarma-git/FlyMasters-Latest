@@ -1,6 +1,8 @@
+import pino from "pino";
 import { AsyncLocalStorage } from "node:async_hooks";
 import { createHash } from "node:crypto";
 
+export const timingLog = pino({base:null});
 const requests = new AsyncLocalStorage();
 
 // Instrument physical clients so transaction queries and pool.query are counted once.
@@ -35,9 +37,10 @@ export function timePool(pool) {
 export function requestTiming(req,res,next) {
   const stats = { queries:0, dbMs:0, slowest:[] };
   const start = performance.now();
-  res.once("finish", () => console.info("[perf]", JSON.stringify({
+  res.once("finish", () => timingLog.info({
+    requestId:res.getHeader?.("X-Request-Id"),
     method:req.method, route:req.route?.path || "other", status:res.statusCode,
     ...stats, dbMs:+stats.dbMs.toFixed(2), elapsedMs:+(performance.now()-start).toFixed(2),
-  })));
+  }));
   return requests.run(stats,next);
 }

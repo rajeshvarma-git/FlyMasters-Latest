@@ -1,3 +1,4 @@
+import { appLog } from "../lib/log.mjs";
 import {enrichAdminActivity,timeline} from "../lib/leadActivity.mjs";
 import {catalogReads} from "../lib/catalog/reads.mjs";
 import { strongPassword, passwordMessage } from "../../src/shared/identity.mjs";
@@ -130,7 +131,7 @@ const ADMIN_ID = "local-admin-1";
 // Wrap a handler that has no try/catch of its own so any failure answers with a clean 500.
 const safely = (handler) => (req, res, next) =>
   Promise.resolve(handler(req, res, next)).catch((error) => {
-    console.error(`${req.method} ${req.path} failed:`, error);
+    appLog.error(`${req.method} ${req.route?.path || 'unknown'} failed:`, error);
     if (!res.headersSent) res.status(500).json({ error: "Something went wrong. Nothing was saved. Try again." });
   });
 
@@ -886,7 +887,7 @@ async function fireLeadEvent(event, lead, extra = {}) {
       { whatsapp, notify },
     );
   } catch (error) {
-    console.error(`lead event ${event} failed:`, error.message || error);
+    appLog.error(`lead event ${event} failed:`, error.message || error);
   }
 }
 
@@ -920,7 +921,7 @@ async function onLeadOwnerChanged(lead, role, ownerId, hadOwnerBefore, skipAlert
   let queued = null;
   // "X has been assigned and will assist you further" in the student's chat
   // (and on WhatsApp) right away, not only when someone next opens it.
-  await announceCaseOwner(lead.id).catch((error) => console.error("case assignment notice failed:", error.message || error));
+  await announceCaseOwner(lead.id).catch((error) => appLog.error("case assignment notice failed:", error.message || error));
   try {
     const transferred = hadOwnerBefore;
     const name = [lead.first_name, lead.last_name].filter(Boolean).join(" ").trim() || lead.full_name || lead.name || "Unnamed lead";
@@ -957,7 +958,7 @@ async function onLeadOwnerChanged(lead, role, ownerId, hadOwnerBefore, skipAlert
       { whatsapp, notify },
     );
   } catch (error) {
-    console.error("lead owner change side-effects failed:", error.message || error);
+    appLog.error("lead owner change side-effects failed:", error.message || error);
   }
   // Use the inbox fallback only when the alert was not queued.
   return Boolean(queued);
@@ -1765,7 +1766,7 @@ router.post("/api/auth/signup", async (req, res) => {
         updated_at: new Date().toISOString(),
       });
     } catch (error) {
-      await discardAccount(pool, { id }).catch((cleanup) => console.error("Could not remove the half-created account:", id, cleanup));
+      await discardAccount(pool, { id }).catch((cleanup) => appLog.error("Could not remove the half-created account:", cleanup));
       throw error;
     }
     const user = publicUser({ id, email, first_name: firstName, last_name: lastName, phone }, "admin");
@@ -1821,7 +1822,7 @@ router.post("/api/auth/telecaller-signup", async (req, res) => {
         updated_at: new Date().toISOString(),
       });
     } catch (error) {
-      await discardAccount(pool, { id }).catch((cleanup) => console.error("Could not remove the half-created account:", id, cleanup));
+      await discardAccount(pool, { id }).catch((cleanup) => appLog.error("Could not remove the half-created account:", cleanup));
       throw error;
     }
     const users = await loadUsers();
@@ -1857,7 +1858,7 @@ async function logSignIn(req, action, who, detail = {}) {
   try {
     await auditOn(pool, { user: who ? { id: who.id, role: who.role } : null, headers: req.headers, ip: req.ip }, action, "auth_users", who?.id || null, detail);
   } catch (error) {
-    console.error("sign-in audit failed:", error.message || error);
+    appLog.error("sign-in audit failed:", error.message || error);
   }
 }
 
@@ -3387,7 +3388,7 @@ async function commissionOnConvert(req, leadId) {
     const commission = await raiseCommissionForLead(leadId, { branchId: req.scope?.branchId });
     if (commission) await audit(req, "commission.raised", "partner_commissions", commission.id, { leadId });
   } catch (error) {
-    console.error("commission raise failed for lead", leadId, error.message || error);
+    appLog.error("commission raise failed for lead", error.message || error);
   }
 }
 
@@ -3848,8 +3849,8 @@ router.post("/api/users", auth, safely(async (req, res) => {
       });
     }
   } catch (error) {
-    console.error("Account creation failed after the login was saved; removing it:", id, error);
-    await discardAccount(pool, { id, counselorUserId: createdCounselorUserId, restoreCounselor: priorCounselorRow }).catch((cleanup) => console.error("Could not remove the half-created account:", id, cleanup));
+    appLog.error("Account creation failed after the login was saved; removing it:", error);
+    await discardAccount(pool, { id, counselorUserId: createdCounselorUserId, restoreCounselor: priorCounselorRow }).catch((cleanup) => appLog.error("Could not remove the half-created account:", cleanup));
     return res.status(500).json({ error: "Could not finish creating this account. Nothing was saved. Try again." });
   }
   await audit(req, "user.create", "auth_users", id, { email, role, branches: requestedBranches });
@@ -5024,7 +5025,7 @@ async function checkUnassignedLeads() {
   try {
     alertStatus.assignedCount = TELECALLER_AUTO_ASSIGN
       ? await autoAssignTelecallers().catch((error) => {
-          console.warn("[alerts] auto assign failed:", error.message);
+          appLog.warn("[alerts] auto assign failed:", error.message);
           return 0;
         })
       : 0;
@@ -5063,7 +5064,7 @@ async function checkUnassignedLeads() {
     alertStatus.lastRunAt = startedAt;
     alertStatus.lastError = null;
     alertStatus.cooledCount = await coolStaleLeads(startedAt).catch((error) => {
-      console.warn("[alerts] cold sweep failed:", error.message);
+      appLog.warn("[alerts] cold sweep failed:", error.message);
       return 0;
     });
 
@@ -5100,11 +5101,11 @@ async function checkUnassignedLeads() {
     for (const admin of users.filter((row) => ADMIN_ROLES.includes(row.role))) {
       await notifyOnce(admin.id, "Leads waiting for assignment", message, "warning", "/admin/alerts");
     }
-    console.log(`[alerts] ${due.length} unassigned lead(s) reported to admins`);
+    appLog.log(`[alerts] ${due.length} unassigned lead(s) reported to admins`);
   } catch (error) {
     alertStatus.lastRunAt = startedAt;
     alertStatus.lastError = error.message || "Unassigned lead check failed";
-    console.error("[alerts]", error);
+    appLog.error("[alerts]", error);
   }
 }
 
@@ -5113,7 +5114,7 @@ export function startUnassignedWatcher() {
   const hours = Number(process.env.UNASSIGNED_ALERT_HOURS || 2);
   if (!(hours > 0) || COLD_AFTER_DAYS <= 0) return;
   const sweep = () => coolStaleLeads(new Date().toISOString()).catch(error =>
-    console.warn("[alerts] cold sweep failed:", error.message));
+    appLog.warn("[alerts] cold sweep failed:", error.message));
   setTimeout(sweep, 30000);
   setInterval(sweep, hours * 3600000);
 }
@@ -5540,7 +5541,7 @@ router.post("/api/admin/delete/:kind/:id", superAdminAuth, async (req, res) => {
     res.json({ ok: true, removed: result.removed });
   } catch (error) {
     if (error instanceof DeleteRefused) return res.status(error.status).json({ error: error.message });
-    console.error("delete failed", kind, id, error);
+    appLog.error("delete failed", kind, error);
     res.status(500).json({ error: "Could not delete. Nothing was changed." });
   }
 });

@@ -1,3 +1,4 @@
+import { appLog } from "../lib/log.mjs";
 import { timePool } from "../lib/requestTiming.mjs";
 import { syncChecklistFile } from "../lib/checklistFiles.mjs";
 import pg from "pg";
@@ -198,7 +199,7 @@ export async function readAppState(options?: { includeStorage?: boolean; table?:
 
   if (!table || table === "university_shortlists" || table === "student_leads") {
     await mergeCounselorSqlShortlists(tables, users.rows).catch((error) => {
-      console.error("Could not merge counselor shortlists:", error);
+      appLog.error("Could not merge counselor shortlists:", error);
     });
   }
 
@@ -403,7 +404,7 @@ async function mergeCounselorSqlShortlists(
         [persisted.id, JSON.stringify(persisted)]
       );
     } catch (error) {
-      console.error("Could not persist counselor shortlist", mapped.id, error);
+      appLog.error("Could not persist counselor shortlist", error);
     }
   }
 

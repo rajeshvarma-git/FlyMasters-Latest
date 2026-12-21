@@ -1,6 +1,6 @@
 # Change history
 
-Through [9a9d2ae](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/9a9d2ae75c8addda2bc7bccadc34974776135d5c) · compared with [main 5134ed3](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/5134ed370f5d8625096a33d2ace709ad528c87d1) · 427 commits · 49 distinct PR numbers in commit titles.
+Through [fb062f1](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fb062f163b0eaaa4a2a190dd46d988455762a525) · compared with [main 200b2f4](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/200b2f469c75a85c6a984e8f7eb35b391dcc7e60) · 436 commits · 53 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 190 | 9 |
+| 2026-12 | 199 | 10 |
 
 ## Areas changed
 
@@ -21,14 +21,14 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 226 |
-| tests | 174 |
+| server | 228 |
+| tests | 176 |
 | src/portals/admin | 118 |
-| Other and shared files | 104 |
-| docs | 101 |
+| Other and shared files | 107 |
+| docs | 103 |
 | src/portals/student | 77 |
 | src/portals/counselor | 59 |
-| scripts | 39 |
+| scripts | 40 |
 | src/portals/telecaller | 34 |
 | src/portals/partner | 14 |
 
@@ -36,24 +36,33 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
-| 2026-12-20 | [9a9d2ae](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/9a9d2ae75c8addda2bc7bccadc34974776135d5c) |  | dev | STORE-1: queue verified student deletion, revoke access and erase linked data on Super Admin approval |
-| 2026-12-20 | [c6007ed](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c6007ed165449163788f047cecb78c8706523ce3) |  | dev | docs: track AI-1 and STORE-1 validation and signing and retention blockers |
-| 2026-12-20 | [08fbafe](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/08fbafefed942dd170ad1d68fb6e7a419d01883d) |  | dev | AI-1 and STORE-1: ground program answers, refresh chats, isolate reviewer demo and capture deletion requests; prepare signed AAB and fix Nexus and document labels |
-| 2026-12-20 | [525f7e9](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/525f7e976755781fb34fec4a7699e223479f86b8) |  | dev | docs - record JOURNEY-1 edge results and outstanding visible checks |
-| 2026-12-20 | [3ed53c0](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3ed53c05baa4d330c1c4945b5d24edd88996bca2) |  | dev | JOURNEY-1 verify concurrent profile reads, expired saves and file version contents |
-| 2026-12-20 | [2405d5b](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/2405d5b24ef419208fb562cfa5fa350fe3af5030) |  | dev | docs - record JOURNEY-1 visible checks and branch retest |
-| 2026-12-20 | [3c8944f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3c8944f745d0e231acc1a57230749f233f713cda) |  | dev | JOURNEY-1 QA - restrict manager staff directories to effective branch memberships |
-| 2026-12-20 | [1dc3316](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/1dc3316d863f9abc01baab77b4e18aa5a50f5b87) |  | dev | docs - record JOURNEY-1 workflow, focused checks and acceptance gaps |
-| 2026-12-20 | [ece48d7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/ece48d7232608301fd543b13ee81c3dd50980cc4) |  | dev | JOURNEY-1 - align destination documents, reviews, catalogue choices and application progress |
-| 2026-12-20 | [5f04e47](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/5f04e475103032bae07650cfec139b84d542b6e9) |  | dev | test - expect HIST8 lead-notice close write at conversion |
-| 2026-12-20 | [1e2e8fc](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/1e2e8fc8e00da2964f7a5375422bfa885d496fc2) |  | dev | docs - track HIST10-HIST11 case roles and cross-portal evidence |
-| 2026-12-20 | [0af3317](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/0af33174207f2854b529c610ac5438920cda0d36) |  | dev | HIST10-HIST11 - preserve case sender roles and count visible messages across handoffs |
-| 2026-12-20 | [3906637](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/39066374c31600437f262ea8a32b4d7dac9a502b) |  | dev | docs - record HIST7-HIST9 workflow and transfer checks |
-| 2026-12-20 | [fa326f3](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fa326f37e4799413ab85569f248aca8403cd6b10) |  | dev | HIST7-HIST9 - retain counselor conversions and retire obsolete calling alerts and notices |
-| 2026-12-20 | [f929322](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/f9293225e4a0452c9fd36f9b032472fafcefc20b) |  | dev | docs - record HIST1-HIST6 workflow, permissions and QA results |
-| 2026-12-20 | [de21b39](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/de21b398d2e4ffdd679e233112ce6b07292f5507) |  | dev | HIST1-HIST6 - preserve actor history, read-only caller access and staff credit across handoffs |
-| 2026-12-20 | [6dbcd30](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/6dbcd30bd0f66d03a484b0299b97236fbdb965ea) |  | dev | docs - track CAT7 timings, workbook exceptions and pending reconciliation |
-| 2026-12-20 | [4ab48dd](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4ab48dd29ac859c865b529077ae06ed97b836a02) |  | dev | CAT7 - index catalogue reads and require review of missing headers, countries and rejected files |
+| 2026-12-21 | [fb062f1](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fb062f163b0eaaa4a2a190dd46d988455762a525) |  | dev | OPS-A review: allow unmarked production, redact diagnostics and separate Sentry projects |
+| 2026-12-21 | [1b55852](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/1b558521713c22cf093b5b8ba2b765165bb6ea4a) |  | dev | OPS-A: record verification, owner setup, recovery and revised release order |
+| 2026-12-21 | [7617468](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7617468cdff57cb7a15681404ba87f3f6efc5274) |  | dev | OPS-A: trace API failures, isolate staging and add encrypted nightly backup job |
+| 2026-12-20 | [200b2f4](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/200b2f469c75a85c6a984e8f7eb35b391dcc7e60) | [#54](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/54) | shared | Merge pull request #54 from rajeshvarma-git/fix/student-atomic-intake |
+| 2026-12-20 | [7fe6700](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7fe67008120abedc4f63aa136f485ca3bb00f299) |  | shared | release status - register admin deletion-requests route (Super Admin only) |
+| 2026-12-20 | [726f5c8](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/726f5c8b6095e063d75e1e4a81253b1226338c7b) |  | shared | docs: trace STORE-1 deletion policy, workflow and two-branch QA |
+| 2026-12-20 | [9a9d2ae](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/9a9d2ae75c8addda2bc7bccadc34974776135d5c) |  | shared | STORE-1: queue verified student deletion, revoke access and erase linked data on Super Admin approval |
+| 2026-12-20 | [c6007ed](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c6007ed165449163788f047cecb78c8706523ce3) |  | shared | docs: track AI-1 and STORE-1 validation and signing and retention blockers |
+| 2026-12-20 | [08fbafe](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/08fbafefed942dd170ad1d68fb6e7a419d01883d) |  | shared | AI-1 and STORE-1: ground program answers, refresh chats, isolate reviewer demo and capture deletion requests; prepare signed AAB and fix Nexus and document labels |
+| 2026-12-20 | [525f7e9](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/525f7e976755781fb34fec4a7699e223479f86b8) |  | shared | docs - record JOURNEY-1 edge results and outstanding visible checks |
+| 2026-12-20 | [3ed53c0](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3ed53c05baa4d330c1c4945b5d24edd88996bca2) |  | shared | JOURNEY-1 verify concurrent profile reads, expired saves and file version contents |
+| 2026-12-20 | [0a4f34a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/0a4f34a3a30206675c7120a488e351878c72f115) | [#53](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/53) | shared | Merge pull request #53 from rajeshvarma-git/fix/student-atomic-intake |
+| 2026-12-20 | [2405d5b](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/2405d5b24ef419208fb562cfa5fa350fe3af5030) |  | shared | docs - record JOURNEY-1 visible checks and branch retest |
+| 2026-12-20 | [3c8944f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3c8944f745d0e231acc1a57230749f233f713cda) |  | shared | JOURNEY-1 QA - restrict manager staff directories to effective branch memberships |
+| 2026-12-20 | [1dc3316](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/1dc3316d863f9abc01baab77b4e18aa5a50f5b87) |  | shared | docs - record JOURNEY-1 workflow, focused checks and acceptance gaps |
+| 2026-12-20 | [ece48d7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/ece48d7232608301fd543b13ee81c3dd50980cc4) |  | shared | JOURNEY-1 - align destination documents, reviews, catalogue choices and application progress |
+| 2026-12-20 | [6cceccd](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/6cceccdb55ab0289c40e00fd853009b1a34335a9) | [#52](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/52) | shared | Merge pull request #52 from rajeshvarma-git/fix/student-atomic-intake |
+| 2026-12-20 | [5f04e47](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/5f04e475103032bae07650cfec139b84d542b6e9) |  | shared | test - expect HIST8 lead-notice close write at conversion |
+| 2026-12-20 | [1e2e8fc](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/1e2e8fc8e00da2964f7a5375422bfa885d496fc2) |  | shared | docs - track HIST10-HIST11 case roles and cross-portal evidence |
+| 2026-12-20 | [0af3317](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/0af33174207f2854b529c610ac5438920cda0d36) |  | shared | HIST10-HIST11 - preserve case sender roles and count visible messages across handoffs |
+| 2026-12-20 | [3906637](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/39066374c31600437f262ea8a32b4d7dac9a502b) |  | shared | docs - record HIST7-HIST9 workflow and transfer checks |
+| 2026-12-20 | [fa326f3](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fa326f37e4799413ab85569f248aca8403cd6b10) |  | shared | HIST7-HIST9 - retain counselor conversions and retire obsolete calling alerts and notices |
+| 2026-12-20 | [f929322](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/f9293225e4a0452c9fd36f9b032472fafcefc20b) |  | shared | docs - record HIST1-HIST6 workflow, permissions and QA results |
+| 2026-12-20 | [de21b39](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/de21b398d2e4ffdd679e233112ce6b07292f5507) |  | shared | HIST1-HIST6 - preserve actor history, read-only caller access and staff credit across handoffs |
+| 2026-12-20 | [6dbcd30](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/6dbcd30bd0f66d03a484b0299b97236fbdb965ea) |  | shared | docs - track CAT7 timings, workbook exceptions and pending reconciliation |
+| 2026-12-20 | [4ab48dd](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4ab48dd29ac859c865b529077ae06ed97b836a02) |  | shared | CAT7 - index catalogue reads and require review of missing headers, countries and rejected files |
+| 2026-12-20 | [5134ed3](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/5134ed370f5d8625096a33d2ace709ad528c87d1) | [#51](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/51) | shared | Merge pull request #51 from rajeshvarma-git/fix/student-atomic-intake |
 | 2026-12-20 | [0669d17](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/0669d179d0b24af15af225343b8e3ca9ade42ccb) |  | shared | docs - record CAT1–CAT6 workflow, verification and remaining dataset checks |
 | 2026-12-20 | [231f2e9](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/231f2e97b63fb2a3cbc264c2198dfb0b4cc420fb) |  | shared | CAT6 - exercise source formats, reconciliation, atomic failure, rollback and 100k apply |
 | 2026-12-20 | [93d9540](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/93d9540a3df342bede76ff2ff265b6155fc1a86f) |  | shared | CAT5 - resolve legacy shortlist ids and switch all catalogue readers after parity checks |

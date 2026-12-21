@@ -1,3 +1,4 @@
+import { appLog } from "../lib/log.mjs";
 import express from "express";
 import busboy from "busboy";
 import {pipeline} from "node:stream/promises";
@@ -16,7 +17,7 @@ const handle=fn=>async(req,res)=>{
     if(!res.headersSent) res.json(value??{ok:true});
   } catch(error) {
     if(res.headersSent) return res.end();
-    console.error("[catalog]",error.code||"request failed");
+    appLog.error("[catalog]",error.code||"request failed");
     res.status(error.status||400).json({error:error.status?error.message:"Catalogue operation failed. Check the file and retry."});
   }
 };
@@ -36,7 +37,7 @@ export async function drainQueue(){
       // Another worker can hold a row lock during full workbook parsing.
       if((await pool.query("SELECT 1 FROM catalog_imports WHERE id=$1 AND status='queued'",[job.id])).rowCount) break;
     }
-  }catch{ console.error("[catalog] queue unavailable"); }
+  }catch{ appLog.error("[catalog] queue unavailable"); }
   finally{running=false;}
 }
 router.post("/imports",superAdminAuth,handle(async req=>{

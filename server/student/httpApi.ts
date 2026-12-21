@@ -123,6 +123,7 @@ function readRawBody(req: IncomingMessage): Promise<Buffer> {
 }
 
 function sendJson(res: ServerResponse, status: number, payload: unknown) {
+  if (status >= 400 && payload && typeof payload === "object") payload = {...payload, requestId:res.getHeader?.("X-Request-Id")};
   res.statusCode = status;
   res.setHeader("Content-Type", "application/json");
   res.end(

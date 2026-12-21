@@ -17,6 +17,14 @@ export default defineConfig(({ mode }) => {
   const apiTarget = env.VITE_API_TARGET || "http://127.0.0.1:8788";
 
   return {
+    // Only the selected project enters the bundle through the explicit define.
+    envPrefix: Object.keys(env).filter(k=>k.startsWith("VITE_") && !k.startsWith("VITE_SENTRY_")),
+    define: { __FM_MONITOR__: JSON.stringify({
+      dsn: mode === "development" || mode === "test" ? "" : (mode==="student-native" ? env.VITE_SENTRY_DSN_ANDROID : env.VITE_SENTRY_DSN_WEB) || "",
+      native: mode==="student-native",
+      release: env.RAILWAY_GIT_COMMIT_SHA || env.GITHUB_SHA || "local",
+      environment: env.RAILWAY_ENVIRONMENT_NAME ? (env.RAILWAY_ENVIRONMENT_NAME==="production"?"production":"staging") : env.APP_ENV || "dev"
+    }) },
     server: {
       host: true,
       port: 8080,
@@ -48,7 +56,7 @@ export default defineConfig(({ mode }) => {
     },
     build: {
       outDir: "dist",
-      sourcemap: false,
+      sourcemap: env.CI && env.FM_UPLOAD_MAPS === "1" ? "hidden" : false,
       chunkSizeWarningLimit: 500,
     },
   };

@@ -1,3 +1,4 @@
+import { appLog } from "./log.mjs";
 /**
  * Automatic reminders that need no template or rule set-up — they go through the student's one chat,
  * so they reach the web app and WhatsApp together (the approved follow-up template when the 24-hour
@@ -191,21 +192,21 @@ export async function runAllReminders({ ignoreHours = false } = {}) {
     result.documents = await runDocumentReminders({ settings, ignoreHours });
   } catch (error) {
     result.documents = { error: String(error?.message || error) };
-    console.error("[reminders] documents failed:", error?.message || error);
+    appLog.error("[reminders] documents failed:", error?.message || error);
   }
   try {
     const { nudgeStalledIntakes } = await import("../routes/cases.mjs");
     result.intake = { nudged: await nudgeStalledIntakes(new Date(), { settings, ignoreHours }) };
   } catch (error) {
     result.intake = { error: String(error?.message || error) };
-    console.error("[reminders] intake failed:", error?.message || error);
+    appLog.error("[reminders] intake failed:", error?.message || error);
   }
   await stamp(result).catch(() => {});
   return result;
 }
 
 export function startReminderScheduler({ intervalMs = 60 * 60 * 1000 } = {}) {
-  const timer = setInterval(() => { runAllReminders().catch((e) => console.error("[reminders] run failed:", e?.message || e)); }, intervalMs);
+  const timer = setInterval(() => { runAllReminders().catch((e) => appLog.error("[reminders] run failed:", e?.message || e)); }, intervalMs);
   if (timer.unref) timer.unref();
   return timer;
 }

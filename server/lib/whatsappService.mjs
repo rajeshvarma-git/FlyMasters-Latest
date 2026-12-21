@@ -1,3 +1,4 @@
+import { appLog } from "./log.mjs";
 import {checkDelivery} from "../lib/erasure.mjs";
 import { requireStudentUpdates } from "../lib/studentUpdates.mjs";
 import crypto, { randomBytes, scryptSync, timingSafeEqual } from "crypto";
@@ -374,7 +375,7 @@ export function createWhatsAppService(deps) {
     if (!lead) {
       lead = await createLeadFromWhatsApp({ phone: from, profileName, firstMessage: text });
       isNewLead = true;
-      console.log(`WhatsApp lead created from ${from}: ${lead.id}`);
+      appLog.log(`WhatsApp lead created`);
     }
 
     const phoneNumber = normalizePhone(from);

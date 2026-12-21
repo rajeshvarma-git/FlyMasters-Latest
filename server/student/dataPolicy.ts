@@ -110,6 +110,7 @@ export async function viewerFromRequest(req: { headers?: Record<string, any>; ur
     ).catch(() => ({ rows: [] as any[] })),
   ]);
   const role: string = access.identity.role;
+  (req as any).opsActor = {id:userId,role,branch_id:access.identity.branch_id};
   // Admins only see everything while ADMIN_SCOPE_ENFORCED is off; once on, only Super Admin does.
   const admin = ADMIN_ROLES.has(role) && !isBranchLimited(role);
   const keys = new Set([userId, ...leads.rows.map((r) => String(r.id))]);
