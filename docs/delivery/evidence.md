@@ -576,3 +576,11 @@ Clean start at 07a650a on fix/student-atomic-intake against main 4d3663a. Typech
 - J8. staffRequests.test.ts checks concurrent identical staff JSON saves and independent retries. Offline and slow notices leave forms mounted. Staff table overflow and wrapping rules added. Synthetic DOM smoke only, no layout engine. Verify 360 px scrolling, unsaved input and rapid taps on each form, including uploads. Android workflow verifies release APK with apksigner. Dispatch, signing and device testing pending.
 - Initial suite had a legacy zero-membership fixture and a PostgreSQL connection refusal. Updated the fixture and reran with max_connections=160. No production settings changed.
 - Load reproduction requires k6, NODE_ENV=test, TEST_DATABASE_URL pointing to disposable 127.0.0.1 PostgreSQL with pgcrypto, and node --import tsx scripts/k6/run.mjs. Set K6_BIN if needed. 50 VUs, five minutes, one second think time, two branch account sets. 11 country codes, 2,475 schools and 189,899 programs. Assumed 250 extra leads per branch. Synthetic app routes exclude proxy, real network, rendering and production data. Initial 14,158 requests had 130 errors on universities and documents. Retest adds counselor inbox and explicit 100 PostgreSQL connections. Other local checks ran concurrently.
+
+**d078e2c · k6 v0.57.0 retest** — 14,286 requests, 47.45/s, zero errors across all endpoints. Local API p95 in ms, with both branches pooled.
+
+| Admin | Branch Head | Counselor | Caller leads | HR | Partner | Universities | Unread poll | Inbox | Documents |
+|---|---|---|---|---|---|---|---|---|---|
+| 228.32 | 211.64 | 95.94 | 188.17 | 52.93 | 62.18 | 121.23 | 81.54 | 144.39 | 132.85 |
+
+The first run lacked status diagnostics and used a different mix. Its failure cause remains unconfirmed. Confirm connection headroom and full dashboard render time on the launch environment.
