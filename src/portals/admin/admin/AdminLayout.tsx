@@ -36,6 +36,7 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { api } from "@admin/lib/api";
+import { captureException } from "@sentry/react";
 import { useAuth } from "@admin/context/AuthContext";
 import { displayName, initials, isConvertedStudent, openLeadNeedsOwner } from "@admin/lib/utils";
 import { Button } from "@admin/components/ui/Button";
@@ -135,6 +136,21 @@ const groups = [
 
 export default function AdminLayout() {
   const { user, signOut } = useAuth();
+  const [testing,setTesting]=useState(false);
+  const [testResult,setTestResult]=useState("");
+  async function testError(){
+    if(testing)return;
+    setTesting(true);setTestResult("");
+    try {await api("/config/test-error",{method:"POST",body:{}});}
+    catch(error){
+      if(!(error instanceof Error) || !error.message.includes("Manual monitoring test")){
+        setTestResult("Test could not start. Check your session.");return;
+      }
+      try {throw new Error("FlyMasters manual browser test");}
+      catch(browserError){captureException(browserError,{tags:{signal:"manual_test",portal:"admin"}});}
+      setTestResult("Test triggered. Check both Sentry projects.");
+    } finally {setTesting(false);}
+  }
   const hr = useFeature("admin", "/hr");
   const [open, setOpen] = useState(false);
   // The configuration history is the developer's, not the whole office's.
@@ -183,6 +199,10 @@ export default function AdminLayout() {
           .map((group) => (
           <div key={group.title} className="mb-3">
             <p className="px-4 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{group.title}</p>
+            {group.title==="System" && user?.role==="super_admin" && <div className="px-5 py-2 text-sm">
+              <button type="button" disabled={testing} onClick={testError}>{testing?"Sending…":"Send test error"}</button>
+              <div role="status">{testResult}</div>
+            </div>}
             {group.items.map((item) => (
               <NavLink
                 key={item.to}

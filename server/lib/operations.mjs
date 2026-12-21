@@ -55,7 +55,7 @@ export function observe({log,key,notify,stats}) {
       const report=signal=>notify(signal,requestId,route,{...fields,userHash:actor.userHash,error:res.locals.opsError});
       log.info({requestId,route,status,durationMs,...actor});
       if (!['/ready','/health','/api/health'].includes(route) && req.method !== 'OPTIONS') stats.add(status,durationMs,branchDenied,{route,requestId,fields});
-      if (status >= 500) report('api_failure');
+      if (status >= 500) report(res.locals.manualTest ? 'manual_test' : 'api_failure');
       if (status < 400 || req.method === 'GET') return;
       if (/otp.*(send|request)|(send|request).*otp/i.test(route)) report('otp_failure');
       if (/upload|__storage/.test(route)) report('upload_failure');

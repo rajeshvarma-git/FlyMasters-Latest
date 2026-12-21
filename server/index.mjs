@@ -155,7 +155,7 @@ if (existsSync(distDir)) {
 app.use((error, _req, res, _next) => {
   res.locals.opsError = error;
   appLog.error("Unhandled error:", error?.message || error);
-  if (!res.headersSent) res.status(500).json({ error: "Server error" });
+  if (!res.headersSent) res.status(500).json({ error: res.locals.manualTest ? "Manual monitoring test" : "Server error" });
 });
 
 async function start() {
