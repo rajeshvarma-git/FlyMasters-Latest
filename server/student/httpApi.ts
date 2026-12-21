@@ -23,6 +23,7 @@ import {
   isEmailConfigured,
   verifySmtpConnection,
 } from "./emailVerification";
+import { sendSignupVerificationCode, verifySignupCode, clearSignupVerification } from "./emailVerification";
 import {
   destroySession,
   getSessionByToken,
@@ -327,7 +328,22 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
         sendJson(res, result.error ? (result.status || 400) : 200, result.error ? { error: result.error } : { ok: true, masked: result.masked });
         return;
       }
+      const emailCodeEnabled=process.env.STUDENT_EMAIL_VERIFICATION==="1";
+      if(body.action==="signup_email_code"){
+        if(!emailCodeEnabled)return sendJson(res,404,{error:"Unavailable"});
+        const address=String(body.email||"").trim().toLowerCase();
+        if(!await allowedAttempt(getPool(),"signup-email-ip",clientIp(req),20) ||
+           !await allowedAttempt(getPool(),"signup-email",address,3))
+          return sendJson(res,429,{error:"Try again in 15 minutes."});
+        const sent=await sendSignupVerificationCode(address);
+        return sendJson(res,sent.status||200,sent);
+      }
       if (body.action === "signup") {
+        if(emailCodeEnabled && String(body.email||"").trim()){
+          const checked=await verifySignupCode(String(body.email),String(body.email_code||""));
+          if(!checked.ok)return sendJson(res,checked.status||400,checked);
+          await clearSignupVerification(String(body.email));
+        }
         const result = await signUpUser({
           email: body.email,
           password: body.password,
