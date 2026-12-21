@@ -1,6 +1,7 @@
 # FlyMasters delivery continuity
 
-> New session? Read docs/delivery/HANDOFF.md first.
+> New session? Read docs/delivery/MASTER-TRACKER.md (status, plan, pending, decisions) then docs/delivery/HANDOFF.md.
+> Update MASTER-TRACKER.md in every batch: batch row, pending list, decisions and deviations.
 
 For FlyMasters implementation and QA batches, read [the delivery record](docs/delivery/README.md) first. Follow the current user request and the existing student sequence. Keep unrelated enhancements in the backlog.
 
