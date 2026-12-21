@@ -1,6 +1,6 @@
 # Fly Masters Platform
 
-[Delivery record and current work order](docs/delivery/README.md) · [Client training flows](docs/delivery/client-guide.md) · [Technical handoff](docs/delivery/engineering.md)
+**Start here: [Master tracker — status, plan, pending, decisions](docs/delivery/MASTER-TRACKER.md)** · [Delivery changelog](docs/delivery/README.md) · [Client training flows](docs/delivery/client-guide.md) · [Technical handoff](docs/delivery/engineering.md)
 
 One repository, one deploy, one login for all four portals.
 
