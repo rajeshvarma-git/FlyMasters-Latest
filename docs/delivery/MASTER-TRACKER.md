@@ -1,6 +1,6 @@
 # FlyMasters — Master Tracker (single source of truth)
 
-**Last updated:** 21 Dec 2026, 15:30 IST · **Maintained by:** Claude (review/merge/QA) · **Update rule:** every batch report, merge, deploy, decision or deviation adds a line here in the same PR.
+**Last updated:** 21 Dec 2026, CSP review follow-up · **Maintained by:** Claude (review/merge/QA) · **Update rule:** every batch report, merge, deploy, decision or deviation adds a line here in the same PR.
 
 Read this file first. Detailed history stays in [README.md](README.md) (changelog) and [evidence.md](evidence.md) (test proof).
 
@@ -12,7 +12,7 @@ Read this file first. Detailed history stays in [README.md](README.md) (changelo
 |---|---|
 | Production URL | https://flymasters-latest-production.up.railway.app |
 | Production (main) | `4d3663a` — PR #55 OPS-A, deployed 21 Dec, `/ready` OK |
-| Development head (`fix/student-atomic-intake`) | `db9490a` (code `fbb31c0`) — JOURNEY-2 + 2b reviewed: 1,127/1,127 clean, build OK; **1 fix needed (CSP)** before merge |
+| Development head (`fix/student-atomic-intake`) | JOURNEY-2b CSP follow-up on `07a650a` · local tests complete · Claude re-review pending |
 | Redesign branch (`feat/student-redesign`) | Lane B — to be started (R1–R6) |
 | Launch | **25 Dec 2026, 10:00 IST** — web portals + signed Android APK download link |
 | Not in this launch | Google Play / App Store listing, iOS app (January) |
@@ -76,7 +76,7 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | AI-1 + STORE-1 | Grounded AI, live chat, SDK 36/AAB, reviewer login, deletion | Merged | #54 `200b2f4` | Yes (chat ≤5 s, delete dialog); AI country bug found |
 | OPS-A | Request IDs, Pino, Sentry ×3, /health /ready, backup job, staging guard | Merged | #55 `4d3663a` | Yes (`/ready`, request IDs, server traces in Sentry) |
 | JOURNEY-2 | Phone sign-in, OTP limits/lockout, onboarding resume, referral, reviewer limit, Sentry test button, DB report, purge preview, catalogue normaliser | Reviewed 21 Dec — OK (limits 30/IP, login credit, no per-row cleanup) | `49afb43`…`fbb31c0` | — |
-| JOURNEY-2b | AI country/subject, token out of URL, universities pagination, CSP, duplicate fetch, profile scroll | Reviewed 21 Dec — CSP blocks counselor PDF preview (data: iframe), public YouTube embeds and Finance print; fix requested | `b4e26ed`, `a8a0d41` | — |
+| JOURNEY-2b | AI country/subject, token out of URL, universities pagination, CSP, duplicate fetch, profile scroll | CSP correction built and tested locally. Re-review and 24-hour live observation pending | `b4e26ed`, `a8a0d41` | — |
 | LAUNCH-A | J6 core (alerts, reminders, dead links) + J7 core (branch isolation on API) + J8 core (360 px, speed, APK) + k6 | Not started | — | — |
 | REDESIGN R1–R6 | Student app new design (30 screens) | Not started | Lane B | — |
 | OPS-B | Restore rehearsal, rollback runbook, env checks, npm audit, source-map alignment | Not started (parts pulled into launch night) | — | — |
@@ -84,11 +84,11 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 
 ## 6. Pending — by owner
 
-**Codex (Lane A):** wait for JOURNEY-2/2b review result → LAUNCH-A → QA bug batches.
+**Codex (Lane A):** hold for re-review, merge and explicit LAUNCH-A prompt → LAUNCH-A → QA bug batches.
 **Codex (Lane B):** start `feat/student-redesign` R1–R6 from mockups (`docs/design/student-redesign/`).
 
 **Claude:**
-1. Review JOURNEY-2 + 2b (`fbb31c0`): clean install, Node 20 suite, build, catalogue search benchmark, OTP limits.
+1. Re-review CSP correction, including counselor PDF, Finance print and all public embeds. After deploy verify reports and wait for 24 clean hours before CSP_ENFORCE=1.
 2. After Shiva's yes: merge, deploy, live re-check (OTP, AI Canada query, universities payload, CSP, no token in URL).
 3. Admin-side live probes (branch isolation, Super Admin screens) — needs admin tab signed in.
 4. With separate yes: run DB size report and catalogue normaliser on production.
@@ -123,6 +123,7 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | 20 Dec | Catalogue priority Nexus 30 > Courses K 20 > Courses-Data/Other 10 | Most reliable source wins | Shiva |
 | 21 Dec | Ops stack: Railway + Postgres + Sentry + Pino + uptime monitor. **No Redis, no Better Stack logs, no Slack, no new analytics** in Release 1 | One instance; Redis only helps with 2+ instances. Pages answer in 85–250 ms | Shiva/Claude |
 | 21 Dec | Rate limits stored in Postgres; per-IP limits generous (shared Wi-Fi/CGNAT), per-number/account strict | Branch offices and mobile carriers share IPs | Claude review |
+| 21 Dec | Default web CSP to reporting. Claude enables enforcement after 24 clean hours | Verify working reports and daily workflows first | Shiva/Claude |
 | 21 Dec | Availability target 99.5% (not 99.9%) | Single instance can't honestly promise more | Claude |
 | 21 Dec | Database safety = Railway backups + PITR + nightly encrypted dump off-site (R2) + separate staging DB. **No second live production DB** | A mirrored DB copies mistakes too | Claude |
 | 21 Dec | Uploaded documents stay in Postgres for Release 1; move to object storage in v1.1 | Simplest; backups include files | Shiva |
@@ -130,6 +131,7 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | 21 Dec | Launch **25 Dec 10:00**: web + signed APK link. **Play Store, App Store, iOS deferred** | Store accounts/verification take days–weeks | Shiva |
 | 21 Dec | **Full student redesign is mandatory in Release 1**; parent access not in Release 1 | Client experience; built in parallel Lane B | Shiva |
 | 21 Dec | J6, J7, J8 core are in Release 1 (staff alerts/reminders, branch isolation, mobile/speed); k6 load test before launch | Branches run daily; isolation is the worst-case bug | Shiva/Claude |
+
 
 ## 8. Deviations and incidents (what went wrong, why, fix)
 
@@ -145,7 +147,7 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | 21 Dec | JOURNEY-2 v1: per-IP OTP limit 5, catalogue clean-up per row (+0.3–1.9 s search), login successes counted | Tight limits, read-time function | Fixed in `51a530e`/`a8a0d41` (to verify) |
 | 21 Dec | Live QA: AI answered Australia for a Canada question; session token in URL; 2,093 university cards rendered; no CSP | Profile-first matching; legacy student auth; no pagination | JOURNEY-2b (to verify) |
 | 21 Dec | Railway backups can't be enabled | Hobby plan | Client to upgrade to Pro |
-| 21 Dec | JOURNEY-2b CSP too strict: frame-src 'self' blob: blocks data:application/pdf previews (counselor Documents), YouTube iframes (public pages) and Finance print window | Policy written without an inventory of embeds | Add data: for PDF preview frames (or switch preview to blob:), youtube-nocookie/youtube frames; CSP report-only first for 24 h |
+| 21 Dec | JOURNEY-2b CSP too strict: frame-src 'self' blob: blocks data:application/pdf previews (counselor Documents), YouTube iframes (public pages) and Finance print window | Policy written without an inventory of embeds | Blob previews with cleanup, normalized YouTube embeds, report-only default. [Inventory and rollout](observability.md#csp). No data frames. |
 | 21 Dec | Database 76% full | Raw import files + base64 documents in Postgres | DB report + purge preview built; resize/purge decision pending |
 
 ## 9. QA plan and bug rules

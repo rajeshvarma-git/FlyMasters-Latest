@@ -46,7 +46,7 @@ export default defineConfig(({ mode }) => {
           const origin=api ? new URL(api).origin : "";
           const policy="default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; "+
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; "+
-            "img-src 'self' data: blob: https:; media-src 'self' data: blob:; frame-src 'self' blob:; worker-src 'self' blob:; "+
+            "img-src 'self' data: blob: https:; media-src 'self' data: blob:; frame-src 'self' blob: https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; "+
             "connect-src 'self' https://*.ingest.us.sentry.io https://*.ingest.sentry.io "+origin;
           return '<head><meta http-equiv="Content-Security-Policy" content="'+policy+'">';
         }) },

@@ -7,7 +7,7 @@ import {identityInput} from "../server/lib/identityInput.mjs";
 
 test("portal requests have security headers, canonical contact fields and a JSON body limit", async () => {
   const app=express();
-  protectHttp(app,[], "1kb");
+  protectHttp(app,[], "1kb",{enforce:true});
   app.use(identityInput);
   app.get(/.*/,(_req,res)=>res.type("html").send("<main>fixture</main>"));
   app.post(/.*/, (req,res)=>res.json(req.body));

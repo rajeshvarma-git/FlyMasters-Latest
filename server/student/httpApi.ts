@@ -1,3 +1,4 @@
+import {publicVideos} from "../lib/publicVideos.mjs";
 import {storeLogin} from "./store";
 import {publicPolicy,sendDeletionCode,confirmDeletion,requestErasure} from "../lib/erasure.mjs";
 import {normalizeWhatsAppPhone} from "./whatsapp";
@@ -489,7 +490,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
         sendJson(res, viewer ? 403 : 401, { error: viewer ? "Not allowed." : "Sign in required." });
         return;
       }
-      sendJson(res, 200, { rows });
+      sendJson(res, 200, { rows:publicVideos(table,rows) });
       return;
     }
 

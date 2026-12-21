@@ -1,3 +1,4 @@
+import { showInvoice } from "@shared/lib/frameFiles";
 import { useEffect, useState } from "react";
 import { useAutoRefresh } from "@shared/hooks/useAutoRefresh";
 import { Receipt, FileText } from "lucide-react";
@@ -85,11 +86,15 @@ export default function Finance() {
   };
 
   const viewInvoice = async (id: string) => {
+    const popup=window.open("about:blank","_blank");
+    if(!popup){window.alert("Allow pop-ups to view the invoice.");return;}
     try {
       const { dataUrl } = await api<{ dataUrl: string }>(`/finance/commissions/${id}/invoice`);
-      const w = window.open();
-      if (w) w.document.write(`<iframe src="${dataUrl}" style="border:0;width:100%;height:100%"></iframe>`);
-    } catch (e) { window.alert(e instanceof Error ? e.message : "No invoice"); }
+      showInvoice(popup,dataUrl);
+    } catch (e) {
+      popup.close();
+      window.alert(e instanceof Error ? e.message : "No invoice");
+    }
   };
 
   return (
