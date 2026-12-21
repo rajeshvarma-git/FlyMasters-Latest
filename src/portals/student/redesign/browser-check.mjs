@@ -123,7 +123,7 @@ try{
     await page.getByRole('button',{name:'Sign out'}).waitFor();
     await shot('me-'+width);
     for(const [route,ready] of [
-      ['documents','Upload'],['applications','You have an offer'],['shortlists','Give Consent'],
+      ['documents','Upload'],['applications','You have an offer'],['shortlists','Not for me'],
       ['universities','View University']
     ]){
       await page.locator('.fm-tabs a[href*="view=me"]').click();
@@ -137,6 +137,7 @@ try{
         await shot('safe-'+width);
         await page.getByRole('button',{name:'All',exact:true}).click();
       }
+      if(route==='shortlists')assert.equal(await page.getByText(/Start Application/i).count(),0);
       if(route==='documents'){
         const passport=page.getByRole('heading',{name:'Passport',exact:true});
         assert.equal(await passport.count(),1);

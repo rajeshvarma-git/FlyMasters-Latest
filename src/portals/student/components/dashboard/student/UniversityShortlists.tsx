@@ -18,14 +18,14 @@ import { Calendar, Check, DollarSign, GraduationCap, Info, MapPin, RotateCcw, Us
 import { format } from 'date-fns';
 import { collectStudentShortlistKeys, shortlistBelongsToStudent } from '@student/lib/studentShortlists';
 import { rankedIds, decideShortlist, fetchShortlistDetails, requestApplicationStart, shortlistMyPick, type ShortlistDetails } from '@student/lib/shortlistDecisions';
-import { RecommendedUniversityCard } from './RecommendedUniversityCard';
+
 import { UniversityDetailsDialog } from './UniversityDetailsDialog';
 import { UniversityInfoView } from './UniversityInfoView';
 import { statusInfo } from '@shared/applicationJourney';
 
 /**
  * My Shortlists - exactly two lists of universities that are only *interests*:
- *   A. Saved by you / your interests - hearted or picked by the student.
+ *   A. Your choices - hearted or picked by the student.
  *   B. Recommended by your counselor.
  * Neither is an application. A tick tells the counselor you want to go ahead;
  * only the counselor can start an application, and once they do the entry
@@ -216,7 +216,7 @@ export function UniversityShortlists() {
     ? run(item.key, () => decideShortlist(item.row.id, 'undo'), 'Moved back to your decisions')
     : Promise.resolve();
 
-  // Start Application never creates an application. Before consent it explains why; after consent it asks the counselor.
+  // Only request action by the counselor.
   const startApplication = async (row: ShortlistRow) => {
     const setNotice = (message: string) => setNotices((current) => ({ ...current, [row.id]: message }));
     const consented = row.student_consent || String(row.status || '').toLowerCase() === 'consented';
@@ -256,100 +256,37 @@ export function UniversityShortlists() {
     return name ? `Recommended by ${name}` : 'Recommended by your counsellor';
   };
 
-  const renderRecommended = (item: Item) => {
-    if (item.kind !== 'shortlist') return null;
-    const row = item.row;
-    const app = applicationFor(row);
-    return (
-      <RecommendedUniversityCard
-        key={item.key}
-        row={row}
-        details={catalog[row.id]}
-        application={app ? { id: app.id, status: app.status } : null}
-        busy={busyKey === item.key}
-        notice={notices[row.id]}
-        onGiveConsent={() => { setNotices((c) => ({ ...c, [row.id]: '' })); void accept(item); }}
-        onWithdrawConsent={() => { setNotices((c) => ({ ...c, [row.id]: '' })); void undo(item); }}
-        onNotInterested={() => void decline(item)}
-        onStartApplication={() => void startApplication(row)}
-        onView={() => setViewing(row)}
-      />
-    );
-  };
-
   const renderCard = (item: Item) => {
     const busy = busyKey === item.key;
     const state = item.kind === 'saved' ? 'pending' : decisionOf(item.row);
     const app = item.kind === 'shortlist' ? applicationFor(item.row) : null;
     const applicationStatus = app?.status || (item.kind === 'shortlist' ? item.row.application_status || null : null);
     return (
-      <Card key={item.key} className="glass-card">
-        <CardContent className="flex flex-wrap items-center gap-4 p-4">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-            <GraduationCap className="h-5 w-5 text-primary" />
+      <article key={item.key} className="fm-panel space-y-2">
+        <div className="flex items-start gap-3">
+          {groups.mine.includes(item) && <strong className="rounded-full bg-muted px-3 py-1">{groups.mine.indexOf(item)+1}</strong>}
+          <button className="min-w-0 text-left min-h-12 break-words" data-testid="view-university"
+            onClick={()=>item.kind==='shortlist' && item.row.source!=='student' ? setViewing(item.row) : setDetails(item)}>
+            <strong>{title(item)}</strong>
+            <span className="block text-sm text-muted-foreground">{subtitle(item)}</span>
+          </button>
+        </div>
+        <p className="text-xs">{sourceLabel(item)} · {applicationStatus || (state==='pending'?'Awaiting your choice':state)}</p>
+        {item.kind==='shortlist' && item.row.application_deadline && <p>Deadline {safeDate(item.row.application_deadline)}</p>}
+        {!app && state==='pending' && <>
+          <p className="text-sm">Add gives your counselor permission to apply.</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button className="fm-secondary" disabled={busy} onClick={()=>void decline(item)}>{item.kind==='saved'?'Remove':'Not for me'}</Button>
+            <Button className="fm-secondary" disabled={busy} onClick={()=>void accept(item)}>Add</Button>
           </div>
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold leading-snug">{title(item)}</p>
-            {subtitle(item) ? <p className="text-sm text-muted-foreground">{subtitle(item)}</p> : null}
-            <div className="mt-1 flex flex-wrap gap-2">
-              <Badge variant="outline">{sourceLabel(item)}</Badge>
-              {item.kind === 'saved' ? <Badge variant="secondary">Saved - not an application</Badge> : null}
-              {item.kind === 'shortlist' && state === 'pending' ? <Badge variant="secondary">Waiting for your decision</Badge> : null}
-              {state === 'accepted' ? <Badge className="bg-emerald-600 text-white">Interested - waiting for your counselor</Badge> : null}
-              {state === 'applied' ? (
-                <Badge className="bg-purple-600 text-white">{statusInfo(applicationStatus || 'in_progress').label}</Badge>
-              ) : null}
-              {state === 'declined' ? <Badge variant="secondary">Not interested</Badge> : null}
-            </div>
-            {state === 'applied' ? (
-              <p className="mt-2 text-sm text-muted-foreground">
-                {statusInfo(applicationStatus || 'in_progress').summary}{' '}
-                <Link className="font-medium text-primary underline" to={`/student/applications${app ? `#${encodeURIComponent(app.id)}` : ''}`}>View application</Link>
-              </p>
-            ) : null}
-            {item.kind === 'shortlist' && state !== 'applied' && item.row.counselor_notes && item.row.source !== 'student' ? (
-              <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">Counselor: {item.row.counselor_notes}</p>
-            ) : null}
-            {item.kind === 'shortlist' && safeDate(item.row.application_deadline) && state !== 'applied' ? (
-              <p className="mt-1 text-xs text-muted-foreground">Deadline: {safeDate(item.row.application_deadline)}</p>
-            ) : null}
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" data-testid="view-university" onClick={() => setDetails(item)}>
-              <Info className="mr-1 h-4 w-4" /> View University
-            </Button>
-            {state === 'pending' ? (
-              <>
-                <Button
-                  size="icon"
-                  aria-label="Go ahead with this university"
-                  title="Go ahead — my counsellor can start the application"
-                  disabled={busy}
-                  className="fm-primary min-w-12"
-                  onClick={() => void accept(item)}
-                >
-                  <Check className="h-5 w-5" />
-                </Button>
-                <Button
-                  size="icon"
-                  aria-label="Not interested"
-                  title="Not interested"
-                  disabled={busy}
-                  className="fm-secondary min-w-12"
-                  onClick={() => void decline(item)}
-                >
-                  <X className="h-5 w-5" />
-                </Button>
-              </>
-            ) : null}
-            {state === 'accepted' || state === 'declined' ? (
-              <Button variant="ghost" size="sm" disabled={busy} onClick={() => void undo(item)} title="Change my mind">
-                <RotateCcw className="mr-1 h-4 w-4" /> Change
-              </Button>
-            ) : null}
-          </div>
-        </CardContent>
-      </Card>
+        </>}
+        {!app && item.kind==='shortlist' && (state==='accepted'||state==='declined') &&
+          <div className="flex flex-wrap gap-2">
+            <Button className="fm-secondary" disabled={busy} onClick={()=>void undo(item)}>{state==='accepted'?'Withdraw consent':'Change decision'}</Button>
+            {state==='accepted' && <Button className="fm-secondary" disabled={busy} onClick={()=>void startApplication(item.row)}>Ask counselor to apply</Button>}
+          </div>}
+        {item.kind==='shortlist' && notices[item.row.id] && <p role="status">{notices[item.row.id]}</p>}
+      </article>
     );
   };
 
@@ -364,7 +301,7 @@ export function UniversityShortlists() {
       </header>
 
       <section className="space-y-3" aria-labelledby="shortlist-mine">
-        <h2 id="shortlist-mine" className="text-lg font-semibold">Saved by you / your interests ({groups.mine.length})</h2>
+        <h2 id="shortlist-mine" className="text-lg font-semibold">Your choices ({groups.mine.length})</h2>
         {groups.mine.length === 0 ? (
           <Card className="glass-card">
             <CardContent className="flex flex-wrap items-center justify-between gap-3 py-6">
@@ -377,8 +314,7 @@ export function UniversityShortlists() {
 
       <details className="space-y-3 fm-panel" open={groups.recommended.length>0}>
         <summary className="min-h-12 font-bold cursor-pointer">Counselor picks · Review consent ({groups.recommended.length})</summary>
-        <section className="space-y-3" aria-labelledby="shortlist-recommended">
-        <h2 id="shortlist-recommended" className="text-lg font-semibold">Recommended by your counselor ({groups.recommended.length})</h2>
+        <section className="space-y-3" aria-label="Counselor recommendations">
         {groups.recommended.length === 0 ? (
           <Card className="glass-card">
             <CardContent className="flex flex-wrap items-center justify-between gap-3 py-6">
@@ -386,7 +322,7 @@ export function UniversityShortlists() {
               <Button asChild variant="outline" size="sm"><Link to="/student/messages">Message your advisor</Link></Button>
             </CardContent>
           </Card>
-        ) : <Results items={groups.recommended} card={renderRecommended}/>}
+        ) : <Results items={groups.recommended} card={renderCard}/>}
         </section>
       </details>
 
