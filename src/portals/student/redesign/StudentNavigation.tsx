@@ -49,7 +49,7 @@ export function StudentNavigation({unread,chats}:{unread:number;chats:number}){
     </header>
     <GlobalSearch open={search} onOpenChange={setSearch} userRole="student" userId={user?.id}/>
     <nav className="fm-tabs" aria-label="Student">
-      {items.map(([label,path,Icon])=><Link key={label} to={path?'/student/'+path:'/student'}
+      {items.map(([label,path,Icon])=><Link key={label} to={path==='profile'?'/student/profile?view=me':path?'/student/'+path:'/student'}
         aria-current={current===path?'page':undefined}><Icon aria-hidden size={22}/>
         <span>{label}{path==='messages' && chats>0?' ('+chats+')':''}</span></Link>)}
     </nav>

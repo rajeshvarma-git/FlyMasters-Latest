@@ -607,7 +607,7 @@ export function StudentProfileForm() {
       </Card>
 
       <div className="flex justify-end gap-4">
-        <Button type="submit" disabled={saving || version === undefined} size="lg">
+        <Button className="fm-action" type="submit" disabled={saving || version === undefined} size="lg">
           <Save className="w-4 h-4 mr-2" />
           {saving ? 'Saving...' : 'Save Profile'}
         </Button>

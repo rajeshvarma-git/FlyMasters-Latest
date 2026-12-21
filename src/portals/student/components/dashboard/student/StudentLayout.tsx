@@ -1,3 +1,5 @@
+import { Me, Connectivity } from '../../../redesign/Me';
+import { DeleteAccount } from '../../StoreInfo';
 import { StudentNavigation } from '../../../redesign/StudentNavigation';
 import { ScreenState, ScreenLoading, LoadFailure } from "@shared/ScreenState";
 import { lazy } from "react";
@@ -84,11 +86,14 @@ export function StudentLayout() {
       <StudentChatWidget unread={chatUnread}/>
       <StudentNavigation unread={unreadCount} chats={chatUnread}/>
       <main>
+        <Connectivity/>
         <ScreenState><Routes>
           {["visa","enrolled","whatsapp-updates"].map(path=><Route key={path} path={path} element={<ReleaseGate portal="student" route={"/"+path}>{null}</ReleaseGate>}/>)}
           <Route index element={<StudentContent />} />
           <Route path="profile" element={
-            <div className="min-w-0 p-3 md:p-6 pb-24">
+            location.search==='?view=me'?<Me/>:
+            location.search==='?section=delete'?<section className="mobile-page-content"><h1 className="text-2xl mb-4">Account deletion</h1><DeleteAccount/></section>:
+            <div className="mobile-page-content">
               <div className="mb-6">
                 <h1 className="text-3xl font-bold flex items-center gap-3">
                   <div className="w-10 h-10 rounded-full bg-gradient-primary flex items-center justify-center">

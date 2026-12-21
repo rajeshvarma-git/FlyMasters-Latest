@@ -1,0 +1,33 @@
+import React from 'react';
+import { Link } from 'react-router-dom';
+
+export function Me(){
+  return <div className="mobile-page-content space-y-5">
+    <h1 className="text-3xl">Me</h1>
+    <section className="fm-panel space-y-4">
+      <h2 className="text-xl">My profile</h2>
+      <p>Keep your qualifications, study goals and contact details up to date.</p>
+      <Link className="fm-action" to="/student/profile">Edit profile →</Link>
+    </section>
+    <nav className="fm-panel divide-y" aria-label="My account">
+      {['My list','Documents','Applications','Updates'].map((label,i)=>
+        <Link key={label} className="flex justify-between items-center min-h-14 font-bold" to={'/student/'+['shortlists','documents','applications','notifications'][i]}>{label}<span aria-hidden>›</span></Link>)}
+      <Link className="flex items-center min-h-14 text-red-700" to="/student/profile?section=delete">Delete my account</Link>
+    </nav>
+    <footer className="flex gap-5 text-blue-700">
+      <Link className="py-4" to="/privacy">Privacy</Link><Link className="py-4" to="/terms">Terms</Link>
+    </footer>
+  </div>;
+}
+export function Connectivity(){
+  const [offline,setOffline]=React.useState(()=>typeof navigator!=='undefined' && navigator.onLine===false);
+  React.useEffect(()=>{
+    const sync=()=>setOffline(!navigator.onLine);
+    window.addEventListener('online',sync);
+    window.addEventListener('offline',sync);
+    return ()=>{window.removeEventListener('online',sync);window.removeEventListener('offline',sync)};
+  },[]);
+  return offline?<aside role="status" className="fm-panel bg-amber-50">
+    <strong>You’re offline</strong><p>Reconnect before sending a message or saving changes.</p>
+  </aside>:null;
+}
