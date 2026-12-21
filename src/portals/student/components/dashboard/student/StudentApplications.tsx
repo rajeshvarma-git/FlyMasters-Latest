@@ -1,3 +1,4 @@
+import {Offer} from '../../../redesign/Review';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@student/hooks/useAuth';
@@ -169,6 +170,7 @@ export function StudentApplications() {
           </div>
 
           <JourneyBar status={app.status} />
+          <Offer status={app.status}/>
 
           <div className="rounded-lg border bg-muted/30 p-3 text-sm">
             <p className="font-medium">{info.label}</p>

@@ -1,3 +1,4 @@
+import {FileGuidance} from '../../../redesign/Review';
 import { documentSummary } from "@shared/documentSummary.mjs";
 import { useState, useEffect } from 'react';
 import { useAuth } from '@student/hooks/useAuth';
@@ -613,20 +614,7 @@ export function StudentDocuments() {
   return (
     <div className="space-y-4 md:space-y-6 min-w-0 max-w-full">
       {uploadErrorText && <p role="alert" className="rounded bg-red-50 p-3 text-red-800">{uploadErrorText}</p>}
-      {/* Header — desktop only; mobile uses MobilePortalHeader */}
-      <div className="hidden md:flex items-center gap-3">
-        <div className="w-10 h-10 rounded-full bg-gradient-primary flex items-center justify-center shrink-0">
-          <FileText className="w-5 h-5 text-white" />
-        </div>
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold">My Documents</h1>
-          <p className="text-muted-foreground">Upload and manage your application documents</p>
-        </div>
-      </div>
-      <p className="text-sm text-muted-foreground md:hidden">
-        Upload and manage your application documents
-      </p>
-
+      <h1 className="text-2xl font-bold">My documents</h1>
       <Card className="glass-card">
         <CardHeader className="p-4 md:p-6">
           <CardTitle className="text-base md:text-lg">Country-wise common documents</CardTitle>
@@ -814,12 +802,8 @@ export function StudentDocuments() {
                         <span>Already uploaded for another country — you don't need to send this again.</span>
                       </div>
                     )}
-                    {item.rejection_reason && (
-                      <div className="mt-2 flex items-start gap-2 rounded-md bg-destructive/10 p-2 text-xs text-destructive">
-                        <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                        <span>{item.rejection_reason}</span>
-                      </div>
-                    )}
+                    {!item.already_available && item.status !== 'accepted' && item.status !== 'not_required' && (!isUploaded || uploadedDoc.status==='rejected') &&
+                      <FileGuidance enabled={uploadsEnabled} reason={item.rejection_reason || uploadedDoc?.admin_comments}/>}
                     {item.next_step_note && (
                       <div className="mt-2 flex items-start gap-2 rounded-md bg-muted/40 p-2 text-xs">
                         <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-warning" />
@@ -890,7 +874,7 @@ export function StudentDocuments() {
                         )}
                       </div>
                     )}
-                    {!uploadsEnabled && item.status !== "not_required" && (
+                    {!uploadsEnabled && isUploaded && uploadedDoc.status !== "rejected" && item.status !== "not_required" && (
                       <div className="flex items-center gap-2 rounded-md bg-muted/40 px-3 py-2 text-xs text-muted-foreground sm:max-w-[220px]" data-testid="upload-not-enabled">
                         <Lock className="h-3.5 w-3.5 shrink-0" />
                         <span>Uploads for this document are not enabled yet. Contact your assigned counselor.</span>
