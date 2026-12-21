@@ -301,7 +301,7 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
           </div>
             {scroll.unseen && <button type="button" className="self-center rounded-full bg-blue-700 px-4 py-2 text-white" onClick={scroll.jump}>New messages ↓</button>}
 
-          {onboarding && !intakeDone && field.current && <Intake field={field.current} busy={sending} send={send}/>}
+          {onboarding && !intakeDone && field.current && <Intake summary={[...messages].reverse().find(m=>m.sender_role==='ai' && m.body.includes('Please check your details:'))?.body} field={field.current} busy={sending} send={send}/>}
           {!intakeDone && ["country","field","target_degree"].includes(field.current || "") && <small className="px-4">Type Not sure or Other: followed by your own answer.</small>}
           {intakeDone && (
             <div className="flex flex-wrap gap-3 px-4 py-2 text-sm">

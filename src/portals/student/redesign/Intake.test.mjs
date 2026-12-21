@@ -14,3 +14,10 @@ for(const [field,expected] of Object.entries({
    assert.equal(html.includes('Confirm my answers'),field==='confirm');
  });
 }
+
+test('Summary shows server answers as individual edit controls without splitting custom values',()=>{
+ const html=renderToStaticMarkup(React.createElement(Intake,{field:'confirm',summary:'destination: Canada\nfield: Other: Maths\nReply Confirm',send:()=>{},busy:false}));
+ assert.match(html,/Canada/);
+ assert.match(html,/Other: Maths/);
+ assert.equal(html.match(/>Edit</g).length,2);
+});
