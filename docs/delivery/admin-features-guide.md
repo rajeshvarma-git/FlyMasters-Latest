@@ -291,6 +291,8 @@ Communication, templates, chat oversight and automation. See [conversation and e
 
 ## Status tracker
 
+**21 December 2026 · JOURNEY-2b CSP · 4585afd.** Counselor document preview, Finance invoices and public video embeds built. Node 20 focused checks passed 20/20. Visible browser, production reporting and owner approval pending. Finance availability and permissions unchanged.
+
 **21 December 2026 · JOURNEY-2 review and 2b · 51a530e, b4e26ed, a8a0d41.** Node 20 and PostgreSQL passed 1,127/1,127. Search took 332 ms on 190,000 synthetic rows. Shared connections, login credit, import cleanup, advisor filters, session headers, CSP, university pagination and profile scroll changes built on dev. Browser, device and owner acceptance pending. Import now cleans display names and cities during apply. Existing data needs an approved maintenance run.
 
 **21 December 2026 · System and Catalogue · d2cbd98.** Built and tested locally. Super Admin can send a paired Sentry test and preview raw import cleanup. Only applied imports older than 14 days qualify. Purging permanently disables Undo. No purge executed. Browser verification, hosted delivery and client approval pending. [Evidence](evidence.md#journey-2)

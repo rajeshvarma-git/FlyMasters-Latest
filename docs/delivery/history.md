@@ -1,6 +1,6 @@
 # Change history
 
-Through [a8a0d41](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a8a0d419e532fee8b6794c106e5643550dfbde29) · compared with [main 4d3663a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4d3663a759d82bc93d4a81eede0ad3db813b58cc) · 448 commits · 53 distinct PR numbers in commit titles.
+Through [4585afd](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4585afd694bbdd744f31068121f1f55aec10cea6) · compared with [main 4d3663a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4d3663a759d82bc93d4a81eede0ad3db813b58cc) · 454 commits · 55 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 211 | 10 |
+| 2026-12 | 217 | 10 |
 
 ## Areas changed
 
@@ -21,13 +21,13 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 235 |
-| tests | 182 |
-| src/portals/admin | 120 |
-| Other and shared files | 111 |
-| docs | 107 |
+| server | 237 |
+| tests | 183 |
+| src/portals/admin | 121 |
+| Other and shared files | 114 |
+| docs | 111 |
 | src/portals/student | 79 |
-| src/portals/counselor | 59 |
+| src/portals/counselor | 60 |
 | scripts | 43 |
 | src/portals/telecaller | 34 |
 | src/portals/partner | 14 |
@@ -36,6 +36,12 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
+| 2026-12-21 | [4585afd](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4585afd694bbdd744f31068121f1f55aec10cea6) |  | dev | JOURNEY-2b CSP: use blob previews, normalize YouTube embeds and report violations before enforcement |
+| 2026-12-21 | [07a650a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/07a650a51179ad90221ea894add2f0dbbca409fd) | [#57](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/57) | dev | Merge pull request #57 from rajeshvarma-git/docs/one-direction |
+| 2026-12-21 | [ad94c42](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/ad94c421f9f4a269bbf0574eb0a19452b24cb788) |  | dev | docs: one direction — archive superseded plans, point README/HANDOFF/changelog to MASTER-TRACKER, record JOURNEY-2 review |
+| 2026-12-21 | [db9490a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/db9490a1fdaba98e381c6ad0ec2263e6c856547b) | [#56](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/56) | dev | Merge pull request #56 from rajeshvarma-git/docs/master-tracker |
+| 2026-12-21 | [2c2fef8](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/2c2fef83c399199395c1fb43cead0b3c46eebf84) |  | dev | docs: master tracker (status, launch plan, pending by owner, decisions, deviations, QA plan, flows, infra) |
+| 2026-12-21 | [fbb31c0](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fbb31c0b89a448e5e1b79122850b04e82827ba88) |  | dev | Record JOURNEY-2 review, clean regression and benchmark evidence |
 | 2026-12-21 | [a8a0d41](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a8a0d419e532fee8b6794c106e5643550dfbde29) |  | dev | JOURNEY-2: split school and program filters for indexed free-text search |
 | 2026-12-21 | [b4e26ed](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b4e26edd72f1b1d2c0a013212766ccf9c56cfb08) |  | dev | JOURNEY-2b: scope advisor matches, protect sessions and CSP, page universities and unify profile scrolling |
 | 2026-12-21 | [51a530e](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/51a530e384f6a3e01ebb5b73027b6d4ae7947326) |  | dev | JOURNEY-2 review: separate shared IP limits, credit logins and move catalogue cleanup off reads |

@@ -560,3 +560,9 @@ Node 20.20.2 and isolated PostgreSQL 16 passed 1,107/1,107 with zero skips. The 
 The first clean run of b4e26ed passed 1,126/1,127. Search took 1,860.7 ms while builds ran. a8a0d41 split school and program predicates and added migration 027 for the optional specialization trigram index. The same 190,000-row test took 334.7 ms in isolation from the build and 331.6 ms in the full rerun. The limit remained 1,000 ms.
 
 Node 20.20.2, PostgreSQL 16, fresh npm ci --include=dev without UPDATE_SENTRY_CAPACITOR. Typecheck, web build and native student web bundle passed at b4e26ed. The final SQL, server query and fixture changes used the same clean dependencies. With TEST_DATABASE_URL only, a8a0d41 passed 1,127/1,127, zero skips. Both temporary PostgreSQL servers stopped. The normalizer apply test ran only inside a rolled-back synthetic transaction. No shared database was changed.
+
+## CSP follow-up
+
+**21 December 2026 · JOURNEY-2b CSP · 4585afd.** Counselor document preview, Finance invoices and public video embeds built. Node 20 focused checks passed 20/20. Visible browser, production reporting and owner approval pending.
+
+Clean start at 07a650a on fix/student-atomic-intake against main 4d3663a. Typecheck, web and native student bundle passed. Tests cspFrames, authHttp, operations and documentWorkflow.db used an isolated PostgreSQL database. Enforced header checks exercise blob lifecycle, a simulated popup and video URL mapping. The first run skipped a database marker test before the isolated rerun. Actual browser PDF rendering, printing and video playback remain open. No release action. Follow the [24-hour rollout](observability.md#csp) after re-review and Shiva's approval.
