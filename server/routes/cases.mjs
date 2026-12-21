@@ -895,7 +895,9 @@ const ANSWER_SCHEMA = {
 };
 
 // Prefer approved content. Keep general planning separate from individual decisions.
+import {faqIntent} from "../lib/catalog/advisor.mjs";
 async function advisorAnswer(text, studentUserId) {
+  if (faqIntent(text)) return answerFromKnowledge(text);
   const profile=studentUserId ? await jsonFind("profiles","user_id",studentUserId) : null;
   const named=namedDestinations(text);
   const search=UNI_INTENT.test(text) || /యూనివర్సిటీ|కాలేజీ|కోర్సు/.test(text) ||
