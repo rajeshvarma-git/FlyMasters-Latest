@@ -1,5 +1,6 @@
+import { PublicFrame } from '@student/public/PublicFrame';
 import { useState, useMemo } from 'react';
-import { WHATSAPP_DISPLAY, whatsappLink } from '@student/lib/contact';
+import {publicImage} from '@shared/publicMedia';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@student/integrations/supabase/client';
 import { Button } from '@student/components/ui/button';
@@ -62,13 +63,13 @@ interface TravelPackage {
   max_travelers?: number;
 }
 
-export default function Travel() {
+function Travel() {
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [selectedPackage, setSelectedPackage] = useState<TravelPackage | null>(null);
   const [selectedPackageForDetails, setSelectedPackageForDetails] = useState<TravelPackage | null>(null);
   const [showImageGallery, setShowImageGallery] = useState(false);
   const [showComparison, setShowComparison] = useState(false);
-  
+
   const [filters, setFilters] = useState({
     search: '',
     destination: 'all',
@@ -77,7 +78,7 @@ export default function Travel() {
     duration: 'all',
     difficulty: 'all',
   });
-  
+
   const { data: services } = useQuery({
     queryKey: ['travel-services-public'],
     queryFn: async () => {
@@ -171,12 +172,12 @@ export default function Travel() {
 
   return (
     <div className="min-h-screen bg-gradient-background">
-      <SEOHead 
+      <SEOHead
         title="Travel with Fly Masters - Curated Holiday Packages & Tours"
         description="Discover amazing travel packages, holiday deals, and tour packages with Fly Masters. Book your dream vacation today with exclusive offers."
         keywords="travel packages, holiday deals, tour packages, vacation bookings, travel agency"
       />
-      
+
       {newsItems && newsItems.length > 0 && (
         <div className="bg-gradient-primary text-primary-foreground py-3 overflow-hidden">
           <div className="scroll-container flex items-center gap-8">
@@ -190,26 +191,15 @@ export default function Travel() {
         </div>
       )}
 
-      <section className="relative pt-24 pb-12 overflow-hidden">
+      <section className="relative pt-8 pb-6">
         <div className="container mx-auto px-4 relative z-10">
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="text-center mb-12">
-            <h1 className="text-5xl md:text-7xl font-bold mb-6 bg-gradient-primary bg-clip-text text-transparent">
-              Fly Masters Travels
-            </h1>
-            <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto mb-8">
-              Your Gateway to Extraordinary Journeys
-            </p>
-          </motion.div>
+            <header className="space-y-3 mb-6">
+              <h1>Travel packages</h1>
+              <p>Flights and holidays with our travel partner.</p>
+              <p className="text-muted-foreground">Fly Masters Travels · Your Gateway to Extraordinary Journeys</p>
+              <a href="tel:+919010425365" className="pub-link">Enquire</a>
+            </header>
           <TravelHeroCarousel />
-        </div>
-        <AirplaneAnimation />
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <motion.div className="absolute top-20 left-10 w-72 h-72 bg-primary/10 rounded-full blur-3xl"
-            animate={{ scale: [1, 1.2, 1], opacity: [0.3, 0.5, 0.3] }}
-            transition={{ duration: 8, repeat: Infinity }} />
-          <motion.div className="absolute bottom-20 right-10 w-96 h-96 bg-accent-cyan/10 rounded-full blur-3xl"
-            animate={{ scale: [1.2, 1, 1.2], opacity: [0.5, 0.3, 0.5] }}
-            transition={{ duration: 10, repeat: Infinity }} />
         </div>
       </section>
 
@@ -263,22 +253,22 @@ export default function Travel() {
 
       <section className="py-20 bg-gradient-to-b from-background to-muted/20">
         <div className="container mx-auto px-4">
-          <motion.h2 
-            initial={{ opacity: 0, y: 20 }} 
-            whileInView={{ opacity: 1, y: 0 }} 
+          <motion.h2
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
             className="text-4xl md:text-5xl font-bold text-center mb-6 bg-gradient-primary bg-clip-text text-transparent">
             Explore Our Travel Packages
           </motion.h2>
-          <motion.p 
-            initial={{ opacity: 0, y: 20 }} 
-            whileInView={{ opacity: 1, y: 0 }} 
+          <motion.p
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            transition={{ delay: 0.1 }} 
+            transition={{ delay: 0.1 }}
             className="text-center text-muted-foreground mb-12 max-w-2xl mx-auto text-lg">
             Discover handpicked destinations and experiences tailored for every traveler
           </motion.p>
-          
+
           <ThomasCookPackages />
         </div>
       </section>
@@ -295,7 +285,7 @@ export default function Travel() {
                   <Card className="overflow-hidden hover:shadow-hover transition-all duration-300 border-border/50 backdrop-blur-sm bg-card/80 h-full group">
                     {offer.image_url && (
                       <div className="relative overflow-hidden">
-                        <img src={offer.image_url} alt={offer.title}
+                        <img src={publicImage(offer.image_url)} alt={offer.title}
                           className="w-full h-48 object-cover group-hover:scale-110 transition-transform duration-500" />
                         {offer.discount_text && (
                           <div className="absolute top-4 right-4 bg-gradient-primary text-primary-foreground px-4 py-2 rounded-full font-bold text-lg shadow-xl">
@@ -309,7 +299,7 @@ export default function Travel() {
                       <h3 className="text-2xl font-bold mb-3 text-foreground group-hover:text-primary transition-colors">{offer.title}</h3>
                       {offer.description && <p className="text-muted-foreground mb-4 line-clamp-3">{offer.description}</p>}
                       {offer.price_text && <div className="text-3xl font-bold text-primary mb-4">{offer.price_text}</div>}
-                      <Button className="w-full bg-gradient-primary hover:shadow-hover transition-all">Grab This Offer</Button>
+                      <a className="pub-link alt" href="tel:+919010425365">Grab This Offer</a>
                     </CardContent>
                   </Card>
                 </motion.div>
@@ -331,8 +321,8 @@ export default function Travel() {
           </motion.p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
             {[
-              { icon: Phone, title: 'Call Us', link: 'tel:9259597979', text: '92595 97979', color: 'text-primary' },
-              { icon: MessageCircle, title: 'WhatsApp', link: whatsappLink(), text: WHATSAPP_DISPLAY, color: 'text-success' },
+              { icon: Phone, title: 'Call Us', link: 'tel:+919010425365', text: '+91 90104 25365', color: 'text-primary' },
+              { icon: MessageCircle, title: 'WhatsApp', link: 'https://wa.me/919010425365', text: '+91 90104 25365', color: 'text-success' },
               { icon: MapPin, title: 'Visit Us', text: 'Fly Masters Travels\nHyderabad, India', color: 'text-primary' }
             ].map((contact, idx) => (
               <motion.div key={contact.title} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }}
@@ -357,10 +347,10 @@ export default function Travel() {
         </div>
       </section>
 
-      <EnhancedBookingModal 
+      <EnhancedBookingModal
         open={showBookingModal}
         onOpenChange={setShowBookingModal}
-        selectedPackage={selectedPackage} 
+        selectedPackage={selectedPackage}
       />
 
       {selectedPackageForDetails && (
@@ -368,10 +358,10 @@ export default function Travel() {
           packageName={selectedPackageForDetails.package_name} />
       )}
 
-      <PackageComparison 
-        open={showComparison} 
-        onOpenChange={setShowComparison} 
-        packages={filteredPackages} 
+      <PackageComparison
+        open={showComparison}
+        onOpenChange={setShowComparison}
+        packages={filteredPackages}
       />
 
       <style>{`
@@ -383,4 +373,8 @@ export default function Travel() {
       `}</style>
     </div>
   );
+}
+
+export default function TravelPage(){
+  return <PublicFrame page="Travel"><Travel/></PublicFrame>;
 }

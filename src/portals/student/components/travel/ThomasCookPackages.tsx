@@ -1,3 +1,4 @@
+import {publicImage} from '@shared/publicMedia';
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@student/integrations/supabase/client';
@@ -8,6 +9,10 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@student/components/ui
 import { MapPin, Calendar, Users, Star, Heart } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { toast } from 'sonner';
+
+function rupees(amount: number) {
+  return amount >= 100000 ? '₹' + (amount / 100000).toLocaleString('en-IN', { maximumFractionDigits: 5 }) + ' lakh' : '₹' + amount.toLocaleString('en-IN');
+}
 
 interface Package {
   id: string;
@@ -35,7 +40,7 @@ export default function ThomasCookPackages() {
         .select('*')
         .eq('is_active', true)
         .order('created_at', { ascending: false });
-      
+
       if (error) throw error;
       return data as Package[];
     },
@@ -51,8 +56,8 @@ export default function ThomasCookPackages() {
     { value: 'family', label: 'Family Tours' },
   ];
 
-  const filteredPackages = selectedCategory === 'all' 
-    ? packages 
+  const filteredPackages = selectedCategory === 'all'
+    ? packages
     : packages?.filter(pkg => pkg.category?.toLowerCase() === selectedCategory);
 
   const toggleWishlist = (pkgId: string) => {
@@ -96,8 +101,8 @@ export default function ThomasCookPackages() {
       <Tabs value={selectedCategory} onValueChange={setSelectedCategory} className="w-full">
         <TabsList className="w-full justify-start overflow-x-auto flex-wrap h-auto gap-2 bg-background/50 backdrop-blur-sm p-2">
           {categories.map(cat => (
-            <TabsTrigger 
-              key={cat.value} 
+            <TabsTrigger
+              key={cat.value}
               value={cat.value}
               className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground"
             >
@@ -118,21 +123,21 @@ export default function ThomasCookPackages() {
                 <Card className="group overflow-hidden hover:shadow-xl transition-all duration-300 border-border/50">
                   {/* Image Section */}
                   <div className="relative h-64 overflow-hidden">
-                    <img 
-                      src={pkg.images?.[0] || '/placeholder.svg'} 
+                    <img
+                      src={publicImage(pkg.images?.[0] || '/placeholder.svg')}
                       alt={pkg.package_name}
                       className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
                     />
-                    
+
                     {/* Wishlist Button */}
                     <button
                       onClick={() => toggleWishlist(pkg.id)}
                       className="absolute top-4 right-4 w-10 h-10 bg-white/90 backdrop-blur-sm rounded-full flex items-center justify-center hover:bg-white transition-colors"
                     >
-                      <Heart 
+                      <Heart
                         className={`w-5 h-5 transition-colors ${
-                          wishlisted.has(pkg.id) 
-                            ? 'fill-red-500 text-red-500' 
+                          wishlisted.has(pkg.id)
+                            ? 'fill-red-500 text-red-500'
                             : 'text-gray-600'
                         }`}
                       />
@@ -204,26 +209,26 @@ export default function ThomasCookPackages() {
                     {/* Price & CTA */}
                     <div className="pt-4 border-t border-border/50">
                       <div className="flex items-end justify-between">
-                        <div>
+                        {pkg.price_per_person > 0 && <div>
                           <p className="text-xs text-muted-foreground mb-1">Starting from</p>
                           <div className="flex items-baseline gap-2">
                             {pkg.discount_percentage && pkg.discount_percentage > 0 ? (
                               <>
                                 <span className="text-2xl font-bold text-primary">
-                                  ₹{calculateDiscountedPrice(pkg.price_per_person, pkg.discount_percentage).toLocaleString()}
+                                  {rupees(calculateDiscountedPrice(pkg.price_per_person, pkg.discount_percentage))}
                                 </span>
                                 <span className="text-sm text-muted-foreground line-through">
-                                  ₹{pkg.price_per_person.toLocaleString()}
+                                  {rupees(pkg.price_per_person)}
                                 </span>
                               </>
                             ) : (
                               <span className="text-2xl font-bold text-primary">
-                                ₹{pkg.price_per_person.toLocaleString()}
+                                {rupees(pkg.price_per_person)}
                               </span>
                             )}
                           </div>
                           <p className="text-xs text-muted-foreground">per person</p>
-                        </div>
+                        </div>}
                         <Button size="sm" className="bg-primary hover:bg-primary/90">
                           View Details
                         </Button>

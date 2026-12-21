@@ -1,3 +1,4 @@
+import {publicImage} from '@shared/publicMedia';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@student/integrations/supabase/client';
 import { Card } from '@student/components/ui/card';
@@ -60,7 +61,7 @@ function RelatedPackageCard({ package: pkg }: { package: any }) {
           <div className="w-full h-full bg-muted animate-pulse" />
         ) : (
           <img
-            src={imageSrc}
+            src={publicImage(imageSrc)}
             alt={pkg.package_name}
             className="w-full h-full object-cover"
           />

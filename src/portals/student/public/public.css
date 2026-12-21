@@ -100,3 +100,11 @@ main.pt-14:has(.public-site){padding-top:0}
 .public-site .pub-sheet form button{width:100%;color:var(--link-dark)}
 .public-site .pub-sheet form button[type=submit],.public-site .pub-sheet form button:not([type]){background:var(--danger);color:var(--surface)}
 .public-site .pub-sheet form button:disabled{opacity:.6}
+
+
+.public-site[data-page="Travel"] .bg-gradient-background{background:var(--paper)}
+.public-site[data-page="Travel"] section{padding-block:32px;background-image:none}
+.public-site[data-page="Travel"] .container{max-width:1080px}
+.public-site[data-page="Travel"] .rounded-3xl{border-radius:var(--radius)}
+.public-site[data-page="Travel"] .pub-content h1{background:none;color:var(--ink)}
+.public-site[data-page="Travel"] .pub-content .text-foreground{color:var(--ink)}
