@@ -69,6 +69,7 @@ export async function apply(pool,id,approval){
 export async function rollback(pool,id){
   return transaction(pool,async db=>{
     const {job}=await lock(db,id,["applied"]);
+    if(job.purged_at) reject("Raw file purged. Undo is disabled.");
     // Undo newest first. A prior snapshot must never replace a later edit.
     if((await db.query("SELECT 1 FROM catalog_imports WHERE status='applied' AND applied_at>(SELECT applied_at FROM catalog_imports WHERE id=$1) LIMIT 1",[id])).rowCount)
       reject("Undo newer imports first to preserve later changes.");

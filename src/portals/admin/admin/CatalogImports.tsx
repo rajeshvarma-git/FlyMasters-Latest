@@ -6,7 +6,7 @@ import {Button} from "@admin/components/ui/Button";
 
 type Mapping=Record<string,string[]>;
 type Sheet={width?:number;sheet:string;status:string;rows:number;headers:string[];signature:string;mapping:string[];template:boolean;headerRow:number};
-type Batch={id:string;file_name:string;status:string;dataset:string;sha256:string;priority:number;error?:string;
+type Batch={applied_at?:string;purged_at?:string;id:string;file_name:string;status:string;dataset:string;sha256:string;priority:number;error?:string;
   sheets:Sheet[];mapping:Mapping;options:{country?:string;suggestion?:string;reuse?:Record<string,string>;retire?:string[]};counts:{total:number;statuses:Record<string,number>;countries:Record<string,Record<string,number>>;retire:Record<string,number>}};
 type Summary={jobs:Batch[];fields:string[];showQS:boolean};
 type Row={row_no:number;sheet:string;program_id:string;file:string;reasons:string[];raw:unknown;mapped:unknown;dataset?:string};
@@ -148,7 +148,16 @@ export function CatalogImports({changed}:{changed:()=>Promise<void>}){
           {job.sheets.some(s=>/^deleted universities$/i.test(s.sheet.trim()))&&<p role="alert" className="font-semibold text-red-700">This workbook includes Deleted Universities. Skip this file and upload a cleaned copy to exclude those rows.</p>}
           {previewed&&<Button variant="secondary" onClick={()=>{if(rejected(job)||confirm("Skip this entire file, including usable rows? The catalogue will stay unchanged."))void action("skip",{});}}>Skip file</Button>}
           {previewed&&!rejected(job)&&<Button disabled={JSON.stringify(retire)!==JSON.stringify(job.options.retire)} onClick={()=>{if(confirm("Apply this preview, including the displayed retirement counts?"))void action("apply",{approve:true,retire});}}>5. Approve and apply</Button>}
-          {current==="applied"&&<Button variant="secondary" onClick={()=>{if(confirm("Undo this import? Undo newer batches first."))void action("rollback",{});}}>Undo import</Button>}
+          {job.purged_at && <p>Raw file purged. Undo is disabled.</p>}
+          {current==="applied"&&!job.purged_at && job.applied_at && Date.parse(job.applied_at)<Date.now()-14*86400000 &&
+            <Button disabled={busy} variant="secondary" onClick={()=>void run(async()=>{
+              const url="/imports/"+job.id+"/purge";
+              const result=await post(url,{dryRun:true}) as {bytes:number;preview:string};
+              if(!confirm("Preview: "+result.bytes.toLocaleString()+" bytes of raw file data become reusable after cleanup. Disk space may not shrink. Purging disables Undo permanently. Continue?"))return;
+              await post(url,{preview:result.preview,confirm:true});
+              await open(job.id);
+            })}>Preview raw file purge</Button>}
+          {current==="applied"&&!job.purged_at&&<Button variant="secondary" onClick={()=>{if(confirm("Undo this import? Undo newer batches first."))void action("rollback",{});}}>Undo import</Button>}
         </>}
       </section>}
       <details><summary>University aliases and ranking visibility</summary>
