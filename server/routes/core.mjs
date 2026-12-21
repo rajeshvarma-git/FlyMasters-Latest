@@ -3626,6 +3626,8 @@ router.patch("/api/applications/:id", auth, coverScope, async (req, res) => {
   const actor = { id: req.user.id, role: req.user.role, name: "" };
   const changed = applyApplicationStatus(found, status, { comments: comments || found.counselor_comments || "", actor, at: now });
   if (changed.error) return res.status(409).json({ error: changed.error });
+  const intake = String(req.body?.intake_term || "").trim().slice(0,40);
+  if (intake) changed.next.intake_term=intake;
   const saved = await commitApplicationChange(found, changed.next, buildApplicationEvent({
     application: changed.next, fromStatus: found.status, status,
     type: status === found.status ? "note" : "status", note: comments, actor, at: now,
