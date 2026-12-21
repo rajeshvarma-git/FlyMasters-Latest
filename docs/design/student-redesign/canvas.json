@@ -1,0 +1,345 @@
+{
+"v": 3,
+"createdOnFiles": {
+"v": 1,
+"at": "2026-12-20T06:50:00Z"
+},
+"title": "Fly Masters student app redesign",
+"launch": {
+"view": "canvas"
+},
+"pages": [],
+"boards": {
+"SignIn.dc.html": {
+"x": 0,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "1 \u00b7 Sign in with WhatsApp"
+},
+"Otp.dc.html": {
+"x": 470,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "2 \u00b7 Code (wrong-code state)"
+},
+"AboutYou.dc.html": {
+"x": 940,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "3 \u00b7 About you"
+},
+"Welcome.dc.html": {
+"x": 1410,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "4 \u00b7 Goals: 3 taps",
+"is_interactive": true
+},
+"Studies.dc.html": {
+"x": 1880,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "5 \u00b7 What you finished"
+},
+"Summary.dc.html": {
+"x": 2350,
+"y": 0,
+"w": 390,
+"h": 844,
+"title": "6 \u00b7 Check and confirm"
+},
+"Main.dc.html": {
+"x": 0,
+"y": 1150,
+"w": 390,
+"h": 844,
+"title": "Home: one next step"
+},
+"Waiting.dc.html": {
+"x": 470,
+"y": 1150,
+"w": 390,
+"h": 844,
+"title": "Home: no counselor yet"
+},
+"Notifications.dc.html": {
+"x": 940,
+"y": 1150,
+"w": 390,
+"h": 844,
+"title": "Updates"
+},
+"Journey.dc.html": {
+"x": 1410,
+"y": 1150,
+"w": 390,
+"h": 844,
+"title": "My journey (5 stages)"
+},
+"Matches.dc.html": {
+"x": 0,
+"y": 2300,
+"w": 390,
+"h": 844,
+"title": "Matches: Safe / Good fit / Stretch",
+"is_interactive": true
+},
+"Search.dc.html": {
+"x": 470,
+"y": 2300,
+"w": 390,
+"h": 844,
+"title": "Search + filters"
+},
+"University.dc.html": {
+"x": 940,
+"y": 2300,
+"w": 390,
+"h": 844,
+"title": "University"
+},
+"Program.dc.html": {
+"x": 1410,
+"y": 2300,
+"w": 390,
+"h": 844,
+"title": "Program + your fit"
+},
+"MyList.dc.html": {
+"x": 1880,
+"y": 2300,
+"w": 390,
+"h": 844,
+"title": "My list: ranked + counselor picks"
+},
+"Chat.dc.html": {
+"x": 0,
+"y": 3450,
+"w": 390,
+"h": 844,
+"title": "Chat with counselor"
+},
+"ChatCatalogue.dc.html": {
+"x": 470,
+"y": 3450,
+"w": 390,
+"h": 844,
+"title": "AI answer: catalogue + FAQ labels"
+},
+"Documents.dc.html": {
+"x": 0,
+"y": 4600,
+"w": 390,
+"h": 844,
+"title": "Checklist + progress"
+},
+"Upload.dc.html": {
+"x": 470,
+"y": 4600,
+"w": 390,
+"h": 844,
+"title": "Upload: camera / file, errors"
+},
+"DocRejected.dc.html": {
+"x": 940,
+"y": 4600,
+"w": 390,
+"h": 844,
+"title": "Needs a fix + versions"
+},
+"DocsLocked.dc.html": {
+"x": 1410,
+"y": 4600,
+"w": 390,
+"h": 844,
+"title": "Locked until shortlist"
+},
+"Applications.dc.html": {
+"x": 0,
+"y": 5750,
+"w": 390,
+"h": 844,
+"title": "All applications"
+},
+"Application.dc.html": {
+"x": 470,
+"y": 5750,
+"w": 390,
+"h": 844,
+"title": "Timeline with reference"
+},
+"Offer.dc.html": {
+"x": 940,
+"y": 5750,
+"w": 390,
+"h": 844,
+"title": "Offer received"
+},
+"Me.dc.html": {
+"x": 0,
+"y": 6900,
+"w": 390,
+"h": 844,
+"title": "Me hub"
+},
+"EditProfile.dc.html": {
+"x": 470,
+"y": 6900,
+"w": 390,
+"h": 844,
+"title": "Edit profile (error state)"
+},
+"DeleteAccount.dc.html": {
+"x": 940,
+"y": 6900,
+"w": 390,
+"h": 844,
+"title": "Delete account"
+},
+"DeleteDone.dc.html": {
+"x": 1410,
+"y": 6900,
+"w": 390,
+"h": 844,
+"title": "Request received"
+},
+"Offline.dc.html": {
+"x": 0,
+"y": 8050,
+"w": 390,
+"h": 844,
+"title": "Offline + paused upload"
+},
+"LoadError.dc.html": {
+"x": 470,
+"y": 8050,
+"w": 390,
+"h": 844,
+"title": "Load error"
+}
+},
+"order": [
+"SignIn.dc.html",
+"Otp.dc.html",
+"AboutYou.dc.html",
+"Welcome.dc.html",
+"Studies.dc.html",
+"Summary.dc.html",
+"Main.dc.html",
+"Waiting.dc.html",
+"Notifications.dc.html",
+"Journey.dc.html",
+"Matches.dc.html",
+"Search.dc.html",
+"University.dc.html",
+"Program.dc.html",
+"MyList.dc.html",
+"Chat.dc.html",
+"ChatCatalogue.dc.html",
+"Documents.dc.html",
+"Upload.dc.html",
+"DocRejected.dc.html",
+"DocsLocked.dc.html",
+"Applications.dc.html",
+"Application.dc.html",
+"Offer.dc.html",
+"Me.dc.html",
+"EditProfile.dc.html",
+"DeleteAccount.dc.html",
+"DeleteDone.dc.html",
+"Offline.dc.html",
+"LoadError.dc.html"
+],
+"notes": {
+"s0": {
+"x": 0,
+"y": -150,
+"text": "Get started",
+"kind": "title1",
+"maxW": 2800
+},
+"s1": {
+"x": 0,
+"y": 1000,
+"text": "Home",
+"kind": "title1",
+"maxW": 2800
+},
+"s2": {
+"x": 0,
+"y": 2150,
+"text": "Universities",
+"kind": "title1",
+"maxW": 2800
+},
+"s3": {
+"x": 0,
+"y": 3300,
+"text": "Chat",
+"kind": "title1",
+"maxW": 2800
+},
+"s4": {
+"x": 0,
+"y": 4450,
+"text": "Documents",
+"kind": "title1",
+"maxW": 2800
+},
+"s5": {
+"x": 0,
+"y": 5600,
+"text": "Applications",
+"kind": "title1",
+"maxW": 2800
+},
+"s6": {
+"x": 0,
+"y": 6750,
+"text": "Me",
+"kind": "title1",
+"maxW": 2800
+},
+"s7": {
+"x": 0,
+"y": 7900,
+"text": "States",
+"kind": "title1",
+"maxW": 2800
+},
+"t1": {
+"x": 0,
+"y": -420,
+"text": "Fly Masters student app: Release 1 redesign (every screen)",
+"kind": "title1",
+"maxW": 2800
+},
+"p1": {
+"x": 2900,
+"y": 0,
+"w": 380,
+"fill": "blue",
+"text": "Rules\n\n1. One primary action per screen (orange).\n2. 4 tabs: Home, Matches, Chat, Me. Documents and Applications live under Me and are linked from Home's next step.\n3. 5 stages always visible: Profile, Shortlist, Apply, Offer, Visa (Visa = coming soon).\n4. Money in \u20b9 lakhs, plain words.\n5. Every empty, locked, error and offline state says what happens next and who does it.\n6. 48px touch targets, actions in the thumb zone.\n7. Labels on AI answers: 'From our university catalogue' / 'From Fly Masters FAQs'."
+},
+"p2": {
+"x": 2900,
+"y": 620,
+"w": 380,
+"fill": "orange",
+"text": "Sample data only (Dasari, counselor 'Ananya'). [\u20b9 fee] = real fee from catalogue when present; hide the row when missing. Parent access is NOT in Release 1."
+},
+"p3": {
+"x": 2900,
+"y": 1150,
+"w": 380,
+"fill": "green",
+"text": "Not inside the signed-in app: marketing home sections, 3D hero, YouTube/testimonials. Travel packages (/travel): keep on the public website only if the client confirms."
+}
+},
+"designSystems": []
+}

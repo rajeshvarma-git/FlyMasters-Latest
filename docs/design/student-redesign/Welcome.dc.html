@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Start in 3 taps</title>
+
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+<style>
+body{margin:0}
+a{color:#1D5FD1;text-decoration:none}a:hover{color:#174AA6}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; background: #FFFFFF; font-family: 'Plus Jakarta Sans', system-ui, sans-serif; color: #0F1B2D; display: flex; flex-direction: column; padding: 20px 20px 24px">
+
+<div style="display: flex; align-items: center; gap: 12px; height: 48px">
+<sc-if value="{{ canBack }}" hint-placeholder-val="{{ false }}">
+<button onClick="{{ back }}" aria-label="Back" style="width: 48px; height: 48px; border-radius: 24px; border: 1px solid #E2E7EF; background: #FFFFFF; display: flex; align-items: center; justify-content: center">
+<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#0F1B2D" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg></button>
+</sc-if>
+<div style="flex: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px">
+<sc-for list="{{ bars }}" as="b" hint-placeholder-count="3"><div style="height: 6px; border-radius: 3px; background: {{ b.color }}"></div></sc-for>
+</div>
+<span style="font-size: 13px; color: #5B6576; font-weight: 600">{{ stepLabel }}</span>
+</div>
+
+<sc-if value="{{ isQuestion }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; flex-direction: column; gap: 8px; margin-top: 36px">
+<h1 style="margin: 0; font-size: 30px; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em">{{ q.title }}</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: #5B6576">{{ q.help }}</p>
+</div>
+<div style="display: flex; flex-direction: column; gap: 10px; margin-top: 28px">
+<sc-for list="{{ options }}" as="o" hint-placeholder-count="4">
+<button onClick="{{ o.pick }}" aria-pressed="{{ o.pressed }}" style="min-height: 60px; border-radius: 16px; border: 2px solid {{ o.border }}; background: {{ o.bg }}; display: flex; align-items: center; gap: 14px; padding: 0 16px; font-family: inherit; text-align: left">
+<span style="flex: 1; display: flex; flex-direction: column; gap: 2px">
+<span style="font-size: 17px; font-weight: 700; color: #0F1B2D">{{ o.label }}</span>
+<span style="font-size: 13px; color: #5B6576">{{ o.sub }}</span>
+</span>
+<span aria-hidden="true" style="width: 24px; height: 24px; border-radius: 12px; border: 2px solid {{ o.border }}; background: {{ o.dot }}; flex: none"></span>
+</button>
+</sc-for>
+</div>
+<div style="flex: 1"></div>
+<button onClick="{{ next }}" style="height: 56px; border-radius: 16px; border: none; background: {{ nextBg }}; color: {{ nextFg }}; font-family: inherit; font-size: 17px; font-weight: 700">{{ nextLabel }}</button>
+<span style="text-align: center; font-size: 13px; color: #5B6576; margin-top: 12px">You can change this any time</span>
+</sc-if>
+
+<sc-if value="{{ isDone }}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px">
+<div aria-hidden="true" style="width: 72px; height: 72px; border-radius: 36px; background: #DCFCE7; display: flex; align-items: center; justify-content: center">
+<svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="#15803D" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+<h1 style="margin: 0; font-size: 30px; line-height: 1.15; font-weight: 800; letter-spacing: -0.02em">Your plan is ready</h1>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: #5B6576">{{ summary }}</p>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: #5B6576">A counselor from Fly Masters will look at it today.</p>
+</div>
+<a href="Main.dc.html" style="height: 56px; border-radius: 16px; background: #C2410C; color: #FFFFFF; font-size: 17px; font-weight: 700; display: flex; align-items: center; justify-content: center">Show my matches</a>
+<button onClick="{{ restart }}" style="height: 48px; margin-top: 8px; border: none; background: none; color: #1D5FD1; font-family: inherit; font-size: 15px; font-weight: 600">Change answers</button>
+</sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { step: 0, picks: {} }; }
+  renderVals() {
+    const Q = [
+      { key: 'country', title: 'Where do you want to study?', help: 'Pick the one you like most. You can add more later.',
+        opts: [['Canada', 'Work while you study'], ['UK', '1-year Masters'], ['Australia', 'Post-study work visa'], ['USA', 'Most universities'], ['Not sure yet', 'We will help you choose']] },
+      { key: 'level', title: 'What do you want to study next?', help: 'Based on what you have finished already.',
+        opts: [['Masters', 'After your Bachelors'], ['Bachelors', 'After 12th'], ['Diploma / PG Diploma', 'Shorter, job-focused'], ['Not sure yet', 'Talk to a counselor']] },
+      { key: 'budget', title: 'Total budget for the full course?', help: 'Fees plus living costs. A rough guess is fine.',
+        opts: [['Under ₹20 lakh', 'Loans can help'], ['₹20–35 lakh', ''], ['₹35–50 lakh', ''], ['Above ₹50 lakh', ''], ['Not sure yet', 'We will show options']] }
+    ];
+    const s = this.state.step, picks = this.state.picks;
+    const q = Q[Math.min(s, 2)];
+    const chosen = picks[q.key];
+    return {
+      canBack: s > 0, isQuestion: s < 3, isDone: s >= 3,
+      stepLabel: s < 3 ? (s + 1) + ' of 3' : 'Done',
+      bars: [0, 1, 2].map(i => ({ color: i < s ? '#15803D' : i === s ? '#1D5FD1' : '#E2E7EF' })),
+      q,
+      options: q.opts.map(([label, sub]) => {
+        const on = chosen === label;
+        return { label, sub: sub || ' ', pressed: on ? 'true' : 'false', border: on ? '#1D5FD1' : '#E2E7EF', bg: on ? '#EEF4FE' : '#FFFFFF', dot: on ? '#1D5FD1' : '#FFFFFF',
+          pick: () => this.setState({ picks: { ...picks, [q.key]: label } }) };
+      }),
+      nextBg: chosen ? '#C2410C' : '#E2E7EF', nextFg: chosen ? '#FFFFFF' : '#4A5566',
+      nextLabel: s === 2 ? 'See my plan' : 'Next',
+      next: () => { if (chosen) this.setState({ step: s + 1 }); },
+      back: () => this.setState({ step: Math.max(0, s - 1) }),
+      restart: () => this.setState({ step: 0 }),
+      summary: [picks.level || 'Masters', 'in', picks.country || 'Canada', '·', picks.budget || 'budget to discuss'].join(' ') + '. Next: choose 5 universities.'
+    };
+  }
+}
+</script>
+</body>
+</html>
