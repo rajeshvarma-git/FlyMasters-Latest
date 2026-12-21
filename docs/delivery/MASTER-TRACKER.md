@@ -1,6 +1,6 @@
 # FlyMasters — Master Tracker (single source of truth)
 
-**Last updated:** 21 Dec 2026, CSP review follow-up · **Maintained by:** Claude (review/merge/QA) · **Update rule:** every batch report, merge, deploy, decision or deviation adds a line here in the same PR.
+**Last updated:** 21 Dec 2026, 21:30 IST, Delivery Lead check of all 3 lanes · **Maintained by:** Claude (review/merge/QA) · **Update rule:** every batch report, merge, deploy, decision or deviation adds a line here in the same PR.
 
 Read this file first. Detailed history stays in [README.md](README.md) (changelog) and [evidence.md](evidence.md) (test proof).
 
@@ -11,9 +11,10 @@ Read this file first. Detailed history stays in [README.md](README.md) (changelo
 | Item | Value |
 |---|---|
 | Production URL | https://flymasters-latest-production.up.railway.app |
-| Production (main) | `4d3663a` — PR #55 OPS-A, deployed 21 Dec, `/ready` OK |
-| Development head (`fix/student-atomic-intake`) | JOURNEY-2b CSP correction `4585afd` · local tests complete · Claude re-review pending |
-| Redesign branch (`feat/student-redesign`) | Lane B — to be started (R1–R6) |
+| Production (main) | `ea0b6ae` — #58 JOURNEY-2 + 2b (`73ef452`) + #59 docs. Live checks after the #58 deploy pending |
+| Main/server lane (`fix/student-atomic-intake`) | LAUNCH-A `c1abdde` · HOLD: k6 load gate failed (Codex run) · load fix prompt sent 21 Dec |
+| UI-1 student app (`feat/student-redesign`) | REDESIGN-2 `b9565a3` · HOLD: P1 defects D1–D3 · fix prompt sent 21 Dec, target merge 22 Dec AM |
+| UI-2 public site (`feat/public-redesign`) | Not created yet · kickoff prompt sent 21 Dec (branch from `3bf9db7`) |
 | Launch | **25 Dec 2026, 10:00 IST** — web portals + signed Android APK download link |
 | Not in this launch | Google Play / App Store listing, iOS app (January) |
 | Catalogue in production | 11 countries · 2,475 universities · 189,899 programs |
@@ -75,17 +76,27 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | JOURNEY-3 | Catalogue import 707 files | Done in production | — | Yes (189,899 programs) |
 | AI-1 + STORE-1 | Grounded AI, live chat, SDK 36/AAB, reviewer login, deletion | Merged | #54 `200b2f4` | Yes (chat ≤5 s, delete dialog); AI country bug found |
 | OPS-A | Request IDs, Pino, Sentry ×3, /health /ready, backup job, staging guard | Merged | #55 `4d3663a` | Yes (`/ready`, request IDs, server traces in Sentry) |
-| JOURNEY-2 | Phone sign-in, OTP limits/lockout, onboarding resume, referral, reviewer limit, Sentry test button, DB report, purge preview, catalogue normaliser | Reviewed 21 Dec — OK (limits 30/IP, login credit, no per-row cleanup) | `49afb43`…`fbb31c0` | — |
-| JOURNEY-2b | AI country/subject, token out of URL, universities pagination, CSP, duplicate fetch, profile scroll | CSP correction built and tested locally. Re-review and 24-hour live observation pending | `b4e26ed`, `a8a0d41`, `4585afd` | — |
-| LAUNCH-A | J6 core (alerts, reminders, dead links) + J7 core (branch isolation on API) + J8 core (360 px, speed, APK) + k6 | Not started | — | — |
-| REDESIGN R1–R6 | Student app new design (30 screens) | Not started | Lane B | — |
+| JOURNEY-2 | Phone sign-in, OTP limits/lockout, onboarding resume, referral, reviewer limit, Sentry test button, DB report, purge preview, catalogue normaliser | Merged | #58 `73ef452` | Pending |
+| JOURNEY-2b | AI country/subject, token out of URL, universities pagination, CSP, duplicate fetch, profile scroll | Merged · CSP report-only, 24 clean hours before enforcing | #58 `73ef452` | Pending |
+| LAUNCH-A | J6 core (alerts, reminders, dead links) + J7 core (branch isolation on API) + J8 core (360 px, speed, APK) + k6 | **HOLD** · Admin coverage page, pool limits (10 staff + 5 student), fixture guards done · Codex k6 failed: 17/2,275 errors, p95 5–18.5 s (20-slot local DB) · Claude re-check 21 Dec at 100 connections: suite 1,134 pass / 0 fail / 1 skip, typecheck + both builds OK, k6 **0/11,439 errors**, p95 over 1 s only on Admin 1.27 s, Branch Head 1.22 s, Caller leads 1.10 s ([evidence](evidence.md#launch-a)) · load fix next, then D12–D16 · merge needs the [Admin bridge](#admin-branch-bridge) | `d078e2c`…`c1abdde` | — |
+| REDESIGN-2 (UI-1) | Student app new design (49-screen source `d77c1bc`) | **HOLD** · QA done · P1: D1 Google Fonts @import crashes app, D2 chat box under tab bar, D3 Documents progress/duplicates/Delete on approved · then P2 list | `b9565a3` | — |
+| PUBLIC (UI-2) | Public site redesign: Landing, CountryGuide, ServiceDetail, PublicUniversities, PublicChat, Travel, PublicInfo, PublicDelete, NotFound | Kickoff sent 21 Dec | `feat/public-redesign` from `3bf9db7` | — |
 | OPS-B | Restore rehearsal, rollback runbook, env checks, npm audit, source-map alignment | Not started (parts pulled into launch night) | — | — |
 | JOURNEY-9 | Release candidate, UAT script, cleanup script | Not started | — | — |
 
 ## 6. Pending — by owner
 
-**Codex (Lane A):** hold for re-review, merge and explicit LAUNCH-A prompt → LAUNCH-A → QA bug batches.
-**Codex (Lane B):** start `feat/student-redesign` R1–R6 from mockups (`docs/design/student-redesign/`).
+**Codex (Main/server):** LAUNCH-A load fix (pool wait vs query cost, k6 at max_connections=100) → (numbers from FlyMasters-Redesign-Defects.md) D16 request approval satisfies checklist · D15 AI routes doc/process questions to FAQ · D12 WhatsApp password reset and D13 email verification behind flags, off until client confirms · catalogue programmes/fees/intakes on the University page when no info is published · student API refuses deleting an approved document · new-number verification (flag, off) · status updates save intake_term.
+**Codex (UI-1):** D1 → D2 (push together) → D3 → P2 list.
+**Codex (UI-2):** create `feat/public-redesign` from `3bf9db7`; full rebuild keeping all content (every home section, claims listed for client confirmation, real contacts in footer, plain hero); Lighthouse mobile before/after; 360 px checks; no edits to student.css, App.tsx routes or package.json; rebase on main after UI-1 merges.
+
+<a id="admin-branch-bridge"></a>**LAUNCH-A Admin bridge (decided 21 Dec).** Code default stays branch-scoped. Each step needs Shiva's yes:
+1. Claude re-reviews LAUNCH-A green (own npm ci, suite, builds, k6).
+2. Shiva sets `ADMIN_ALL_BRANCHES=true` on the Railway app service.
+3. Merge LAUNCH-A by exact SHA; Railway deploys; Claude checks every Admin still sees all branches.
+4. Super Admin → Users → Admin branch coverage: give every Admin their branches until missing = 0; Rajesh confirms the list.
+5. Shiva removes `ADMIN_ALL_BRANCHES`; restart; Claude verifies each Admin sees only their branches and Super Admin sees all.
+6. Must be done before the 24 Dec go/no-go (branch isolation is a launch gate).
 
 **Claude:**
 1. Re-review CSP correction, including counselor PDF, Finance print and all public embeds. After deploy verify reports and wait for 24 clean hours before CSP_ENFORCE=1.
@@ -131,6 +142,8 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | 21 Dec | Launch **25 Dec 10:00**: web + signed APK link. **Play Store, App Store, iOS deferred** | Store accounts/verification take days–weeks | Shiva |
 | 21 Dec | **Full student redesign is mandatory in Release 1**; parent access not in Release 1 | Client experience; built in parallel Lane B | Shiva |
 | 21 Dec | J6, J7, J8 core are in Release 1 (staff alerts/reminders, branch isolation, mobile/speed); k6 load test before launch | Branches run daily; isolation is the worst-case bug | Shiva/Claude |
+| 21 Dec | Admin stays branch-scoped in code. `ADMIN_ALL_BRANCHES=true` only as a temporary Railway bridge around the LAUNCH-A merge, removed after coverage is assigned ([sequence](#admin-branch-bridge)) | J7 isolation is a Release 1 requirement; the bridge stops Admins losing access at deploy | Shiva |
+| 21 Dec | Three Codex lanes: UI-1 `feat/student-redesign`, UI-2 `feat/public-redesign` (from `3bf9db7`), Main/server `fix/student-atomic-intake`. Claude Delivery Lead reviews all three | Parallel work without file conflicts | Shiva |
 
 
 ## 8. Deviations and incidents (what went wrong, why, fix)
@@ -149,6 +162,8 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | 21 Dec | Railway backups can't be enabled | Hobby plan | Client to upgrade to Pro |
 | 21 Dec | JOURNEY-2b CSP too strict: frame-src 'self' blob: blocks data:application/pdf previews (counselor Documents), YouTube iframes (public pages) and Finance print window | Policy written without an inventory of embeds | Blob previews with cleanup, normalized YouTube embeds, report-only default. [Inventory and rollout](observability.md#csp). No data frames. |
 | 21 Dec | Database 76% full | Raw import files + base64 documents in Postgres | DB report + purge preview built; resize/purge decision pending |
+| 21 Dec | LAUNCH-A k6 went from green (d078e2c, 100 DB connections, p95 52–228 ms) to failing (c1abdde, 20-slot local DB, 10+5 pools, p95 5–18.5 s) | Test environment changed along with the pool sizes; pool waiting vs query cost not separated | Claude rerun at 100 connections: 0 errors, ≤5 of 15 pool connections active, host CPU-bound (2 cores, load 3.9, 1.5 GB served in 5 min). Errors = setup; remaining latency = heavy Admin/Branch/leads responses. Production max_connections to confirm |
+| 21 Dec | REDESIGN-2 crashes all student routes when Google Fonts can't load | @import in a lazily loaded CSS chunk makes Vite's preload reject | D1: self-host with @fontsource + blocked-fonts Playwright test |
 
 ## 9. QA plan and bug rules
 
