@@ -68,3 +68,11 @@ main.pt-14:has(.public-site){padding-top:0}
 .public-site .pub-hero .pub-links a{width:100%}
 .public-site .pub-home section .p-8{padding:16px}
 }
+
+
+.public-site[data-page="Universities"] .pub-content>div{background:var(--paper)}
+.public-site[data-page="Universities"] .container{max-width:1120px}
+.public-site[data-page="Universities"] .pub-metrics{background:var(--surface);border:1px solid var(--line);padding:16px;border-radius:var(--radius)}
+.public-site[data-page="Universities"] .pub-metrics .gradient-text{font:var(--section)}
+.public-site[data-page="Universities"] .flex.justify-between{flex-wrap:wrap;gap:8px}
+.public-site[data-page="Universities"] .pub-links a{font:var(--label);color:var(--link-dark)}
