@@ -78,6 +78,7 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | OPS-A | Request IDs, Pino, Sentry ×3, /health /ready, backup job, staging guard | Merged | #55 `4d3663a` | Yes (`/ready`, request IDs, server traces in Sentry) |
 | JOURNEY-2 (merged #58) | Phone sign-in, OTP limits/lockout, onboarding resume, referral, reviewer limit, Sentry test button, DB report, purge preview, catalogue normaliser | Reviewed 21 Dec — OK (limits 30/IP, login credit, no per-row cleanup) | `49afb43`…`fbb31c0` | — |
 | JOURNEY-2b | AI country/subject, token out of URL, universities pagination, CSP, duplicate fetch, profile scroll | CSP correction built and tested locally. Re-review and 24-hour live observation pending | `b4e26ed`, `a8a0d41`, `4585afd` | — |
+| BUG-09 replacement | Head Office, signup placement, To route and audited moves | [2e203b2 · 1,152/1,152, types and builds passed](evidence.md#bug-09-routing) | Dev | UI-1 picker and browser acceptance pending |
 | QA smoke fixes | Branch handling, catalogue, student login, handoff, Admin and staff UI | [1,154/1,154, types and builds passed](evidence.md#qa-smoke-fixes) | Dev | Cross-tab, redeploy and visual checks pending |
 | LAUNCH-B | D10, BUG-17, Admin loading, QA cleanup, auth worker | [1,144/1,144, typecheck and both builds](evidence.md#launch-b) through 4506ace | Dev | Pending device and browser review |
 | LAUNCH-A | J6 + J7 + J8, dashboard performance and [server fixes](evidence.md#launch-a-server-fixes) | Task 2 through 73494bb passed 1,138/1,138. D12 and D13 off pending approval.  Task 1 passed · 0/13,278 errors · max p95 889.91 ms · [evidence](evidence.md#22-dec--launch-a-idle-host-gate-passed) | Dev | Browser pending |
@@ -92,6 +93,8 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | JOURNEY-9 | Release candidate, UAT script, cleanup script | Not started | — | — |
 
 ## 6. Pending — by owner
+
+23 Dec 2026 · UI-1 connects the signup branch picker and retires student self-service changes. Super Admin chooses an active Head Office after approval. The operator reviews a backup and preview before any separate data operation. No live cleanup ran.
 
 **Codex (Lane A):** LAUNCH-A review → QA bug batches.
 22 Dec 2026 · UI-1 review db8bed6. Student filters, fit chips and document status passed local checks. Superseded by the UI-1 launch checks on b530270.
@@ -131,6 +134,7 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 23 Dec | Explicit Head Office and review only unconfirmed defaults | Preserve chosen, city, staff and referral placements across conversion. Only staff may change the branch later. | Shiva |
 | 20 Dec | Codex develops only; Claude reviews/merges; merges need Shiva's yes | Separation of duties after an unreviewed commit reached main | Shiva |
 | 20 Dec | Release 1 ends at **Offer accepted**; visa/enrolment/payroll/commissions = Phase 2 ("coming soon") | Scope control | Shiva |
 | 20 Dec | Deletion: in-app DELETE + public /delete-account (OTP) + Super Admin queue, 30 days; keep anonymised applications, invoices, audit entry | Store rules + DPDP; retention marked CLIENT TO CONFIRM | Shiva (client to confirm) |
@@ -151,6 +155,7 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 
 | Date | What happened | Why | Fix / lesson |
 |---|---|---|---|
+| 23 Dec | Earlier BUG-09 inferred the caller branch at conversion | That could change ownership without review | Preserve placement and require a reason on manual moves. The old chat branch write now refuses changes. |
 | 19–20 Dec | `/api/counselor/state` returned 500 | `Object.groupBy` needs Node 21+, Railway runs Node 20 | FIX-C1; all tests now run on Node 20 |
 | 20 Dec | Commit `3c8944f` reached main without review (inside #53) | Pushed after review, before merge | Post-review done (safe); Claude now merges by exact SHA |
 | 20 Dec | Codex release report was out of date (missed deploy, catalogue, Android API 35) | Codex has no live visibility | Claude corrects status in each prompt |

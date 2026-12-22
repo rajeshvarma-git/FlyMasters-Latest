@@ -1,5 +1,13 @@
 # Architecture and developer handoff
 
+## BUG-09 routing · 23 Dec 2026
+
+Migration 028 adds an active, unique default without creating or selecting a branch. Historical is_head_office does not designate the routing default. Placement and confirmation live on the student_leads app record and synchronize to the SQL mirror. Existing provenance is inferred where older records lack it.
+
+UI-1 uses GET /api/public/branches (id, name, city, 60-second HTTP cache, 300 requests per IP per 15 minutes). Send branch_id at signup or omit it and send home_city. Invalid choices return 400. Legacy /__branch_choice refuses changes. Use POST /api/branches/:id/head-office for designation, GET /api/branch-routing for scoped review and POST /api/leads/:id/branch with either keep=true or branchId and reason for a move. Overdue checks run on Super Admin alert feed reads.
+
+scripts/student-branch-preview.mjs prints counts and record IDs without names. Apply requires a marked office, --apply, --backup-id ID and --confirm-production. It fills only missing placements. The backup identifier is an operator assertion, not an external backup verification. Never run as part of deployment.
+
 ### Counselor and chat compatibility fixes
 
 The CI test job uses Node 20 to match Docker. Counselor state groups merged record data into null-prototype buckets and logs only an error category and constrained diagnostic code. App and WhatsApp reply paths check for advisor output. Callback classification uses a PostgreSQL transaction and advisory lock per student, falling back to the conversation for unlinked WhatsApp users. Case messages retain their source IDs for retries. Merged repeats reference the original via callback_request_id and are omitted from the visible request list. The original creation time sets a rolling 24-hour window. The next request expires older open markers. No schema migration or new background task.

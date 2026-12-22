@@ -1,6 +1,6 @@
 # Change history
 
-Through [fc4f929](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fc4f929d3d0168b1a9a8924bd5c3c2f72f7cc93d) · compared with [main 77180ec](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/77180ecc8b1dfc88c9d9adae9cbb114d76de71be) · 562 commits · 61 distinct PR numbers in commit titles.
+Through [2e203b2](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/2e203b26ede88f80222ed2aba16a3ba8a3318161) · compared with [main 77180ec](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/77180ecc8b1dfc88c9d9adae9cbb114d76de71be) · 564 commits · 61 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 325 | 11 |
+| 2026-12 | 327 | 12 |
 
 ## Areas changed
 
@@ -21,21 +21,23 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 258 |
-| tests | 215 |
-| docs | 146 |
-| src/portals/admin | 128 |
+| server | 259 |
+| tests | 216 |
+| docs | 147 |
+| src/portals/admin | 129 |
 | Other and shared files | 125 |
 | src/portals/student | 117 |
 | src/portals/counselor | 64 |
-| scripts | 51 |
-| src/portals/telecaller | 38 |
+| scripts | 52 |
+| src/portals/telecaller | 39 |
 | src/portals/partner | 14 |
 
 ## 2026-12
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
+| 2026-12-23 | [2e203b2](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/2e203b26ede88f80222ed2aba16a3ba8a3318161) |  | dev | BUG-09 Route signup and referrals, review Head Office defaults and audit branch moves |
+| 2026-12-22 | [3fc1d2c](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3fc1d2c0ef5316f82850d7e4beba80fa261b006c) |  | dev | Record QA smoke results and pending browser checks |
 | 2026-12-22 | [fc4f929](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fc4f929d3d0168b1a9a8924bd5c3c2f72f7cc93d) |  | dev | BUG-15 Fit queue filters and application steps to their container |
 | 2026-12-22 | [5c0d095](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/5c0d09508e6f028d76b256a88033ae116accbdd6) |  | dev | BUG-10 Show the recorded caller and call time on staff histories |
 | 2026-12-22 | [411088d](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/411088dd4b19ed7b7f670a5c891890f8db9b0582) |  | dev | BUG-02 Keep the telecaller name visible below the desktop breakpoint |

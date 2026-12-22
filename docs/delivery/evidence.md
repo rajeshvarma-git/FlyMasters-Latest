@@ -1,5 +1,15 @@
 # Dated development and verification log
 
+## BUG-09 routing
+
+23 Dec 2026 · fix/qa-bugs from 3fc1d2c · [implementation 2e203b2](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/2e203b26ede88f80222ed2aba16a3ba8a3318161). Supersedes dbe52ac. Review pending. No deployment or production operation.
+
+- Migration 028 adds explicit Head Office designation, provenance, confirmation and a unique overdue reminder. No new branch or automatic Head Office selection. Conversion retains placement. Role-scoped changes require a reason and clear out-of-branch owners.
+- branchRouting.db.test.mjs covers active choices, normalized city matching, default and staff placement, both review actions, HYD/VZG move permissions, strict assignment, alert uniqueness and preview/apply guards. Only synthetic rows were used. referralAttribution.db.test.mjs covers source persistence. studentOtpFlow.db.test.mjs checks simulated Meta signup through six handoffs. dataApiRecordTypes.db.test.mjs verifies generic writes cannot move a record.
+- Earlier runs exposed a PostgreSQL parameter type error, a city suggestion masked by the existing default ID, generic API scope-check order, unclassified routes and obsolete post-signup selection tests. Corrected and rerun. The focused routing and Admin scope run passed 25/25.
+- Clean Node 20.20.2 install with npm ci --include=dev. Final NODE_ENV=test npm test passed 1,152/1,152 in 848.97 seconds with zero skipped on disposable loopback PostgreSQL. npm run typecheck, npm run build and npm run build:student passed. History regenerated with scripts/delivery-history.py.
+- Pending browser acceptance, UI-1 signup picker and retirement of the old student change UI. Verify Head Office selection and review with real branch memberships before rollout. No production backfill, live alerts or client acceptance claimed.
+
 ## OPS-A clean installation
 
 **21 December 2026 · OPS-A install correction · 7387c35.** Local development only. Node 20 clean install and web build passed with Capacitor postinstall enabled. No feature status or client acceptance change.
