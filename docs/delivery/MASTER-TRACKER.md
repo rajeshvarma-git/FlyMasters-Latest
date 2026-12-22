@@ -269,4 +269,4 @@ The design has 49 HTML files. UI-1 tracks 39 student and account states. UI-2 ow
 
 ### LAUNCH-B follow-up · 22 Dec
 
-Pending review includes real WhatsApp delivery, browser checks for one popup across devices, Admin transitions with a slow connection and the production /auth console. No changes to Documents V2 or PR #63 switches. Cleanup uses reversible deactivation only. Historical signup-code usage is unknown without a dedicated audit event.
+Pending review includes real WhatsApp delivery, browser checks for one popup across devices, Admin transitions with a slow connection and the production /auth console. No changes to Documents V2 or PR #63 switches. Cleanup now previews all active Nepal universities. Deactivation requires explicit IDs and a backup ID, plus --confirm-production for remote targets. No production run. Historical signup-code usage is unknown without a dedicated audit event.
