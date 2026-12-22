@@ -1,3 +1,4 @@
+import {Offer} from '../../../redesign/Review';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useAuth } from '@student/hooks/useAuth';
@@ -169,6 +170,7 @@ export function StudentApplications() {
           </div>
 
           <JourneyBar status={app.status} />
+          <Offer status={app.status}/>
 
           <div className="rounded-lg border bg-muted/30 p-3 text-sm">
             <p className="font-medium">{info.label}</p>
@@ -217,18 +219,10 @@ export function StudentApplications() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-primary">
-          <BookOpen className="h-6 w-6 text-white" />
-        </div>
-        <div>
-          <h1 className="text-3xl font-bold">My Applications</h1>
-          <p className="text-muted-foreground">
-            Applications your counselor has started for you. Saving or being recommended a university does not start one - tick it on{' '}
-            <Link to="/student/shortlists" className="font-medium text-primary underline">My Shortlists</Link> and your counselor takes it from there.
-          </p>
-        </div>
-      </div>
+      <header>
+        <h1 className="text-3xl font-bold">My Applications</h1>
+        <p className="mt-1 text-muted-foreground">Your counselor applies for you. You see every step here.</p>
+      </header>
 
       {loadError ? <Card className="border-destructive/40"><CardContent className="p-4 text-sm text-destructive">{loadError}</CardContent></Card> : null}
 
@@ -239,7 +233,7 @@ export function StudentApplications() {
             <h3 className="mb-2 text-lg font-semibold">No applications yet</h3>
             <p className="mb-4 text-muted-foreground">When your counselor starts an application for you it appears here, with every step.</p>
             <div className="flex flex-wrap justify-center gap-2">
-              <Button asChild><Link to="/student/shortlists">Go to My Shortlists</Link></Button>
+              <Button asChild className="fm-primary"><Link to="/student/shortlists">Go to My Shortlists</Link></Button>
               <Button asChild variant="outline"><Link to="/student/messages">Message your advisor</Link></Button>
             </div>
           </CardContent>

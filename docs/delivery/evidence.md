@@ -708,3 +708,7 @@ Same code and thresholds after the competing jobs ended. No other Node processes
 | 73494bb P3 saves intake_term on application status changes and preserves it when omitted. | applicationWrites.db.test.mjs |
 
 Both optional flows default off until client approval. With STUDENT_WHATSAPP_RESET=1 the /__auth actions are whatsapp_reset_request and whatsapp_reset_confirm. With STUDENT_EMAIL_VERIFICATION=1 use signup_email_code then supply email_code at signup. Live delivery, successful enabled flows, visible UI and device checks remain pending. No production changes.
+
+## 22 Dec 2026 · UI-1 review db8bed6. Student filters, fit chips and document status passed local checks. Rebase and repeat after Documents V2 and LAUNCH-A merge.
+
+From 419dc96 on feat/student-redesign. Clean Node 20 install without the Sentry override, PostgreSQL 1,223/1,223, typecheck and both builds passed. Chrome recorded 46 synthetic checks at 390 and 1280 px including Show results, unrated cards without a chip, a single Accepted passport with no edit controls, and rejected transcripts with the reason and Re-upload. Only display rows are grouped. Server refusals surface in the document alert. No production data, merge or deployment. LAUNCH-A present at e271cd6. PR #61 was read separately. Real activation after prior approval and rejection must be verified on the integrated revision.

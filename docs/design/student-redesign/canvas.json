@@ -1,0 +1,511 @@
+{
+"v": 3,
+"createdOnFiles": {
+"v": 1,
+"at": "2026-12-20T06:50:00Z"
+},
+"title": "Fly Masters student app redesign",
+"launch": {
+"view": "canvas"
+},
+"pages": [],
+"boards": {
+"DesignSystem.dc.html": {
+"x": 0,
+"y": 0,
+"w": 390,
+"h": 1180,
+"title": "Design system"
+},
+"Landing.dc.html": {
+"x": 0,
+"y": 1500,
+"w": 390,
+"h": 844,
+"title": "Home"
+},
+"CountryGuide.dc.html": {
+"x": 470,
+"y": 1500,
+"w": 390,
+"h": 844,
+"title": "Country guide"
+},
+"ServiceDetail.dc.html": {
+"x": 940,
+"y": 1500,
+"w": 390,
+"h": 844,
+"title": "Service"
+},
+"PublicUniversities.dc.html": {
+"x": 1410,
+"y": 1500,
+"w": 390,
+"h": 844,
+"title": "Find universities"
+},
+"PublicChat.dc.html": {
+"x": 1880,
+"y": 1500,
+"w": 390,
+"h": 844,
+"title": "Ask the assistant"
+},
+"Travel.dc.html": {
+"x": 2350,
+"y": 1500,
+"w": 390,
+"h": 844,
+"title": "Travel (client to confirm)"
+},
+"PublicInfo.dc.html": {
+"x": 2820,
+"y": 1500,
+"w": 390,
+"h": 844,
+"title": "Privacy / Terms"
+},
+"PublicDelete.dc.html": {
+"x": 3290,
+"y": 1500,
+"w": 390,
+"h": 844,
+"title": "Delete account (no app)"
+},
+"NotFound.dc.html": {
+"x": 3760,
+"y": 1500,
+"w": 390,
+"h": 844,
+"title": "404"
+},
+"ReferralLanding.dc.html": {
+"x": 0,
+"y": 2664,
+"w": 390,
+"h": 844,
+"title": "Partner referral link"
+},
+"SignIn.dc.html": {
+"x": 470,
+"y": 2664,
+"w": 390,
+"h": 844,
+"title": "Sign in: number + password"
+},
+"Otp.dc.html": {
+"x": 1880,
+"y": 2664,
+"w": 390,
+"h": 844,
+"title": "WhatsApp code (sign-up or reset only)"
+},
+"AboutYou.dc.html": {
+"x": 2350,
+"y": 2664,
+"w": 390,
+"h": 844,
+"title": "About you"
+},
+"Welcome.dc.html": {
+"x": 2820,
+"y": 2664,
+"w": 390,
+"h": 844,
+"title": "Goals: 3 taps",
+"is_interactive": true
+},
+"Studies.dc.html": {
+"x": 3290,
+"y": 2664,
+"w": 390,
+"h": 844,
+"title": "What you finished"
+},
+"Summary.dc.html": {
+"x": 3760,
+"y": 2664,
+"w": 390,
+"h": 844,
+"title": "Check and confirm"
+},
+"VerifyEmail.dc.html": {
+"x": 4230,
+"y": 2664,
+"w": 390,
+"h": 844,
+"title": "Verify email (from Home banner)"
+},
+"Main.dc.html": {
+"x": 0,
+"y": 3828,
+"w": 390,
+"h": 1300,
+"title": "Home: next step, costs, recommended"
+},
+"Waiting.dc.html": {
+"x": 470,
+"y": 3828,
+"w": 390,
+"h": 844,
+"title": "Home: no counselor yet"
+},
+"Notifications.dc.html": {
+"x": 940,
+"y": 3828,
+"w": 390,
+"h": 844,
+"title": "Updates (bell)"
+},
+"Journey.dc.html": {
+"x": 1410,
+"y": 3828,
+"w": 390,
+"h": 844,
+"title": "My journey (5 stages)"
+},
+"SearchAll.dc.html": {
+"x": 1880,
+"y": 3828,
+"w": 390,
+"h": 844,
+"title": "Search everything (search icon)"
+},
+"Matches.dc.html": {
+"x": 0,
+"y": 5448,
+"w": 390,
+"h": 844,
+"title": "Matches: Safe / Good fit / Stretch",
+"is_interactive": true
+},
+"Search.dc.html": {
+"x": 470,
+"y": 5448,
+"w": 390,
+"h": 844,
+"title": "Search + filters"
+},
+"University.dc.html": {
+"x": 940,
+"y": 5448,
+"w": 390,
+"h": 844,
+"title": "University: Overview tab"
+},
+"UniversityDetails.dc.html": {
+"x": 1410,
+"y": 5448,
+"w": 390,
+"h": 1060,
+"title": "University: Costs & intake tab"
+},
+"Program.dc.html": {
+"x": 1880,
+"y": 5448,
+"w": 390,
+"h": 844,
+"title": "Program + your fit"
+},
+"MyList.dc.html": {
+"x": 2350,
+"y": 5448,
+"w": 390,
+"h": 844,
+"title": "My list: ranked + counselor picks"
+},
+"ConsentList.dc.html": {
+"x": 2820,
+"y": 5448,
+"w": 390,
+"h": 844,
+"title": "Consent to apply"
+},
+"Chat.dc.html": {
+"x": 0,
+"y": 6828,
+"w": 390,
+"h": 844,
+"title": "Chat: AI + counselor"
+},
+"ChatCatalogue.dc.html": {
+"x": 470,
+"y": 6828,
+"w": 390,
+"h": 844,
+"title": "AI answer: source labels"
+},
+"CallRequested.dc.html": {
+"x": 940,
+"y": 6828,
+"w": 390,
+"h": 844,
+"title": "Call requested (phone icon)"
+},
+"Documents.dc.html": {
+"x": 0,
+"y": 7992,
+"w": 390,
+"h": 1240,
+"title": "Documents: every country + Canada only"
+},
+"Upload.dc.html": {
+"x": 470,
+"y": 7992,
+"w": 390,
+"h": 844,
+"title": "Upload: camera / file, errors"
+},
+"DocRejected.dc.html": {
+"x": 940,
+"y": 7992,
+"w": 390,
+"h": 844,
+"title": "Needs a fix + versions"
+},
+"DocsLocked.dc.html": {
+"x": 1410,
+"y": 7992,
+"w": 390,
+"h": 844,
+"title": "Locked until shortlist"
+},
+"Applications.dc.html": {
+"x": 0,
+"y": 9552,
+"w": 390,
+"h": 844,
+"title": "Applications: in progress + finished"
+},
+"Application.dc.html": {
+"x": 470,
+"y": 9552,
+"w": 390,
+"h": 844,
+"title": "Timeline with reference"
+},
+"Offer.dc.html": {
+"x": 940,
+"y": 9552,
+"w": 390,
+"h": 844,
+"title": "Offer received"
+},
+"Me.dc.html": {
+"x": 0,
+"y": 10716,
+"w": 390,
+"h": 844,
+"title": "Me hub"
+},
+"EditProfile.dc.html": {
+"x": 470,
+"y": 10716,
+"w": 390,
+"h": 844,
+"title": "Edit profile (error state)"
+},
+"BranchPicker.dc.html": {
+"x": 940,
+"y": 10716,
+"w": 390,
+"h": 844,
+"title": "Change branch"
+},
+"DeleteAccount.dc.html": {
+"x": 1410,
+"y": 10716,
+"w": 390,
+"h": 844,
+"title": "Delete account"
+},
+"DeleteDone.dc.html": {
+"x": 1880,
+"y": 10716,
+"w": 390,
+"h": 844,
+"title": "Request received"
+},
+"Offline.dc.html": {
+"x": 0,
+"y": 11880,
+"w": 390,
+"h": 844,
+"title": "Offline + paused upload"
+},
+"LoadError.dc.html": {
+"x": 470,
+"y": 11880,
+"w": 390,
+"h": 844,
+"title": "Load error"
+},
+"SignUp.dc.html": {
+"x": 940,
+"y": 2664,
+"w": 390,
+"h": 844,
+"title": "Create account"
+},
+"ResetPassword.dc.html": {
+"x": 1410,
+"y": 2664,
+"w": 390,
+"h": 844,
+"title": "Forgot password"
+}
+},
+"order": [
+"DesignSystem.dc.html",
+"Landing.dc.html",
+"CountryGuide.dc.html",
+"ServiceDetail.dc.html",
+"PublicUniversities.dc.html",
+"PublicChat.dc.html",
+"Travel.dc.html",
+"PublicInfo.dc.html",
+"PublicDelete.dc.html",
+"NotFound.dc.html",
+"ReferralLanding.dc.html",
+"SignIn.dc.html",
+"SignUp.dc.html",
+"ResetPassword.dc.html",
+"Otp.dc.html",
+"AboutYou.dc.html",
+"Welcome.dc.html",
+"Studies.dc.html",
+"Summary.dc.html",
+"VerifyEmail.dc.html",
+"Main.dc.html",
+"Waiting.dc.html",
+"Notifications.dc.html",
+"Journey.dc.html",
+"SearchAll.dc.html",
+"Matches.dc.html",
+"Search.dc.html",
+"University.dc.html",
+"UniversityDetails.dc.html",
+"Program.dc.html",
+"MyList.dc.html",
+"ConsentList.dc.html",
+"Chat.dc.html",
+"ChatCatalogue.dc.html",
+"CallRequested.dc.html",
+"Documents.dc.html",
+"Upload.dc.html",
+"DocRejected.dc.html",
+"DocsLocked.dc.html",
+"Applications.dc.html",
+"Application.dc.html",
+"Offer.dc.html",
+"Me.dc.html",
+"EditProfile.dc.html",
+"BranchPicker.dc.html",
+"DeleteAccount.dc.html",
+"DeleteDone.dc.html",
+"Offline.dc.html",
+"LoadError.dc.html"
+],
+"notes": {
+"s0": {
+"x": 0,
+"y": -150,
+"text": "0 \u00b7 Design system \u2014 colours, type, buttons, chips, icons",
+"kind": "title1",
+"maxW": 5200
+},
+"s1": {
+"x": 0,
+"y": 1350,
+"text": "1 \u00b7 Public website (before sign-in)",
+"kind": "title1",
+"maxW": 5200
+},
+"s2": {
+"x": 0,
+"y": 2514,
+"text": "2 \u00b7 Get started \u2014 WhatsApp code once at sign-up, then password",
+"kind": "title1",
+"maxW": 5200
+},
+"s3": {
+"x": 0,
+"y": 3678,
+"text": "3 \u00b7 Home tab",
+"kind": "title1",
+"maxW": 5200
+},
+"s4": {
+"x": 0,
+"y": 5298,
+"text": "4 \u00b7 Matches tab",
+"kind": "title1",
+"maxW": 5200
+},
+"s5": {
+"x": 0,
+"y": 6678,
+"text": "5 \u00b7 Chat tab",
+"kind": "title1",
+"maxW": 5200
+},
+"s6": {
+"x": 0,
+"y": 7842,
+"text": "6 \u00b7 Me tab \u2192 Documents",
+"kind": "title1",
+"maxW": 5200
+},
+"s7": {
+"x": 0,
+"y": 9402,
+"text": "7 \u00b7 Me tab \u2192 Applications",
+"kind": "title1",
+"maxW": 5200
+},
+"s8": {
+"x": 0,
+"y": 10566,
+"text": "8 \u00b7 Me tab",
+"kind": "title1",
+"maxW": 5200
+},
+"s9": {
+"x": 0,
+"y": 11730,
+"text": "9 \u00b7 States (any screen)",
+"kind": "title1",
+"maxW": 5200
+},
+"t1": {
+"x": 0,
+"y": -420,
+"text": "Fly Masters student journey \u2014 49 screens, Release 1",
+"kind": "title1",
+"maxW": 5200
+},
+"p1": {
+"x": 4760,
+"y": 0,
+"w": 420,
+"fill": "blue",
+"text": "Rules\n\n1. Only what is in section 0.\n2. One orange primary action per screen.\n3. App has 4 tabs: Home, Matches, Chat, Me. Documents, Applications, Updates, branch and account live under Me / Home.\n4. One screen per job. States (error, empty, saved) are shown inside a screen, not as copies.\n5. 5 stages: Profile, Shortlist, Apply, Offer, Visa (coming soon).\n6. 48 px tap targets; plain words; money in \u20b9 lakhs.\n7. AI labels: 'From our university catalogue' / 'From Fly Masters FAQs'."
+},
+"p2": {
+"x": 4760,
+"y": 760,
+"w": 420,
+"fill": "green",
+"text": "Navigation map\n\nNew: Create account (number + password) \u2192 WhatsApp code (once) \u2192 About you \u2192 Goals \u2192 Studies \u2192 Check \u2192 Home\nReturning: Sign in (number + password) \u2192 Home\nForgot password \u2192 WhatsApp code \u2192 new password\nReferral link \u2192 Create account (partner kept)\nHome: next step card \u2192 Matches / Documents; search icon \u2192 Search everything; bell \u2192 Updates; email banner \u2192 Verify email\nMatches \u2192 University (tabs) \u2192 Program \u2192 Save \u2192 My list \u2192 Consent \u2192 Applications\nChat: phone icon \u2192 Call requested\nMe \u2192 Journey, Documents (\u2192 Upload / Fix), Applications (\u2192 Timeline \u2192 Offer), Edit profile, Change branch, Privacy, Delete account"
+},
+"p3": {
+"x": 4760,
+"y": 1700,
+"w": 420,
+"fill": "orange",
+"text": "Sample data only (Dasari, counselor Ananya). [\u20b9 fee] / [count] / [client] = real value or client figure; hide when missing. No parent access in Release 1. Travel only if client confirms.\n\nSingle source: GitHub docs/design/student-redesign/. Canvas and zip are copies."
+}
+},
+"designSystems": []
+}

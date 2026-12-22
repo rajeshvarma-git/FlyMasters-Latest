@@ -1,6 +1,8 @@
+import {fetchUniversityInfo,type PublishedUniversity} from '@student/lib/universityInfoApi';
+import {bands,bandFor,suits} from '../../../redesign/matches.mjs';
 import { universityLink } from "@student/lib/universityBrowser";
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '@student/hooks/useAuth';
 import { supabase, universityPage } from '@student/integrations/supabase/client';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@student/components/ui/card';
@@ -50,11 +52,46 @@ export function StudentUniversities() {
   const [countries,setCountries]=useState<string[]>([]);
   const [names,setNames]=useState<Record<string,string>>({});
   const [loading, setLoading] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [params,setParams]=useSearchParams();
+  const [searchTerm, setSearchTerm] = useState(params.get('q') || '');
   const [selectedCountry, setSelectedCountry] = useState('profile');
   const [savingId, setSavingId] = useState<string | null>(null);
   const [ranking, setRanking] = useState(false);
-  const [viewing, setViewing] = useState<University | null>(null);
+  const viewing=universities.find(row=>row.id===params.get('school'));
+  const [band,setBand]=useState('All');
+  const [level,setLevel]=useState('');
+  const [intake,setIntake]=useState('');
+  const [info,setInfo]=useState<Record<string,PublishedUniversity['info']>>({});
+  const [checking,setChecking]=useState(false);
+  const [lookupFailed,setLookupFailed]=useState(false);
+  const matching=universities.filter(row=>(band==='All'||bandFor(row)===band)&&suits(row,info[row.id],level,intake));
+  useEffect(()=>{
+    let stale=false;
+    setLookupFailed(false);
+    const pending=universities.filter(row=>!(row.id in info));
+    if(!(level||intake)||!pending.length){setChecking(false);return;}
+    setChecking(true);
+    // Only look up published details on explicit filter selection, four at a time.
+    const worker=async()=>{
+      while(!stale && pending.length){
+        const row=pending.shift()!;
+        try{
+          const value=await fetchUniversityInfo(row.id);
+          if(!stale)setInfo(old=>({...old,[row.id]:value.info || null}));
+        }catch{if(!stale)setLookupFailed(true);}
+      }
+    };
+    Promise.all(Array.from({length:4},worker)).then(()=>{if(!stale)setChecking(false)});
+    return ()=>{stale=true};
+  },[universities,!!(level||intake)]);
+  const clearFilters=()=>{resetPage();setLevel('');setIntake('');setBand('All');setSelectedCountry('');};
+  const chips=(label:string,values:string[],selected:string,change:(v:string)=>void)=>
+    <fieldset><legend className="font-bold mb-2">{label}</legend><div className="flex flex-wrap gap-2">
+      {values.map(v=><button type="button" key={v} aria-pressed={selected===v}
+        className="fm-secondary aria-pressed:!bg-[var(--ink)] aria-pressed:!text-[var(--surface)]"
+        onClick={()=>change(selected===v?'':v)}>{v}</button>)}
+    </div></fieldset>;
+  const [filters,setFilters]=useState(false);
 
   const move = async (index: number, delta: number) => {
     const before = [...favoriteIds];
@@ -78,6 +115,15 @@ export function StudentUniversities() {
     if(user) fetchPageData();
   }, [user?.id]);
 
+  const incomingQuery=params.get('q');
+  useEffect(()=>{
+    if(incomingQuery && incomingQuery!==searchTerm){
+      resetPage();
+      setSearchTerm(incomingQuery);
+      setSelectedCountry('');
+    }
+  },[incomingQuery]);
+
   const fetchPageData = async () => {
     try {
       setLoading(true);
@@ -98,7 +144,7 @@ export function StudentUniversities() {
 
       setPreferredCountries(destinations);
 
-      setSelectedCountry(destinations.length > 0 ? 'profile' : '');
+      setSelectedCountry(!params.has('q') && destinations.length > 0 ? 'profile' : '');
     } catch (error) {
       console.error('Error fetching universities:', error);
     } finally {
@@ -196,21 +242,32 @@ export function StudentUniversities() {
     );
   }
 
+  if(viewing)return <article className="fm-panel space-y-4" data-testid="university-panel">
+    <button className="text-blue-700 font-bold" onClick={()=>setParams({}, {replace:true})}>← Matches</button>
+    <h1 className="fm-title">{viewing.name}</h1>
+    <p>{[viewing.city,viewing.country].filter(Boolean).join(', ')}</p>
+    <UniversityInfoView key={viewing.id} universityId={viewing.id}/>
+    {viewing.website_url && /^https?:\/\//i.test(viewing.website_url) &&
+      <a className="block py-3 text-blue-700" onClick={universityLink} href={viewing.website_url} target="_blank" rel="noopener noreferrer">University website ↗</a>}
+    <button className="fm-action" disabled={ranking||!!savingId} onClick={()=>void toggleFavorite(viewing.id)}>
+      {favoriteIds.has(viewing.id)?'Remove from My list':'Save to My list'}
+    </button>
+    <Link className="block py-3 text-blue-700" to="/student/shortlists">My list →</Link>
+  </article>;
+
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-3">
-        <div className="w-10 h-10 rounded-full bg-gradient-primary flex items-center justify-center">
-          <GraduationCap className="w-5 h-5 text-white" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-bold">Universities</h1>
+      <header>
+          <div className="flex items-center justify-between gap-3">
+            <h1 className="text-3xl font-bold">Matches</h1>
+            <Link className="inline-flex items-center min-h-12 font-bold text-blue-700" to="/student/shortlists">My list →</Link>
+          </div>
           <p className="text-muted-foreground">
             {preferredCountries.length > 0
               ? `Matched to your profile destinations: ${preferredCountries.join(', ')}`
               : 'Save study destinations on My Profile to personalize this list'}
           </p>
-        </div>
-      </div>
+      </header>
 
       {favoriteIds.size > 0 && (
         <Card className="p-4 space-y-3">
@@ -243,15 +300,19 @@ export function StudentUniversities() {
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
                 <Input
-                  placeholder="Search universities or countries..."
+                  aria-label="Search universities" placeholder="Search universities or countries..."
                   value={searchTerm}
                   onChange={(e) => {resetPage();setSearchTerm(e.target.value);}}
                   className="pl-10"
                 />
               </div>
             </div>
+            <button className="fm-secondary" onClick={()=>setFilters(true)}>Filters · {selectedCountry==='profile'?'My destinations':selectedCountry||'All countries'}{level&&' · '+level}{intake&&' · '+intake}</button>
+            <Dialog open={filters} onOpenChange={setFilters}>
+              <DialogContent className="fm fm-sheet max-h-[90dvh] overflow-y-auto">
+                <DialogHeader><DialogTitle>Filters</DialogTitle><DialogDescription>Choose your destination</DialogDescription></DialogHeader>
             <select
-              value={selectedCountry}
+              aria-label="Destination" value={selectedCountry}
               onChange={(e) => {resetPage();setSelectedCountry(e.target.value);}}
               className="px-3 py-2 border rounded-md bg-background"
             >
@@ -263,11 +324,26 @@ export function StudentUniversities() {
                 <option key={country} value={country}>{country}</option>
               ))}
             </select>
+                {chips('Level',['Bachelors','Masters','PhD','Diploma'],level,setLevel)}
+                {chips('Intake',['Jan','May','Sep','Fall','Spring'],intake,setIntake)}
+                <p className="fm-help" role="status">{lookupFailed?'Some published details could not be loaded. ':''}Counts cover loaded universities with published details for your filters.</p>
+                <div className="flex gap-2"><button className="fm-secondary" onClick={clearFilters}>Clear</button>
+                  <Button disabled={busy||checking} className="fm-primary flex-1" onClick={()=>setFilters(false)}>{busy||checking?'Checking…':'Show results'}</Button>
+                </div>
+              </DialogContent>
+            </Dialog>
           </div>
         </CardContent>
       </Card>
 
-      {failed && <Button onClick={()=>setRetry(n=>n+1)}>Could not load universities. Retry</Button>}
+      <div role="group" aria-label="Academic fit" className="flex flex-wrap gap-2">
+        {['All',...bands,'Unrated'].map(label=><button key={label} type="button" aria-pressed={label===band}
+          className="fm-secondary aria-pressed:!bg-[var(--ink)] aria-pressed:!text-[var(--surface)]"
+          onClick={()=>setBand(label)}>{label}</button>)}
+      </div>
+      <p className="fm-help">Unrated universities have no published fit assessment. Your counselor can review them with you.</p>
+      {!busy && !checking && !!universities.length && !matching.length && <p role="status">No matches in the loaded results. Try another group or filter.</p>}
+      {failed && <Button className="fm-primary" onClick={()=>setRetry(n=>n+1)}>Could not load universities. Retry</Button>}
       {universities.length === 0 ? (busy ? <p>Loading universities…</p> : failed ? null :
         <Card className="glass-card">
           <CardContent className="text-center py-12">
@@ -286,14 +362,14 @@ export function StudentUniversities() {
             </p>
             <div className="flex justify-center gap-2 mt-4">
               {preferredCountries.length === 0 ? (
-                <Button asChild>
+                <Button asChild className="fm-primary">
                   <Link to="/student/profile">Update My Profile</Link>
                 </Button>
               ) : (
                 <Button
-                  variant="outline"
+                  className="fm-primary"
                   onClick={() => {
-                    resetPage();setSearchTerm('');
+                    clearFilters();setSearchTerm('');
                     setSelectedCountry('');
                   }}
                 >
@@ -305,14 +381,14 @@ export function StudentUniversities() {
         </Card>
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {universities.map((university) => {
+          {matching.map((university) => {
             const isFavorite = favoriteIds.has(university.id);
             return (
               <Card key={university.id} className="glass-card hover:shadow-lg transition-shadow">
                 <CardHeader className="pb-3">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
-                      <CardTitle className="text-lg line-clamp-2">{university.name}</CardTitle>
+                      {bandFor(university)!=='Unrated' && <span className="fm-chip">{bandFor(university)}</span>}<CardTitle className="text-lg line-clamp-2">{university.name}</CardTitle>
                       <CardDescription className="flex items-center gap-1 mt-1">
                         <MapPin className="w-3 h-3" />
                         {university.city ? `${university.city}, ` : ''}{university.country}
@@ -323,7 +399,8 @@ export function StudentUniversities() {
                       size="sm"
                       disabled={ranking || !!savingId}
                       onClick={() => toggleFavorite(university.id)}
-                      aria-label={isFavorite ? 'Remove from favorites' : 'Save university'}
+                      aria-pressed={isFavorite} className="min-w-12"
+                      aria-label={(isFavorite ? 'Remove from favorites: ' : 'Save university: ')+university.name}
                     >
                       <Heart className={`w-4 h-4 ${isFavorite ? 'fill-red-500 text-red-500' : ''}`} />
                     </Button>
@@ -338,7 +415,7 @@ export function StudentUniversities() {
                       <Badge variant="outline">{university.university_type}</Badge>
                     ) : null}
                     {matchesAnyCountry(university.country, preferredCountries) ? (
-                      <Badge>Matches your profile</Badge>
+                      <Badge>Matches your destination</Badge>
                     ) : null}
                   </div>
 
@@ -353,22 +430,18 @@ export function StudentUniversities() {
                   )}
 
                   <div className="flex gap-2 pt-2">
-                    <Button size="sm" className="flex-1" disabled={isFavorite || ranking || !!savingId}
-                      onClick={() => void toggleFavorite(university.id)}>
-                      {isFavorite ? 'Added' : 'Add'}
-                    </Button>
                     <Button
                       variant="outline"
                       size="sm"
                       className="flex-1"
                       data-testid="view-university"
-                      onClick={() => setViewing(university)}
+                      onClick={() => { setParams({school:university.id,...(searchTerm?{q:searchTerm}:{})}); window.scrollTo(0,0); }}
                     >
                       View University
                     </Button>
                     {university.website_url ? (
                       <Button variant="ghost" size="sm" asChild>
-                        <a onClick={universityLink} href={university.website_url} target="_blank" rel="noopener noreferrer">
+                        <a aria-label={`Website of ${university.name}`} onClick={universityLink} href={university.website_url} target="_blank" rel="noopener noreferrer">
                           <ExternalLink className="w-4 h-4" />
                         </a>
                       </Button>
@@ -381,30 +454,8 @@ export function StudentUniversities() {
         </div>
       )}
 
-      {more && !failed && <Button disabled={busy} onClick={()=>setOffset(universities.length)}>{busy?'Loading…':'Load more'}</Button>}
-      <Dialog open={Boolean(viewing)} onOpenChange={(open) => { if (!open) setViewing(null); }}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl" data-testid="university-panel">
-          {viewing ? (
-            <>
-              <DialogHeader>
-                <DialogTitle>{viewing.name}</DialogTitle>
-                <DialogDescription className="flex items-center gap-1">
-                  <MapPin className="w-3 h-3" />
-                  {viewing.city ? `${viewing.city}, ` : ''}{viewing.country}
-                </DialogDescription>
-              </DialogHeader>
-              <section data-testid="published-university-info">
-                <UniversityInfoView universityId={viewing.id} />
-              </section>
-              {viewing.website_url && /^https?:\/\//i.test(viewing.website_url) ? (
-                <a onClick={universityLink} href={viewing.website_url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-primary underline">
-                  <ExternalLink className="w-4 h-4" /> University website
-                </a>
-              ) : null}
-            </>
-          ) : null}
-        </DialogContent>
-      </Dialog>
+      {more && !failed && <Button className="fm-secondary" disabled={busy} onClick={()=>setOffset(universities.length)}>{busy?'Loading…':'Load more'}</Button>}
+
     </div>
   );
 }
