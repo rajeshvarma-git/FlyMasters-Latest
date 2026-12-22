@@ -1,6 +1,6 @@
 # FlyMasters — Master Tracker (single source of truth)
 
-**Last updated:** 21 Dec 2026, CSP review follow-up · **Maintained by:** Claude (review/merge/QA) · **Update rule:** every batch report, merge, deploy, decision or deviation adds a line here in the same PR.
+**Last updated:** 22 Dec 2026, public UI review · **Maintained by:** Claude (review/merge/QA) · **Update rule:** every batch report, merge, deploy, decision or deviation adds a line here in the same PR.
 
 Read this file first. Detailed history stays in [README.md](README.md) (changelog) and [evidence.md](evidence.md) (test proof).
 
@@ -80,10 +80,13 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | LAUNCH-A | J6 core (alerts, reminders, dead links) + J7 core (branch isolation on API) + J8 core (360 px, speed, APK) + k6 | Not started | — | — |
 | REDESIGN R1–R6 | Original 30 student references | Reviewed at f107387, advisor labels updated | feat/student-redesign | Seven review findings passed at 390 and 1280 per reviewer |
 | REDESIGN-2 / UI-1 | 21 Dec 2026 · Student Batch 1 · D1 local Latin fonts, D2 chat, D4 Home loading, D5 accessible header, action colours | Node 20 and PostgreSQL 1,212/1,212 then 1,213/1,213. Clean installs, typecheck, web and student-native builds passed twice. | Design d77c1bc · tokens 3bf9db7 · [Playwright checks](../../src/portals/student/redesign/browser-check.mjs) | Targeted Chrome checks passed. Batch 2, device QA and full 39-screen review pending. No deployment. |
+| UI-2 | Public site · 22 Dec 2026 · feat/public-redesign | Built and tested locally. [QA and Lighthouse](evidence.md#ui-2-public-site) | f73fecd → 18f13b0 · [Client review](public-site-client-review.md) | Awaiting content approval, UI-1 merge and rebase. No deployment. |
 | OPS-B | Restore rehearsal, rollback runbook, env checks, npm audit, source-map alignment | Not started (parts pulled into launch night) | — | — |
 | JOURNEY-9 | Release candidate, UAT script, cleanup script | Not started | — | — |
 
 ## 6. Pending — by owner
+
+**Public site** · Client to verify [claims, contacts and sections](public-site-client-review.md). After UI-1 merges, rebase UI-2 and repeat the browser checks with approved content.
 
 **Codex (Lane A):** hold for re-review, merge and explicit LAUNCH-A prompt → LAUNCH-A → QA bug batches.
 **Codex (Lane B):** start `feat/student-redesign` R1–R6 from mockups (`docs/design/student-redesign/`).

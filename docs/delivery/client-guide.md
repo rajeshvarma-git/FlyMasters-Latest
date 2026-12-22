@@ -414,3 +414,21 @@ flowchart TD
 ```
 
 Only sourced replies show a catalogue or FAQ label. Scroll up to read earlier messages and use New messages to return. In My Profile, type DELETE. Without the app, use /delete-account. Super Admin opens Deletion requests and reviews the deadline before approving permanent removal. Red indicates an overdue request. Check the email delivery result after approval.
+
+
+## Public visitor journey · UI-2 preview
+
+```mermaid
+flowchart TD
+ A[Public home] --> B[Countries and services]
+ B --> C[Universities]
+ C --> D[Search and explore programs]
+ A --> E[Public advisor introduction]
+ E --> F[Sign in]
+ F --> G[Existing student verification and onboarding]
+ A --> H[Delete account]
+ H --> I[Request WhatsApp code]
+ I --> J[Confirm request and see receipt]
+```
+
+[Claims and content for client review](public-site-client-review.md)

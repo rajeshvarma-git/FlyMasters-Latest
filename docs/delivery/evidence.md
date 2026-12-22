@@ -566,3 +566,36 @@ Node 20.20.2, PostgreSQL 16, fresh npm ci --include=dev without UPDATE_SENTRY_CA
 **21 December 2026 · JOURNEY-2b CSP · 4585afd.** Counselor document preview, Finance invoices and public video embeds built. Node 20 focused checks passed 20/20. Visible browser, production reporting and owner approval pending.
 
 Clean start at 07a650a on fix/student-atomic-intake against main 4d3663a. Typecheck, web and native student bundle passed. Tests cspFrames, authHttp, operations and documentWorkflow.db used an isolated PostgreSQL database. Enforced header checks exercise blob lifecycle, a simulated popup and video URL mapping. The first run skipped a database marker test before the isolated rerun. Actual browser PDF rendering, printing and video playback remain open. No release action. Follow the [24-hour rollout](observability.md#csp) after re-review and Shiva's approval.
+
+
+## UI-2 public site
+
+22 December 2026 · Local review on `feat/public-redesign` from `f73fecd`. Compared with main `ea0b6ae`. No merge, deployment or production changes.
+
+The shared header, footer and media helpers landed in `a8da20c`. Landing `7f58c5c`, universities `3323099`, country guides `317940e`, services `db12e3a`, chat `4fb433c`, policies, deletion and 404 `cd21159`, and travel `18f13b0` followed. The contact action opens an email draft. The signed-out chat introduction leads to sign-in. Existing USD fees stay in USD without a verified conversion rate.
+
+Clean npm install with UPDATE_SENTRY_CAPACITOR unset, Node 20.20.2, isolated PostgreSQL. All 1,213 tests passed with zero skips. Typecheck, web and student-native builds passed.
+
+Playwright checked the four pages below plus /chat, /privacy, /terms, /delete-account, /travel and a missing URL at 360, 390 and 1280 px. All 30 combinations passed with no horizontal overflow, console errors, uncaught page errors or CSP violations. The screenshot runner switched from network idle to the rendered page after an initial timeout. Empty country and service cards were corrected before the final pass. Extra checks covered country filtering, expansion, search, reset, mobile navigation, sign-in handoff and a simulated deletion receipt. No live code or message was sent.
+
+### Lighthouse mobile before UI-2
+
+| Page | Performance | Accessibility | Best practices | SEO |
+| --- | ---: | ---: | ---: | ---: |
+| / | 70 | 96 | 100 | 100 |
+| /universities | 68 | 88 | 100 | 100 |
+| /destinations/united-kingdom | 67 | 88 | 100 | 100 |
+| /services/university-selection | 69 | 95 | 100 | 100 |
+
+### Lighthouse mobile after UI-2
+
+| Page | Performance | Accessibility | Best practices | SEO |
+| --- | ---: | ---: | ---: | ---: |
+| / | 69 | 100 | 100 | 100 |
+| /universities | 68 | 98 | 100 | 100 |
+| /destinations/united-kingdom | 66 | 98 | 100 | 100 |
+| /services/university-selection | 54 | 100 | 100 | 100 |
+
+Lighthouse local mobile runs used synthetic data and the built web app. Runs with missing navigation traces (NO_NAVSTART) were discarded. The first valid result per route is shown. Service performance fell from 69 to 54 and needs a repeat check on representative hardware before approval. Single runs vary with machine load. These scores do not measure production latency.
+
+**Next check** · Review [claims, media, service scope, contacts and policy drafts](public-site-client-review.md) with the client. Rebase after UI-1 merges and repeat with approved content. Real communications, native device behaviour and client approval remain unverified.

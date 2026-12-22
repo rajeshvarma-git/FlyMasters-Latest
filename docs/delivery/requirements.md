@@ -123,3 +123,6 @@ The [testing sheet](https://docs.google.com/spreadsheets/d/1BhaAEDH-t4nJx6b09Jem
 - **Legacy records.** Keep repairs separate from code. Existing duplicates, historical alerts and ambiguous education records require review, owner authority and rollback evidence.
 
 No additional product work is scheduled by this register. Follow the [ordered plan](README.md).
+
+
+22 Dec 2026 · UI-2 (18f13b0). Public chat directs visitors to sign in. Public deletion retains the WhatsApp code flow. Local fixtures only. Existing student acceptance criteria remain unchanged. [QA evidence](evidence.md#ui-2-public-site)
