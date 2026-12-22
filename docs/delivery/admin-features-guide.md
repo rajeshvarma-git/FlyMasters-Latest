@@ -291,6 +291,8 @@ Communication, templates, chat oversight and automation. See [conversation and e
 
 ## Status tracker
 
+22 Dec · LAUNCH-B Admin loading and alert delivery tested locally. Browser confirmation pending.
+
 22 Dec 2026 - LAUNCH-A development. Local load gate passed at a9b2301. Server fixes through 73494bb passed 1,138 tests. Browser and device checks pending.
 
 21 Dec · LAUNCH-A review of fe1564a. Users → Admin branch coverage built and API tested. Browser and client approval pending. Load gate failed.

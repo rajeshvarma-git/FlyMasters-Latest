@@ -135,7 +135,12 @@ app.use("/api", (_req, res) => {
 // /admin, /counselor, /telecaller and /student on the client.
 const distDir = path.join(ROOT, "dist");
 if (existsSync(distDir)) {
-  app.use(express.static(distDir, { maxAge: IS_PRODUCTION ? "1y" : 0, index: false }));
+  app.use(express.static(distDir, {
+    maxAge: IS_PRODUCTION ? "1y" : 0, index: false,
+    setHeaders(res,file) {
+      if (path.basename(file)==='sw.js') res.set('Cache-Control','no-cache');
+    }
+  }));
   // /r/<CODE> referral links are client-side routes, so they fall through
   // to the SPA like any other page.
   //

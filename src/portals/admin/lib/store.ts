@@ -152,7 +152,9 @@ function stopPolling() {
   }
 }
 
-export function useAdminStore() {
+import {pagePhase} from './pagePhase';
+
+export function useAdminStore(pathname?:string) {
   const [data, setData] = useState(getStore);
   const [error, setError] = useState(getStoreError);
   useEffect(() => {
@@ -167,8 +169,8 @@ export function useAdminStore() {
       unsub();
       stopPolling();
     };
-  }, []);
-  return { ...(summaryOnly && !onDashboard() ? empty : data), error };
+  }, [pathname]);
+  return { ...data, error, phase:pagePhase(cache!==empty, summaryOnly, onDashboard(), error) };
 }
 
 export async function markAdminNotificationsRead(body: { all?: boolean; ids?: string[] }) {

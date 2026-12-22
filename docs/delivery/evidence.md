@@ -726,3 +726,21 @@ Full suite 1,138 pass, 1 skip, 0 fail. Typecheck, `build` and `build:student` pa
 ## 22 Dec 2026 · UI-1 review db8bed6. Student filters, fit chips and document status passed local checks. Rebase and repeat after Documents V2 and LAUNCH-A merge.
 
 From 419dc96 on feat/student-redesign. Clean Node 20 install without the Sentry override, PostgreSQL 1,223/1,223, typecheck and both builds passed. Chrome recorded 46 synthetic checks at 390 and 1280 px including Show results, unrated cards without a chip, a single Accepted passport with no edit controls, and rejected transcripts with the reason and Re-upload. Only display rows are grouped. Server refusals surface in the document alert. No production data, merge or deployment. LAUNCH-A present at e271cd6. PR #61 was read separately. Real activation after prior approval and rejection must be verified on the integrated revision.
+
+## LAUNCH-B
+
+22 Dec 2026 · fix/launch-b from b530270, clean start. No changes to production, switches or document status.
+
+| Commit | Red test and change |
+|---|---|
+| 024ffce | studentOtpFlow.db.test.mjs expected one audit entry and found zero. The profile sends a code to the new number via the existing signup limits. Verification commits the number and audit together. Simulated delivery, rollback and concurrent verification tested. |
+| d5212e8 | launchScope.db.test.mjs found no popup claim. HYD and VZG repeat feed requests now claim a popup once per recipient using delivered_at. Read state stays separate and snooze resets delivery. |
+| 534ca89 | adminPagePhase.test.ts initially lacked the phase helper. The route now waits for successful full state before rendering lists and retains the retry control on errors. |
+| ba7d82a | prelaunchCleanup.test.mjs initially lacked the script. Tests cover local-only arguments, backup requirement and preview versus deactivation SQL with a mock. No production execution. |
+| 4506ace | authWorker.test.mjs caught interception of /auth. The worker previously handled any same-origin GET outside a small exclusion list and registered on sign-in. Registration skips auth, static caching is allowlisted and /sw.js revalidates independently of hashed assets. Production network cause unconfirmed. |
+
+Use a disposable loopback QA database only. Run node scripts/prelaunch-cleanup.mjs to preview IDs. After independent backup verification, --apply --backup-id ID deactivates QA-prefixed Nepal catalogue entries, QA-space checklist templates and QA students' student roles. The backup argument is a required identifier, not a backup verification service. No hard deletion. The report includes signup-code configuration and consumer only, never the value. No dedicated historical usage counter exists.
+
+Next verify delivery on a phone, dismissal on a second device, Admin navigation and Retry in a browser, and the sign-in console on a deployed build.
+
+Clean npm ci with UPDATE_SENTRY_CAPACITOR unset, Node 20.20.2 and isolated PostgreSQL 16. First run passed 1,142/1,144. Explicit worker routing failed the public-route inventory and a simulated partner session expired during a 35-minute fixture. Moved worker cache control to existing static middleware. All 14 focused route and worker checks passed. With expiry unchanged, full rerun passed 1,144/1,144, zero skipped. Typecheck, web build and student build passed. No deployment or live testing.

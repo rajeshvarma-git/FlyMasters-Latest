@@ -64,6 +64,7 @@ function StudentAccess({ children }: { children: React.ReactNode }) {
 }
 
 const App = () => {
+  const authScreen = /^\/auth(?:\/|$)/.test(useLocation().pathname);
   useEffect(() => {
     if (!('serviceWorker' in navigator)) return;
 
@@ -81,8 +82,10 @@ const App = () => {
       return;
     }
 
+    // The sign-in flow must never depend on a worker fetch.
+    if (authScreen || !window.isSecureContext || window.location.protocol !== 'https:') return;
     const register = () => {
-      navigator.serviceWorker.register('/sw.js').catch((registrationError) => {
+      navigator.serviceWorker.register('/sw.js', {updateViaCache:'none'}).catch((registrationError) => {
         console.log('SW registration failed: ', registrationError);
       });
     };
@@ -91,8 +94,9 @@ const App = () => {
       register();
     } else {
       window.addEventListener('load', register, { once: true });
+      return () => window.removeEventListener('load', register);
     }
-  }, []);
+  }, [authScreen]);
 
   return (
     <QueryClientProvider client={queryClient}>
