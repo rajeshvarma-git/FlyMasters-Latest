@@ -56,6 +56,11 @@ try{
     if(url.origin!==origin)return route.abort();
     const reply=json=>route.fulfill({json});
     if(url.pathname==='/api/referral/QA')return reply({partner:{name:'QA partner',type:'agent'}});
+    if(url.pathname==='/__auth' && route.request().method()==='POST' && route.request().postDataJSON()?.action==='request_erasure'){
+      assert.equal(route.request().postDataJSON().confirm,'DELETE');
+      revoked=true;
+      return route.fulfill({status:202,json:{requested:true,receipt:'Request received. Your account will be deleted within 30 days.'}});
+    }
     if(url.pathname==='/__auth')return revoked ? route.fulfill({status:401,json:{error:'Session ended'}}) : reply({session});
     if(url.pathname==='/__local_db'){
       if(route.request().method()==='POST' && route.request().postDataJSON()?.action==='delete'){
@@ -341,12 +346,16 @@ try{
     assert.equal(body.expected_field,'confirm');
     assert.equal(body.summary_version,'sample');
     review=false;
-    await page.evaluate(()=>sessionStorage.setItem('fm.deletionReceipt','Local QA deletion receipt'));
-    revoked=true;
-    await page.goto(origin+'/student');
+    await page.goto(origin+'/student/profile');
+    await page.getByRole('button',{name:'Delete my account',exact:true}).click();
+    const confirm=page.getByRole('button',{name:'Confirm deletion'});
+    assert.ok(await confirm.isDisabled());
+    await page.getByLabel('Type DELETE to confirm').fill('DELETE');
+    await confirm.click();
     await page.waitForURL('**/auth*');
     await page.locator('#signin-email').waitFor();
-    await page.getByText('Local QA deletion receipt',{exact:true}).waitFor();
+    assert.equal(revoked,true);
+    await page.getByRole('status').getByText(/^Request received/).waitFor();
     await shot('deletion-receipt-'+width);
     await page.reload();
     await page.locator('#signin-email').waitFor();
