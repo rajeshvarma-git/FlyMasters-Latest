@@ -86,11 +86,14 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | REDESIGN-2 / UI-1 | 22 Dec · Batch 2 D3 unified document rows and locks, D6 fit groups, D7 filters, D9 ranked choices and consent, D10 profile, D14 editable summary, P3 student polish | Node 20 + isolated PostgreSQL 1,218/1,218 D3 and 1,221/1,221 combined. Final student + advisor rerun 116/116. Typecheck, web and student-native builds passed. Synthetic Chrome 390/1280, 46 captures. | Design d77c1bc · Batch 1 f73fecd · D3 a9f4063 · D6 13cab56 · D7 d7f4005 · D9 d77410f · D10 824ecdf · D14 30f07d5 | Review pending. Fit requires an explicit rating. Filters say Show results and omit partial counts. Number change verification and approved-file enforcement belong to the server lane. |
 | UI-2 | Public site · integrated b530270 | 1,231/1,231 · 30 browser cases · [Services Lighthouse median 72](evidence.md#ui-2-services-mobile-performance) | 203c766 → 4d2c74e | Local target met. Content approval and review pending. |
 | UI-1 launch | Student 1.0.2 (3) · filter copy, mobile targets, Documents V2 | 1,231/1,231 · 141 browser checks · [QA APK evidence](evidence.md#ui-1-student-launch-qa) | ed131d0 | Internal debug build only. Physical phone review and release signing pending. |
+| UI-1 student QA | BUG-03/04, 05, 07, 08, 14, 18 | 1237 tests, 141 browser checks | [d864f59](evidence.md#student-qa-december-22) | BUG-07 API integration pending |
 | OPS-B | Restore rehearsal, rollback runbook, env checks, npm audit, source-map alignment | Not started (parts pulled into launch night) | — | — |
 | DOCS-V2 (Claude) | One source of truth for document status: checklist items derived from the student's files (+ Admin waiver); approved files counted at checklist activation (BUG-16/D16); deleting one file no longer resets an approved type; students cannot replace or delete approved files (D3 server); history script `scripts/documents-reconcile.mjs` (dry run default) | Built and tested locally, PR open, not merged. Release target 26 Dec | `feat/documents-v2` (see PR) | Script run on production only after a backup and Shiva's yes, dry run first. Plan: docs/delivery/DOCUMENTS-V2.md |
 | JOURNEY-9 | Release candidate, UAT script, cleanup script | Not started | — | — |
 
 ## 6. Pending — by owner
+
+22 Dec · Server lane · BUG-07 return matched_program for programme matches, then verify in integrated search.
 
 **Codex (Lane A):** LAUNCH-A review → QA bug batches.
 22 Dec 2026 · UI-1 review db8bed6. Student filters, fit chips and document status passed local checks. Superseded by the UI-1 launch checks on b530270.
@@ -127,6 +130,8 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 **Before launch (with Shiva's yes):** delete 2 Nepal test universities; QA checklists ("QA test - Dasari only", "QA test - Germany only", "QA Canada - Masters", "QA Nepal - All levels", "QA publish test - Italy"); QA students' data (e.g. Dasari budget "30 lakhs total (QA test)"); delete `ADMIN_SIGNUP_CODE`; set `WHATSAPP_APP_SECRET`; delete old EU database "Postgres-TST_" once off-site backups run.
 
 ## 7. Decisions log (with why)
+
+22 Dec · UI-1 · Favourites without source metadata use neutral wording to avoid assigning authorship.
 
 | Date | Decision | Why | By |
 |---|---|---|---|

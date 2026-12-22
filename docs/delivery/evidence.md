@@ -970,3 +970,16 @@ After independently verifying the backup, apply requires `--apply --backup-id ID
 Next verify delivery on a phone, dismissal on a second device, Admin navigation and Retry in a browser, and the sign-in console on a deployed build.
 
 Clean npm ci with UPDATE_SENTRY_CAPACITOR unset, Node 20.20.2 and isolated PostgreSQL 16. First run passed 1,142/1,144. Explicit worker routing failed the public-route inventory and a simulated partner session expired during a 35-minute fixture. Moved worker cache control to existing static middleware. All 14 focused route and worker checks passed. With expiry unchanged, full rerun passed 1,144/1,144, zero skipped. Typecheck, web build and student build passed. No deployment or live testing.
+
+## Student QA December 22
+
+22 Dec 2026 · fix/student-qa · clean base origin/main 77180ec. Student only. No deployment or real deletion.
+
+- BUG-07 4b208af · Search wording and optional matched_program under the school. Server c44ad23 filters by programme but omits its name. Confirm the field and retest a programme-only match and a university-only result together before acceptance.
+- BUG-14 91d3ce5 · Earlier versions oldest first. Each file uses uploaded_at, then the timestamp from its generated path, then created_at. Review time comes from that file. A legacy file without any distinct upload timestamp cannot be dated more precisely.
+- BUG-04/03 f84c626 · English test, year and city from saved profile or lead preferences.
+- BUG-05 ef360b3 · The summary hides the internal key list. Edit still sends the expected field.
+- BUG-08 45c5ab7 · Explicit AI suggestions and neutral favourites have separate labels.
+- BUG-18 d864f59 · Confirm DELETE through the form, receive a simulated 202 and check Request received after sign-out.
+
+Clean npm ci, Node 20 isolated PostgreSQL with redesign tests 1237/1237, typecheck, web and native web assets passed. Browser-check passed 47 cases at each of 360, 390 and 1280 px using intercepted responses including post-onboarding data. Live API and physical device acceptance pending.
