@@ -1,3 +1,4 @@
+import {sendWhatsAppOtp,verifyWhatsAppOtp} from '@student/lib/whatsappApi';
 import {DeleteAccount} from "../../StoreInfo";
 import { futureIntake, intakeError } from "@shared/intakeMonth.mjs";
 import { format, parseISO } from 'date-fns';
@@ -38,6 +39,31 @@ interface TestScore {
 
 export function StudentProfileForm() {
   const { user } = useAuth();
+  const [changing,setChanging]=useState(false);
+  const [target,setTarget]=useState('');
+  const [pending,setPending]=useState(false);
+  const [otp,setOtp]=useState('');
+  const [busy,setBusy]=useState(false);
+  const [feedback,setFeedback]=useState('');
+  async function changePhone(confirm:boolean) {
+    if (busy || saving) return;
+    setBusy(true);
+    try {
+      if (!confirm) {
+        await sendWhatsAppOtp(target.trim(),true);
+        setPending(true);
+        setFeedback('Code sent to the new number. Your current number stays active until you confirm.');
+      } else {
+        const result=await verifyWhatsAppOtp(target.trim(),otp);
+        if (!result.verified) throw new Error('Verification failed.');
+        setFormData(old=>({...old,phone:result.phone_number.replace(/\s/g,'')}));
+        if(result.updated_at) setVersion(result.updated_at);
+        setChanging(false); setPending(false); setTarget(''); setOtp('');
+        setFeedback('WhatsApp number updated.');
+      }
+    } catch(e) {setFeedback(e instanceof Error?e.message:'Please try again.');}
+    finally {setBusy(false);}
+  }
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [version, setVersion] = useState<string | null>();
@@ -448,7 +474,15 @@ export function StudentProfileForm() {
       <section className="fm-panel">
         <Label htmlFor="phone">WhatsApp number</Label>
         <Input id="phone" type="tel" value={formData.phone} readOnly aria-describedby="number-change"/>
-        <p className="text-sm mt-2" id="number-change">We'll send a code to the new number. Number changes are not available yet.</p>
+        {!changing ? <button type="button" className="min-h-11 underline" onClick={()=>{setChanging(true);setFeedback('')}}>Change number</button> :
+          <div className="grid gap-2">
+            <Input type="tel" aria-label="New WhatsApp number" placeholder="New number with country code" disabled={pending||busy} value={target} onChange={e=>setTarget(e.target.value)}/>
+            {pending && <Input inputMode="numeric" autoComplete="one-time-code" aria-label="WhatsApp code" placeholder="WhatsApp code" value={otp} onChange={e=>setOtp(e.target.value)} />}
+            <button type="button" className="min-h-11 underline" disabled={busy||saving||!target.trim()} onClick={()=>changePhone(false)}>{pending?'Resend code':'Send code'}</button>
+            {pending && <button type="button" className="min-h-11 underline" disabled={busy||saving||!otp} onClick={()=>changePhone(true)}>Verify and update</button>}
+            <button type="button" className="min-h-11" disabled={busy} onClick={()=>{setChanging(false);setPending(false);setOtp('');setTarget('');setFeedback('')}}>Cancel</button>
+          </div>}
+        <p role="status" className="text-sm mt-2" id="number-change">{feedback}</p>
       </section>
       <details className="space-y-4">
         <summary className="min-h-12 font-semibold cursor-pointer">Academic details and test scores</summary>
@@ -608,7 +642,7 @@ export function StudentProfileForm() {
 
       </details>
       <div className="flex justify-end gap-4">
-        <Button className="fm-action" type="submit" disabled={saving || version === undefined} size="lg">
+        <Button className="fm-action" type="submit" disabled={busy || saving || version === undefined} size="lg">
           <Save className="w-4 h-4 mr-2" />
           {saving ? 'Saving...' : 'Save changes'}
         </Button>

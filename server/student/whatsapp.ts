@@ -700,7 +700,12 @@ async function handleVerifyOtp(req: IncomingMessage, res: ServerResponse) {
         coalesce(user_metadata->>'pending_mobile',$2)=$2`,[user.id,"+"+phone,latest.prior_mobile ?? null]);
     if (!claimed.rowCount) return {status:409,error:"Mobile changed. Request a new code."};
     await patchOtp(client, latest.id, { attempts, verified_at: now });
-    return { records: await markVerified(client, user, phone, now) };
+    const records = await markVerified(client, user, phone, now);
+    if (latest.prior_mobile && latest.prior_mobile !== "+"+phone) {
+      await client.query(`INSERT INTO audit_log(actor_id,actor_role,action,entity,entity_id,detail)
+        VALUES($1,'student','student.whatsapp_changed','auth_users',$1,'{}')`,[user.id]);
+    }
+    return { records, updated_at: records.find(r=>r.table_name==='profiles')?.data.updated_at };
   });
   if (result.error) return sendJson(res, result.status, { error: result.error });
 
@@ -710,7 +715,7 @@ async function handleVerifyOtp(req: IncomingMessage, res: ServerResponse) {
   await import("../routes/cases.mjs")
     .then(({ linkWhatsAppLeads }) => linkWhatsAppLeads(user.id, phone))
     .catch((error: any) => appLog.error("[whatsapp] linking WhatsApp lead failed:", error?.message || error));
-  sendJson(res, 200, { ok: true, verified: true, phone_number: formatDisplayPhone(phone) });
+  sendJson(res, 200, { ok: true, verified: true, updated_at: result.updated_at, phone_number: formatDisplayPhone(phone) });
 }
 
 /**
