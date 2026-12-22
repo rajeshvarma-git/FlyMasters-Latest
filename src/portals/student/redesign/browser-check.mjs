@@ -46,7 +46,7 @@ try{
     student_leads:[{...profile,id:'lead',assigned_counselor_id:'staff'}],
     applications:[{id:'app',user_id:id,status:'offer_received',university_name:'Example University',course_name:'MSc Computing'}],
     university_shortlists:[{id:'pick',student_id:id,status:'recommended',university_id:'uni',university_name:'Example University',counselor_id:'staff',source_counselor_id:'staff'}],
-    universities:[{id:'uni',fit_band:'Safe',name:'Example University',country:'Canada',city:'Toronto'},{id:'uni2',name:'Example College',country:'Canada',city:'Ottawa'}],
+    universities:[{id:'uni',fit_band:'Safe',matched_program:'MSc Computing',name:'Example University',country:'Canada',city:'Toronto'},{id:'uni2',name:'Example College',country:'Canada',city:'Ottawa'}],
   };
   await page.route('**/*',async route=>{
     const url=new URL(route.request().url());
@@ -189,6 +189,9 @@ try{
         assert.equal(await page.getByRole('button',{name:'Add',exact:true}).count(),0);
         await page.getByRole('button',{name:'Save university: Example University'}).waitFor();
         assert.equal(await page.locator('.fm-chip').getByText('Unrated',{exact:true}).count(),0);
+        await page.getByPlaceholder('Search universities or programmes',{exact:true}).waitFor();
+        await page.getByText('Matched programme: MSc Computing',{exact:true}).waitFor();
+        assert.equal(await page.getByText(/^Matched programme:/).count(),1);
         await page.getByTestId('view-university').first().click();
         await page.getByRole('button',{name:'Overview',exact:true}).waitFor();
         await shot('university-'+width);
