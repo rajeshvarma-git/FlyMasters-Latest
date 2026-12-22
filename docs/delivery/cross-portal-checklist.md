@@ -202,3 +202,5 @@ Use it **before a batch** to compare the branch, baseline, evidence and affected
 22 Dec 2026 - LAUNCH-A development. Local load gate passed at a9b2301. Server fixes through 73494bb passed 1,138 tests. Browser and device checks pending. [Server evidence](evidence.md#launch-a-server-fixes).
 
 22 Dec 2026 · UI-1 review db8bed6. Student filters, fit chips and document status passed local checks. Rebase and repeat after Documents V2 and LAUNCH-A merge.
+
+22 Dec · LAUNCH-B. Verify one popup per alert across devices, unread count until read, Admin loading and Retry, phone change audit and sign-in without worker registration. [Tests](evidence.md#launch-b).
