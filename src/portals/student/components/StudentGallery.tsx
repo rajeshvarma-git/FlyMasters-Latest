@@ -84,7 +84,7 @@ const StudentGallery = () => {
               style={{ animationDelay: `${index * 0.1}s` }}
             >
               <div className="relative aspect-[3/4] overflow-hidden">
-                <img
+                <img loading="lazy" decoding="async"
                   src={publicImage(image.image_url)}
                   alt={`${image.student_name} - ${image.country}`}
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"

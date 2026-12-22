@@ -85,7 +85,7 @@ const FoundersSection = () => {
                 <div className="flex flex-col">
                   {/* Image Section */}
                   <div className="relative h-80 overflow-hidden">
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={publicImage(founder.image_url) || '/placeholder.svg'}
                       alt={founder.name}
                       className="w-full h-full object-cover"

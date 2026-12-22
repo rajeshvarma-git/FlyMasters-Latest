@@ -1,9 +1,9 @@
-import {publicImage, publicVideo} from '@shared/publicMedia';
+import {PublicVideo} from '@student/public/PublicVideo';
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@student/components/ui/card';
 import { Button } from '@student/components/ui/button';
 import { Badge } from '@student/components/ui/badge';
-import { Play, Youtube, ExternalLink } from 'lucide-react';
+import { Youtube, ExternalLink } from 'lucide-react';
 import { supabase } from '@student/integrations/supabase/client';
 import {
   Carousel,
@@ -65,14 +65,6 @@ const YouTubeSection = () => {
     if (data) setContent(data);
   };
 
-  const getYouTubeThumbnail = (videoId: string) => {
-    return publicVideo(videoId,true);
-  };
-
-  const openVideo = (videoUrl: string) => {
-    const video=publicVideo(videoUrl); if(video)window.open(video,'_blank','noopener,noreferrer');
-  };
-
   if (!content || videos.length === 0) return null;
 
   return (
@@ -110,30 +102,20 @@ const YouTubeSection = () => {
               {videos.map((video, index) => (
                 <CarouselItem key={video.id} className="pl-2 md:pl-4 md:basis-1/2 lg:basis-1/3">
                   <Card
-                    className="glass-card group hover-scale cursor-pointer animate-fade-in"
+                    className="glass-card group animate-fade-in"
                     style={{animationDelay: `${index * 0.1}s`}}
-                    onClick={() => openVideo(video.video_url)}
                   >
                     <CardHeader className="p-0">
                       <div className="relative aspect-video overflow-hidden rounded-t-lg">
-                        <img
-                          src={publicImage(video.thumbnail_url) || getYouTubeThumbnail(video.video_id)}
-                          alt={video.title}
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        />
-                        <div className="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                          <div className="bg-red-600 rounded-full p-4 shadow-lg transform scale-90 group-hover:scale-100 transition-transform duration-300">
-                            <Play className="w-8 h-8 text-white fill-white" />
-                          </div>
-                        </div>
+                        <PublicVideo url={video.video_id || video.video_url} title={video.title} thumbnail={video.thumbnail_url}/>
                         {video.is_featured && (
-                          <Badge className="absolute top-3 left-3 bg-red-600 hover:bg-red-700">
+                          <Badge className="pointer-events-none absolute top-3 left-3 bg-red-600 hover:bg-red-700">
                             Featured
                           </Badge>
                         )}
                         <Badge
                           variant="secondary"
-                          className="absolute top-3 right-3 bg-black/50 text-white border-0"
+                          className="pointer-events-none absolute top-3 right-3 bg-black/50 text-white border-0"
                         >
                           {video.video_type}
                         </Badge>

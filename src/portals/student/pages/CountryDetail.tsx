@@ -1,4 +1,5 @@
-import {publicVideo,publicImage} from '@shared/publicMedia';
+import {PublicVideo} from '@student/public/PublicVideo';
+import {publicImage} from '@shared/publicMedia';
 import { PublicFrame } from '@student/public/PublicFrame';
 import React, { useEffect, useState } from 'react';
 import { WHATSAPP_DISPLAY, whatsappLink } from '@student/lib/contact';
@@ -210,13 +211,7 @@ function CountryDetail() {
               <Card className="overflow-hidden">
                 <CardContent className="p-0">
                   <div className="relative aspect-video">
-                    <iframe
-                      src={publicVideo(content.video_url)} title="Country guide"
-                      className="w-full h-full"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                      loading="lazy"
-                    />
+                    <PublicVideo url={content.video_url} title="Country guide"/>
                   </div>
                 </CardContent>
               </Card>
@@ -425,13 +420,7 @@ function CountryDetail() {
                       <CardContent className="p-6">
                         {testimonial.video_url ? (
                           <div className="mb-4 relative aspect-video rounded-lg overflow-hidden">
-                            <iframe
-                              src={publicVideo(testimonial.video_url)} title="Student experience"
-                              className="w-full h-full"
-                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                              allowFullScreen
-                              loading="lazy"
-                            />
+                            <PublicVideo url={testimonial.video_url} title="Student experience"/>
                           </div>
                         ) : testimonial.student_image_url && (
                           <img

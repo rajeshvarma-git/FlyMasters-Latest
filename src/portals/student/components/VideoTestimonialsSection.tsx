@@ -109,7 +109,7 @@ const VideoTestimonialsSection = () => {
                 <CardContent className="p-0">
                   {/* Vertical Video Thumbnail (9:16 aspect ratio) */}
                   <div className="relative aspect-[9/16] overflow-hidden">
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={thumbnailUrl}
                       alt={testimonial.student_name}
                       className="w-full h-full object-cover"

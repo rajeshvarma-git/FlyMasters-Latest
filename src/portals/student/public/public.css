@@ -108,3 +108,7 @@ main.pt-14:has(.public-site){padding-top:0}
 .public-site[data-page="Travel"] .rounded-3xl{border-radius:var(--radius)}
 .public-site[data-page="Travel"] .pub-content h1{background:none;color:var(--ink)}
 .public-site[data-page="Travel"] .pub-content .text-foreground{color:var(--ink)}
+
+/* Reserve the service body while the active offering loads so the footer stays below the viewport. */
+.public-site[data-page="ServiceDetail"] .pub-content .pub-service-body{min-height:100vh;min-height:100svh}
+.public-site .pub-service-body .grid.mb-8 ~ *{content-visibility:auto;contain-intrinsic-size:auto 260px}

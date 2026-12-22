@@ -46,6 +46,7 @@ const ServiceDetail = () => {
   const details = slug ? SERVICE_DETAILS[slug] : undefined;
 
   useEffect(() => {
+    let current = true;
     const load = async () => {
       setLoading(true);
       const { data } = await supabase
@@ -54,11 +55,13 @@ const ServiceDetail = () => {
         .eq('is_active', true);
 
       const match = (data || []).find((row) => slugifyService(row.service_name) === slug) || null;
+      if (!current) return;
       setService(match);
       setLoading(false);
     };
 
-    if (slug) load();
+    if (slug) void load();
+    return () => { current = false; };
   }, [slug]);
 
   const Icon = useMemo(() => {
@@ -66,18 +69,9 @@ const ServiceDetail = () => {
     return iconMap[key] || GraduationCap;
   }, [service]);
 
-  if (loading) {
-    return (
-      <>
-
-        <div className="min-h-screen pt-8 flex items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary" />
-        </div>
-      </>
-    );
-  }
-
-  if (!service) {
+  // The guide copy ships with this route. Paint it immediately while the
+  // active offering, icon and short description are being fetched.
+  if (!loading && !service) {
     return (
       <>
 
@@ -96,17 +90,17 @@ const ServiceDetail = () => {
     );
   }
 
-  const features = service.features?.length ? service.features : details?.outcomes || [];
+  const features = service?.features?.length ? service.features : details?.outcomes || [];
 
   return (
     <>
-      <Helmet>
+      {service && <Helmet>
         <title>{service.service_name} | Fly Masters</title>
-        <meta name="description" content={details?.longDescription || service.description} />
-      </Helmet>
+        <meta name="description" content={details?.longDescription || service?.description} />
+      </Helmet>}
 
 
-      <div className="min-h-screen pt-8 pb-16 bg-gradient-to-br from-background via-background to-primary/5">
+      <div className="pub-service-body min-h-screen pt-8 pb-16 bg-gradient-to-br from-background via-background to-primary/5">
         <div className="container mx-auto px-4 md:px-6 max-w-4xl">
           <Button variant="ghost" className="mb-6 -ml-2" asChild>
             <Link to="/#services">
@@ -115,7 +109,7 @@ const ServiceDetail = () => {
             </Link>
           </Button>
 
-          <div className="pub-service-heading">
+          {service ? <div className="pub-service-heading">
             <div className="w-16 h-16 rounded-2xl bg-gradient-primary/10 flex items-center justify-center flex-shrink-0">
               <Icon className="w-8 h-8 text-primary" />
             </div>
@@ -126,17 +120,21 @@ const ServiceDetail = () => {
               </div>
               <p className="text-lg text-muted-foreground">{service.description}</p>
             </div>
-          </div>
+          </div> : <div className="pub-service-heading" role="status" aria-label="Loading service">
+            <div className="w-16 h-16" />
+            <div className="h-24 rounded-lg bg-muted" />
+          </div>}
 
-          <Card className="mb-8">
+          {(details || service) && <Card className="mb-8">
             <CardContent className="p-6 md:p-8 space-y-4">
               <h2 className="text-xl font-semibold">{details?.headline || 'How Fly Masters helps'}</h2>
               <p className="text-muted-foreground leading-relaxed">
-                {details?.longDescription || service.description}
+                {details?.longDescription || service?.description}
               </p>
             </CardContent>
-          </Card>
+          </Card>}
 
+          {service && <>
           <div className="grid md:grid-cols-2 gap-6 mb-8">
             {features.length > 0 && <Card>
               <CardContent className="p-6 space-y-3">
@@ -205,6 +203,7 @@ const ServiceDetail = () => {
               </div>
             </CardContent>
           </Card>
+          </>}
         </div>
       </div>
     </>
@@ -212,5 +211,6 @@ const ServiceDetail = () => {
 };
 
 export default function ServiceDetailPage(){
-  return <PublicFrame page="ServiceDetail"><ServiceDetail/></PublicFrame>;
+  const {slug}=useParams();
+  return <PublicFrame page="ServiceDetail"><ServiceDetail key={slug}/></PublicFrame>;
 }
