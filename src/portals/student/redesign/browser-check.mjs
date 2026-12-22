@@ -28,7 +28,7 @@ try{
   const page=await browser.newPage({serviceWorkers:'block'});
   page.setDefaultTimeout(30000);
   const errors=[];
-  let empty=false,review=false,revoked=false,chatError=false;
+  let rejected=false,empty=false,review=false,revoked=false,chatError=false;
   page.on('pageerror',e=>errors.push(e.message));
   const delayed=new Set();
   const id='qa-student';
@@ -65,7 +65,7 @@ try{
     }
     if(url.pathname.endsWith('/verification-status'))return reply({verified:true,user_id:id,portal_required:review});
     if(url.pathname==='/api/student/checklists')return reply(empty?{activated:false,checklists:[]}:{activated:true,checklists:[{country:'Canada',items:['Passport','Transcripts','IELTS'].map(document_type=>({
-      id:document_type,document_type,country:document_type==='Transcripts'?'Canada':'All countries',is_required:true,already_available:document_type==='IELTS',status:document_type==='IELTS'?'not_required':'pending',upload_allowed:true,allowed_file_types:['pdf','jpg'],max_file_size_mb:20
+      id:document_type,document_type,country:document_type==='Transcripts'?'Canada':'All countries',is_required:true,already_available:document_type==='IELTS',rejection_reason:rejected && document_type==='Transcripts'?'Scan both sides':'',status:rejected && document_type==='Transcripts'?'resubmit':document_type==='IELTS'?'not_required':document_type==='Passport'?'accepted':'pending',upload_allowed:true,allowed_file_types:['pdf','jpg'],max_file_size_mb:20
     }))}]});
     if(url.pathname.startsWith('/api/university-info/'))return reply({info:{programs:[{degree_level:url.pathname.endsWith('uni')?'Masters':'Bachelors'}],intakes:[{period:'September'}]}});
     if(chatError && url.pathname==='/api/case/me')return route.fulfill({status:500,headers:{'X-Request-Id':'FM-ab1234567890abcdef1234567890abcd'},json:{error:'Internal error'}});
@@ -147,6 +147,7 @@ try{
       if(route==='universities'){
         assert.equal(await page.getByRole('button',{name:'Add',exact:true}).count(),0);
         await page.getByRole('button',{name:'Save university: Example University'}).waitFor();
+        assert.equal(await page.locator('.fm-chip').getByText('Unrated',{exact:true}).count(),0);
         await page.getByRole('button',{name:'Safe',exact:true}).click();
         assert.equal(await page.getByText('Example College',{exact:true}).count(),0);
         await shot('safe-'+width);
@@ -156,19 +157,28 @@ try{
       if(route==='documents'){
         const passport=page.getByRole('heading',{name:'Passport',exact:true});
         assert.equal(await passport.count(),1);
+        await passport.locator('xpath=../../..').getByText('Accepted',{exact:true}).waitFor();
         assert.equal(await passport.locator('xpath=../../..').locator('input[type=file],button:has-text("Delete"),button:has-text("Replace")').count(),0);
         await page.getByText('2 of 3 required done').waitFor();
         await page.getByText('Already with us',{exact:true}).waitFor();
         assert.deepEqual(await page.locator('main h3').allTextContents(),['Needed for every country','Canada only']);
       }
       await shot(route+'-'+width);
+      if(route==='documents'){
+        rejected=true;
+        await page.reload();
+        await page.getByText(/Scan both sides/).first().waitFor();
+        await page.getByRole('button',{name:'Re-upload',exact:true}).waitFor();
+        await shot('documents-rejected-'+width);
+        rejected=false;
+      }
     }
     await page.getByRole('button',{name:/^Filters/}).click();
     for(const name of ['Masters','Sep'])await page.getByRole('button',{name,exact:true}).click();
-    await page.getByRole('button',{name:'Show 1',exact:true}).waitFor();
+    await page.getByRole('button',{name:'Show results',exact:true}).waitFor();
     await shot('filters-'+width);
     await page.getByRole('button',{name:'Clear',exact:true}).click();
-    await page.getByRole('button',{name:'Show 2',exact:true}).click();
+    await page.getByRole('button',{name:'Show results',exact:true}).click();
     await page.locator('nav.fm-tabs a[href="/student/messages"]').click();
     const input=page.locator('.fm-chat-composer :is(input,textarea)').first();
     await input.waitFor();

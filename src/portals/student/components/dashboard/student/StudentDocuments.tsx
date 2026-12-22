@@ -475,7 +475,7 @@ export function StudentDocuments() {
   };
 
   const deleteDocument = async (document: Document) => {
-    if (document.status==='approved' || complete(document.document_type) || !canUploadType(document.document_type)) {
+    if (document.status==='accepted' || document.status==='approved' || complete(document.document_type) || !canUploadType(document.document_type)) {
       toast({
         title: 'Not enabled',
         description: 'Your counselor has not enabled changes to this document.',
@@ -513,6 +513,7 @@ export function StudentDocuments() {
 
       await fetchAllData();
     } catch (error: any) {
+      setUploadErrorText(error.message || 'Delete failed');
       toast({
         title: 'Delete failed',
         description: error.message,
@@ -523,8 +524,9 @@ export function StudentDocuments() {
 
   const getStatusBadge = (status: string) => {
     switch (status) {
+      case 'accepted':
       case 'approved':
-        return <Badge className="bg-success/10 text-success border-success/20"><CheckCircle className="w-3 h-3 mr-1" />Approved</Badge>;
+        return <Badge className="bg-success/10 text-success border-success/20"><CheckCircle className="w-3 h-3 mr-1" />Accepted</Badge>;
       case 'rejected':
         return <Badge variant="destructive" className="bg-destructive/10 border-destructive/20"><AlertCircle className="w-3 h-3 mr-1" />Rejected</Badge>;
       default:
@@ -546,7 +548,7 @@ export function StudentDocuments() {
   const shownChecklist = assigned.length || uploadAuth.enabled ? checklist : checklist.filter(namedForMe);
 
   const model = documentRows(shownChecklist,requests,documents);
-  const sections = model.sections as Map<string, (DocumentChecklist & {file?:Document;complete:boolean;label:string})[]>;
+  const sections = model.sections as Map<string, (DocumentChecklist & {file?:Document;complete:boolean;label:string;needsFix:boolean})[]>;
   const locked = !uploadAuth.enabled && !model.rows.length;
   const complete = (type:string) => model.rows.some(row=>sameType(row.document_type,type) && row.complete);
 
@@ -601,7 +603,7 @@ export function StudentDocuments() {
                         <span>Already uploaded for another country — you don't need to send this again.</span>
                       </div>
                     )}
-                    {!item.complete && (!isUploaded || uploadedDoc.status==='rejected') &&
+                    {!item.complete && (!isUploaded || item.needsFix) &&
                       <FileGuidance enabled={uploadsEnabled} reason={item.rejection_reason || uploadedDoc?.admin_comments}/>}
                     {item.next_step_note && (
                       <div className="mt-2 flex items-start gap-2 rounded-md bg-muted/40 p-2 text-xs">
@@ -649,7 +651,7 @@ export function StudentDocuments() {
                   </div>
 
                   <div className="flex flex-col gap-2 w-full sm:w-auto sm:shrink-0">
-                    {isUploaded && uploadedDoc.status !== 'rejected' && (
+                    {isUploaded && !item.needsFix && (
                       <div className="flex gap-2 w-full sm:w-auto">
                         <Button
                           variant="outline"
@@ -673,7 +675,7 @@ export function StudentDocuments() {
                         )}
                       </div>
                     )}
-                    {!item.complete && !uploadsEnabled && isUploaded && uploadedDoc.status !== "rejected" && item.status !== "not_required" && (
+                    {!item.complete && !uploadsEnabled && isUploaded && !item.needsFix && item.status !== "not_required" && (
                       <div className="flex items-center gap-2 rounded-md bg-muted/40 px-3 py-2 text-xs text-muted-foreground sm:max-w-[220px]" data-testid="upload-not-enabled">
                         <Lock className="h-3.5 w-3.5 shrink-0" />
                         <span>Uploads for this document are not enabled yet. Contact your assigned counselor.</span>
@@ -699,9 +701,9 @@ export function StudentDocuments() {
                         <Upload className="w-4 h-4 mr-2" />
                         {uploading === item.document_type
                           ? 'Uploading...'
-                          : isUploaded && uploadedDoc.status !== 'rejected'
+                          : isUploaded && !item.needsFix
                             ? 'Replace'
-                            : uploadedDoc
+                            : item.needsFix
                               ? 'Re-upload'
                               : 'Upload'}
                       </Button>

@@ -328,7 +328,7 @@ export function StudentUniversities() {
                 {chips('Intake',['Jan','May','Sep','Fall','Spring'],intake,setIntake)}
                 <p className="fm-help" role="status">{lookupFailed?'Some published details could not be loaded. ':''}Counts cover loaded universities with published details for your filters.</p>
                 <div className="flex gap-2"><button className="fm-secondary" onClick={clearFilters}>Clear</button>
-                  <Button disabled={busy||checking} className="fm-primary flex-1" onClick={()=>setFilters(false)}>{busy||checking?'Checking…':'Show '+matching.length}</Button>
+                  <Button disabled={busy||checking} className="fm-primary flex-1" onClick={()=>setFilters(false)}>{busy||checking?'Checking…':'Show results'}</Button>
                 </div>
               </DialogContent>
             </Dialog>
@@ -388,7 +388,7 @@ export function StudentUniversities() {
                 <CardHeader className="pb-3">
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
-                      <span className="fm-chip">{bandFor(university)}</span><CardTitle className="text-lg line-clamp-2">{university.name}</CardTitle>
+                      {bandFor(university)!=='Unrated' && <span className="fm-chip">{bandFor(university)}</span>}<CardTitle className="text-lg line-clamp-2">{university.name}</CardTitle>
                       <CardDescription className="flex items-center gap-1 mt-1">
                         <MapPin className="w-3 h-3" />
                         {university.city ? `${university.city}, ` : ''}{university.country}

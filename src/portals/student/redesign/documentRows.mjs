@@ -25,12 +25,17 @@ export function documentRows(items, requests, files) {
   for (const row of rows) {
     const matches=files.filter(file=> key(file.document_type)===key(row.document_type)
       || (row.request_id && file.request_id===row.request_id));
-    row.file=matches.find(file=>file.status==='approved') || matches[0];
-    const approved = row.file?.status==='approved' || ['approved','accepted'].includes(row.status);
+    row.file=matches.find(file=>['approved','accepted'].includes(file.status))
+      || matches.find(file=>file.id && file.id===row.document_id)
+      || matches[0];
+    const approved = ['approved','accepted'].includes(row.file?.status) || ['approved','accepted'].includes(row.status);
     row.complete=approved || row.status==='not_required' || !!row.already_available;
-    row.label=row.already_available?'Already with us':approved?'Approved':
-      row.complete?'Not required':row.file?.status==='rejected'||row.status==='resubmit'?'Needs a fix':
-      row.file?'In review':row.is_required?'To upload':'Optional';
+    const rejected = row.status==='resubmit' || row.status==='rejected' || row.file?.status==='rejected';
+    row.needsFix = !row.complete && rejected;
+    if (row.needsFix) row.rejection_reason ||= row.file?.admin_comments;
+    row.label=approved?'Accepted':row.already_available?'Already with us':
+      row.complete?'Not required':row.needsFix?'Needs a fix':
+      row.status_label || (row.file || ['uploaded','under_review'].includes(row.status)?'In review':row.is_required?'To upload':'Optional');
     if(row.is_required){total++; if(row.complete)done++;}
     const countries=(row.country || '').split(',').map(c=>c.trim());
     const title=countries.some(c=>!c || /^(all|all countries|common)$/i.test(c))?common:countries.join(' and ')+' only';

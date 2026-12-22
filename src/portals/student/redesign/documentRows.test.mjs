@@ -28,3 +28,19 @@ test('D3 reused document is already with us',()=>{
 test('D3 approved files stay read-only even alongside stale request status',()=>{
   assert.ok(documentRows([item],[request],[{document_type:'Passport',status:'approved'}]).rows[0].complete);
 });
+
+test('Approved before activation shows Accepted once across countries without changing the API records',()=>{
+  const file=Object.freeze({document_type:'passport',status:'approved'});
+  const checklist=[item,{...item,country:'UK',document_type:' Passport '}].map(row=>Object.freeze({...row,status:'accepted'}));
+  const {rows,done}=documentRows(checklist,[request],[file]);
+  assert.equal(rows.length,1);
+  assert.equal(rows[0].label,'Accepted');
+  assert.equal(done,1);
+  assert.equal(rows[0].complete,true);
+});
+test('Rejected checklist keeps the API reason and requires a correction even without file metadata',()=>{
+  const {rows}=documentRows([{...item,status:'resubmit',rejection_reason:'Missing page'}],[],[]);
+  assert.equal(rows[0].needsFix,true);
+  assert.equal(rows[0].rejection_reason,'Missing page');
+  assert.equal(rows[0].complete,false);
+});
