@@ -14,7 +14,7 @@ interface AuthContextType {
   loading: boolean;
   roleLoading: boolean;
   profileLoading: boolean;
-  signUp: (email: string, password: string, firstName: string, lastName: string, referralCode?: string, phone?:string) => Promise<{ error: any }>;
+  signUp: (email: string, password: string, firstName: string, lastName: string, referralCode?: string, phone?:string, branchId?:string) => Promise<{ error: any }>;
   signIn: (email: string, password: string) => Promise<{ error: any; mfa?: { challengeId: string; masked: string } }>;
   completeMfa: (challengeId: string, code: string) => Promise<{ error: any }>;
   resendMfa: (challengeId: string) => Promise<{ error: any }>;
@@ -197,12 +197,13 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
     password: string,
     firstName: string,
     lastName: string,
-    referralCode?: string, phone?:string
+    referralCode?: string, phone?:string, branchId?:string
   ) => {
     const { error } = await supabase.auth.signUp({
       email,
       password,
       options: {
+        branchId,
         referralCode: referralCode?.trim() || undefined,
         emailRedirectTo: `${window.location.origin}/`,
         data: {

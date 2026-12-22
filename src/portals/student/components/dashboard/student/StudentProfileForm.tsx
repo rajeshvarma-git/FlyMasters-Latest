@@ -2,6 +2,7 @@ import {sendWhatsAppOtp,verifyWhatsAppOtp} from '@student/lib/whatsappApi';
 import {DeleteAccount} from "../../StoreInfo";
 import { futureIntake, intakeError } from "@shared/intakeMonth.mjs";
 import { format, parseISO } from 'date-fns';
+import {BranchChange,type Assignment} from '../../../redesign/BranchChange';
 import { apiUrl } from '@student/lib/apiBase';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@student/hooks/useAuth';
@@ -103,6 +104,7 @@ export function StudentProfileForm() {
     }
   }, [user]);
 
+  const [assignment,setAssignment]=useState<Assignment>();
   const [intakeAnswers,setIntakeAnswers] = useState({english:'',year:'',city:''});
   const fetchProfile = async () => {
     setLoading(true);
@@ -125,6 +127,7 @@ export function StudentProfileForm() {
       const noteBudget = [...String(lead?.notes || rawNotes).matchAll(/Study budget \(AI chat\):\s*(.+)/g)].pop()?.[1]?.trim() || '';
       const cleanNotes = rawNotes.replace(/^\s*Study budget \(AI chat\):.*$/gm, '').replace(/\n{2,}/g, '\n').trim();
 
+      setAssignment((lead || profile || {}) as Assignment);
       setIntakeAnswers({
         english: profileExtras?.english_test || extras.english_test || '',
         year: profileExtras?.completion_year || extras.completion_year || '',
@@ -297,6 +300,7 @@ export function StudentProfileForm() {
       const panel=(event.target as HTMLElement).closest('details');
       if(panel)panel.open=true;
     }}>
+      {assignment && <BranchChange assignment={assignment}/>}
       {/* Personal Information */}
       <Card className="rounded-2xl shadow-none">
         <CardHeader>

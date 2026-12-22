@@ -1,4 +1,5 @@
 import '../redesign/student.css';
+import {BranchPicker} from '../redesign/BranchChange';
 import { normalizePhone } from "@shared/identity.mjs";
 import { strongPassword } from "@shared/identity.mjs";
 import { useState, useEffect, useRef } from 'react';
@@ -148,6 +149,7 @@ const Auth = () => {
     return () => clearTimeout(timer);
   }, [referralCode]);
 
+  const [branchError,setBranchError]=useState("");
   const handleSignUp = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setIsLoading(true);
@@ -173,12 +175,17 @@ const Auth = () => {
     }
 
     if(!number){setError("Enter a valid WhatsApp number.");setIsLoading(false);return;}
+    setBranchError('');
+    const branchId=String(formData.get('branch_id')||'')||undefined;
     signingUp.current = true;
-    const { error } = await signUp(email, password, firstName, lastName, referralCode,number);
+    const { error } = await signUp(email, password, firstName, lastName, referralCode,number,branchId);
 
     if (error) {
       signingUp.current = false;
-      setError(error.message);
+      if(error.message==='Choose a branch from the list.'){
+        setBranchError(error.message);
+        document.getElementById('signup-branch')?.focus();
+      } else setError(error.message);
     } else {
       clearReferral();
       setSuccess('Account created successfully!');
@@ -439,6 +446,7 @@ const Auth = () => {
                   <h2 className="text-xl">Tell us about you</h2>
                   <p className="text-sm">Use your name as it appears on your passport.</p>
                   {identityField}
+                  <BranchPicker error={branchError} clear={()=>setBranchError('')}/>
                   <div className="grid grid-cols-2 gap-2">
                     <div className="space-y-2">
                       <Label htmlFor="firstName">First Name</Label>

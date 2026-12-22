@@ -28,6 +28,9 @@ try{
   const page=await browser.newPage({serviceWorkers:'block'});
   page.setDefaultTimeout(30000);
   const errors=[];
+  let branchFailure=false;
+  const branches=[{id:'viz',city:'Vizag',name:'Beach Road'},{id:'hyd',city:'Hyderabad',name:'Ameerpet'},
+    {id:'hyd2',city:'Hyderabad',name:'Kukatpally'},...Array.from({length:6},(_,i)=>({id:'qa'+i,city:'Test City',name:'Office '+i}))];
   let field='confirm';
   let chatExample=false,otp=false,stale=false,rejected=false,empty=false,review=false,revoked=false,chatError=false;
   page.on('pageerror',e=>errors.push(e.message));
@@ -44,7 +47,7 @@ try{
     student_document_upload_authorizations:[{student_id:id,enabled:true,scope:'all'}],
     notifications:[{id:'notice',title:'Your counselor has reviewed your documents',user_id:id,message:'Open your document list to see what is next.',type:'info',created_at:new Date().toISOString()}],
     profiles:[profile],user_roles:[{user_id:id,role:'student'}],
-    student_leads:[{...profile,preferences:{home_city:'Vizag'},id:'lead',assigned_counselor_id:'staff'}],
+    student_leads:[{...profile,branch_id:'hyd',preferences:{home_city:'Vizag'},id:'lead',assigned_counselor_id:'staff'}],
     applications:[{id:'app',user_id:id,status:'offer_received',university_name:'Example University',course_name:'MSc Computing'}],
     user_favorites:[{id:'favorite',university_id:'uni2',user_id:id}],
     university_shortlists:[{id:'suggestion',student_id:id,source:'ai',status:'recommended',university_name:'Suggested Institute'},{id:'pick',student_id:id,status:'recommended',university_id:'uni',university_name:'Example University',counselor_id:'staff',source_counselor_id:'staff'}],
@@ -55,6 +58,10 @@ try{
     if(['fonts.googleapis.com','fonts.gstatic.com'].includes(url.hostname))return route.abort();
     if(url.origin!==origin)return route.abort();
     const reply=json=>route.fulfill({json});
+    if(url.pathname==='/api/public/branches')return branchFailure?route.fulfill({status:503,json:{}}):reply(branches);
+    if(url.pathname==='/__auth' && route.request().method()==='POST' && route.request().postDataJSON()?.action==='signup'){
+      return route.fulfill({status:400,json:{error:route.request().postDataJSON().branch_id?'Choose a branch from the list.':'QA signup intercepted'}});
+    }
     if(url.pathname==='/api/referral/QA')return reply({partner:{name:'QA partner',type:'agent'}});
     if(url.pathname==='/__auth' && route.request().method()==='POST' && route.request().postDataJSON()?.action==='request_erasure'){
       assert.equal(route.request().postDataJSON().confirm,'DELETE');
@@ -133,6 +140,51 @@ try{
     await shot('auth-'+width);
     for(const [tab,name] of [['Sign Up','signup'],['Forgot password','recovery']]){
       await page.getByRole('tab',{name:tab}).click();
+      if(name==='signup'){
+        const picker=page.getByLabel('Nearest Fly Masters branch');
+        const city=page.locator('#branch-city');
+        await picker.waitFor();
+        assert.equal(await picker.inputValue(),'');
+        await city.fill(' vizag ');
+        assert.equal(await picker.inputValue(),'viz');
+        assert.equal(await picker.locator('optgroup').first().getAttribute('label'),'Vizag');
+        await city.fill('Hyderabad');
+        assert.equal(await picker.inputValue(),'');
+        await page.getByLabel('Search branches').fill('Ameerpet');
+        assert.equal(await picker.locator('option').count(),2);
+        await picker.selectOption({label:'Hyderabad — Ameerpet'});
+        async function submitSignup(expected){
+          await page.locator('#signin-email').fill('9876543210');
+          await page.locator('#firstName').fill('Test');
+          await page.locator('#lastName').fill('Student');
+          await page.locator('#signup-email').fill('student@example.test');
+          await page.locator('#signup-password').fill('SampleOnly!2026');
+          const pending=page.waitForRequest(req=>req.url().endsWith('/__auth') && req.method()==='POST' && req.postDataJSON()?.action==='signup');
+          await page.locator('form:has(#signup-password) button[type=submit]').click();
+          const data=(await pending).postDataJSON();
+          assert.equal(data.branch_id,expected);
+          assert.equal(Object.hasOwn(data,'branch_id'),!!expected);
+          await page.getByText(expected?'Choose a branch from the list.':'QA signup intercepted',{exact:true}).waitFor();
+        }
+        await submitSignup('hyd');
+        assert.equal(await picker.getAttribute('aria-describedby'),'branch-error');
+        await shot('branch-error-'+width);
+        await picker.selectOption('');
+        await submitSignup(undefined);
+        branchFailure=true;
+        await page.getByRole('tab',{name:'Sign In'}).click();
+        const failed=page.waitForResponse(res=>res.url().endsWith('/api/public/branches') && res.status()===503);
+        await page.getByRole('tab',{name:'Sign Up'}).click();
+        await failed;
+        assert.equal(await picker.count(),0);
+        await submitSignup(undefined);
+        await shot('branch-unavailable-'+width);
+        branchFailure=false;
+        await page.getByRole('tab',{name:'Sign In'}).click();
+        await page.getByRole('tab',{name:'Sign Up'}).click();
+        await picker.waitFor();
+        await page.locator('#signin-email').fill('');
+      }
       await shot(name+'-'+width);
     }
     await page.getByRole('tab',{name:'Sign In'}).click();
@@ -169,6 +221,8 @@ try{
     await page.locator('.fm-tabs a[href*="view=me"]').click();
     await page.getByRole('button',{name:'Sign out'}).waitFor();
     await page.getByText('+12025550119',{exact:true}).waitFor();
+    await page.getByText('Your branch: Ameerpet',{exact:true}).waitFor();
+    await page.getByText('Ask your counselor to change it',{exact:true}).waitFor();
     await shot('me-'+width);
     await page.context().setOffline(true);
     try {
@@ -183,6 +237,8 @@ try{
     await page.getByText('Save changes',{exact:true}).first().waitFor();
     assert.equal(await page.locator('#phone').isEditable(),false);
     for(const answer of ['IELTS 7','2025','Vizag'])await page.locator('dd').getByText(answer,{exact:true}).or(page.locator('dd').filter({hasText:answer})).first().waitFor();
+    await page.getByText('Your branch: Ameerpet',{exact:true}).waitFor();
+    await page.getByText('Ask your counselor to change it',{exact:true}).waitFor();
     await shot('profile-'+width);
     await page.locator('#phone').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
     await shot('whatsapp-'+width);
