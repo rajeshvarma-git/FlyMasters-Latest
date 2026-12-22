@@ -1,3 +1,4 @@
+import {reloadOnce} from './shared/leadRecovery';
 import {PortalBoundary} from "./shared/errorReporting";
 import { createRoot } from "react-dom/client";
 import App from "./App";
@@ -7,6 +8,13 @@ import { initNative } from "@shared/lib/native";
 // A no-op in a browser. Nothing called the old student-only version, so the native shell started with
 // its splash screen up and the Android back button unhandled.
 void initNative();
+
+window.addEventListener('vite:preloadError',event=>{
+  if(location.pathname.startsWith('/admin/') && reloadOnce(sessionStorage,location.pathname)){
+    event.preventDefault();
+    location.reload();
+  }
+});
 
 const container = document.getElementById("root");
 if (!container) throw new Error("#root is missing from index.html");

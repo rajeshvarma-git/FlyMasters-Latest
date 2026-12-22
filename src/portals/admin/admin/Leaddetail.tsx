@@ -79,6 +79,12 @@ export default function LeadDetail() {
     setSearchParams(next, { replace: true });
   };
 
+  // The existing converted-student Navigate below runs against the refreshed row.
+  useEffect(()=>{
+    const refresh=()=>void refreshStore();
+    window.addEventListener('fm:lead-changed',refresh);
+    return ()=>window.removeEventListener('fm:lead-changed',refresh);
+  },[]);
   const lead = caseById(store.leads, id);
 
   const telecallerMessages = useMemo(() => {

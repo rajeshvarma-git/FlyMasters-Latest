@@ -1,3 +1,4 @@
+import {conversionConflict} from "@shared/leadRecovery";
 import { apiBase } from "@shared/lib/apiBase";
 import { readToken, writeToken } from "@shared/lib/tokenStore";
 import { clearTokens, fetchWithRefresh, getAccessToken, saveTokens, signOut } from "@shared/lib/authClient";
@@ -54,6 +55,11 @@ export async function api<T = unknown>(path: string, options: { method?: string;
     throw new Error("Cannot reach the admin API. Keep it running on port 8788 and try again.");
   }
   const data = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((data as { error?: string }).error || "Request failed");
+  if (!res.ok) {
+    const message=(data as {error?:string}).error || "Request failed";
+    if (path.startsWith('/leads/') && conversionConflict(res.status,message))
+      window.dispatchEvent(new Event('fm:lead-changed'));
+    throw new Error(message);
+  }
   return data as T;
 }
