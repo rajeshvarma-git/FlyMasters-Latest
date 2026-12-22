@@ -20,6 +20,20 @@ const staffPrefix = /^\/(staff|admin|counselor|telecaller|partner|r)(\/|$)/;
 if (import.meta.env.DEV && import.meta.env.VITE_PREVIEW === "true" && !staffPrefix.test(window.location.pathname)) {
   import("@student/lib/studentPreviewMock").then((m) => { m.installStudentPreview(); mount(); });
 } else if (staffPrefix.test(window.location.pathname)) {
+  document.documentElement.dataset.staffPortal = 'true';
+  const notice = document.createElement('div');
+  notice.id = 'staff-network';
+  notice.setAttribute('role', 'status');
+  document.body.append(notice);
+  let slow = false;
+  const update = () => {
+    notice.textContent = !navigator.onLine ? 'Offline. Keep this page open and retry when connected.'
+      : slow ? 'Slow connection. Please wait before trying again.' : '';
+  };
+  window.addEventListener('online', update);
+  window.addEventListener('offline', update);
+  window.addEventListener('staff-network', event => { slow = (event as CustomEvent).detail; update(); });
+  update();
   void import("./shared/lib/authClient").then(m=>m.startStaffTab()).then(mount,mount);
 } else {
   mount();

@@ -4,6 +4,10 @@ name: Android APK
 on:
   workflow_dispatch:
     inputs:
+      signed_apk:
+        description: Build signed release APK for download
+        type: boolean
+        default: true
       signed_bundle:
         description: Build signed Play upload bundle as well
         type: boolean
@@ -57,8 +61,8 @@ jobs:
         with:
           name: fly-masters-debug-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Build and verify signed Android bundle
-        if: inputs.signed_bundle
+      - name: Build and verify signed Android artifacts
+        if: inputs.signed_apk || inputs.signed_bundle
         working-directory: android
         env:
           KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
@@ -67,15 +71,28 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          : "${KEYSTORE_B64:?}" "${ANDROID_STORE_PASSWORD:?}" "${ANDROID_KEY_ALIAS:?}" "${ANDROID_KEY_PASSWORD:?}"
+          : "${KEYSTORE_B64:?Missing ANDROID_KEYSTORE_BASE64}" "${ANDROID_STORE_PASSWORD:?}" "${ANDROID_KEY_ALIAS:?}" "${ANDROID_KEY_PASSWORD:?}"
           umask 077
           export ANDROID_KEYSTORE_PATH="$(mktemp)"
           trap 'rm -f "$ANDROID_KEYSTORE_PATH"' EXIT
           printf '%s' "$KEYSTORE_B64" | base64 --decode > "$ANDROID_KEYSTORE_PATH"
           unset KEYSTORE_B64
-          bash gradlew bundleRelease --no-daemon
-          bundle=app/build/outputs/bundle/release/app-release.aab
-          jarsigner -verify "$bundle" | grep 'jar verified'
+          if [[ "${{ inputs.signed_apk }}" == true ]]; then
+            bash gradlew assembleRelease --no-daemon
+            signer=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -1)
+            "$signer" verify --verbose app/build/outputs/apk/release/app-release.apk
+          fi
+          if [[ "${{ inputs.signed_bundle }}" == true ]]; then
+            bash gradlew bundleRelease --no-daemon
+            bundle=app/build/outputs/bundle/release/app-release.aab
+            jarsigner -verify "$bundle" | grep 'jar verified'
+          fi
+      - uses: actions/upload-artifact@v4
+        if: inputs.signed_apk
+        with:
+          name: fly-masters-release-apk
+          path: android/app/build/outputs/apk/release/app-release.apk
+          if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: inputs.signed_bundle
         with:

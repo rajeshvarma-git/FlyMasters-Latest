@@ -11,6 +11,7 @@ export const pool = new pg.Pool({
       ? { rejectUnauthorized: false }
       : undefined,
   max: Number(process.env.PG_POOL_MAX || 10),
+  connectionTimeoutMillis: 5000,
   idleTimeoutMillis: 30000,
 });
 
@@ -94,7 +95,7 @@ export function isBranchOwned(tableName) {
  * Without it the read is unscoped, which is correct for super admins and for
  * the shared reference data, and is what every pre-existing call site expects.
  */
-export async function jsonTable(tableName, { limit = null, scope = null } = {}) {
+export async function jsonTable(tableName, { limit = null, scope = null, dashboard = false } = {}) {
   if (tableName === "user_roles") return readUserRoles();
 
   const params = [tableName];
@@ -108,7 +109,16 @@ export async function jsonTable(tableName, { limit = null, scope = null } = {}) 
   }
 
   const source = ["universities","university_programs"].includes(tableName) ? "catalog_records" : "app_records";
-  let sql = `SELECT id, data, branch_id, created_at FROM ${source} ${where} ORDER BY created_at DESC`;
+  // Only these fixed fields can be selected by the staff dashboard.
+  const columns = dashboard && ({
+    student_leads: ['id','user_id','first_name','last_name','email','lead_source','entity_type','lead_status','lead_stage','assigned_telecaller_id','assigned_counselor_id','merged_into','preferred_countries','conversion_date'],
+    applications: ['id','user_id','status'],
+    documents: ['id','user_id','status','archived']
+  })[tableName];
+  const projection = Array.isArray(columns)
+    ? "jsonb_strip_nulls(jsonb_build_object("+columns.map(k=>"'"+k+"',data->'"+k+"'").join(",")+")) AS data"
+    : "data";
+  let sql = `SELECT id, ${projection}, branch_id, created_at FROM ${source} ${where} ORDER BY created_at DESC`;
   if (limit) {
     params.push(limit);
     sql += ` LIMIT $${params.length}`;

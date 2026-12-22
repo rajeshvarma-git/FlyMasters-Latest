@@ -37,7 +37,7 @@ export type Viewer = {
   /** user id plus the ids of their own student_leads rows */
   keys: Set<string>;
   /**
-   * Set only for an Admin limited to assigned branches (ADMIN_SCOPE_ENFORCED on): the branches they
+   * Set only for an Admin limited to assigned branches (ADMIN_ALL_BRANCHES off): the branches they
    * manage, possibly none. Such a viewer is not `admin` (global) and is not judged by student
    * ownership either; they reach exactly the records of students in these branches.
    */
@@ -111,7 +111,7 @@ export async function viewerFromRequest(req: { headers?: Record<string, any>; ur
   ]);
   const role: string = access.identity.role;
   (req as any).opsActor = {id:userId,role,branch_id:access.identity.branch_id};
-  // Admins only see everything while ADMIN_SCOPE_ENFORCED is off; once on, only Super Admin does.
+  // Admins only see everything while ADMIN_ALL_BRANCHES is enabled; by default, only Super Admin does.
   const admin = ADMIN_ROLES.has(role) && !isBranchLimited(role);
   const keys = new Set([userId, ...leads.rows.map((r) => String(r.id))]);
   // A limited Admin gets branch-aware access instead of falling back to student-only ownership.
@@ -501,6 +501,8 @@ export async function checkMutation(viewer: Viewer | null, mutation: Mutation, m
   if (!viewer) return "Sign in required.";
   if (isBranchAdmin(viewer)) return branchAdminMutationError(viewer, mutation, matching);
   if (!OWNED.has(table) || READ_ONLY_OWNED.has(table)) return "Not allowed.";
+  if (table === "documents" && matching.some(row=>row.status==="approved" && row.user_id===viewer.userId))
+    return "Approved documents cannot be changed or deleted.";
   if (table === "user_favorites") {
     if (mutation.action === "insert") {
       const rows = mutation.rows;

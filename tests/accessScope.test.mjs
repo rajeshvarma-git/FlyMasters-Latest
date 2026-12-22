@@ -8,9 +8,9 @@ const A = "aaaaaaaa-0000-0000-0000-000000000001";
 const B = "bbbbbbbb-0000-0000-0000-000000000002";
 const user = (role, ids = [], home = ids[0] || null) => ({ id: "u", role, branch_id: home, branch_ids: ids });
 const withFlag = async (value, fn) => {
-  const old = process.env.ADMIN_SCOPE_ENFORCED;
-  if (value === undefined) delete process.env.ADMIN_SCOPE_ENFORCED; else process.env.ADMIN_SCOPE_ENFORCED = value;
-  try { return await fn(); } finally { if (old === undefined) delete process.env.ADMIN_SCOPE_ENFORCED; else process.env.ADMIN_SCOPE_ENFORCED = old; }
+  const old = process.env.ADMIN_ALL_BRANCHES;
+  if (value === undefined) delete process.env.ADMIN_ALL_BRANCHES; else process.env.ADMIN_ALL_BRANCHES = String(value==="false");
+  try { return await fn(); } finally { if (old === undefined) delete process.env.ADMIN_ALL_BRANCHES; else process.env.ADMIN_ALL_BRANCHES = old; }
 };
 function run(u) {
   const req = { user: u }; let status = 200, body = null, nexted = false;
@@ -20,7 +20,7 @@ function run(u) {
 }
 
 test("flag off: Admin keeps today's unrestricted view (rollout switch, not a fallback)", async () => {
-  await withFlag(undefined, () => {
+  await withFlag("false", () => {
     assert.equal(adminScopeEnforced(), false);
     assert.equal(scopeFor(user("admin", [A])).allBranches, true);
     assert.equal(run(user("admin", [])).nexted, true);
@@ -92,3 +92,4 @@ test("nothing outside accessScope.mjs hands out unrestricted branch scope", () =
   walk("server");
   assert.deepEqual(offenders, []);
 });
+test("default denies unassigned Admin and retains all Super Admin branches",async()=>withFlag(undefined,()=>{assert.equal(adminScopeEnforced(),true);assert.equal(run(user("admin",[])).status,403);assert.equal(scopeFor(user("super_admin",[])).allBranches,true);}));

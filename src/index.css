@@ -513,3 +513,33 @@ All colors MUST be HSL.
   dialog.mobile-menu::backdrop { background:rgb(15 23 42 / .45); }
   dialog.mobile-menu aside { display:flex; width:100%; height:100%; overflow-y:auto; }
 }
+
+#staff-network:not(:empty) {
+  position: fixed;
+  bottom: 1rem;
+  inset-inline: 1rem;
+  margin: auto;
+  max-width: 28rem;
+  padding: .75rem;
+  color: white;
+  background: #153553;
+  border-radius: .75rem;
+  z-index: 9999;
+  pointer-events: none;
+}
+@media (max-width: 640px) {
+  html[data-staff-portal] :where(main, section, article, .flex > *, .grid > *) {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  html[data-staff-portal] :is(div,section,article,main,form):has(> table) {
+    max-width: 100%;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+  }
+  html[data-staff-portal] :where(input, select, textarea, [role=dialog]) { max-width: 100%; }
+  html[data-staff-portal] :is(main nav.flex, main [role=tablist], main form .flex.gap-2) {
+    flex-wrap: wrap;
+    height: auto;
+  }
+}

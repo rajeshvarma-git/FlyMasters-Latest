@@ -39,6 +39,10 @@ test('catalogue dry runs count changes, preserve bytes and require aged applied 
     assert.equal(last.rows.length,1);
     assert.ok(!first.rows.some(u=>u.id===last.rows[0].id));
     assert.equal((await universityPage(pool,'student',['Canada'],'London',0)).rows.length,0);
+    await pool.query("INSERT INTO app_records(id,table_name,data) VALUES ('fav-gate','user_favorites',jsonb_build_object('user_id','owner','university_id',$1::text))",[first.rows[0].id]);
+    const owner=await universityPage(pool,'owner',['UK'],'London',0);
+    assert.equal(owner.saved[first.rows[0].id],first.rows[0].name);
+    assert.deepEqual((await universityPage(pool,'other',['UK'],'London',0)).saved,{});
     const counts=await normalizeCatalogue(pool);
     assert.deepEqual([counts.catalog_universities,counts.catalog_programs,counts.applied],[1,1,false]);
     assert.deepEqual((await pool.query("SELECT name,fm_display(name) label,fm_display(city,true) city,fm_display('Illinois , Chicago',true) place FROM catalog_universities")).rows[0],

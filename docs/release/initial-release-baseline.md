@@ -131,7 +131,7 @@ Railway environment). On Railway it therefore never runs. Anywhere else, set `NO
 that account exists with a known password.
 - **Staging acceptance:** Super Admin creates Admin; Admin creates Telecaller and Counselor in their branch; each logs in to the correct portal; unauthorized creation and cross-branch access fail; disabled employees lose access. **Blocked**: it needs a signed-in session on the deployed environment.
 - **Deployed commit:** the hosting dashboard shows a deployment id, not the git SHA served. Confirm it matches `e03afb9`.
-- **Configuration:** `ADMIN_SCOPE_ENFORCED=true`, `IDENTITY_STRICT`, public staff sign-up closed, `HR_ENABLED` off: values on the deployed environment are not recorded here and are **UNVERIFIED**.
+- **Configuration:** `ADMIN_ALL_BRANCHES=false`, `IDENTITY_STRICT`, public staff sign-up closed, `HR_ENABLED` off: values on the deployed environment are not recorded here and are **UNVERIFIED**.
 - **Test data warnings** logged at startup of the deployed environment: some accounts with no role row (treated as students) and some leads with no branch (invisible to branch-scoped staff). Assign roles and branches from the admin screens.
 
 ### Changes on branch `fix/s1-m1-2-counselor-conversation-scope` (on top of `main` at `1b22c70`)
@@ -200,7 +200,7 @@ the earlier `main` run was on 17.5, so the suite is now green on both. This is a
 **Still pending.** No commit is accepted for release until the deployed walkthrough passes. Outstanding:
 Super Admin creates Admin; Admin creates Telecaller and Counselor in their branch; each signs in to the correct
 portal; unauthorized creation and cross-branch access fail; disabled employees lose access. Also pending: the SHA
-actually served by the deployed environment, and its values for `ADMIN_SCOPE_ENFORCED`, `IDENTITY_STRICT` and `HR_ENABLED`.
+actually served by the deployed environment, and its values for `ADMIN_ALL_BRANCHES`, `IDENTITY_STRICT` and `HR_ENABLED`.
 | This branch, full suite against a real PostgreSQL **16.15** | 666 tests, 666 passed, 0 failed, 0 skipped |
 | This branch, no database (default `npm test`) | 666 tests, 568 passed, 0 failed, 98 skipped |
 | The 6 new tests **without** the fix | 4 failed (a blocked audit write left the lead deleted and reported success; the retry case; and both `runDelete` contract cases), so they detect the defect |
@@ -1075,7 +1075,7 @@ projects have to be generated first — see the M1.3 groundwork section.
   edited after first commit (`d12ce47` created it, `de0f3ad` changed it). The runner tracks by file name, so an edited 008 is
   never re-applied. If any database already applied the old 008, enabling 03C later needs a new migration (`011` or later, since `010` is taken), not an edit of 008.
 - Required configuration names (values never recorded here):
-  - `ADMIN_SCOPE_ENFORCED`: **must be `true`.** When off (default) Admin sees every branch, so the launch rule
+  - `ADMIN_ALL_BRANCHES`: **leave off after rollout.** When explicitly enabled Admin sees every branch, so the launch rule
     "Admin works only in assigned branches" is not enforced. Missing from `.env.example`.
   - `IDENTITY_STRICT`: rollout switch for strict role and branch checks. Decision needed before staging. Missing from `.env.example`.
   - `ADMIN_SIGNUP_CODE` unset and `ADMIN_SIGNUP_OPEN` not `true` in production, so public admin sign-up stays closed.
@@ -1084,7 +1084,7 @@ projects have to be generated first — see the M1.3 groundwork section.
     there is a reason. Raising `ACCESS_TOKEN_TTL` gives back exactly the exposure the short token removes.
   - `JWT_SECRET`, `DATABASE_URL`, `ALLOWED_ORIGINS`, `PUBLIC_APP_URL`, `NODE_ENV`, email and WhatsApp settings (see `.env.example`).
 - Staging applied migrations: **UNVERIFIED.** Settle with `SELECT name FROM schema_migrations ORDER BY name;` on staging.
-  Also record whether `ADMIN_SCOPE_ENFORCED` and `IDENTITY_STRICT` are set there.
+  Also record whether `ADMIN_ALL_BRANCHES` and `IDENTITY_STRICT` are set there.
 
 ## Verification
 - CI run and result: **UNVERIFIED.** Workflow runs install, typecheck, test, build (`.github/workflows/ci.yml`).

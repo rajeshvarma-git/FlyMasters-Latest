@@ -73,7 +73,7 @@ export function daysSince(value?: string | null) {
 }
 
 export function today() {
-  return new Date().toISOString().slice(0, 10);
+  return new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Kolkata" });
 }
 
 /** ISO date (YYYY-MM-DD) → DD-MM-YYYY */

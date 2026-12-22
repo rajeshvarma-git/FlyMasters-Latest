@@ -12,3 +12,13 @@
 ### Catalogue display cleanup after migrations 026 and 027
 
 Run `node scripts/catalog-normalize.mjs` with DATABASE_URL explicitly set for the selected database. The default is a read-only count. Review counts and backup readiness with Shiva. Only after explicit approval run `node scripts/catalog-normalize.mjs --apply` in a quiet window. It holds the catalogue settings lock for one transaction, processes 2,000 rows per batch and audits the database role, run ID and counts as catalog.normalize. Only university name, city and program name change on catalogue records. IDs, matching keys and provenance remain unchanged. Check a second dry run for zero remaining changes. No production run was performed in development.
+
+## LAUNCH-A database connection budget
+
+Each server process defaults to 10 staff connections and 5 student connections. Both pools allow five seconds to acquire a connection. Reserve additional slots for database administration, background work and overlapping deploys. Check SHOW max_connections and SHOW superuser_reserved_connections against the number of simultaneous processes before setting PG_POOL_MAX or STUDENT_PG_POOL_MAX. One instance with these defaults uses at most 15 slots across these two pools. A staff pool setting of 10 does not describe the PostgreSQL server ceiling.
+
+If a read returns 503 with Retry-After, wait before retrying. Check pool pressure and database connection counts. Do not automatically replay a write. Follow the [Admin rollout](HANDOFF.md) before enabling scoped Admin access.
+
+### Pool sizing for one Railway instance
+
+Production ceiling and usable capacity **to confirm**. Run SHOW max_connections and SHOW superuser_reserved_connections. Require (PG_POOL_MAX + STUDENT_PG_POOL_MAX) × peak concurrent instances + other clients + maintenance headroom ≤ max_connections − reserved slots. Budget for overlap during replacement. Defaults 10 + 5 = 15 per instance. The 100-connection benchmark setting is local only. With NODE_ENV=test and PERF_LOG=1, poolWaitMs sums acquisitions and dbMs sums physical queries per request. Parallel spans overlap. Neither sum is wall time.

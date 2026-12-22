@@ -1219,7 +1219,7 @@ router.get("/api/alerts/feed", session, async (req, res) => {
       await refreshReminders(req.user, scopeFor(req.user), aliases);
     }
     const alerts = await pendingAlerts(req.user.id, { limit: Number(req.query.limit) || 50 });
-    const unread = alerts.length;
+    const unread = alerts[0]?.unread_total ?? alerts.length;
     if (alerts.length) {
       await pool.query(
         "UPDATE alert_queue SET delivered_at = COALESCE(delivered_at, now()) WHERE id = ANY($1::bigint[])",

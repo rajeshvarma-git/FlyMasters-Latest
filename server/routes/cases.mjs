@@ -1,3 +1,4 @@
+import { databaseBusy, busyResponse } from "../lib/dbCapacity.mjs";
 import { appLog } from "../lib/log.mjs";
 import { personalAnswer } from "../lib/catalog/advisor.mjs";
 import { futureIntake, intakeError } from "../../src/shared/intakeMonth.mjs";
@@ -894,7 +895,9 @@ const ANSWER_SCHEMA = {
 };
 
 // Prefer approved content. Keep general planning separate from individual decisions.
+import {faqIntent} from "../lib/catalog/advisor.mjs";
 async function advisorAnswer(text, studentUserId) {
+  if (faqIntent(text)) return answerFromKnowledge(text);
   const profile=studentUserId ? await jsonFind("profiles","user_id",studentUserId) : null;
   const named=namedDestinations(text);
   const search=UNI_INTENT.test(text) || /యూనివర్సిటీ|కాలేజీ|కోర్సు/.test(text) ||
@@ -1584,7 +1587,7 @@ async function canStaffAccess(req, lead) {
   const role = req.user.role;
   if (BRANCH_SCOPED_MANAGERS.has(role)) {
     // Admin and Branch Head share one rule: the lead's branch must be inside req.scope.
-    // Super Admin (and Admin while ADMIN_SCOPE_ENFORCED is off) arrive with allBranches.
+    // Super Admin (and Admin while ADMIN_ALL_BRANCHES is enabled) arrive with allBranches.
     // A missing scope is a refusal, never a pass.
     if (role === ROLES.SUPER_ADMIN) return true;
     return Boolean(req.scope?.allBranches)
@@ -1636,6 +1639,7 @@ router.get("/api/case/me/unread", anySession, requireStudent, async (req, res) =
     const unread = msgs.filter((m) => m.sender_role !== "student" && sentAt(m) > readAt).length;
     res.json({ unread });
   } catch (error) {
+    if (databaseBusy(error)) return busyResponse(res);
     appLog.error("[case] unread failed:", error);
     res.json({ unread: 0 });
   }
@@ -1665,7 +1669,8 @@ export async function saveStudentProfile(user, body) {
   const pick = keys => Object.fromEntries(keys.map(k => [k, body[k]]));
   return withStudentRecords(user.id, null, async (client, profile, lead) => {
     const registered = (await client.query("SELECT normalized_phone FROM auth_users WHERE id=$1",[user.id])).rows[0]?.normalized_phone;
-    if (body.phone && (!normalizePhone(body.phone) || normalizePhone(body.phone)!==registered))
+    if ([body.phone,body.whatsapp_number].some(value => value != null && value !== "" &&
+      (!normalizePhone(value) || normalizePhone(value)!==registered)))
       throw Object.assign(new Error("Verify the new mobile number with WhatsApp first."),{status:400});
     body = {...body,phone:registered || profile?.phone || null};
     const previous = profile?.updated_at ?? null;
@@ -2455,6 +2460,7 @@ router.get("/api/case/inbox", anySession, requireStaff, branchScope, async (req,
     items.sort((a, b) => String(b.last_message_at || "").localeCompare(String(a.last_message_at || "")));
     res.json({ conversations: items, ai_enabled: geminiConfigured() });
   } catch (error) {
+    if (databaseBusy(error)) return busyResponse(res);
     appLog.error("[case] inbox failed:", error);
     res.status(500).json({ error: "Could not load conversations." });
   }

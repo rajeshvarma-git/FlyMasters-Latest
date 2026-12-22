@@ -1,5 +1,8 @@
 # FlyMasters — Handoff for a new Codex / AI session
 
+**Admin rollout · LAUNCH-A.** Admin access defaults to assigned branches. Super Admin stays global. Before deploying to an environment with global Admin access, set `ADMIN_ALL_BRANCHES=true` on the application service to preserve that access temporarily. Leave it off in already scoped environments. In Super Admin → Users → Admin branch coverage, review every account, assign explicit memberships and confirm zero missing with the owner. After approval remove the override, restart and verify both branches. An unassigned scoped Admin can lose access. The former enforcement setting has no effect.
+
+
 **19 December 2026 · Tabs and student mobile follow-up.** [T1–T2 and M1–M7](evidence.md#tabs-and-mobile) on development. Staff logins are independent per tab. Android retest, authenticated browser verification and client sign-off remain pending.
 
 
@@ -43,5 +46,5 @@ See **[MASTER-TRACKER.md](MASTER-TRACKER.md)**: snapshot, launch plan, batch tra
 
 ## Rules that do not change
 - Release 1 scope only. HR, Finance, Associates, visa, student WhatsApp updates = Phase 2.
-- Do not change `ADMIN_SCOPE_ENFORCED` or other production settings.
+- Do not change `ADMIN_ALL_BRANCHES` or other production settings.
 - No secrets in git. No real messages to real people.

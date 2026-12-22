@@ -18,7 +18,7 @@ meet. Their tests are marked `todo` and are switched on when step 4 lands the ch
 | Rule | Contract | At `2bccf09` | Test (`tests/launchContract.test.mjs`) |
 |---|---|---|---|
 | 1 | Super Admin creates Admins. Admin cannot create Admin, Branch Head or Super Admin. | Holds | Passing (2 tests) |
-| 2 | Admin creates counselor, telecaller and accountant only inside assigned branches. Only Super Admin creates branches. | Holds **only when `ADMIN_SCOPE_ENFORCED=true`**. When off (the default) an Admin counts as "all branches". | Passing for the policy. Flag is a deployment requirement (Part C). |
+| 2 | Admin creates counselor, telecaller and accountant only inside assigned branches. Only Super Admin creates branches. | Holds **only when `ADMIN_ALL_BRANCHES=false`**. When explicitly enabled an Admin counts as "all branches". | Passing for the policy. Flag is a deployment requirement (Part C). |
 | 3 | Branch Head employee creation is disabled. Delegation is deferred. | Holds: no grants are loaded | Passing (3 tests, including a source check that `POST /api/users` passes no grants) |
 | 4 | Only Super Admin changes Admin or Branch Head accounts and their branch scope. Nobody changes their own role or branches. | Holds | Passing |
 | 5 | Sign-up: public admin sign-up closed in production; telecaller self sign-up off; partner login Super Admin only. **Target:** no default password; public counselor sign-up cannot create new accounts. | First three hold. Target items do not: default `changeme123`, and public counselor sign-up creates accounts. | Three passing, two `todo` |
@@ -42,7 +42,7 @@ Current test result on the baseline: 19 tests, 11 pass, 0 fail, 8 `todo`.
 
 | Setting | Required value | Why |
 |---|---|---|
-| `ADMIN_SCOPE_ENFORCED` | `true`. **First** give every existing Admin at least one assigned branch: with the flag on, an Admin with no branch sees no branch data. | Rules 2 and 4 |
+| `ADMIN_ALL_BRANCHES` | `false` (default). **First** give every existing Admin at least one assigned branch: with the override off, an Admin with no branch sees no branch data. | Rules 2 and 4 |
 | `ADMIN_SIGNUP_CODE` | Unset in production | Rule 5 |
 | `ADMIN_SIGNUP_OPEN` | Unset or `false`. **If `true` with no code, anyone can create an Admin.** | Rule 5 |
 | `TELECALLER_SIGNUP_CODE` | Unset in production | Decision 2 |
@@ -97,7 +97,7 @@ Current test result on the baseline: 19 tests, 11 pass, 0 fail, 8 `todo`.
 ## Part E. Roles at the baseline (reference)
 
 Roles are defined in `server/lib/auth.mjs`. Branch-limited roles are `branch_head`, `counselor`, `telecaller`, `accountant`
-(always). `admin` is branch-limited only when `ADMIN_SCOPE_ENFORCED=true`. `super_admin` is never limited.
+(always). `admin` is branch-limited only when `ADMIN_ALL_BRANCHES=false`. `super_admin` is never limited.
 
 | Role | Branch limit | Account management (`server/lib/accessPolicy.mjs`) |
 |---|---|---|
@@ -126,6 +126,6 @@ Roles are defined in `server/lib/auth.mjs`. Branch-limited roles are `branch_hea
 ## Not verified
 
 - How the first Super Admin account is created. No seed was found. Check `user_roles` on staging and production.
-- Behaviour with `ADMIN_SCOPE_ENFORCED=true` was read from code and comments, not run against a database.
+- Behaviour with `ADMIN_ALL_BRANCHES=false` was read from code and comments, not run against a database.
 - `PUT /api/comms/auto-response` is open to every staff role. Step 4 must confirm it only edits the caller's own setting.
 - `POST /api/checklists` and `PATCH /api/checklists/:id`: their handlers were not read. The ruling removes Branch Head only.

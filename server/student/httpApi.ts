@@ -1,3 +1,4 @@
+import { databaseBusy, busyResponse } from "../lib/dbCapacity.mjs";
 import {publicVideos} from "../lib/publicVideos.mjs";
 import {storeLogin} from "./store";
 import {publicPolicy,sendDeletionCode,confirmDeletion,requestErasure} from "../lib/erasure.mjs";
@@ -22,6 +23,7 @@ import {
   isEmailConfigured,
   verifySmtpConnection,
 } from "./emailVerification";
+import { sendSignupVerificationCode, verifySignupCode, clearSignupVerification } from "./emailVerification";
 import {
   destroySession,
   getSessionByToken,
@@ -31,7 +33,7 @@ import {
   signUpUser,
   updatePasswordForToken,
   requestPasswordReset,
-  resetPasswordWithToken,
+  resetPasswordWithToken, requestMobileReset, whatsappResetEnabled,
 } from "./studentAuth";
 import { studentPortalAccess, ONBOARDING_REQUIRED, PORTAL_VERIFICATION_REQUIRED } from "../lib/studentChatVerification.mjs";
 import { chooseBranchForStudent, listChoosableBranches } from "../lib/studentBranchChoice.mjs";
@@ -193,10 +195,11 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
     }
 
     // Authentication, OTP and role discovery must work before the portal unlocks.
+    let requestViewer: Awaited<ReturnType<typeof viewerFromRequest>> | undefined;
     const bootstrap = req.method === "GET" && parsed.searchParams.get("table") === "user_roles" && url === "/__local_db";
     if (!bootstrap && ["/__local_db", "/__storage", "/__branches", "/__branch_choice",
       "/api/whatsapp/my-thread", "/api/whatsapp/app-message"].includes(url)) {
-      const viewer = await viewerFromRequest(req);
+      const viewer = requestViewer = await viewerFromRequest(req);
       const access = viewer?.role === "student" ? await studentPortalAccess(getPool(), viewer.userId) : null;
       if (access?.required) {
         sendJson(res, 403, access.verified ? ONBOARDING_REQUIRED : PORTAL_VERIFICATION_REQUIRED);
@@ -325,7 +328,22 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
         sendJson(res, result.error ? (result.status || 400) : 200, result.error ? { error: result.error } : { ok: true, masked: result.masked });
         return;
       }
+      const emailCodeEnabled=process.env.STUDENT_EMAIL_VERIFICATION==="1";
+      if(body.action==="signup_email_code"){
+        if(!emailCodeEnabled)return sendJson(res,404,{error:"Unavailable"});
+        const address=String(body.email||"").trim().toLowerCase();
+        if(!await allowedAttempt(getPool(),"signup-email-ip",clientIp(req),20) ||
+           !await allowedAttempt(getPool(),"signup-email",address,3))
+          return sendJson(res,429,{error:"Try again in 15 minutes."});
+        const sent=await sendSignupVerificationCode(address);
+        return sendJson(res,sent.status||200,sent);
+      }
       if (body.action === "signup") {
+        if(emailCodeEnabled && String(body.email||"").trim()){
+          const checked=await verifySignupCode(String(body.email),String(body.email_code||""));
+          if(!checked.ok)return sendJson(res,checked.status||400,checked);
+          await clearSignupVerification(String(body.email));
+        }
         const result = await signUpUser({
           email: body.email,
           password: body.password,
@@ -343,6 +361,18 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
         await destroySession(body.token || readBearerToken(req));
         sendJson(res, 200, { ok: true, session: null });
         return;
+      }
+      if (["whatsapp_reset_request","whatsapp_reset_confirm"].includes(body.action)) {
+        if(!whatsappResetEnabled()) return sendJson(res,404,{error:"Unavailable"});
+        const phone=(normalizeWhatsAppPhone(String(body.phone||""))||"").replace(/^\+/,"");
+        const issue=body.action==="whatsapp_reset_request";
+        if(!/^\d{10,15}$/.test(phone)) return sendJson(res,400,{error:"Check the phone number."});
+        if(!await allowedAttempt(getPool(),body.action+"-ip",clientIp(req),20) ||
+           !await allowedAttempt(getPool(),body.action,phone,issue?3:5))
+          return sendJson(res,429,{error:"Try again in 15 minutes."});
+        if(issue) return sendJson(res,200,await requestMobileReset(phone,sendWhatsAppOtpTemplate));
+        const result=await resetPasswordWithToken("mobile:"+phone+":"+body.challengeId+":"+body.code,body.password,"+"+phone);
+        return sendJson(res,result.status||200,result);
       }
       if (body.action === "reset_request") {
         const result = await requestPasswordReset(body.email, String(req.headers.host || ""));
@@ -463,7 +493,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
 
     if (url === "/__local_db" && req.method === "GET") {
       await ensureSchema();
-      const viewer = await viewerFromRequest(req);
+      const viewer = requestViewer === undefined ? await viewerFromRequest(req) : requestViewer;
       const table = parsed.searchParams.get("table") || undefined;
       if (!table) {
         // The whole database in one response (every table, every email):
@@ -514,7 +544,13 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
           matching = (await rowsForFilters(table, undefined, rowMatches)).filter((r) => wanted.has(String(r[key] ?? "")));
         }
       }
+      const blocked = async () => {
+        await getPool().query("INSERT INTO audit_log(actor_id,actor_role,action,entity,entity_id,detail) VALUES($1,'student','document.approved_change_denied','documents',$2,$3)",
+          [viewer?.userId,matching.find(r=>r.status==='approved' && r.user_id===viewer?.userId)?.id || null,JSON.stringify({operation:mutation.action})]);
+        sendJson(res,403,{error:"Approved documents cannot be changed or deleted."});
+      };
       const denied = await checkMutation(viewer, mutation, matching);
+      if (denied==="Approved documents cannot be changed or deleted.") return await blocked();
       if (denied) {
         sendJson(res, viewer ? 403 : 401, { error: denied });
         return;
@@ -523,6 +559,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
       try {
         result = await mutateAppState(mutation, viewer?.role === "student" ? viewer.userId : undefined);
       } catch (error: any) {
+        if (error?.code === "APPROVED_DOCUMENT") return await blocked();
         if (error?.code === "INVALID_DOCUMENT") return sendJson(res, 400, { error: error.message });
         // The whole mutation was rolled back; nothing was saved.
         if (error?.code === "RECORD_TYPE_CONFLICT" || error?.code === "UNAVAILABLE_UNIVERSITY") {
@@ -550,6 +587,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
 
     sendJson(res, 405, { error: "Method not allowed" });
   } catch (error: any) {
+    if (databaseBusy(error)) return busyResponse(res);
     sendJson(res, 500, { error: error.message });
   }
 }

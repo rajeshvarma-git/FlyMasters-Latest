@@ -574,3 +574,137 @@ Clean start at 07a650a on fix/student-atomic-intake against main 4d3663a. Typech
 Verification (local, isolated PostgreSQL 16, Node 20): new `tests/documentsV2.db.test.mjs` covers S1–S9 of DOCUMENTS-V2.md and fails on main without the change; full suite 1,132/1,132; typecheck, web build and student-native build passed. Script dry run on a local QA database (1 student, waived items) reported 0 changes, as expected.
 
 Not yet done: browser QA on the student and counselor screens, production dry run of the script, owner acceptance. Next pass condition: Delivery Lead review, then a dry run on a copy of production data.
+## LAUNCH-A
+
+21 December 2026. Dev only. Tests ran with synthetic data in disposable loopback PostgreSQL 16, Node 20.20.2. Full rerun 1,134 passed, zero skipped. Typecheck, web and student builds passed.
+
+- J7. launchScope.db.test.mjs and accessScope.test.mjs cover both directions, list visibility, foreign case, file and lead update refusal, the catalogue CSV restriction, scoped HR staff directories and Super Admin lists. HR is an existing capability. Branch business exports use scoped source lists. No independent HR login or per-role business export API was added. Review memberships before rollout. ADMIN_ALL_BRANCHES=true explicitly opts Admin into global access. Super Admin stays global.
+- J6. alertLifecycle.db.test.mjs, dashboardTiles.test.mjs and launchScope.db.test.mjs cover alert lifecycle, dashboard filters, repeated due feeds and persisted read state. Follow-ups use India dates. Prior callers with matching history can open their read-only timeline. No staff dashboard link removed. Notifications without a record ID cannot select a historical record. Verify all staff links and mark-all behavior in browsers.
+- J8. staffRequests.test.ts checks concurrent identical staff JSON saves and independent retries. Offline and slow notices leave forms mounted. Staff table overflow and wrapping rules added. Synthetic DOM smoke only, no layout engine. Verify 360 px scrolling, unsaved input and rapid taps on each form, including uploads. Android workflow verifies release APK with apksigner. Dispatch, signing and device testing pending.
+- Initial suite had a legacy zero-membership fixture and a PostgreSQL connection refusal. Updated the fixture and reran with max_connections=160. No production settings changed.
+- Load reproduction requires k6, NODE_ENV=test, TEST_DATABASE_URL pointing to disposable 127.0.0.1 PostgreSQL with pgcrypto, and node --import tsx scripts/k6/run.mjs. Set K6_BIN if needed. 50 VUs, five minutes, one second think time, two branch account sets. 11 country codes, 2,475 schools and 189,899 programs. Assumed 250 extra leads per branch. Synthetic app routes exclude proxy, real network, rendering and production data. Initial 14,158 requests had 130 errors on universities and documents. Retest adds counselor inbox and explicit 100 PostgreSQL connections. Other local checks ran concurrently.
+
+**d078e2c · k6 v0.57.0 retest** — 14,286 requests, 47.45/s, zero errors across all endpoints. Local API p95 in ms, with both branches pooled.
+
+| Admin | Branch Head | Counselor | Caller leads | HR | Partner | Universities | Unread poll | Inbox | Documents |
+|---|---|---|---|---|---|---|---|---|---|
+| 228.32 | 211.64 | 95.94 | 188.17 | 52.93 | 62.18 | 121.23 | 81.54 | 144.39 | 132.85 |
+
+The first run lacked status diagnostics and used a different mix. Its failure cause remains unconfirmed. Confirm connection headroom and full dashboard render time on the launch environment.
+
+### LAUNCH-A re-review · 21 Dec · HOLD
+
+Super Admin → Users → Admin branch coverage shows individual memberships and missing counts. Startup logs aggregates only. See HANDOFF for the temporary override. Node 20 focused tests 23/23, both unsafe fixture environments skipped as intended. Typecheck and both builds passed during review. Full suite pending after corrections.
+
+The default local database reported 20 slots. Original mix, 10 staff + up to 25 student connections, 59/1,067 requests failed. A controlled run with one harness session and ten staff connections reproduced PostgreSQL 53300 at the old student limit. With five student slots all ten student operations completed. The original HTTP errors were scrubbed, so this cannot prove every original failure had that cause.
+
+New defaults 10 staff + 5 student, 5 s acquisition timeout. Retest during other work 43/1,427 errors. First isolated run 0/2,588 but all p95 targets missed. Final isolated k6 run on this host, 50 VUs for 5 minutes, ORIGINAL_MIX=1, 20 database slots, 17/2,275 failed (0.74%). Connection acquisition failures occurred without 53300. This supersedes the earlier green run for readiness. No production measurement.
+
+| API | p95 seconds | Errors |
+|---|---:|---:|
+| Admin | 18.52 | 1.89% |
+| Branch Head | 17.65 | 0.80% |
+| Counselor | 12.64 | 2.91% |
+| Caller | 11.47 | 0.81% |
+| HR | 5.04 | 0% |
+| Partner | 5.90 | 0% |
+| Universities | 9.37 | 0.39% |
+| Chat unread | 6.85 | 0% |
+| Documents | 12.16 | 0% |
+
+Measure query concurrency, pool waits and host capacity before rollout. The terminal k6 threshold result controls acceptance even when the PostgreSQL cleanup command exits successfully.
+
+### 22 Dec · LAUNCH-A dashboard load gate · HOLD
+
+Rebased on ea0b6ae. Scoped dashboard projection uses /api/state?view=dashboard, with the existing full endpoint for details. Hyderabad fixture response fell from 559,168 to 72,270 characters. Branch and user scoping still apply. Caller messages are fetched after thread ownership checks. Shared public university page cache has a four-second lifetime and 64-entry limit per pool. Favorites are fetched per authenticated user. No migrations or index changes.
+
+PostgreSQL 16, max_connections=100, pool defaults 10 staff and 5 student, production state cache TTL 4 seconds, 50 VUs, 5 min. Local synthetic data and loopback. First diagnostic run 28/7,738 errors. Next run 13/9,596 errors. After student read changes 0/9,992 errors but all latency thresholds failed. Final repeat outside the sandbox, no simultaneous builds or tests launched by this lane, other machine activity and host isolation unverified. No production measurement. Full k6 endpoint summary follows.
+
+```text
+   ✓ admin_errors...................: 0.00%  0 out of 817
+   ✗ admin_ms.......................: avg=930.01ms min=11.16ms med=733.6ms  max=3.62s   p(90)=1.81s p(95)=2.54s
+   ✓ branch_errors..................: 0.00%  0 out of 822
+   ✗ branch_ms......................: avg=768.63ms min=15.19ms med=582.15ms max=2.85s   p(90)=1.58s p(95)=1.98s
+   ✓ chat_errors....................: 0.00%  0 out of 814
+   ✗ chat_ms........................: avg=639.72ms min=2.89ms  med=470.87ms max=3.05s   p(90)=1.53s p(95)=1.8s
+   ✓ counselor_errors...............: 0.00%  0 out of 817
+   ✗ counselor_ms...................: avg=638.06ms min=6.21ms  med=369.96ms max=3.24s   p(90)=1.64s p(95)=2.06s
+     data_received..................: 135 MB 447 kB/s
+   ✓ documents_errors...............: 0.00%  0 out of 812
+   ✗ documents_ms...................: avg=1.1s     min=7.36ms  med=802.11ms max=6.08s   p(90)=2.38s p(95)=2.96s
+   ✓ hr_errors......................: 0.00%  0 out of 822
+   ✗ hr_ms..........................: avg=516.55ms min=4.08ms  med=375.47ms max=2.2s    p(90)=1.16s p(95)=1.53s
+     http_req_blocked...............: avg=54.26µs  min=0s      med=0s       max=13.57ms p(90)=0s    p(95)=0s
+     http_req_connecting............: avg=36.81µs  min=0s      med=0s       max=8.6ms   p(90)=0s    p(95)=0s
+     http_req_duration..............: avg=833.18ms min=2.51ms  med=580.79ms max=7.52s   p(90)=1.83s p(95)=2.47s
+     http_req_failed................: 0.00%  0 out of 8195
+     http_req_receiving.............: avg=598.97µs min=0s      med=0s       max=63.29ms p(90)=1ms   p(95)=1.5ms
+     http_req_sending...............: avg=90.98µs  min=0s      med=0s       max=60.19ms p(90)=0s    p(95)=0s
+     http_req_tls_handshaking.......: avg=0s       min=0s      med=0s       max=0s      p(90)=0s    p(95)=0s
+     http_req_waiting...............: avg=832.49ms min=2.38ms  med=580.3ms  max=7.52s   p(90)=1.83s p(95)=2.47s
+     http_reqs......................: 8195   27.10921/s
+   ✓ inbox_errors...................: 0.00%  0 out of 819
+   ✗ inbox_ms.......................: avg=1.48s    min=10.72ms med=1.17s    max=7.52s   p(90)=3.26s p(95)=4.28s
+     iterations.....................: 8195   27.10921/s
+   ✓ leads_errors...................: 0.00%  0 out of 819
+   ✗ leads_ms.......................: avg=679.6ms  min=6.06ms  med=451.32ms max=3.33s   p(90)=1.47s p(95)=1.91s
+   ✓ partner_errors.................: 0.00%  0 out of 825
+   ✗ partner_ms.....................: avg=498.58ms min=2.51ms  med=333.14ms max=2.37s   p(90)=1.19s p(95)=1.64s
+   ✓ universities_errors............: 0.00%  0 out of 828
+   ✗ universities_ms................: avg=1.06s    min=5.54ms  med=785.62ms max=6.01s   p(90)=2.44s p(95)=2.81s
+```
+
+Do not treat the cleanup process exit code as a k6 pass. Keep Task 2 paused until all ten p95 values are under 1 second and every error rate is under 1% in an isolated run.
+
+### 22 Dec · LAUNCH-A idle host gate passed
+
+Same code and thresholds after the competing jobs ended. No other Node processes visible at launch. PostgreSQL 16 max_connections=100, app pools 10+5, production 4 s state cache, PERF_LOG off, 50 VUs for 5 min. Dashboard uses the projection, remaining pages retain full state. Clean npm ci without Sentry override, Node 20 full tests 1,136/1,136, typecheck and both builds passed. UI fields compared by API tests, manual browser QA pending. Earlier failures remain above for comparison.
+
+```text
+   ✓ admin_errors...................: 0.00%  0 out of 1329
+   ✓ admin_ms.......................: avg=151.69ms min=432.2µs med=60.96ms max=2.76s   p(90)=361.7ms  p(95)=521.39ms
+   ✓ branch_errors..................: 0.00%  0 out of 1327
+   ✓ branch_ms......................: avg=114.22ms min=4.51ms  med=42.35ms max=2.29s   p(90)=271.4ms  p(95)=395.86ms
+   ✓ chat_errors....................: 0.00%  0 out of 1324
+   ✓ chat_ms........................: avg=115.17ms min=504.7µs med=14.39ms max=2.51s   p(90)=311.87ms p(95)=549.24ms
+   ✓ counselor_errors...............: 0.00%  0 out of 1323
+   ✓ counselor_ms...................: avg=116.42ms min=2.78ms  med=25.45ms max=2.6s    p(90)=348.8ms  p(95)=596.1ms
+     data_received..................: 219 MB 726 kB/s
+   ✓ documents_errors...............: 0.00%  0 out of 1331
+   ✓ documents_ms...................: avg=189.46ms min=739.3µs med=40.88ms max=3.31s   p(90)=536.97ms p(95)=802.44ms
+   ✓ hr_errors......................: 0.00%  0 out of 1327
+   ✓ hr_ms..........................: avg=82.22ms  min=771.4µs med=20.4ms  max=2.04s   p(90)=221.29ms p(95)=340.16ms
+     http_req_blocked...............: avg=12.22µs  min=0s      med=0s      max=3.35ms  p(90)=0s       p(95)=0s
+     http_req_connecting............: avg=4.08µs   min=0s      med=0s      max=2.59ms  p(90)=0s       p(95)=0s
+     http_req_duration..............: avg=129.85ms min=432.2µs med=27.5ms  max=3.64s   p(90)=357.01ms p(95)=554.99ms
+     http_req_failed................: 0.00%  0 out of 13278
+     http_req_receiving.............: avg=350.43µs min=0s      med=0s      max=27.21ms p(90)=994.53µs p(95)=1.17ms
+     http_req_sending...............: avg=38.5µs   min=0s      med=0s      max=45.22ms p(90)=0s       p(95)=0s
+     http_req_tls_handshaking.......: avg=0s       min=0s      med=0s      max=0s      p(90)=0s       p(95)=0s
+     http_req_waiting...............: avg=129.46ms min=432.2µs med=27.2ms  max=3.64s   p(90)=356.56ms p(95)=553.2ms
+     http_reqs......................: 13278  44.07813/s
+   ✓ inbox_errors...................: 0.00%  0 out of 1328
+   ✓ inbox_ms.......................: avg=195.49ms min=2.53ms  med=39.8ms  max=3.64s   p(90)=529.03ms p(95)=889.91ms
+     iterations.....................: 13278  44.07813/s
+   ✓ leads_errors...................: 0.00%  0 out of 1327
+   ✓ leads_ms.......................: avg=107.52ms min=709.3µs med=24.77ms max=1.83s   p(90)=318.14ms p(95)=426.35ms
+   ✓ partner_errors.................: 0.00%  0 out of 1332
+   ✓ partner_ms.....................: avg=59.52ms  min=794.2µs med=10.97ms max=1.46s   p(90)=165.84ms p(95)=272.43ms
+   ✓ universities_errors............: 0.00%  0 out of 1330
+   ✓ universities_ms................: avg=166.61ms min=978.7µs med=30.46ms max=2.99s   p(90)=415.71ms p(95)=574.55ms
+```
+
+## LAUNCH-A server fixes
+
+22 Dec 2026, development only. After the load gate at a9b2301, clean npm ci with UPDATE_SENTRY_CAPACITOR unset, Node 20 with isolated PostgreSQL 16, 1,138 passed with no skips or failures, typecheck and both builds passed. The k6 figures above apply to Task 1.
+
+| Change | Automated coverage |
+|---|---|
+| 2ce7eda D16 merges counselor-reviewed request evidence with the same case requirement. e17b36b D3 rejects student changes to approved files with 403 and records the refusal. | documentWorkflow.db.test.mjs covers merged requirements and policy refusals. |
+| 23d15e7 D10 checks both phone fields against the verified number. | studentOtpFlow.db.test.mjs checks the old number stays until verification. |
+| 54d2f88 D15 routes document and process questions to knowledge answers. | faqIntent.test.mjs includes the UK Masters documents prompt. |
+| 4f73517 D8 uses active catalogue programmes, fees and intakes when published information is absent. | catalogueView.test.mjs checks the fallback model. |
+| e17fac5 D12 WhatsApp reset and 89d95c3 D13 signup email verification | studentOtpFlow.db.test.mjs checks disabled actions and email input validation. |
+| 73494bb P3 saves intake_term on application status changes and preserves it when omitted. | applicationWrites.db.test.mjs |
+
+Both optional flows default off until client approval. With STUDENT_WHATSAPP_RESET=1 the /__auth actions are whatsapp_reset_request and whatsapp_reset_confirm. With STUDENT_EMAIL_VERIFICATION=1 use signup_email_code then supply email_code at signup. Live delivery, successful enabled flows, visible UI and device checks remain pending. No production changes.

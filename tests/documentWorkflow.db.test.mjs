@@ -197,6 +197,9 @@ for (const branch of ["Hyderabad", "Vizag"]) {
     await db.mutateAppState({ table: "documents", action: "update", filters: [{ column: "id", op: "eq", value: doc.id }],
       payload: { status: "uploaded", file_path: replacement, admin_comments: null } }, student.id);
     await ok(h.review, other, doc, { status: "approved" });
+    for (const action of ["delete","update","upsert","insert"]) {
+      assert.match(await policy.checkMutation(viewer,{table:"documents",action,rows:[doc]},[{...doc,status:"approved"}]),/Approved documents/);
+    }
     assert.equal(await count("notifications"), 2);
     assert.equal(await count("document_notifications"), 0);
     assert.equal(await policy.canUseFile(viewer, doc.file_path, "write"), false);
@@ -226,6 +229,14 @@ for (const branch of ["Hyderabad", "Vizag"]) {
     await db.mutateAppState({ table: "documents", action: "insert", rows: [image] }, student.id);
     assert.equal((await list()).items[0].status, "uploaded");
     const { staffRequirements } = await import("../server/lib/studentRequirements.mjs");
+    const {requirements}=await import("../server/lib/studentRequirements.mjs");
+    const requestId=randomUUID();
+    await save("document_requests",{id:requestId,student_id:student.id,status:"pending",document_type:" passport ",is_mandatory:true});
+    const merged=(await requirements(pool,lead,true)).lists.find(l=>l.country==="UK");
+    const matches=merged.items.filter(i=>i.name.toLowerCase()==="passport");
+    assert.equal(matches.length,1);
+    assert.equal(matches[0].request_id,requestId);
+    assert.equal(matches[0].status_code,"accepted");
     const extra = await save("document_checklists", {id: randomUUID(), document_type:"Bank letter", countries:["UK"],
       student_ids:[student.id], is_active:true, is_required:false});
     const { checkDocumentName } = await import("../server/lib/documentName.mjs");

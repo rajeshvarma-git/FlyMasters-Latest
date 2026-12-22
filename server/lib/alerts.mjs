@@ -158,7 +158,7 @@ export async function pendingAlerts(userId, { limit = 50 } = {}) {
             OR l.data->>'assigned_counselor_id' IS DISTINCT FROM a.user_id
           ELSE coalesce(l.data->>'assigned_telecaller_id',l.data->>'assigned_counselor_id') IS DISTINCT FROM a.user_id END)`, [String(userId)]);
   const { rows } = await pool.query(
-    `SELECT * FROM alert_queue
+    `SELECT *,count(*) OVER()::int AS unread_total FROM alert_queue
       WHERE user_id = $1
         AND read_at IS NULL
         AND (snoozed_to IS NULL OR snoozed_to <= now())
@@ -187,6 +187,12 @@ export async function refreshReminders(user, scope, aliases) {
       AND coalesce(data->>'lead_status','')<>'converted' AND coalesce(data->>'lead_stage','')<>'converted'
       AND coalesce(nullif(data->>'assigned_telecaller_at','')::timestamptz,created_at)<=now()-interval '2 hours'
       AND coalesce(nullif(data->>'last_contact_date','')::timestamptz,'-infinity')<coalesce(nullif(data->>'assigned_telecaller_at','')::timestamptz,created_at)
+    UNION ALL
+    SELECT id||':'||left(data->>'next_follow_up_date',10),branch_id,
+      'followup_due','Follow-up today',CASE WHEN $5='telecaller' THEN '/leads/'||id ELSE '/leads' END
+    FROM mine WHERE coalesce(data->>'entity_type','lead')<>'student'
+      AND coalesce(data->>'lead_status','')<>'converted' AND coalesce(data->>'lead_stage','')<>'converted'
+      AND left(data->>'next_follow_up_date',10)=to_char(now() AT TIME ZONE 'Asia/Kolkata','YYYY-MM-DD')
     UNION ALL
     SELECT r.id||':'||extract(epoch from r.updated_at)::text,m.branch_id,
       CASE WHEN r.table_name='documents' THEN 'review_due' ELSE 'consent_due' END,
