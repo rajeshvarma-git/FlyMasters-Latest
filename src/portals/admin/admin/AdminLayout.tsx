@@ -1,6 +1,6 @@
 import { ScreenState, LoadFailure } from "@shared/ScreenState";
 import { ReleaseBadge, ReleaseGate } from "@shared/ReleaseUI";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import {
   ArrowRightLeft,
   BookOpen,
@@ -161,7 +161,7 @@ export default function AdminLayout() {
       .then((data) => setIsDeveloper(Boolean(data.developer)))
       .catch(() => setIsDeveloper(false));
   }, []);
-  const store = useAdminStore();
+  const store = useAdminStore(useLocation().pathname);
   const pendingDocs = store.documents.filter((item) => item.status === "uploaded" || item.status === "pending").length;
   const pendingLeave = store.leave.filter((item) => item.status === "pending").length;
   const unassigned = store.leads.filter((item) => isConvertedStudent(item) && !item.assigned_counselor_id).length;
@@ -289,7 +289,8 @@ export default function AdminLayout() {
         {store.temporaryCoverage?.map(row=><div key={row.id} className="mb-4 rounded-xl bg-amber-50 p-3 text-sm text-amber-900">
           Temporary casework access · {row.branch_name} · Ends {new Date(row.ends_at).toLocaleString()}
         </div>)}
-        <ReleaseGate portal={user?.role as import("@shared/releaseStatus").Portal}><ScreenState><Outlet /></ScreenState></ReleaseGate>
+        {store.phase==="loading" && <div role="status" className="animate-pulse rounded-xl p-6 bg-slate-100">Loading admin records…</div>}
+        {store.phase==="ready" && <ReleaseGate portal={user?.role as import("@shared/releaseStatus").Portal}><ScreenState><Outlet /></ScreenState></ReleaseGate>}
         </div>
       </main>
     </div>
