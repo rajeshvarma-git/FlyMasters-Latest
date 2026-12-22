@@ -199,3 +199,6 @@ Use it **before a batch** to compare the branch, baseline, evidence and affected
 
 
 22 Dec 2026 · UI-2 review 359a02a. Services performance still variable. Recheck the 69 target before approval.
+
+
+22 Dec 2026 · UI-2 at 3b94551. Local Services mobile median 71 over five runs. [Metrics and request sizes](evidence.md#ui-2-services-mobile-verification--22-dec-2026).

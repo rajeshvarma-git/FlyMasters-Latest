@@ -282,3 +282,6 @@ Earlier isolated PostgreSQL 16 run passed 917 with zero failures or skips, inclu
 
 
 22 Dec 2026 · UI-2 review 359a02a. Services performance still variable. Recheck the 69 target before approval.
+
+
+22 Dec 2026 · UI-2 at 3b94551. Local Services mobile median 71 over five runs. [Metrics and request sizes](delivery/evidence.md#ui-2-services-mobile-verification--22-dec-2026).

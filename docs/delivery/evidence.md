@@ -608,3 +608,55 @@ From 3f2a37a on feat/public-redesign. On /services/university-selection the loca
 Historical scores were 69 then 54. A fresh baseline scored 38, and the intermediate layout fix scored 66. The first three valid final Lighthouse mobile results scored 53, 71 and 58 (median 58). Layout shift fell to 0.010–0.018. Total blocking time varied from 52 to 785 ms. Accessibility, best practices and SEO scored 100 each. Discarded missing navigation traces. A separate pinned Chromium attempt produced no valid scores. Keep performance open until repeatable on a representative machine.
 
 The country and home players wait for a tap. The enforced CSP test loaded a lazy thumbnail and opened one simulated player. Existing img-src https permits img.youtube.com and frame-src explicitly permits www.youtube-nocookie.com. The bare host is not used. No server edits. Local tests used synthetic fixtures with no external playback. All 30 page and width combinations passed. Clean install with Sentry override unset, Node 20, isolated PostgreSQL 1,213/1,213, typecheck and both builds passed. No merge, deployment or production changes.
+
+
+## UI-2 Services mobile verification · 22 Dec 2026
+
+The unchanged public branch at `3b94551` cleared the 69 target with a median of **71**. Five consecutive valid Lighthouse 12.8.2 mobile runs, each with a fresh Chrome profile. Local static production build, synthetic service data, enforced CSP, /services/university-selection. No other test jobs ran alongside these measurements. No traces discarded.
+
+| Run | Performance | LCP seconds | TBT ms | CLS |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 72 | 5.181 | 15 | 0.010 |
+| 2 | 70 | 5.646 | 15 | 0.000 |
+| 3 | 71 | 5.323 | 10 | 0.010 |
+| 4 | 71 | 5.342 | 13 | 0.018 |
+| 5 | 71 | 5.341 | 6 | 0.010 |
+| Median | 71 | 5.341 | 13 | 0.010 |
+
+All five largest contentful paints were the service guide paragraph under the heading, `div.container > div.rounded-lg > div.p-6 > p.text-muted-foreground`. This text already paints from bundled copy while service data loads. The page has no hero image or video request. Each run transferred 762,509 bytes. Accessibility, best practices and SEO each scored 100 throughout.
+
+### Five largest requests
+
+| Asset | Transfer bytes | Request ms |
+| --- | ---: | ---: |
+| `App-CIFIZktU.js` | 250,599 | 7.0 |
+| `index-C6UTl5_9.js` | 240,918 | 6.6 |
+| `index-BEtVX4xs.css` | 136,795 | 4.1 |
+| `App-BH4r5Var.css` | 17,763 | 11.4 |
+| `plus-jakarta-sans-latin-500-normal-Bf-nb4oT.woff2` | 13,613 | 6.5 |
+
+### Five largest JavaScript requests
+
+| Asset | Transfer bytes | Request ms |
+| --- | ---: | ---: |
+| `App-CIFIZktU.js` | 250,599 | 7.0 |
+| `index-C6UTl5_9.js` | 240,918 | 6.6 |
+| `ServiceDetail-Dcoc6cmM.js` | 7,450 | 4.9 |
+| `serviceDetails-BtzQzUVN.js` | 7,156 | 7.5 |
+| `log-out-CRtwhLLm.js` | 3,279 | 6.5 |
+
+### Five slowest requests, all JavaScript
+
+| Asset | Transfer bytes | Request ms |
+| --- | ---: | ---: |
+| `users-C8tEY_5t.js` | 1,800 | 19.6 |
+| `smartphone-BRzGsojR.js` | 1,693 | 19.6 |
+| `log-in-n9151LHK.js` | 1,755 | 19.2 |
+| `plane-CSqjZnjc.js` | 1,797 | 19.2 |
+| `phone-qcVW9lle.js` | 1,890 | 14.5 |
+
+Times are medians of local network end minus request start for each URL. These timings exclude waiting for earlier scripts to discover an asset. Lighthouse simulates a mobile connection for the overall score. Production network timings may differ.
+
+The earlier three-run median was 58 with 532 ms median total blocking time. The repeat fell to 13 ms on the same assets. That difference is consistent with host contention, although it cannot prove the original cause. The student shell still precedes the lazy Services chunk. The two large scripts and global CSS account for 628,312 bytes. An independent public entry would require preserving verification, session handling and navigation across both shells. The requested threshold passed without changing those paths. No new preload or split was added.
+
+The clean Node 20 rebuild produced matching entry, App and ServiceDetail asset hashes. No Sentry install override. Isolated PostgreSQL 1,213 passed, zero skips. Typecheck, web and student-native builds passed. Local Chrome checked 10 paths at 360, 390 and 1280 px. No overflow, CSP violations or console errors. Media requests used local stand-ins. No deployment or client approval.

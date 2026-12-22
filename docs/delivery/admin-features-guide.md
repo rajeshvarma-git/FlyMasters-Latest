@@ -291,6 +291,8 @@ Communication, templates, chat oversight and automation. See [conversation and e
 
 ## Status tracker
 
+22 Dec 2026 · UI-2 at 3b94551. Local Services mobile median 71 over five runs. [Metrics and request sizes](evidence.md#ui-2-services-mobile-verification--22-dec-2026). No Admin status changed. Local browser and build checks passed. Client acceptance pending.
+
 22 Dec 2026 · UI-2 review 359a02a. Services performance still variable. Recheck the 69 target before approval. No Admin feature status changed. Client acceptance pending. [Evidence](evidence.md)
 
 22 Dec 2026 · UI-2 at 18f13b0. No Admin feature status changed. Public pages built and tested locally, with Chrome checks on synthetic data. Client approval and live verification pending. [Evidence](evidence.md#ui-2-public-site)
