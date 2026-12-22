@@ -102,6 +102,10 @@ test(
           const id = randomUUID(), email = ref.toLowerCase() + "@example.test", password = "local-test-password";
           await createAccount(pool, { id, email, passwordHash: hashPassword(password), role: "partner" });
           await pool.query("INSERT INTO partners(id,user_id,full_name,referral_code,is_active,login_enabled) VALUES ($1,$3,'Agent',$2,true,true)", [id, ref, id]);
+          if (!partners.length) {
+            const denied=await call('/__auth',{action:'signin',email,password},403);
+            assert.match(denied.error,/staff/i,'BUG-12 staff credentials must never create a student session');
+          }
           partners.push({ id, token: (await call("/api/auth/signin", { email, password })).token });
         }
       }

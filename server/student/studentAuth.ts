@@ -186,6 +186,7 @@ export async function signInUser(
       ? { error: "This account is disabled. Contact Fly Masters.", status: 403 }
       : { error: "Account access is not configured. Contact Fly Masters.", status: 403 };
   }
+  if (access.role !== "student") return { error: "Use the staff portal to sign in to this account.", status: 403 };
   if (needsRehash(user.password)) {
     await getPool().query("UPDATE auth_users SET password = $1 WHERE id = $2", [hashPassword(password), user.id]);
   }
@@ -206,6 +207,7 @@ export async function completeMfaSignIn(userId: string): Promise<{ session?: Aut
   const user = found.rows[0];
   if (!user) return { error: "Wrong or expired code.", status: 400 };
   const access = await accountAccess(user.id);
+  if (access.ok && access.role !== "student") return { error: "Use the staff portal to sign in to this account.", status: 403 };
   if (!access.ok) return { error: "This account cannot sign in. Contact Fly Masters.", status: 403 };
   return { session: await createSession(publicUser(user)) };
 }
