@@ -25,9 +25,9 @@ export function options(args,env) {
 }
 
 const nepal="active AND lower(trim(country))='nepal'";
-const schools=`
+export const schoolInventorySql=countryFilter=>`
  WITH keys AS (
-   SELECT id AS university,id AS ref FROM catalog_universities WHERE ${nepal}
+   SELECT id AS university,id AS ref FROM catalog_universities WHERE ${countryFilter}
    UNION SELECT canonical,public_id FROM catalog_school_keys
    UNION SELECT canonical,original FROM catalog_school_keys
    UNION SELECT current_id,old_id FROM catalog_legacy_ids
@@ -45,7 +45,7 @@ const schools=`
  )
  SELECT u.id,u.name,u.created_at,count(s.student)::int AS student_count
  FROM catalog_universities u LEFT JOIN students s ON s.university=u.id
- WHERE ${nepal}
+ WHERE ${countryFilter}
  GROUP BY u.id,u.name,u.created_at ORDER BY u.id`;
 
 const groups=[
@@ -56,7 +56,7 @@ const groups=[
       AND trim(coalesce(nullif(p.data->>'full_name',''),p.data->>'first_name')) ILIKE 'QA%')`,"is_active=false"]
   ];
 export async function inventory(db){
-  const report={nepalUniversities:(await db.query(schools)).rows};
+  const report={nepalUniversities:(await db.query(schoolInventorySql(nepal))).rows};
   for(const [key,table,where] of groups.slice(1)){
     const id=table==='user_roles'?'user_id':'id';
     report[key]=(await db.query(`SELECT ${id} AS id FROM ${table} WHERE ${where} ORDER BY 1`)).rows.map(r=>r.id);
