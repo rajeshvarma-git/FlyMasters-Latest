@@ -439,3 +439,4 @@ flowchart TD
 ```
 
 [Claims and content for client review](public-site-client-review.md)
+To change WhatsApp, open Profile → Change number. Enter the new number with its country code. Select Send code and enter the code received there. Verify and update saves it. Cancel leaves the old number active.

@@ -501,6 +501,7 @@ test(
         await pool.query("ALTER TABLE app_records DROP CONSTRAINT reject_lead_update");
         const verify = () => call(wa + "verify-otp", { phone_number, code }, null);
         assert.deepEqual((await Promise.all([verify(), verify()])).sort(), [200, 400]);
+        assert.equal((await pool.query("SELECT count(*)::int AS n FROM audit_log WHERE action='student.whatsapp_changed'")).rows[0].n,1,'D10 records one verified change');
         delete process.env.STUDENT_EMAIL_VERIFICATION;
         await call("/__auth",{action:"signup_email_code",email:"qa@example.test"},404);
         process.env.STUDENT_EMAIL_VERIFICATION="1";

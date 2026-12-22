@@ -6,6 +6,7 @@ import { createHash, randomBytes, randomInt } from "crypto";
 import { isEmailConfigured, sendVerificationEmail } from "./emailVerification";
 import { hashPassword, needsRehash, verifyPassword } from "./password";
 import { ensureSchema, getPool } from "./postgres";
+import { switchCached } from "../lib/switches.mjs";
 import { upsertUserRole } from "../lib/accountWrites.mjs";
 import { attachReferral } from "../lib/partners.mjs";
 import { noteWarnings, resolveAccountIdentity } from "../lib/accountIdentity.mjs";
@@ -410,7 +411,7 @@ export async function requestPasswordReset(emailInput: string, fallbackHost?: st
   return { ok: true };
 }
 
-export const whatsappResetEnabled = () => process.env.STUDENT_WHATSAPP_RESET === "1";
+export const whatsappResetEnabled = () => switchCached("student_whatsapp_reset", getPool());
 
 export async function requestMobileReset(phone:string,send:SendCode) {
   if(!whatsappResetEnabled())return {status:404,error:"Unavailable"};

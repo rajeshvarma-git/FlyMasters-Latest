@@ -1220,11 +1220,15 @@ router.get("/api/alerts/feed", session, async (req, res) => {
     }
     const alerts = await pendingAlerts(req.user.id, { limit: Number(req.query.limit) || 50 });
     const unread = alerts[0]?.unread_total ?? alerts.length;
-    if (alerts.length) {
-      await pool.query(
-        "UPDATE alert_queue SET delivered_at = COALESCE(delivered_at, now()) WHERE id = ANY($1::bigint[])",
-        [alerts.map((row) => row.id)],
-      );
+    // Only a toast consumer claims delivery. Bell reads must not consume it.
+    if (alerts.length && req.query.popup === "1") {
+      const claimed = await pool.query(
+        `UPDATE alert_queue SET delivered_at=now()
+         WHERE user_id=$1 AND id=ANY($2::bigint[]) AND delivered_at IS NULL
+           AND read_at IS NULL AND (snoozed_to IS NULL OR snoozed_to<=now())
+         RETURNING id`, [String(req.user.id), alerts.slice(0,4).map(row=>row.id)]);
+      const ids = new Set(claimed.rows.map(row=>String(row.id)));
+      for (const alert of alerts) alert.popup=ids.has(String(alert.id));
     }
     res.json({ alerts, unread });
   } catch (error) { fail(res, error); }
@@ -1266,7 +1270,7 @@ router.post("/api/alerts/:id/snooze", session, async (req, res) => {
     if (setting && setting.can_snooze === false) throw new Error("This alert cannot be snoozed.");
 
     const { rowCount } = await pool.query(
-      "UPDATE alert_queue SET snoozed_to = now() + ($2 || ' minutes')::interval WHERE id = $1 AND user_id = $3 AND read_at IS NULL",
+      "UPDATE alert_queue SET delivered_at=NULL, snoozed_to = now() + ($2 || ' minutes')::interval WHERE id = $1 AND user_id = $3 AND read_at IS NULL",
       [req.params.id, String(minutes), String(req.user.id)],
     );
     if (!rowCount) return res.status(409).json({ error: "Alert is no longer active." });

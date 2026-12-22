@@ -9,6 +9,8 @@ import { pool } from "../lib/db.mjs";
 import { superAdminAuth, audit } from "../lib/auth.mjs";
 import { listSwitches, setSwitch, switchByKey } from "../lib/switches.mjs";
 import { numberOnFile } from "../lib/loginMfa.mjs";
+import { adminCoverage } from "../lib/adminCoverage.mjs";
+import { isEmailConfigured } from "../student/emailVerification.ts";
 
 const router = Router();
 
@@ -45,7 +47,9 @@ router.get("/api/super/switches", superAdminAuth, async (req, res) => {
     const missing = await staffWithoutNumber();
     res.json({
       switches,
-      readiness: { staffWithoutNumber: missing, youHaveNumber: Boolean(await numberOnFile(pool, req.user.id)) },
+      readiness: { staffWithoutNumber: missing, youHaveNumber: Boolean(await numberOnFile(pool, req.user.id)),
+        adminsWithoutBranch: (await adminCoverage(pool)).admins.filter((a) => a.is_active !== false && !a.branches.length).map((a) => a.email),
+        emailConfigured: isEmailConfigured() },
     });
   } catch (error) {
     res.status(500).json({ error: error.message || "Could not load the switches" });
@@ -61,6 +65,16 @@ router.put("/api/super/switches/:key", superAdminAuth, async (req, res) => {
     // The owner must never lock himself out: the staff code needs a number to send to.
     if (def.key === "login_code_staff" && value && !(await numberOnFile(pool, req.user.id))) {
       return res.status(409).json({ error: "Add your own WhatsApp number to your profile first, or you could not sign in yourself.", code: "OWNER_HAS_NO_NUMBER" });
+    }
+    // Never leave an Admin with an empty portal: every Admin needs a branch before all-branch access ends.
+    if (def.key === "admin_all_branches" && !value) {
+      const { admins } = await adminCoverage(pool);
+      const missing = admins.filter((a) => a.is_active !== false && !a.branches.length).map((a) => a.email);
+      if (missing.length) return res.status(409).json({
+        error: `Give these Admins a branch in Users first, or they will see nothing: ${missing.join(", ")}.`, code: "ADMINS_WITHOUT_BRANCH", missing });
+    }
+    if (def.key === "student_email_code" && value && !isEmailConfigured()) {
+      return res.status(409).json({ error: "Email sending is not set up, so new students could not finish signing up.", code: "EMAIL_NOT_CONFIGURED" });
     }
     const before = (await listSwitches(pool)).find((s) => s.key === def.key);
     if (before.value === value) return res.json({ ok: true, unchanged: true, switch: before });

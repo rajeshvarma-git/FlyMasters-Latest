@@ -1,6 +1,7 @@
 # FlyMasters student journey
 
 22 Dec 2026 · [UI-2 Services mobile performance · 4d2c74e](delivery/evidence.md#ui-2-services-mobile-performance). Public Services mobile Lighthouse median 72. Public page layouts and synthetic interactions passed locally. Content review pending.
+22 Dec 2026 · [UI-1 student launch QA · ed131d0](delivery/evidence.md#ui-1-student-launch-qa). Student filters omit loaded counts. Documents V2, 48 px mobile controls and the QA build passed local checks. Physical device review pending.
 
 **Admin rollout · LAUNCH-A.** Admin access defaults to assigned branches. Super Admin stays global. Before deploying to an environment with global Admin access, set `ADMIN_ALL_BRANCHES=true` on the application service to preserve that access temporarily. Leave it off in already scoped environments. In Super Admin → Users → Admin branch coverage, review every account, assign explicit memberships and confirm zero missing with the owner. After approval remove the override, restart and verify both branches. An unassigned scoped Admin can lose access. The former enforcement setting has no effect.
 
@@ -296,3 +297,4 @@ Earlier isolated PostgreSQL 16 run passed 917 with zero failures or skips, inclu
 
 
 22 Dec 2026 · UI-2 at 3b94551. Local Services mobile median 71 over five runs. [Metrics and request sizes](delivery/evidence.md#ui-2-services-mobile-verification--22-dec-2026).
+22 Dec · LAUNCH-B D10. Profile → Change number → send code to new WhatsApp → verify → update. The existing number stays active until confirmation. Real device verification pending.

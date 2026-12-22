@@ -107,7 +107,7 @@ export function sendWhatsAppOtp(phone: string, change_number = false) {
 }
 
 export function verifyWhatsAppOtp(phone: string, code: string) {
-  return whatsappFetch<{ ok: boolean; verified: boolean; phone_number: string }>(
+  return whatsappFetch<{ ok: boolean; verified: boolean; updated_at?: string; phone_number: string }>(
     '/api/whatsapp/verify-otp',
     { method: 'POST', body: JSON.stringify({ phone_number: phone, code }) }
   );

@@ -709,6 +709,20 @@ Same code and thresholds after the competing jobs ended. No other Node processes
 
 Both optional flows default off until client approval. With STUDENT_WHATSAPP_RESET=1 the /__auth actions are whatsapp_reset_request and whatsapp_reset_confirm. With STUDENT_EMAIL_VERIFICATION=1 use signup_email_code then supply email_code at signup. Live delivery, successful enabled flows, visible UI and device checks remain pending. No production changes.
 
+## Super switches
+
+Branch `feat/super-switches`, based on main `e271cd6`.
+
+| Change | Check |
+|---|---|
+| `admin_all_branches`, `student_whatsapp_reset`, `student_email_code` added to `server/lib/switches.mjs`. Default comes from `ADMIN_ALL_BRANCHES`, `STUDENT_WHATSAPP_RESET`, `STUDENT_EMAIL_VERIFICATION` until the Super Admin changes the switch once. | superSwitches.db.test.mjs: never-changed switch follows the variable; stored value wins after a reload. |
+| Switch values cached in memory, loaded at startup, refreshed every 30 s, updated at once on change. Scope checks stay synchronous. | Admin scope, WhatsApp reset and email code follow the switch without a deploy. |
+| Turning all-branch access off is refused (409 `ADMINS_WITHOUT_BRANCH`) while an active Admin has no branch; the page lists them. | Test: refused with one unassigned Admin, allowed once the Admin has a branch. |
+| Turning the email code on is refused (409 `EMAIL_NOT_CONFIGURED`) when no email provider is set. | Test. |
+
+Kept in Railway: `CSP_ENFORCE` (helmet builds the policy at boot, and a bad policy could lock the Super Admin out of the page that would undo it) and database pool sizes (infrastructure).
+
+Full suite 1,138 pass, 1 skip, 0 fail. Typecheck, `build` and `build:student` pass. No production changes.
 ## 22 Dec 2026 · UI-1 review db8bed6. Student filters, fit chips and document status passed local checks. Rebase and repeat after Documents V2 and LAUNCH-A merge.
 
 From 419dc96 on feat/student-redesign. Clean Node 20 install without the Sentry override, PostgreSQL 1,223/1,223, typecheck and both builds passed. Chrome recorded 46 synthetic checks at 390 and 1280 px including Show results, unrated cards without a chip, a single Accepted passport with no edit controls, and rejected transcripts with the reason and Re-upload. Only display rows are grouped. Server refusals surface in the document alert. No production data, merge or deployment. LAUNCH-A present at e271cd6. PR #61 was read separately. Real activation after prior approval and rejection must be verified on the integrated revision.
@@ -918,3 +932,41 @@ Service copy already rendered before the network fetch and embedded players alre
 | `graduation-cap-BPoJH-KU.js` | 1,836 | 10.2 |
 | `smartphone-BU9nAbzO.js` | 1,702 | 9.8 |
 | `arrow-right-CHa1Cwal.js` | 1,669 | 9.6 |
+## UI-1 student launch QA
+
+22 December 2026 · ed131d0 · Review build based on b530270. Clean npm ci with UPDATE_SENTRY_CAPACITOR unset, Node 20 with NODE_ENV=test and disposable local PostgreSQL including student redesign tests (1,231/1,231), typecheck, web build and student-native build passed. No production changes.
+
+The initial two-worker suite passed 1,230/1,231. The launchScope fixture timed out connecting to PostgreSQL during migration before any staff assertions. A complete single-worker rerun against a fresh database passed without test changes.
+
+The student filter retains the lookup failure message and removes the loaded-count explanation. The browser harness passed 47 checks at each of 360, 390 and 1280 px including short chat viewports. It checks horizontal overflow and mobile control sizes against 48 px. The 149 captures include intermediate actions.
+
+Documents V2 uses synthetic browser responses and separate PostgreSQL handler tests. The browser checks one row per document, Accepted without edit actions, resubmission with the reason and Re-upload, Not required, Already with us, 3/4 (75%) progress and the server refusal when approval races a delete. The database test in tests/documentsV2.db.test.mjs covers activation after approval, locks, waivers and history. A connected device walkthrough remains pending.
+
+### QA – not for release
+
+Internal testing only. FlyMasters-1.0.2-3-QA-only.apk · com.flymasters.app · versionCode 3 · versionName 1.0.2 · target SDK 36. SHA-256 `cf33b100fc7077a747c6142ace932a0a500a3bb17fc8dc2f240198bb9f65ea71`.
+
+1. Check out ed131d0. With Node 20, unset UPDATE_SENTRY_CAPACITOR and run `npm ci`. Set JAVA_HOME to JDK 21, ANDROID_HOME to the SDK with API 36, and ANDROID_USER_HOME to the existing QA directory. Stop if debug.keystore is absent or its certificate differs from the previous internal build.
+2. Set VITE_API_BASE_URL to https://flymasters-latest-production.up.railway.app and GITHUB_SHA to the checked-out commit. Run `npm run build:student` then `npx cap sync android`. The APK points to the live API. No live account was used during verification.
+3. In android run `gradlew.bat --no-daemon --max-workers=2 assembleDebug`. The initial offline build lacked two dependencies. Normal dependency resolution succeeded.
+4. Verify app/build/outputs/apk/debug/app-debug.apk with `apksigner verify --print-certs`, `aapt dump badging` and SHA-256. The signing certificate matched the prior debug APK and the existing key stayed unchanged. Rebuild hashes may vary.
+5. Release signing is reserved for GitHub Actions after Shiva sets ANDROID_KEYSTORE_BASE64, ANDROID_STORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD. Tested the workflow guard locally with dummy inputs. Each omitted value stopped the guard and identified the missing secret. No release signing or workflow dispatch.
+## LAUNCH-B
+
+22 Dec 2026 · fix/launch-b from b530270, clean start. No changes to production, switches or document status.
+
+| Commit | Red test and change |
+|---|---|
+| 024ffce | studentOtpFlow.db.test.mjs expected one audit entry and found zero. The profile sends a code to the new number via the existing signup limits. Verification commits the number and audit together. Simulated delivery, rollback and concurrent verification tested. |
+| d5212e8 | launchScope.db.test.mjs found no popup claim. HYD and VZG repeat feed requests now claim a popup once per recipient using delivered_at. Read state stays separate and snooze resets delivery. |
+| 534ca89 | adminPagePhase.test.ts initially lacked the phase helper. The route now waits for successful full state before rendering lists and retains the retry control on errors. |
+| ba7d82a | prelaunchCleanup.test.mjs initially lacked the script. Tests cover local-only arguments, backup requirement and preview versus deactivation SQL with a mock. No production execution. |
+| 4506ace | authWorker.test.mjs caught interception of /auth. The worker previously handled any same-origin GET outside a small exclusion list and registered on sign-in. Registration skips auth, static caching is allowlisted and /sw.js revalidates independently of hashed assets. Production network cause unconfirmed. |
+
+LAUNCH-B review correction (supersedes ba7d82a). Run `node scripts/prelaunch-cleanup.mjs` for a read-only preview on the configured database. It reports every active Nepal catalogue university with ID, name, creation date and distinct student count across favourites, shortlists and applications with identifiable links. Name-only links cannot be counted. QA checklist and student selections remain restricted to QA records. Signup-code configuration is reported without its value. Historical usage is unknown.
+
+After independently verifying the backup, apply requires `--apply --backup-id ID --ids ID1,ID2` and **also** `--confirm-production` for non-local databases or production environments. The script prints the preview first, rejects unknown or ambiguous selections, and deactivates only explicitly selected rows. No hard deletes. A backup ID does not verify that a backup exists. Tests used temporary loopback tables and simulated remote arguments. No production execution.
+
+Next verify delivery on a phone, dismissal on a second device, Admin navigation and Retry in a browser, and the sign-in console on a deployed build.
+
+Clean npm ci with UPDATE_SENTRY_CAPACITOR unset, Node 20.20.2 and isolated PostgreSQL 16. First run passed 1,142/1,144. Explicit worker routing failed the public-route inventory and a simulated partner session expired during a 35-minute fixture. Moved worker cache control to existing static middleware. All 14 focused route and worker checks passed. With expiry unchanged, full rerun passed 1,144/1,144, zero skipped. Typecheck, web build and student build passed. No deployment or live testing.

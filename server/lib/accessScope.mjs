@@ -1,3 +1,5 @@
+import { switchCached } from "./switches.mjs";
+import { pool } from "./db.mjs";
 // ACCESS-03B: who is limited to which branches.
 //
 // One pure decision shared by the staff API (branchScope middleware) and the student app's
@@ -6,7 +8,9 @@
 // Only an explicit all-branches opt-in widens Admin access. Super Admin stays global.
 const SCOPED_ALWAYS = ["branch_head", "counselor", "telecaller", "accountant"];
 
-export const adminScopeEnforced = () => !["1","true"].includes(String(process.env.ADMIN_ALL_BRANCHES || "").toLowerCase());
+// Super Admin switch "admin_all_branches" (Controls & activity). Until it is flipped once, the old
+// ADMIN_ALL_BRANCHES Railway variable is its default.
+export const adminScopeEnforced = () => !switchCached("admin_all_branches", pool);
 
 /** Is this role limited to assigned branches? */
 export function isBranchLimited(role, { enforced = adminScopeEnforced() } = {}) {

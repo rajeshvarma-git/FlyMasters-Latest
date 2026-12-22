@@ -326,7 +326,7 @@ export function StudentUniversities() {
             </select>
                 {chips('Level',['Bachelors','Masters','PhD','Diploma'],level,setLevel)}
                 {chips('Intake',['Jan','May','Sep','Fall','Spring'],intake,setIntake)}
-                <p className="fm-help" role="status">{lookupFailed?'Some published details could not be loaded. ':''}Counts cover loaded universities with published details for your filters.</p>
+                {lookupFailed && <p className="fm-help" role="status">Some published details could not be loaded.</p>}
                 <div className="flex gap-2"><button className="fm-secondary" onClick={clearFilters}>Clear</button>
                   <Button disabled={busy||checking} className="fm-primary flex-1" onClick={()=>setFilters(false)}>{busy||checking?'Checking…':'Show results'}</Button>
                 </div>

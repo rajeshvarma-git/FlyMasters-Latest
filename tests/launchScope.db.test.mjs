@@ -64,7 +64,8 @@ test('LAUNCH-A HYD and VZG staff reads, updates, HR and partner boundaries',{ski
     const global=await call(team.tokens.super_admin,'/api/state');
     for(const t of teams)assert.match(global.text,new RegExp(t.code+'Scholar'));
     for(let i=0;i<2;i++){
-      const feed=JSON.parse((await call(team.tokens.telecaller,'/api/alerts/feed')).text);
+      const feed=JSON.parse((await call(team.tokens.telecaller,'/api/alerts/feed?popup=1')).text);
+      assert.equal(feed.alerts.find(a=>a.alert_type==='followup_due')?.popup,i===0,'BUG-17 popup only on first device');
       assert.equal(feed.alerts.filter(a=>a.alert_type==='followup_due').length,1);
     }
   }
