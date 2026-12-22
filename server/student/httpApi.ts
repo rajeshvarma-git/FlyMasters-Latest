@@ -1,4 +1,5 @@
 import { databaseBusy, busyResponse } from "../lib/dbCapacity.mjs";
+import { switchCached } from "../lib/switches.mjs";
 import {publicVideos} from "../lib/publicVideos.mjs";
 import {storeLogin} from "./store";
 import {publicPolicy,sendDeletionCode,confirmDeletion,requestErasure} from "../lib/erasure.mjs";
@@ -328,7 +329,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
         sendJson(res, result.error ? (result.status || 400) : 200, result.error ? { error: result.error } : { ok: true, masked: result.masked });
         return;
       }
-      const emailCodeEnabled=process.env.STUDENT_EMAIL_VERIFICATION==="1";
+      const emailCodeEnabled=switchCached("student_email_code", getPool());
       if(body.action==="signup_email_code"){
         if(!emailCodeEnabled)return sendJson(res,404,{error:"Unavailable"});
         const address=String(body.email||"").trim().toLowerCase();

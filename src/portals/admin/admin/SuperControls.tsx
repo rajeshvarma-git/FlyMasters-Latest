@@ -10,7 +10,7 @@ import { Card } from "@admin/components/ui/Card";
  */
 
 type Switch = { key: string; label: string; help: string; risky: string; value: boolean; isDefault: boolean; changedByName: string | null; changedAt: string | null };
-type Readiness = { staffWithoutNumber: { id: string; name: string | null; email: string; role: string }[]; youHaveNumber: boolean };
+type Readiness = { staffWithoutNumber: { id: string; name: string | null; email: string; role: string }[]; youHaveNumber: boolean ; adminsWithoutBranch?: string[]; emailConfigured?: boolean };
 type Item = {
   id: string; at: string; action: string; entity: string; entityId: string | null;
   actorName: string | null; actorEmail: string | null; actorRole: string | null; branch: string | null; ip: string | null;
@@ -135,6 +135,16 @@ export default function SuperControls() {
                   <p className="mt-1 text-sm text-slate-600">{s.help}</p>
                   <p className="mt-1 flex items-start gap-1 text-xs text-amber-700"><AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" /> {s.risky}</p>
                   <p className="mt-2 text-xs text-slate-400">{s.changedAt ? `Last changed by ${s.changedByName || "you"} on ${when(s.changedAt)}` : "Never changed (using the default)"}</p>
+                  {s.key === "admin_all_branches" && ready?.adminsWithoutBranch && (
+                    <p className="mt-2 text-xs text-slate-500">
+                      {ready.adminsWithoutBranch.length
+                        ? `${ready.adminsWithoutBranch.length} Admin(s) have no branch yet: ${ready.adminsWithoutBranch.slice(0, 6).join(", ")}. Give them a branch in Users before turning this off.`
+                        : "Every Admin has a branch. You can turn this off."}
+                    </p>
+                  )}
+                  {s.key === "student_email_code" && ready && ready.emailConfigured === false && (
+                    <p className="mt-2 text-xs text-slate-500">Email sending is not set up yet, so this cannot be turned on.</p>
+                  )}
                   {s.key === "login_code_staff" && ready && (
                     <p className="mt-2 text-xs text-slate-500">
                       {ready.youHaveNumber ? "Your number is on file." : "Your own WhatsApp number is missing — add it before turning this on."}{" "}

@@ -709,6 +709,20 @@ Same code and thresholds after the competing jobs ended. No other Node processes
 
 Both optional flows default off until client approval. With STUDENT_WHATSAPP_RESET=1 the /__auth actions are whatsapp_reset_request and whatsapp_reset_confirm. With STUDENT_EMAIL_VERIFICATION=1 use signup_email_code then supply email_code at signup. Live delivery, successful enabled flows, visible UI and device checks remain pending. No production changes.
 
+## Super switches
+
+Branch `feat/super-switches`, based on main `e271cd6`.
+
+| Change | Check |
+|---|---|
+| `admin_all_branches`, `student_whatsapp_reset`, `student_email_code` added to `server/lib/switches.mjs`. Default comes from `ADMIN_ALL_BRANCHES`, `STUDENT_WHATSAPP_RESET`, `STUDENT_EMAIL_VERIFICATION` until the Super Admin changes the switch once. | superSwitches.db.test.mjs: never-changed switch follows the variable; stored value wins after a reload. |
+| Switch values cached in memory, loaded at startup, refreshed every 30 s, updated at once on change. Scope checks stay synchronous. | Admin scope, WhatsApp reset and email code follow the switch without a deploy. |
+| Turning all-branch access off is refused (409 `ADMINS_WITHOUT_BRANCH`) while an active Admin has no branch; the page lists them. | Test: refused with one unassigned Admin, allowed once the Admin has a branch. |
+| Turning the email code on is refused (409 `EMAIL_NOT_CONFIGURED`) when no email provider is set. | Test. |
+
+Kept in Railway: `CSP_ENFORCE` (helmet builds the policy at boot, and a bad policy could lock the Super Admin out of the page that would undo it) and database pool sizes (infrastructure).
+
+Full suite 1,138 pass, 1 skip, 0 fail. Typecheck, `build` and `build:student` pass. No production changes.
 ## 22 Dec 2026 · UI-1 review db8bed6. Student filters, fit chips and document status passed local checks. Rebase and repeat after Documents V2 and LAUNCH-A merge.
 
 From 419dc96 on feat/student-redesign. Clean Node 20 install without the Sentry override, PostgreSQL 1,223/1,223, typecheck and both builds passed. Chrome recorded 46 synthetic checks at 390 and 1280 px including Show results, unrated cards without a chip, a single Accepted passport with no edit controls, and rejected transcripts with the reason and Re-upload. Only display rows are grouped. Server refusals surface in the document alert. No production data, merge or deployment. LAUNCH-A present at e271cd6. PR #61 was read separately. Real activation after prior approval and rejection must be verified on the integrated revision.
