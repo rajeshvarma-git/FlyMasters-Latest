@@ -37,7 +37,7 @@ import { createWhatsAppService } from "../lib/whatsappService.mjs";
 import { runEvent as runCommsEvent } from "../lib/automation.mjs";
 import { announceCaseOwner } from "./cases.mjs";
 import { raiseAlert } from "../lib/alerts.mjs";
-import { convertOwnedLead, closeLeadNotices } from "../lib/studentConversion.mjs";
+import { convertOwnedLead, staffBranches, closeLeadNotices } from "../lib/studentConversion.mjs";
 import { pool, jsonTable, jsonUpsert, withTransaction, activityActor } from "../lib/db.mjs";
 import { documentAppliesToStudent, studentForTargeting } from "../lib/documentTargeting.mjs";
 import { applyRoleChange } from "../lib/roleChange.mjs";
@@ -2205,7 +2205,7 @@ async function callerMatches(login, lead) {
 
 // Contact and conversion may receive a portal user ID. Resolve exactly one lead,
 // never by email. A shared record takes precedence over a stale SQL mirror.
-async function withCallingLead(req, action, { superOverride = false } = {}) {
+async function withCallingLead(req, action, { superOverride = false, conversion=false } = {}) {
   const key = String(req.params.id);
   const login = req.user.id;
   const denied = { status: 403, error: "This lead is not assigned to you in your branch." };
@@ -2233,7 +2233,7 @@ async function withCallingLead(req, action, { superOverride = false } = {}) {
     if (!record && !sql) return denied;
     const lead = record ? { ...record.data, id, branch_id: record.branch_id } : asLead(sql);
     if (lead.merged_into || (key !== id && String(lead.user_id || "") !== key)
-        || !branchInScope(req.scope, lead.branch_id)) return denied;
+        || (!(conversion && !lead.branch_id && !isConvertedForAssignment(lead)) && !branchInScope(req.scope, lead.branch_id))) return denied;
     if (!superOverride && record) {
       if (isConvertedForAssignment(lead) && lead.counselor_override?.outcome === "activated"
           && lead.converted_by_telecaller_id === login) {
@@ -2253,7 +2253,7 @@ async function withCallingLead(req, action, { superOverride = false } = {}) {
       if (!inserted.rowCount) return denied;
     }
     await activityActor(client,req);
-    const result = await action(client, lead);
+    const result = await action(client, lead, sql?.branch_id);
     if (result.error) throw Object.assign(new Error(result.error), { callingResult: result });
     return result;
   }).catch(error => {
@@ -2917,14 +2917,13 @@ async function convertAsTelecaller(req, res) {
 
 async function finishLeadConversion(req, res, direct) {
   try {
-    const result = await withCallingLead(req, async (client, lead) => {
-      if (direct && !lead.branch_id) return { status: 409, error: "Assign a branch before direct conversion." };
+    const result = await withCallingLead(req, async (client, lead, mirrorBranch) => {
       if (direct && !isConvertedForAssignment(lead) && req.body?.expectedBranchId !== undefined &&
           (req.body.expectedBranchId !== lead.branch_id || req.body.expectedCallerId !== (lead.assigned_telecaller_id || null)
            || req.body.expectedSelection !== (lead.pending_counselor?.selectedAt || null))) {
         return { status: 409, error: "Assignment changed. Refresh before converting." };
       }
-      const converted = await convertOwnedLead(client, lead, { directActor: direct ? req.user.id : null, targetDegree:req.body?.target_degree });
+      const converted = await convertOwnedLead(client, lead, { actorId:req.user.id, mirrorBranch, allowed:branch=>branchInScope(req.scope,branch), directActor: direct ? req.user.id : null, targetDegree:req.body?.target_degree });
       if (converted.error || converted.already) return converted;
       const student = converted.updated;
       if (student.user_id && student.preferences?.target_degree !== lead.preferences?.target_degree) {
@@ -2935,13 +2934,13 @@ async function finishLeadConversion(req, res, direct) {
         if (updated.rowCount>1) throw new Error("Ambiguous profile");
       }
       await auditOn(client, req, direct ? "lead.direct_conversion" : "lead.convert", "student_leads", lead.id, {
-        branchId: lead.branch_id, target_degree: student.preferences.target_degree, caller: lead.assigned_telecaller_id, override: student.counselor_override,
+        branchId: student.branch_id, target_degree: student.preferences.target_degree, caller: lead.assigned_telecaller_id, override: student.counselor_override,
         counselor: student.assigned_counselor_id,
       });
       if (!direct) await recordCallingEvent(client, lead, req.user.id, "Converted");
       await notifyConversion(client, student, req.user.id);
       return converted;
-    }, { superOverride: direct });
+    }, { superOverride: direct, conversion:true });
     if (result.error) return res.status(result.status).json({ error: result.error });
     const { before, updated } = result;
     if (result.already) return res.json({ ok: true, lead: direct ? asLead(updated) : {
@@ -3369,25 +3368,10 @@ router.patch("/api/leads/:id", auth, coverScope, async (req, res) => {
   // A counselor given an open lead was turned into its telecaller above, so only a converted student
   // reaches here with assigned_counselor_id.
   if (patch.assigned_counselor_id) {
-    // Branch check: don't hand a student to a counselor outside their
-    // branch. Soft-fails open when either side has no branch on record yet
-    // (doc 03 flags real leads still missing branch_id) rather than blocking
-    // legitimate assignments on incomplete legacy data — but blocks a clear
-    // cross-branch conflict.
-    if (leadBranchId) {
-      const membership = await pool
-        .query("SELECT branch_id FROM user_branches WHERE user_id = $1", [patch.assigned_counselor_id])
-        .catch(() => ({ rows: [] }));
-      const counselorBranchIds = membership.rows.map((row) => String(row.branch_id));
-      if (counselorBranchIds.length && !counselorBranchIds.includes(String(leadBranchId))) {
-        if (req.user.role!==ROLES.SUPER_ADMIN) {
-          return res.status(400).json({
-            error: "That counselor is not assigned to this student's branch.",
-          });
-        }
-        patch.branch_id = counselorBranchIds[0];
-      }
-    }
+    const login=await staffAuthId(pool,patch.assigned_counselor_id);
+    if (!leadBranchId) return res.status(409).json({error:"Assign a student branch before choosing a counselor."});
+    if (!login || !(await staffBranches(pool,login)).includes(leadBranchId))
+      return res.status(403).json({error:"That counselor is not assigned to this student's branch. Choose a counselor in the same branch.",code:"CROSS_BRANCH"});
   }
   if (patch.email !== undefined || patch.phone !== undefined) {
     const match = await personMatch(pool,patch,current?.id || req.params.id);
@@ -3454,10 +3438,8 @@ router.post("/api/leads/bulk-assign", auth, async (req, res) => {
   if (await refuseInactiveAssignee(req, res, counselorId)) return;
   // Same branch check as the single-lead PATCH route — resolved once here
   // rather than per lead, since the counselor doesn't change across the batch.
-  const counselorMembership = await pool
-    .query("SELECT branch_id FROM user_branches WHERE user_id = $1", [counselorId])
-    .catch(() => ({ rows: [] }));
-  const counselorBranchIds = counselorMembership.rows.map((row) => String(row.branch_id));
+  const counselorLogin=await staffAuthId(pool,counselorId);
+  const counselorBranchIds=counselorLogin ? await staffBranches(pool,counselorLogin) : [];
   const formerOwners = new Map();
   let count = 0;
   let skippedBranch = 0;
@@ -3484,7 +3466,7 @@ router.post("/api/leads/bulk-assign", auth, async (req, res) => {
       skipped.push({ id, reason: "out_of_scope", message: "That record is in a branch you do not cover." });
       continue;
     }
-    if (lead.branch_id && counselorBranchIds.length && !counselorBranchIds.includes(String(lead.branch_id))) {
+    if (!lead.branch_id || !counselorBranchIds.includes(String(lead.branch_id))) {
       skippedBranch += 1;
       skipped.push({ id, reason: "counselor_other_branch", message: "That counselor does not work in this record's branch." });
       continue;
