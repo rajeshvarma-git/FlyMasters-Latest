@@ -1,7 +1,6 @@
 # FlyMasters — Master Tracker (single source of truth)
 
-**Last updated:** 22 Dec 2026, public UI review · **Maintained by:** Claude (review/merge/QA) · **Update rule:** every batch report, merge, deploy, decision or deviation adds a line here in the same PR.
-**Last updated:** 22 Dec 2026, LAUNCH-B server verification · **Maintained by:** Claude (review/merge/QA) · **Update rule:** every batch report, merge, deploy, decision or deviation adds a line here in the same PR.
+**Last updated:** 23 Dec 2026 00:45 IST, Delivery Lead sync (production `77180ec`) · **Maintained by:** Claude (review/merge/QA) · **Update rule:** every batch report, merge, deploy, decision or deviation adds a line here in the same PR.
 
 Read this file first. Detailed history stays in [README.md](README.md) (changelog) and [evidence.md](evidence.md) (test proof).
 
@@ -12,10 +11,10 @@ Read this file first. Detailed history stays in [README.md](README.md) (changelo
 | Item | Value |
 |---|---|
 | Production URL | https://flymasters-latest-production.up.railway.app |
-| Production (main) | `73ef452` — PR #58 JOURNEY-2 + 2b, deployed 21 Dec (live checks pending: needs side panel) |
-| Development head (`fix/student-atomic-intake`) | LAUNCH-A · development verification · review pending |
-| Redesign branch (`feat/student-redesign`) | Lane B — R1–R6 built (`4e98033`); Claude visual review: 7 fixes requested; must rebase on main |
-| Launch | **25 Dec 2026, 10:00 IST** — web portals + signed Android APK download link |
+| Production (main) | `77180ec` — live and verified 23 Dec 00:31 IST (`/api/version`), 27 migrations. Contains #62 LAUNCH-A, #61 Documents v2, #64 UI-1, #63 Super Admin switches, #65 LAUNCH-B, #66 prelaunch-cleanup guards, #67 UI-1 student launch (Android 1.0.2), #68 UI-2 public site |
+| In review | `fix/qa-bugs` `3fc1d2c` (BUG-01, 02, 06, 07, 10, 11, 12, 13, 15, 18; BUG-09 default-branch redesign in progress) → then `fix/student-qa` `c70ea8e` (student BUG-03, 04, 05, 07, 08, 14, 18 + Nearest branch picker) |
+| Android | Release key created and backed up by Shiva; 4 GitHub Actions secrets set 22 Dec 23:51; signed APK from main in progress (Codex Main) |
+| Launch | **26 Dec 2026** — web portals + signed Android APK download link (moved from 25 Dec; 25 Dec is freeze) |
 | Not in this launch | Google Play / App Store listing, iOS app (January) |
 | Catalogue in production | 11 countries · 2,475 universities · 189,899 programs |
 | Database | 3.5 GB of 4.7 GB volume (76%) — **action needed** |
@@ -49,21 +48,17 @@ flowchart LR
   V -- ok --> T[Tracker + evidence updated]
 ```
 
-## 4. Launch plan (decided 21 Dec)
+## 4. Launch plan (re-planned 22 Dec)
 
 | Day | Build | QA | Exit gate |
 |---|---|---|---|
-| 21 Dec | Lane A: JOURNEY-2 + 2b · Lane B: R1 | Claude admin probes (needs admin sign-in); smoke test on live | Bug list for live |
-| 22 Dec | Lane A: LAUNCH-A (J6+J7+J8 core, k6) · Lane B: R2–R4 | Merge J2/2b + live check; Vivek staff areas A, F, G, J, K, M | Staff flows pass |
-| 23 Dec | Lane A: fixes only · Lane B: R5–R6 | Claude merges LAUNCH-A, k6, security re-probe; QA chat student areas B–E, H, I, L on new design | Student flows pass |
-| 24 Dec AM | Merge redesign · **code freeze 12:00** | Full quick regression A–O · APK on 2 real phones | 0 Blocker/High |
-| 24 Dec PM | Blocker fixes only | Client UAT (25 steps), sign-off by 19:00 | Client signs |
-| 24 Dec night | — | QA data cleanup, real staff accounts, manual backup, final deploy, portal checks | Go/no-go 21:00 |
-| **25 Dec 10:00** | **Launch** | Hourly live checks; Sentry + uptime watched 48 h | — |
+| 23 Dec | Merge `fix/qa-bugs` (after BUG-09 default-branch work + Delivery Lead review), then `fix/student-qa` | QA retest on production | QA list closed or deferred with reason |
+| 24 Dec | Blocker fixes only | Full regression · signed APK on a real phone · backup · documents-reconcile and prelaunch-cleanup (dry run first, then apply with Shiva's yes) | 0 Blocker/High |
+| 25 Dec | **Freeze** | Go/no-go checks | Go/no-go |
+| **26 Dec** | **Release: web + APK** | Live checks; Sentry + uptime watched 48 h | — |
+| January | Play Store, App Store, iOS | — | — |
 
-Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for sign-in, Home, Universities, Chat and keep current Documents/Applications screens for a few days.
-
-**Go/no-go (21:00, 24 Dec):** 0 Blocker/High · tests + builds green · branch isolation proven for every staff role · k6 p95 < 1 s, errors < 1% · production smoke passes · client UAT signed · **backups on + manual backup taken** · Sentry test event received · uptime monitor active · privacy/terms final · QA data cleaned · real staff accounts · rollback steps ready. Backups or branch isolation failing = no launch.
+**Go/no-go (25 Dec):** 0 Blocker/High · tests + builds green · branch isolation proven for every staff role · k6 p95 < 1 s, errors < 1% · production smoke passes · client UAT signed · **backups on + manual backup taken** · Sentry test event received · uptime monitor active · privacy/terms final · QA data cleaned · real staff accounts · rollback steps ready. Backups or branch isolation failing = no launch.
 
 ## 5. Batch tracker
 
@@ -78,51 +73,42 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | OPS-A | Request IDs, Pino, Sentry ×3, /health /ready, backup job, staging guard | Merged | #55 `4d3663a` | Yes (`/ready`, request IDs, server traces in Sentry) |
 | JOURNEY-2 (merged #58) | Phone sign-in, OTP limits/lockout, onboarding resume, referral, reviewer limit, Sentry test button, DB report, purge preview, catalogue normaliser | Reviewed 21 Dec — OK (limits 30/IP, login credit, no per-row cleanup) | `49afb43`…`fbb31c0` | — |
 | JOURNEY-2b | AI country/subject, token out of URL, universities pagination, CSP, duplicate fetch, profile scroll | CSP correction built and tested locally. Re-review and 24-hour live observation pending | `b4e26ed`, `a8a0d41`, `4585afd` | — |
-| LAUNCH-B | D10, BUG-17, Admin loading, QA cleanup, auth worker | [1,144/1,144, typecheck and both builds](evidence.md#launch-b) through 4506ace | Dev | Pending device and browser review |
+| LAUNCH-B | D10, BUG-17, Admin loading, QA cleanup, auth worker | Merged · [1,144/1,144](evidence.md#launch-b) | #65 | Live in `77180ec` |
 | LAUNCH-A | J6 + J7 + J8, dashboard performance and [server fixes](evidence.md#launch-a-server-fixes) | Task 2 through 73494bb passed 1,138/1,138. D12 and D13 off pending approval.  Task 1 passed · 0/13,278 errors · max p95 889.91 ms · [evidence](evidence.md#22-dec--launch-a-idle-host-gate-passed) | Dev | Browser pending |
-| SUPER-SWITCHES | Admin all-branch access, student WhatsApp reset and student email code become Super Admin switches (Controls & activity → Switches); Railway variables only seed the first value | Branch feat/super-switches. superSwitches.db.test.mjs passes; full suite 1,138 pass, 1 skip; typecheck and both builds pass · [evidence](evidence.md#super-switches) | Claude | Merged 22 Dec (Shiva yes 18:28) |
-| REDESIGN R1–R6 | Student app new design (30 screens) | Not started | Lane B | — |
+| SUPER-SWITCHES | Admin all-branch access, student WhatsApp reset and student email code become Super Admin switches (Controls & activity → Switches); Railway variables only seed the first value | Branch feat/super-switches. superSwitches.db.test.mjs passes; full suite 1,138 pass, 1 skip; typecheck and both builds pass · [evidence](evidence.md#super-switches) | #63 | Merged 22 Dec (Shiva yes 18:28) |
 | REDESIGN R1–R6 | Original 30 student references | Reviewed at f107387, advisor labels updated | feat/student-redesign | Seven review findings passed at 390 and 1280 per reviewer |
-| REDESIGN-2 / UI-1 | 22 Dec · Batch 2 D3 unified document rows and locks, D6 fit groups, D7 filters, D9 ranked choices and consent, D10 profile, D14 editable summary, P3 student polish | Node 20 + isolated PostgreSQL 1,218/1,218 D3 and 1,221/1,221 combined. Final student + advisor rerun 116/116. Typecheck, web and student-native builds passed. Synthetic Chrome 390/1280, 46 captures. | Design d77c1bc · Batch 1 f73fecd · D3 a9f4063 · D6 13cab56 · D7 d7f4005 · D9 d77410f · D10 824ecdf · D14 30f07d5 | Review pending. Fit requires an explicit rating. Filters say Show results and omit partial counts. Number change verification and approved-file enforcement belong to the server lane. |
-| UI-2 | Public site · integrated b530270 | 1,231/1,231 · 30 browser cases · [Services Lighthouse median 72](evidence.md#ui-2-services-mobile-performance) | 203c766 → 4d2c74e | Local target met. Content approval and review pending. |
-| UI-1 launch | Student 1.0.2 (3) · filter copy, mobile targets, Documents V2 | 1,231/1,231 · 141 browser checks · [QA APK evidence](evidence.md#ui-1-student-launch-qa) | ed131d0 | Internal debug build only. Physical phone review and release signing pending. |
+| REDESIGN-2 / UI-1 | 22 Dec · Batch 2 D3 unified document rows and locks, D6 fit groups, D7 filters, D9 ranked choices and consent, D10 profile, D14 editable summary, P3 student polish | Node 20 + isolated PostgreSQL 1,218/1,218 D3 and 1,221/1,221 combined. Final student + advisor rerun 116/116. Typecheck, web and student-native builds passed. Synthetic Chrome 390/1280, 46 captures. | Design d77c1bc · Batch 1 f73fecd · D3 a9f4063 · D6 13cab56 · D7 d7f4005 · D9 d77410f · D10 824ecdf · D14 30f07d5 | Merged #64 `b530270`, live 22 Dec (self-hosted font, 0 Google Fonts calls). Fit requires an explicit rating. Filters say Show results and omit partial counts. Number change verification and approved-file enforcement belong to the server lane. |
+| UI-2 | Public site · integrated b530270 | 1,231/1,231 · 30 browser cases · [Services Lighthouse median 72](evidence.md#ui-2-services-mobile-performance) | 203c766 → 4d2c74e | Merged #68. Client content approval pending. |
+| UI-1 launch | Student 1.0.2 (3) · filter copy, mobile targets, Documents V2 | 1,231/1,231 · 141 browser checks · [QA APK evidence](evidence.md#ui-1-student-launch-qa) | ed131d0 | Merged #67. Release-signed APK build in progress; real-phone check 24 Dec. |
 | OPS-B | Restore rehearsal, rollback runbook, env checks, npm audit, source-map alignment | Not started (parts pulled into launch night) | — | — |
-| DOCS-V2 (Claude) | One source of truth for document status: checklist items derived from the student's files (+ Admin waiver); approved files counted at checklist activation (BUG-16/D16); deleting one file no longer resets an approved type; students cannot replace or delete approved files (D3 server); history script `scripts/documents-reconcile.mjs` (dry run default) | Built and tested locally, PR open, not merged. Release target 26 Dec | `feat/documents-v2` (see PR) | Script run on production only after a backup and Shiva's yes, dry run first. Plan: docs/delivery/DOCUMENTS-V2.md |
-| JOURNEY-9 | Release candidate, UAT script, cleanup script | Not started | — | — |
+| DOCS-V2 (Claude) | One source of truth for document status: checklist items derived from the student's files (+ Admin waiver); approved files counted at checklist activation (BUG-16/D16); deleting one file no longer resets an approved type; students cannot replace or delete approved files (D3 server); history script `scripts/documents-reconcile.mjs` (dry run default) | Merged · Delivery Lead 1,139/1,139 at 8aba3c8 | #61 `ca09284` | Script run on production only after a backup and Shiva's yes, dry run first. Plan: docs/delivery/DOCUMENTS-V2.md |
+| JOURNEY-9 | Release candidate, UAT script, cleanup script | Cleanup guards merged (#66); UAT script not started | #66 | — |
+| QA-BUGS | BUG-01, 02, 06, 07, 10, 11, 12, 13, 15, 18 + BUG-09 default branch (Head Office, `branch_source`, To-route list, change-branch rights, same-branch counselor, backfill dry run) | In progress · BUG-09 being redone | `fix/qa-bugs` `3fc1d2c` | Delivery Lead review after BUG-09 push |
+| STUDENT-QA | Student BUG-03, 04, 05, 07, 08, 14, 18 + Nearest branch picker at sign-up | Pushed · merges after QA-BUGS | `fix/student-qa` `c70ea8e` | Review after QA-BUGS |
 
 ## 6. Pending — by owner
 
-**Codex (Lane A):** LAUNCH-A review → QA bug batches.
-22 Dec 2026 · UI-1 review db8bed6. Student filters, fit chips and document status passed local checks. Superseded by the UI-1 launch checks on b530270.
+**Merge order:** `fix/qa-bugs` (after BUG-09) → `fix/student-qa`. Each needs the Delivery Lead review (clean npm ci, NODE_ENV=test suite, typecheck, both builds, browser checks) and Shiva's yes by exact SHA. Codex never merges or deploys.
 
-22 Dec 2026 · UI-2 at 3b94551. Local Services mobile median 71 over five runs. [Metrics and request sizes](evidence.md#ui-2-services-mobile-verification--22-dec-2026).
+**Codex (Main):** BUG-09 default-branch work on `fix/qa-bugs`; signed APK from main.
+**Codex (UI-1):** `fix/student-qa` — hold for review after QA-BUGS.
+**Codex (UI-2):** client feedback on the public site when it arrives.
 
-**Public site** · Client to verify [claims, contacts and sections](public-site-client-review.md). After integration, repeat the browser checks with approved content.
-**Codex (Lane B):** start `feat/student-redesign` R1–R6 from mockups (`docs/design/student-redesign/`).
-
-**Claude:**
-1. Re-review CSP correction, including counselor PDF, Finance print and all public embeds. After deploy verify reports and wait for 24 clean hours before CSP_ENFORCE=1.
-2. After Shiva's yes: merge, deploy, live re-check (OTP, AI Canada query, universities payload, CSP, no token in URL).
-3. Admin-side live probes (branch isolation, Super Admin screens) — needs admin tab signed in.
-4. With separate yes: run DB size report and catalogue normaliser on production.
-5. Lane B reviews at each checkpoint; k6 run; go/no-go checklist.
+**Claude (Delivery Lead):** review `fix/qa-bugs` then `fix/student-qa`; live check after each deploy; QA chat retest list after each merge; APK install check on 24 Dec.
 
 **Shiva:**
-1. Send Lane B redesign prompt to a new Codex thread (attach mockups zip).
-2. Sign in to admin tab → "admin test".
-3. Uptime monitor on `/ready` (1 min, email alerts).
-4. Admin › AI FAQs: office timings, branch addresses, contact.
-5. Cloudflare R2: add card, then Claude creates the backup bucket.
-6. Message Rajesh (below).
+1. Production backup method: Railway Pro or Cloudflare R2. Then documents-reconcile dry run and prelaunch-cleanup preview.
+2. Assign every Admin's branches on the coverage page, then turn off the `admin_all_branches` switch; mark the Head Office branch.
+3. Set `WHATSAPP_APP_SECRET` before launch.
+4. Uptime monitor on `/ready`; AI FAQ content.
 
 **Client (Rajesh):**
-1. **Railway Pro upgrade** ($20/month) — backups + PITR. **Launch blocker.**
-2. Database volume: resize (76% full) or approve raw-import purge.
-3. Final Privacy Policy + Terms (drafts from store chat); retention rules confirmation; privacy@flymasters.in.
-4. Real staff list (name, role, branch, email, phone).
-5. UAT person and slot: 24 Dec afternoon.
-6. Business rules: Release 1 ends at Offer accepted; checklist owner; Super Admins; fees visible to students?; old data migration?
-7. Stores (January): D-U-N-S, Play organisation account, Apple Developer.
+1. Backups (Railway Pro) and database size (76% full): resize or approve the raw-import purge.
+2. Privacy Policy and Terms approval (Sentry US named as a processor).
+3. WhatsApp password reset and email code: on or off (Super Admin switches).
+4. Public site feedback ([claims, contacts and sections](public-site-client-review.md)); keep Travel page?
+5. Real staff list; UAT person.
+6. Stores (January): D-U-N-S, Play organisation account, Apple Developer.
 
 **Before launch (with Shiva's yes):** delete 2 Nepal test universities; QA checklists ("QA test - Dasari only", "QA test - Germany only", "QA Canada - Masters", "QA Nepal - All levels", "QA publish test - Italy"); QA students' data (e.g. Dasari budget "30 lakhs total (QA test)"); delete `ADMIN_SIGNUP_CODE`; set `WHATSAPP_APP_SECRET`; delete old EU database "Postgres-TST_" once off-site backups run.
 
@@ -130,6 +116,9 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 
 | Date | Decision | Why | By |
 |---|---|---|---|
+| 22 Dec | Release moves to 26 Dec (web + APK); 25 Dec is freeze; Play Store and App Store in January | Time for QA-BUGS, real-phone APK, backup and data cleanup | Shiva |
+| 22 Dec | `admin_all_branches`, `student_whatsapp_reset`, `student_email_code` become Super Admin switches (#63); Railway variables only seed the first value | Turn the Admin bridge off without a deploy; client decisions without a deploy | Shiva |
+| 22 Dec | BUG-09 redesigned as default-branch routing: Super Admin marks a real branch as Head Office; `branch_source` on every lead/student; only `default` goes to To route (Keep in HO or Move, 24 h alert); change-branch rights by role; counselor assignment same branch only | Unrouted leads must not sit invisible or leak across branches | Shiva |
 | 20 Dec | Codex develops only; Claude reviews/merges; merges need Shiva's yes | Separation of duties after an unreviewed commit reached main | Shiva |
 | 20 Dec | Release 1 ends at **Offer accepted**; visa/enrolment/payroll/commissions = Phase 2 ("coming soon") | Scope control | Shiva |
 | 20 Dec | Deletion: in-app DELETE + public /delete-account (OTP) + Super Admin queue, 30 days; keep anonymised applications, invoices, audit entry | Store rules + DPDP; retention marked CLIENT TO CONFIRM | Shiva (client to confirm) |

@@ -970,3 +970,35 @@ After independently verifying the backup, apply requires `--apply --backup-id ID
 Next verify delivery on a phone, dismissal on a second device, Admin navigation and Retry in a browser, and the sign-in console on a deployed build.
 
 Clean npm ci with UPDATE_SENTRY_CAPACITOR unset, Node 20.20.2 and isolated PostgreSQL 16. First run passed 1,142/1,144. Explicit worker routing failed the public-route inventory and a simulated partner session expired during a 35-minute fixture. Moved worker cache control to existing static middleware. All 14 focused route and worker checks passed. With expiry unchanged, full rerun passed 1,144/1,144, zero skipped. Typecheck, web build and student build passed. No deployment or live testing.
+
+## LAUNCH-A re-check (Claude Delivery Lead)
+
+21 Dec 2026, 21:15 IST · `c1abdde` · dev only, not a production measurement.
+
+Clean `npm ci`. Full Node 20 suite: 1,135 tests, 1,134 pass, 0 fail, 1 skipped. Typecheck pass. `build` and `build:student` pass.
+
+k6 v0.57.0, 50 VUs, 5 min, ORIGINAL_MIX=1, default pools 10 staff + 5 student, local PostgreSQL 16 with max_connections=100; server, k6 and database on one 2-core host (load average 3.9). 11,439 requests, **0 errors**.
+
+| API | p95 | Threshold 1 s |
+|---|---:|---|
+| Admin | 1.27 s | over |
+| Branch Head | 1.22 s | over |
+| Caller leads | 1.10 s | over |
+| Counselor | 865 ms | ok |
+| Universities | 728 ms | ok |
+| Documents | 699 ms | ok |
+| Chat unread | 615 ms | ok |
+| Partner | 487 ms | ok |
+| HR | 333 ms | ok |
+
+Active client connections, sampled every 10 s: 1–5 of 17, so the pool was not saturated. The 0.74% errors in the Codex run came from its 20-slot local database. The remaining latency is CPU and response size on Admin, Branch Head and leads (1.5 GB served in 5 minutes). Production max_connections unverified.
+
+### LAUNCH-A re-check 2 (Claude Delivery Lead) · 22 Dec 11:45 IST · `a0c0a24`
+
+Clean `npm ci`. Full Node 20 suite 1,138: 1,137 pass, 0 fail, 1 skipped (`launchScope.db.test.mjs` skips unless NODE_ENV=test). Rerun with NODE_ENV=test: launchScope, accessScope, documentWorkflow, studentOtpFlow 14/14, none skipped. Typecheck and both builds pass.
+
+k6 v0.57.0, 50 VUs, 5 min, ORIGINAL_MIX=1, pools 10 + 5, local PostgreSQL 16 max_connections=100, 2-core host.
+- Codex mix (Admin and Branch Head on `/api/state?view=dashboard`): 14,762 requests, 0 errors, every p95 ≤ 78 ms, 267 MB.
+- Same mix plus full `/api/state` for Admin and Branch Head: 14,160 requests, 0 errors. p95 full Admin 317 ms, full Branch Head 285 ms, leads 215 ms, all others ≤ 188 ms.
+
+Code read: dashboard view drops or column-limits reads, branch scope unchanged. D3 refused on both student paths with audit entry. D10 always on: profile and generic API refuse any phone change (no new-number verification flow yet). D12/D13 default off (`STUDENT_WHATSAPP_RESET`, `STUDENT_EMAIL_VERIFICATION`). Browser check pending: leaving the Admin dashboard briefly shows empty lists until the full state loads.
