@@ -19,6 +19,7 @@ import { AlarmClock, X } from "lucide-react";
 
 type Alert = {
   id: string;
+  popup?: boolean;
   alert_type: string;
   entity_id?: string;
   entity_type?: string;
@@ -93,10 +94,10 @@ export default function AlertCenter({
     if (document.hidden) return;
     try {
       const request = ++version.current;
-      const data = await fetchJson<{ alerts: Alert[] }>("/alerts/feed");
+      const data = await fetchJson<{ alerts: Alert[] }>("/alerts/feed?popup=1");
       if (request !== version.current) return;
       const active = new Set(data.alerts.map(row => row.id));
-      const fresh = data.alerts.filter(row => !seen.current.has(row.id));
+      const fresh = data.alerts.filter(row => row.popup && !seen.current.has(row.id));
       seen.current = active;
       setQueue(current => {
         const pinned = current.filter(row => pending.current.has(row.id));
