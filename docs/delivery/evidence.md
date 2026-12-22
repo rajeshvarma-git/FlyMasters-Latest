@@ -970,3 +970,22 @@ After independently verifying the backup, apply requires `--apply --backup-id ID
 Next verify delivery on a phone, dismissal on a second device, Admin navigation and Retry in a browser, and the sign-in console on a deployed build.
 
 Clean npm ci with UPDATE_SENTRY_CAPACITOR unset, Node 20.20.2 and isolated PostgreSQL 16. First run passed 1,142/1,144. Explicit worker routing failed the public-route inventory and a simulated partner session expired during a 35-minute fixture. Moved worker cache control to existing static middleware. All 14 focused route and worker checks passed. With expiry unchanged, full rerun passed 1,144/1,144, zero skipped. Typecheck, web build and student build passed. No deployment or live testing.
+
+## QA smoke fixes
+
+22 Dec 2026 · fix/qa-bugs from clean 77180ec. Local Node 20 and loopback PostgreSQL, simulated message providers. No student redesign or student dashboard edits. No production access or execution of repair scripts.
+
+| Item | Implementation and verification |
+|---|---|
+| BUG-09 dbe52ac | studentConversion.test.mjs and telecallerQueue.db.test.mjs cover missing branch, qualification and caller scope. Conversion persists the lead branch or sole eligible staff branch. Cross-branch assignment cannot implicitly transfer a student. scripts/student-branch-preview.mjs prints student and proposed branch IDs only. Null requires review. |
+| BUG-06 a738e16 | qaCatalog.test.mjs covers blanks, quote matching and referenced candidates. scripts/usa-catalog-preview.mjs is read-only. The suggested keeper uses reference count, then ID. Name matches may be distinct campuses. Review before any separate backed-up merge. |
+| BUG-07 1089b8e | qaProgramSearch.test.mjs uses temporary tables for programme, course and specialization matches with country and active filters. |
+| BUG-12 4809597 | studentOtpFlow.db.test.mjs reproduced a staff account accepted by student password sign-in. Refuse staff sessions on this path and MFA completion. Student localStorage and staff tab sessionStorage already use different keys. The exact reported timed loss after normal staff login was not reproduced. |
+| BUG-13 c45130a | qaHandoff.test.mjs checks actual staff responses and recent activity before an automatic handoff. Five minutes is the assumed activity interval. |
+| BUG-11 a85328a | qaLeadRecovery.test.ts checks 409 classification and one reload per Admin path within 60 seconds. The refreshed lead uses the existing student redirect. A deployed chunk transition still needs browser verification. |
+| BUG-18 07ea276 | erasure.db.test.mjs checks name and email before approval on the Super Admin queue. |
+| BUG-01 6ada88b, BUG-02 411088d, BUG-10 5c0d095, BUG-15 fc4f929 | qaStaff01/02/10/15 source assertions cover counselor rate, mobile telecaller identity, attributed call events and responsive status controls. Target screens inferred from the brief. Check actual rendering in browser. Legacy notes without events cannot establish an actor. |
+
+Initial suite reported 1,151 passes and four failures including the file-level failure. A signup connection timeout passed on retry. The alert fixture lacked a branch and the queue fixture expected unconditional rejection of unbranched conversions. Updated both to exercise the new branch rule, preserving rejected wrong callers and incomplete qualification. Focused reruns passed.
+
+Final verification with clean npm ci, Node 20.20.2 and NODE_ENV=test passed 1,154/1,154 with zero skips. Typecheck, build and build:student passed. The original failed file no longer counted separately.

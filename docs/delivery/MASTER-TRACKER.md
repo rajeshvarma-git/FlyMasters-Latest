@@ -78,6 +78,7 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | OPS-A | Request IDs, Pino, Sentry ×3, /health /ready, backup job, staging guard | Merged | #55 `4d3663a` | Yes (`/ready`, request IDs, server traces in Sentry) |
 | JOURNEY-2 (merged #58) | Phone sign-in, OTP limits/lockout, onboarding resume, referral, reviewer limit, Sentry test button, DB report, purge preview, catalogue normaliser | Reviewed 21 Dec — OK (limits 30/IP, login credit, no per-row cleanup) | `49afb43`…`fbb31c0` | — |
 | JOURNEY-2b | AI country/subject, token out of URL, universities pagination, CSP, duplicate fetch, profile scroll | CSP correction built and tested locally. Re-review and 24-hour live observation pending | `b4e26ed`, `a8a0d41`, `4585afd` | — |
+| QA smoke fixes | Branch handling, catalogue, student login, handoff, Admin and staff UI | [1,154/1,154, types and builds passed](evidence.md#qa-smoke-fixes) | Dev | Cross-tab, redeploy and visual checks pending |
 | LAUNCH-B | D10, BUG-17, Admin loading, QA cleanup, auth worker | [1,144/1,144, typecheck and both builds](evidence.md#launch-b) through 4506ace | Dev | Pending device and browser review |
 | LAUNCH-A | J6 + J7 + J8, dashboard performance and [server fixes](evidence.md#launch-a-server-fixes) | Task 2 through 73494bb passed 1,138/1,138. D12 and D13 off pending approval.  Task 1 passed · 0/13,278 errors · max p95 889.91 ms · [evidence](evidence.md#22-dec--launch-a-idle-host-gate-passed) | Dev | Browser pending |
 | SUPER-SWITCHES | Admin all-branch access, student WhatsApp reset and student email code become Super Admin switches (Controls & activity → Switches); Railway variables only seed the first value | Branch feat/super-switches. superSwitches.db.test.mjs passes; full suite 1,138 pass, 1 skip; typecheck and both builds pass · [evidence](evidence.md#super-switches) | Claude | Merged 22 Dec (Shiva yes 18:28) |
@@ -276,3 +277,7 @@ The design has 49 HTML files. UI-1 tracks 39 student and account states. UI-2 ow
 ### LAUNCH-B follow-up · 22 Dec
 
 Pending review includes real WhatsApp delivery, browser checks for one popup across devices, Admin transitions with a slow connection and the production /auth console. No changes to Documents V2 or PR #63 switches. Cleanup now previews all active Nepal universities. Deactivation requires explicit IDs and a backup ID, plus --confirm-production for remote targets. No production run. Historical signup-code usage is unknown without a dedicated audit event.
+
+### QA smoke follow-up · 22 Dec 2026
+
+Review fix/qa-bugs from 77180ec. Confirm the delayed cross-tab logout and stale deployment scenario in a browser, the counselor zero-student rate, call history and status menus at 766 px. Branch and USA merge proposals are read-only. No automatic branch choice when several memberships qualify. No production changes.

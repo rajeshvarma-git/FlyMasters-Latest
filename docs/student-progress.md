@@ -298,3 +298,5 @@ Earlier isolated PostgreSQL 16 run passed 917 with zero failures or skips, inclu
 
 22 Dec 2026 · UI-2 at 3b94551. Local Services mobile median 71 over five runs. [Metrics and request sizes](delivery/evidence.md#ui-2-services-mobile-verification--22-dec-2026).
 22 Dec · LAUNCH-B D10. Profile → Change number → send code to new WhatsApp → verify → update. The existing number stays active until confirmation. Real device verification pending.
+
+22 Dec 2026 · QA smoke fixes. Programme searches, student-only authentication and staff handoff suppression have automated coverage. Verify timed cross-tab behavior. [Evidence](delivery/evidence.md#qa-smoke-fixes).

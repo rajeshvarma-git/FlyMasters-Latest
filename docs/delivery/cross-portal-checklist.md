@@ -215,3 +215,5 @@ Use it **before a batch** to compare the branch, baseline, evidence and affected
 
 22 Dec 2026 · UI-2 at 3b94551. Local Services mobile median 71 over five runs. [Metrics and request sizes](evidence.md#ui-2-services-mobile-verification--22-dec-2026).
 22 Dec · LAUNCH-B. Verify one popup per alert across devices, unread count until read, Admin loading and Retry, phone change audit and sign-in without worker registration. [Tests](evidence.md#launch-b).
+
+22 Dec 2026 · [QA smoke fixes](evidence.md#qa-smoke-fixes). Recheck staff sign-in alongside a student, post-conversion navigation, mobile menus, caller attribution and live staff replies in browser.
