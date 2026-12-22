@@ -1,3 +1,6 @@
+import {PublicVideo} from '@student/public/PublicVideo';
+import {publicImage} from '@shared/publicMedia';
+import { PublicFrame } from '@student/public/PublicFrame';
 import React, { useEffect, useState } from 'react';
 import { WHATSAPP_DISPLAY, whatsappLink } from '@student/lib/contact';
 import { useParams, Link } from 'react-router-dom';
@@ -14,10 +17,9 @@ import {
   CheckCircle, TrendingUp, Award, Home
 } from 'lucide-react';
 import { supabase } from '@student/integrations/supabase/client';
-import Header from '@student/components/Header';
 import ContactSection from '@student/components/ContactSection';
 
-export default function CountryDetail() {
+function CountryDetail() {
   const { slug } = useParams();
   const [country, setCountry] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -56,8 +58,8 @@ export default function CountryDetail() {
   if (loading) {
     return (
       <>
-        <Header />
-        <div className="min-h-screen pt-20 pb-12">
+
+        <div className="min-h-screen pt-6 pb-12">
           <div className="container mx-auto px-6">
             <Skeleton className="h-96 w-full rounded-xl mb-8" />
             <div className="grid md:grid-cols-2 gap-8">
@@ -74,8 +76,8 @@ export default function CountryDetail() {
   if (!country) {
     return (
       <>
-        <Header />
-        <div className="min-h-screen pt-20 pb-12 flex items-center justify-center">
+
+        <div className="min-h-screen pt-6 pb-12 flex items-center justify-center">
           <Card className="max-w-md">
             <CardContent className="p-8 text-center">
               <MapPin className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
@@ -109,25 +111,25 @@ export default function CountryDetail() {
         <meta name="description" content={content?.description || `Complete guide to studying in ${country.name}`} />
       </Helmet>
 
-      <Header />
 
-      <div className="min-h-screen pt-20 pb-12 bg-gradient-to-br from-background via-background to-primary/5">
+
+      <div className="min-h-screen pt-6 pb-12 bg-gradient-to-br from-background via-background to-primary/5">
         {/* Hero Section */}
         <motion.section
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="relative py-20 overflow-hidden"
+          className="relative py-8 overflow-hidden"
         >
           <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-accent/10 to-transparent" />
           {content?.hero_image_url && (
             <img
-              src={content.hero_image_url}
+              src={publicImage(content.hero_image_url)}
               alt={country.name}
               className="absolute inset-0 w-full h-full object-cover opacity-10"
               loading="lazy"
             />
           )}
-          
+
           <div className="container mx-auto px-6 relative z-10">
             <motion.div
               initial={{ y: 50, opacity: 0 }}
@@ -139,25 +141,26 @@ export default function CountryDetail() {
                 whileHover={{ scale: 1.1, rotate: [0, -5, 5, 0] }}
                 className="inline-block mb-6"
               >
-                <span className="text-8xl">{country.flag_emoji}</span>
+                <span className="text-4xl">{country.flag_emoji}</span>
               </motion.div>
               <h1 className="text-5xl md:text-6xl font-bold mb-6">
                 Study in <span className="gradient-text">{country.name}</span>
               </h1>
               <p className="text-xl text-muted-foreground max-w-3xl mx-auto mb-8">
-                {content?.description}
+                {content?.description || country.description}
               </p>
               <div className="flex flex-wrap gap-4 justify-center">
+                <Link className="pub-link" to={'/universities?country='+encodeURIComponent(country.name)}>See {country.name} universities</Link>
                 <Link to="/chat">
                   <Button size="lg" className="gap-2">
                     <Star className="w-5 h-5" />
                     Get Personalized Guidance
                   </Button>
                 </Link>
-                <a href="tel:9259597979">
+                <a href="tel:+919010425365">
                   <Button size="lg" variant="outline" className="gap-2">
                     <Phone className="w-5 h-5" />
-                    Call: 9259597979
+                    Call +91 90104 25365
                   </Button>
                 </a>
               </div>
@@ -171,7 +174,7 @@ export default function CountryDetail() {
             initial={{ y: 50, opacity: 0 }}
             whileInView={{ y: 0, opacity: 1 }}
             viewport={{ once: true }}
-            className="mb-16 -mt-12 relative z-20"
+            className="mb-8 mt-4 relative z-20"
           >
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {[
@@ -179,7 +182,7 @@ export default function CountryDetail() {
                 { icon: DollarSign, label: 'Annual Fees', value: content?.average_fees, color: 'text-green-500' },
                 { icon: Clock, label: 'Study Duration', value: content?.study_duration, color: 'text-purple-500' },
                 { icon: Users, label: 'Work Permit', value: content?.work_permit_duration, color: 'text-orange-500' }
-              ].map((stat, idx) => (
+              ].filter(stat=>stat.value && !/^(?:N\/A|\[.*\])$/i.test(String(stat.value).trim())).map((stat, idx) => (
                 <motion.div
                   key={idx}
                   whileHover={{ y: -10, scale: 1.05 }}
@@ -188,7 +191,7 @@ export default function CountryDetail() {
                   <Card className="glass-card text-center">
                     <CardContent className="p-6">
                       <stat.icon className={`w-8 h-8 mx-auto mb-3 ${stat.color}`} />
-                      <div className="text-2xl font-bold mb-1">{stat.value || 'N/A'}</div>
+                      <div className="text-2xl font-bold mb-1">{stat.value}</div>
                       <div className="text-sm text-muted-foreground">{stat.label}</div>
                     </CardContent>
                   </Card>
@@ -208,13 +211,7 @@ export default function CountryDetail() {
               <Card className="overflow-hidden">
                 <CardContent className="p-0">
                   <div className="relative aspect-video">
-                    <iframe
-                      src={content.video_url}
-                      className="w-full h-full"
-                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                      allowFullScreen
-                      loading="lazy"
-                    />
+                    <PublicVideo url={content.video_url} title="Country guide"/>
                   </div>
                 </CardContent>
               </Card>
@@ -278,10 +275,10 @@ export default function CountryDetail() {
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="mb-16"
+            className="mb-16 has-[div:only-child:empty]:hidden"
           >
             <div className="grid md:grid-cols-2 gap-8">
-              <Card>
+              {[content?.capital, content?.area, content?.languages, content?.english_speaking_percentage].some(Boolean) && <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <Globe className="w-5 h-5 text-primary" />
@@ -318,9 +315,9 @@ export default function CountryDetail() {
                     </div>
                   )}
                 </CardContent>
-              </Card>
+              </Card>}
 
-              <Card>
+              {[content?.psw_period, content?.part_time_work_hours, content?.indian_student_population].some(Boolean) && <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
                     <TrendingUp className="w-5 h-5 text-primary" />
@@ -347,7 +344,7 @@ export default function CountryDetail() {
                     </div>
                   )}
                 </CardContent>
-              </Card>
+              </Card>}
             </div>
           </motion.section>
 
@@ -423,17 +420,11 @@ export default function CountryDetail() {
                       <CardContent className="p-6">
                         {testimonial.video_url ? (
                           <div className="mb-4 relative aspect-video rounded-lg overflow-hidden">
-                            <iframe
-                              src={testimonial.video_url}
-                              className="w-full h-full"
-                              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                              allowFullScreen
-                              loading="lazy"
-                            />
+                            <PublicVideo url={testimonial.video_url} title="Student experience"/>
                           </div>
                         ) : testimonial.student_image_url && (
                           <img
-                            src={testimonial.student_image_url}
+                            src={publicImage(testimonial.student_image_url)}
                             alt={testimonial.student_name}
                             className="w-20 h-20 rounded-full mb-4 object-cover"
                             loading="lazy"
@@ -536,13 +527,14 @@ export default function CountryDetail() {
                 Let Fly Masters guide you through every step of your study abroad journey. From university selection to visa processing, we're here to help!
               </p>
               <div className="flex flex-wrap gap-4 justify-center">
+                <Link className="pub-link" to={'/universities?country='+encodeURIComponent(country.name)}>See {country.name} universities</Link>
                 <Link to="/chat">
                   <Button size="lg" variant="secondary" className="bg-white text-primary hover:bg-white/90">
                     Start AI Chat
                     <ArrowRight className="w-5 h-5 ml-2" />
                   </Button>
                 </Link>
-                <a href="tel:9259597979">
+                <a href="tel:+919010425365">
                   <Button size="lg" variant="outline" className="border-white text-white hover:bg-white/10">
                     <Phone className="w-5 h-5 mr-2" />
                     Call Now
@@ -563,4 +555,8 @@ export default function CountryDetail() {
       </div>
     </>
   );
+}
+
+export default function CountryDetailPage(){
+  return <PublicFrame page="CountryDetail"><CountryDetail/></PublicFrame>;
 }

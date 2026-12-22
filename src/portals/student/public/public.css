@@ -1,0 +1,114 @@
+.public-site .pub-wrap{max-width:1120px;margin:auto;width:calc(100% - 40px)}
+header:has(+ main > .public-site), body:has(.public-site) header.fixed.md\:hidden{display:none}
+main.pt-14:has(.public-site){padding-top:0}
+.public-site .pub-bar{position:sticky;top:0;z-index:45;background:var(--surface);border-bottom:1px solid var(--line)}
+.public-site .pub-row,.public-site .pub-bar nav,.public-site a.pub-brand,.public-site .pub-sign,.public-site .pub-menu{display:flex;align-items:center;gap:clamp(8px,2vw,30px)}
+.public-site .pub-row{min-height:68px;justify-content:space-between}
+.public-site .pub-bar a,.public-site .pub-foot a,.public-site .pub-links a{display:inline-flex;align-items:center;min-height:var(--target);font:var(--label)}
+.public-site .pub-bar .pub-brand{gap:8px;margin-right:auto;font-weight:800;letter-spacing:-.03em}
+.public-site .pub-brand svg{color:var(--link)}
+.public-site .pub-bar .pub-sign{border-radius:var(--radius);background:var(--action);color:var(--surface);padding:0 18px}
+.public-site .pub-menu{display:none}
+.public-site nav a:hover,.public-site .pub-foot a:hover{text-decoration:underline;text-underline-offset:5px}
+.public-site .pub-foot{background:var(--ink);color:var(--surface);padding:40px 0}
+.public-site .pub-foot .pub-wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr));gap:22px}
+.public-site .pub-foot .pub-wrap>*{display:flex;flex-direction:column;align-items:start}
+.public-site .pub-foot a,.public-site .pub-foot p{color:var(--blue-tint);font-size:14px}
+.public-site .pub-foot strong{margin-bottom:10px}
+.public-site .pub-content{min-height:60dvh}
+.public-site .pub-content :is(h1,h2,h3){color:var(--ink);font:var(--section);letter-spacing:-.03em;line-height:1.25;text-wrap:balance}
+.public-site .pub-content h1{font:var(--title);font-size:clamp(26px,4vw,46px)}
+.public-site .pub-content h2{font-size:clamp(20px,2.4vw,30px)}
+.public-site :is(input:not([type=checkbox],[type=radio]),textarea,select){border-radius:var(--radius);border:1px solid var(--line);background:var(--surface);max-width:100%;font-size:16px}
+.public-site .pub-content :is(.glass-card,.bg-card,.pub-panel){background:var(--surface);box-shadow:none;border:1px solid var(--line);border-radius:var(--radius);color:var(--ink)}
+.public-site .pub-content .text-muted-foreground{color:var(--muted-ink)}
+.public-site .pub-content :is(.gradient-text,.bg-clip-text){color:var(--link-dark);background:none;-webkit-text-fill-color:currentColor}
+.public-site .pub-content :is(button,a[role=button],.pub-link){font:var(--label);border-radius:var(--radius);min-height:var(--target);height:auto;white-space:normal}
+.public-site .pub-content :is(.bg-primary,.bg-gradient-primary,.pub-link){background:var(--link);color:var(--surface)}
+.public-site .pub-link{display:inline-flex;align-items:center;justify-content:center;padding:12px 20px;gap:8px}
+.public-site .pub-content .pub-link:hover{background:var(--link-dark)}
+.public-site .pub-content .pub-link.alt{color:var(--link-dark);background:var(--blue-tint)}
+.public-site .pub-content :is(section,[id]){scroll-margin-top:84px}
+.public-site .pub-content .pub-panel{padding:clamp(18px,3vw,36px)}
+.public-site .pub-sheet{width:calc(100% - 40px);max-width:720px;margin:clamp(24px,6vw,76px) auto}
+.public-site .pub-links{display:flex;align-items:center;flex-wrap:wrap;gap:14px}
+.public-site .pub-content :is(.grid,.flex)>*{min-width:0}
+@media(max-width:760px){
+.public-site .pub-menu{display:grid;place-items:center;width:var(--target)}
+.public-site .pub-bar nav{display:none;position:absolute;top:100%;inset-inline:0;padding:12px 20px;background:var(--surface);border-bottom:1px solid var(--line)}
+.public-site .pub-bar nav[data-open=true]{display:grid}
+.public-site .pub-bar .pub-sign{padding-inline:12px}
+.public-site .pub-row{gap:6px}
+.public-site .pub-wrap{width:calc(100% - 32px)}
+.public-site .pub-content .container{padding-inline:16px}
+}
+@media(prefers-reduced-motion:reduce){.public-site *{animation:none!important;transition:none!important;scroll-behavior:auto}}
+
+
+.public-site .pub-home section{padding-block:clamp(32px,5vw,68px);background-image:none}
+.public-site .pub-home .pub-hero{background:var(--surface);padding-block:clamp(42px,6vw,86px) 0;border-bottom:1px solid var(--line)}
+.public-site .pub-hero h1{font-size:clamp(32px,5.3vw,68px);margin:16px 0;line-height:1.12;letter-spacing:-.05em}
+.public-site .pub-hero h1 span{display:block;color:var(--link-dark)}
+.public-site .pub-hero h1+p,.public-site .pub-intro p{max-width:56ch;font-size:clamp(16px,1.5vw,20px);color:var(--muted-ink);margin:14px 0 22px}
+.public-site .pub-kicker{font:var(--chip-font);color:var(--link-dark);background:var(--blue-tint);display:inline-block;padding:8px 12px;border-radius:var(--pill)}
+.public-site .pub-metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:20px;padding:24px 0;border-top:1px solid var(--line);margin-top:32px;font:var(--label)}
+.public-site .pub-metrics div{display:flex;flex-direction:column-reverse}
+.public-site .pub-metrics dd{font:var(--title)}
+.public-site .pub-metrics dt{font:var(--help);color:var(--muted-ink)}
+.public-site .pub-features{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:16px;margin-top:24px}
+.public-site .pub-features article{padding:22px}
+.public-site .pub-features h3{font-size:18px;margin-block:12px 8px}
+.public-site .pub-features svg,.public-site .pub-intro a{color:var(--link)}
+.public-site .pub-features p{color:var(--muted-ink)}
+.public-site .pub-home section :is(.text-4xl,.text-5xl){font-size:clamp(22px,3vw,36px)}
+.public-site .pub-home section :is(.shadow-lg,.shadow-xl,.shadow-2xl){box-shadow:none}
+.public-site .pub-home section .blur-3xl{display:none}
+@media(max-width:600px){
+.public-site .pub-metrics{grid-template-columns:1fr 1fr}
+.public-site .pub-hero .pub-links a{width:100%}
+.public-site .pub-home section .p-8{padding:16px}
+}
+
+
+.public-site[data-page="Universities"] .pub-content>div{background:var(--paper)}
+.public-site[data-page="Universities"] .container{max-width:1120px}
+.public-site[data-page="Universities"] .pub-metrics{background:var(--surface);border:1px solid var(--line);padding:16px;border-radius:var(--radius)}
+.public-site[data-page="Universities"] .pub-metrics .gradient-text{font:var(--section)}
+.public-site[data-page="Universities"] .flex.justify-between{flex-wrap:wrap;gap:8px}
+.public-site[data-page="Universities"] .pub-links a{font:var(--label);color:var(--link-dark)}
+
+
+.public-site[data-page="CountryDetail"] .min-h-screen{background:var(--paper)}
+.public-site[data-page="CountryDetail"] .container{max-width:1050px}
+.public-site[data-page="CountryDetail"] .glass-card svg{color:var(--link)}
+.public-site .pub-content .bg-gradient-primary :is(h2,h3){color:inherit}
+.public-site .pub-content .bg-gradient-primary .border-white{background:transparent;color:var(--surface)}
+.public-site iframe{max-width:100%;border-radius:var(--radius)}
+
+
+.public-site[data-page="ServiceDetail"] .pub-content .min-h-screen{background:var(--paper);min-height:54dvh}
+.public-site .pub-service-heading{display:grid;gap:14px;margin-bottom:28px}
+.public-site .pub-service-heading>div:first-child{background:var(--blue-tint);border-radius:var(--radius)}
+.public-site .pub-service-heading p{font:var(--body);max-width:62ch;margin-top:12px}
+.public-site[data-page="ServiceDetail"] .pub-content .flex.gap-2{flex-wrap:wrap}
+
+
+.public-site .pub-sheet nav a{padding:0 16px;border-radius:var(--radius-chip);color:var(--link)}
+.public-site .pub-sheet nav a[aria-current]{background:var(--blue-tint);color:var(--link-dark)}
+.public-site .pub-sheet label{display:grid;gap:8px;font:var(--label)}
+.public-site .pub-sheet input{width:100%}
+.public-site .pub-sheet form button{width:100%;color:var(--link-dark)}
+.public-site .pub-sheet form button[type=submit],.public-site .pub-sheet form button:not([type]){background:var(--danger);color:var(--surface)}
+.public-site .pub-sheet form button:disabled{opacity:.6}
+
+
+.public-site[data-page="Travel"] .bg-gradient-background{background:var(--paper)}
+.public-site[data-page="Travel"] section{padding-block:32px;background-image:none}
+.public-site[data-page="Travel"] .container{max-width:1080px}
+.public-site[data-page="Travel"] .rounded-3xl{border-radius:var(--radius)}
+.public-site[data-page="Travel"] .pub-content h1{background:none;color:var(--ink)}
+.public-site[data-page="Travel"] .pub-content .text-foreground{color:var(--ink)}
+
+/* Reserve the service body while the active offering loads so the footer stays below the viewport. */
+.public-site[data-page="ServiceDetail"] .pub-content .pub-service-body{min-height:100vh;min-height:100svh}
+.public-site .pub-service-body .grid.mb-8 ~ *{content-visibility:auto;contain-intrinsic-size:auto 260px}

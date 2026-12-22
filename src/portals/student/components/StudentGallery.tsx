@@ -1,3 +1,4 @@
+import {publicImage, publicVideo} from '@shared/publicMedia';
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@student/integrations/supabase/client';
 import { Card } from '@student/components/ui/card';
@@ -77,34 +78,34 @@ const StudentGallery = () => {
         {/* Vertical Gallery Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 max-w-7xl mx-auto">
           {images.map((image, index) => (
-            <Card 
-              key={image.id} 
+            <Card
+              key={image.id}
               className="glass-card overflow-hidden group cursor-pointer animate-fade-in"
               style={{ animationDelay: `${index * 0.1}s` }}
             >
               <div className="relative aspect-[3/4] overflow-hidden">
-                <img
-                  src={image.image_url}
+                <img loading="lazy" decoding="async"
+                  src={publicImage(image.image_url)}
                   alt={`${image.student_name} - ${image.country}`}
                   className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
                   onError={(e) => {
                     e.currentTarget.src = '/placeholder.svg';
                   }}
                 />
-                
+
                 {/* Overlay gradient */}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300" />
-                
+
                 {/* Info overlay */}
                 <div className="absolute bottom-0 left-0 right-0 p-4 translate-y-full group-hover:translate-y-0 transition-transform duration-300">
                   <h3 className="text-white font-bold text-lg mb-2">{image.student_name}</h3>
-                  
+
                   {image.description && (
                     <p className="text-white/90 text-sm mb-3 line-clamp-2">
                       {image.description}
                     </p>
                   )}
-                  
+
                   <div className="flex flex-wrap gap-2">
                     {image.country && (
                       <Badge variant="secondary" className="bg-white/20 text-white border-white/30">

@@ -26,7 +26,7 @@ const ContactSection = () => {
           <div className="space-y-8">
             <div>
               <h3 className="text-2xl font-semibold mb-6">Contact Information</h3>
-              
+
               <div className="space-y-6">
                 <Card className="bg-card/50 backdrop-blur-sm">
                   <CardContent className="p-6">
@@ -37,8 +37,8 @@ const ContactSection = () => {
                       <div>
                         <h4 className="font-semibold">Phone Numbers</h4>
                         <div className="text-muted-foreground">
-                          <p>+91 9502127788</p>
-                          <p>+91 9849908829</p>
+                          <a className="pub-link alt" href="tel:+919010425365">+91 90104 25365</a>
+
                         </div>
                       </div>
                     </div>
@@ -54,8 +54,8 @@ const ContactSection = () => {
                       <div>
                         <h4 className="font-semibold">Email Addresses</h4>
                         <div className="text-muted-foreground">
-                          <p>rajesh@flymasters.in</p>
-                          <p>krishna@flymasters.in</p>
+                          <a className="block py-3" href="mailto:rajesh@flymasters.in">rajesh@flymasters.in</a>
+                          <a className="block py-3" href="mailto:krishna@flymasters.in">krishna@flymasters.in</a>
                         </div>
                       </div>
                     </div>
@@ -104,7 +104,7 @@ const ContactSection = () => {
               <h3 className="text-xl font-semibold">Quick Actions</h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <ChatButton />
-                
+
                 <Button variant="outline" size="lg" className="group bg-green-500 hover:bg-green-600 text-white border-green-600" asChild>
                   <WhatsAppButton variant="inline" />
                 </Button>
@@ -120,28 +120,34 @@ const ContactSection = () => {
                 Send us a Message
               </CardTitle>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent>
+              <form className="space-y-6" onSubmit={event=>{
+                event.preventDefault();
+                const data=new FormData(event.currentTarget);
+                const message=Array.from(data.entries(),([label,value])=>label+': '+value).join('\n');
+                window.location.href='mailto:krishna@flymasters.in?subject=Study%20abroad%20enquiry&body='+encodeURIComponent(message);
+              }}>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-sm font-medium mb-2 block">Full Name *</label>
-                  <Input placeholder="Your full name" />
+                  <Input placeholder="Your full name" aria-label="Name" name="Name" required />
                 </div>
                 <div>
                   <label className="text-sm font-medium mb-2 block">Phone Number *</label>
-                  <Input placeholder="+91 9876543210" />
+                  <Input placeholder="+91 9876543210" aria-label="Phone" name="Phone" required />
                 </div>
               </div>
 
               <div>
                 <label className="text-sm font-medium mb-2 block">Email Address *</label>
-                <Input type="email" placeholder="your.email@example.com" />
+                <Input type="email" aria-label="Email" name="Email" required placeholder="your.email@example.com" />
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-sm font-medium mb-2 block">Interested Country</label>
-                  <Select>
-                    <SelectTrigger>
+                  <Select name="Country">
+                    <SelectTrigger aria-label="Country">
                       <SelectValue placeholder="Select country" />
                     </SelectTrigger>
                     <SelectContent>
@@ -158,8 +164,8 @@ const ContactSection = () => {
                 </div>
                 <div>
                   <label className="text-sm font-medium mb-2 block">Study Level</label>
-                  <Select>
-                    <SelectTrigger>
+                  <Select name="Level">
+                    <SelectTrigger aria-label="Level">
                       <SelectValue placeholder="Select level" />
                     </SelectTrigger>
                     <SelectContent>
@@ -174,20 +180,21 @@ const ContactSection = () => {
 
               <div>
                 <label className="text-sm font-medium mb-2 block">Message</label>
-                <Textarea 
+                <Textarea  aria-label="Message" name="Message"
                   placeholder="Tell us about your study abroad goals, preferred courses, budget, or any specific questions you have..."
                   rows={4}
                 />
               </div>
 
-              <Button size="lg" className="w-full">
+              <Button type="submit" size="lg" className="w-full">
                 <Send className="w-5 h-5 mr-2" />
-                Send Message
+                Send Message by email
               </Button>
 
               <p className="text-xs text-muted-foreground text-center">
                 * Required fields. We'll get back to you within 24 hours.
               </p>
+              </form>
             </CardContent>
           </Card>
         </div>
@@ -200,7 +207,7 @@ const ContactSection = () => {
                 <h3 className="text-2xl font-semibold mb-2">Weekly Study Sessions</h3>
                 <p className="text-muted-foreground">Join our free weekly sessions to learn about study abroad opportunities</p>
               </div>
-              
+
               <div className="grid md:grid-cols-2 gap-8">
                 <div className="text-center">
                   <div className="bg-white rounded-lg p-6 shadow-sm">
@@ -209,7 +216,7 @@ const ContactSection = () => {
                     <p className="text-sm text-muted-foreground">Perfect for first-time applicants. Learn basics of studying abroad.</p>
                   </div>
                 </div>
-                
+
                 <div className="text-center">
                   <div className="bg-white rounded-lg p-6 shadow-sm">
                     <h4 className="font-semibold text-lg mb-2">Advanced Sessions</h4>

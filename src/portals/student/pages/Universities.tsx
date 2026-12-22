@@ -1,3 +1,4 @@
+import { PublicFrame } from '@student/public/PublicFrame';
 import React, { useState, useEffect } from 'react';
 import { Search, Filter, MapPin, DollarSign, Clock, Award, GraduationCap, ArrowRight, Users, BookOpen, Globe, TrendingUp } from 'lucide-react';
 import { Button } from '@student/components/ui/button';
@@ -42,32 +43,35 @@ interface UniversityWithCourses extends University {
 }
 
 const Universities: React.FC = () => {
+  const [expanded,setExpanded]=useState<string[]>([]);
+  const [visible,setVisible]=useState(25);
   const [universities, setUniversities] = useState<UniversityWithCourses[]>([]);
   const [filteredUniversities, setFilteredUniversities] = useState<UniversityWithCourses[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCountry, setSelectedCountry] = useState<string>('all');
+  const [selectedCountry, setSelectedCountry] = useState<string>(()=>new URLSearchParams(location.search).get('country') || 'all');
   const [selectedDegree, setSelectedDegree] = useState<string>('all');
   const [selectedField, setSelectedField] = useState<string>('all');
   const [maxBudget, setMaxBudget] = useState<string>('');
 
   // Get unique values for filters
-  const countries = [...new Set(universities.map(uni => uni.country))];
-  const degreeTypes = [...new Set(universities.flatMap(uni => uni.courses.map(course => course.degree_type)))];
-  const fieldOfStudy = [...new Set(universities.flatMap(uni => uni.courses.map(course => course.field_of_study)))];
+  const countries = [...new Set(universities.map(uni => uni.country).filter(Boolean))];
+  const degreeTypes = [...new Set(universities.flatMap(uni => uni.courses.map(course => course.degree_type)).filter(Boolean))];
+  const fieldOfStudy = [...new Set(universities.flatMap(uni => uni.courses.map(course => course.field_of_study)).filter(Boolean))];
 
   useEffect(() => {
     fetchUniversities();
   }, []);
 
   useEffect(() => {
+    setVisible(25);
     applyFilters();
   }, [universities, searchTerm, selectedCountry, selectedDegree, selectedField, maxBudget]);
 
   const fetchUniversities = async () => {
     try {
       setLoading(true);
-      
+
       // Fetch universities with their courses
       const { data: universitiesData, error: uniError } = await supabase
         .from('universities')
@@ -104,10 +108,10 @@ const Universities: React.FC = () => {
 
     // Search filter
     if (searchTerm) {
-      filtered = filtered.filter(uni => 
+      filtered = filtered.filter(uni =>
         uni.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
         uni.city.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        uni.courses.some(course => 
+        uni.courses.some(course =>
           course.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
           course.field_of_study?.toLowerCase().includes(searchTerm.toLowerCase())
         )
@@ -121,14 +125,14 @@ const Universities: React.FC = () => {
 
     // Degree filter
     if (selectedDegree !== 'all') {
-      filtered = filtered.filter(uni => 
+      filtered = filtered.filter(uni =>
         uni.courses.some(course => course.degree_type === selectedDegree)
       );
     }
 
     // Field of study filter
     if (selectedField !== 'all') {
-      filtered = filtered.filter(uni => 
+      filtered = filtered.filter(uni =>
         uni.courses.some(course => course.field_of_study === selectedField)
       );
     }
@@ -137,7 +141,7 @@ const Universities: React.FC = () => {
     if (maxBudget) {
       const budget = parseFloat(maxBudget);
       filtered = filtered.filter(uni =>
-        uni.courses.some(course => course.tuition_fee_usd <= budget)
+        uni.courses.some(course => course.tuition_fee_usd > 0 && course.tuition_fee_usd <= budget)
       );
     }
 
@@ -166,39 +170,16 @@ const Universities: React.FC = () => {
     <>
       {/* SEO Head */}
       <title>Top Universities Worldwide - Study Abroad | Fly Masters</title>
-      
-      <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5">
-        {/* Hero Section */}
-        <section className="relative py-20 overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-background -z-10" />
-          
-          <div className="container mx-auto px-6 text-center">
-            <div className="max-w-4xl mx-auto">
-              <div className="inline-flex items-center gap-2 bg-white/20 backdrop-blur-md rounded-full px-4 py-2 border border-white/30 mb-6">
-                <Globe className="w-4 h-4 text-primary" />
-                <span className="text-sm font-medium">500+ Partner Universities</span>
-              </div>
-              
-              <h1 className="text-5xl lg:text-6xl font-bold leading-tight mb-6">
-                Discover World's
-                <span className="gradient-text block">Top Universities</span>
-              </h1>
-              
-              <p className="text-xl text-muted-foreground leading-relaxed mb-8 max-w-3xl mx-auto">
-                Explore prestigious universities across 25+ countries. From Ivy League to top European institutions, find your perfect academic home with our AI-powered matching system.
-              </p>
-              
-              <div className="flex flex-col sm:flex-row gap-4 justify-center mb-12">
-                <ChatButton />
-                
-                <Button variant="glass" size="xl" className="group">
-                  Explore All Universities
-                  <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
-                </Button>
-              </div>
 
+      <div className="min-h-screen bg-gradient-to-br from-background via-background to-primary/5">
+        <section className="pub-wrap py-6">
+          <div>
+            <div>
+              <h1>Find universities</h1>
+              <p className="mt-3 text-muted-foreground">Discover World's Top Universities</p>
+              <p>Explore prestigious universities across 25+ countries. From Ivy League to top European institutions, find your perfect academic home with our AI-powered matching system.</p>
               {/* Quick Stats */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
+              <div className="pub-metrics">
                 <div className="text-center">
                   <div className="text-3xl font-bold gradient-text">500+</div>
                   <div className="text-sm text-muted-foreground">Partner Universities</div>
@@ -235,7 +216,7 @@ const Universities: React.FC = () => {
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
               <Input
-                placeholder="Search universities, cities, or programs..."
+                aria-label="Course or university" placeholder="Course or university"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 className="pl-10"
@@ -245,7 +226,7 @@ const Universities: React.FC = () => {
             {/* Filter Row */}
             <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
               <Select value={selectedCountry} onValueChange={setSelectedCountry}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Country">
                   <SelectValue placeholder="Country" />
                 </SelectTrigger>
                 <SelectContent>
@@ -257,7 +238,7 @@ const Universities: React.FC = () => {
               </Select>
 
               <Select value={selectedDegree} onValueChange={setSelectedDegree}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Degree Type">
                   <SelectValue placeholder="Degree Type" />
                 </SelectTrigger>
                 <SelectContent>
@@ -271,7 +252,7 @@ const Universities: React.FC = () => {
               </Select>
 
               <Select value={selectedField} onValueChange={setSelectedField}>
-                <SelectTrigger>
+                <SelectTrigger aria-label="Field of Study">
                   <SelectValue placeholder="Field of Study" />
                 </SelectTrigger>
                 <SelectContent>
@@ -284,7 +265,7 @@ const Universities: React.FC = () => {
 
               <Input
                 type="number"
-                placeholder="Max Budget (USD)"
+                aria-label="Annual budget in USD" placeholder="Max Budget (USD)"
                 value={maxBudget}
                 onChange={(e) => setMaxBudget(e.target.value)}
               />
@@ -299,18 +280,18 @@ const Universities: React.FC = () => {
         {/* Results Count */}
         <div className="mb-6">
           <p className="text-muted-foreground">
-            Showing {filteredUniversities.length} of {universities.length} universities
+            Showing {Math.min(visible,filteredUniversities.length)} of {universities.length} universities
           </p>
         </div>
 
         {/* University Cards */}
         <div className="grid gap-6">
-          {filteredUniversities.map(university => (
+          {filteredUniversities.slice(0,visible).map(university => (
             <Card key={university.id} className="bg-card/80 backdrop-blur-sm border-primary/20 hover:border-primary/40 transition-all duration-300">
               <CardHeader>
                 <div className="flex justify-between items-start">
                   <div>
-                    <CardTitle className="text-xl mb-2 flex items-center gap-2">
+                    <CardTitle className="text-xl mb-2 flex flex-wrap items-center gap-2">
                       {university.name}
                       {university.is_tie_up && (
                         <Badge variant="secondary" className="bg-primary/20 text-primary">
@@ -318,12 +299,12 @@ const Universities: React.FC = () => {
                         </Badge>
                       )}
                     </CardTitle>
-                    <div className="flex items-center gap-4 text-muted-foreground text-sm">
+                    <div className="flex flex-wrap items-center gap-4 text-muted-foreground text-sm">
                       <div className="flex items-center gap-1">
                         <MapPin className="w-4 h-4" />
-                        {university.city}, {university.country}
+                        {[university.city,university.country].filter(Boolean).join(', ')}
                       </div>
-                      {university.ranking && (
+                      {university.ranking > 0 && (
                         <div className="flex items-center gap-1">
                           <Award className="w-4 h-4" />
                           Rank #{university.ranking}
@@ -337,16 +318,17 @@ const Universities: React.FC = () => {
                 </div>
                 <p className="text-muted-foreground">{university.description}</p>
               </CardHeader>
-              
+
               <CardContent>
                 <div className="space-y-4">
+                  <p className="pub-kicker">From our university catalogue</p>
                   <h4 className="font-semibold flex items-center gap-2">
                     <GraduationCap className="w-4 h-4" />
                     Available Programs ({university.courses.length})
                   </h4>
-                  
+
                   <div className="grid gap-3">
-                    {university.courses.slice(0, 3).map(course => (
+                    {university.courses.slice(0,expanded.includes(university.id)?undefined:3).map(course => (
                       <div key={course.id} className="border rounded-lg p-4 bg-background/50">
                         <div className="flex justify-between items-start mb-2">
                           <h5 className="font-medium">{course.name}</h5>
@@ -354,21 +336,13 @@ const Universities: React.FC = () => {
                             {course.degree_type}
                           </Badge>
                         </div>
-                        
+
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-sm text-muted-foreground">
-                          <div className="flex items-center gap-1">
-                            <DollarSign className="w-4 h-4" />
-                            ${course.tuition_fee_usd?.toLocaleString()}/year
-                          </div>
-                          <div className="flex items-center gap-1">
-                            <Clock className="w-4 h-4" />
-                            {course.duration_months} months
-                          </div>
-                          <div className="flex items-center gap-1">
-                            IELTS: {course.ielts_requirement}
-                          </div>
+                          {course.tuition_fee_usd>0 && <span>US${course.tuition_fee_usd.toLocaleString()}/year</span>}
+                          {course.duration_months>0 && <span>{course.duration_months} months</span>}
+                          {course.ielts_requirement && <span>IELTS: {course.ielts_requirement}</span>}
                         </div>
-                        
+
                         <div className="mt-2 flex gap-2">
                           {course.scholarship_available && (
                             <Badge variant="secondary" className="text-xs">Scholarship Available</Badge>
@@ -382,26 +356,23 @@ const Universities: React.FC = () => {
                         </div>
                       </div>
                     ))}
-                    
+
                     {university.courses.length > 3 && (
-                      <Button variant="outline" size="sm" className="group">
-                        View {university.courses.length - 3} More Programs
+                      <Button variant="outline" size="sm" className="group" aria-expanded={expanded.includes(university.id)}
+                        onClick={()=>setExpanded(ids=>ids.includes(university.id)?ids.filter(id=>id!==university.id):[...ids,university.id])}>
+                        {expanded.includes(university.id)?'Show fewer programs':'View '+(university.courses.length-3)+' More Programs'}
                         <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-1 transition-transform" />
                       </Button>
                     )}
                   </div>
                 </div>
-                
+
                 {/* University Actions */}
                 <div className="mt-6 pt-4 border-t border-border/50">
-                  <div className="flex gap-3">
-                    <ChatButton />
-                    <Button variant="outline" size="sm" className="flex-1">
-                      Download Brochure
-                    </Button>
-                    <Button variant="outline" size="sm" className="flex-1">
-                      Apply Now
-                    </Button>
+                  <div className="pub-links">
+                    <a href="/chat" className="pub-link alt">Ask about this university</a>
+                    <a href="mailto:krishna@flymasters.in?subject=Request%20a%20brochure">Request brochure</a>
+                    <a href="/auth">Apply Now</a>
                   </div>
                 </div>
               </CardContent>
@@ -419,6 +390,7 @@ const Universities: React.FC = () => {
         )}
 
         {/* Why Choose Our Universities Section */}
+        {filteredUniversities.length>visible && <button className="pub-link" onClick={()=>setVisible(n=>n+25)}>Show more universities</button>}
         <section className="mt-20">
           <div className="text-center mb-12">
             <h2 className="text-3xl font-bold mb-4">Why Choose Our Partner Universities?</h2>
@@ -426,7 +398,7 @@ const Universities: React.FC = () => {
               We've carefully selected top-tier institutions that offer the best opportunities for international students.
             </p>
           </div>
-          
+
           <div className="grid md:grid-cols-3 gap-8 mb-12">
             <Card className="text-center bg-card/50 backdrop-blur-sm">
               <CardContent className="pt-8">
@@ -437,7 +409,7 @@ const Universities: React.FC = () => {
                 <p className="text-muted-foreground">Universities ranked in top 200 globally with excellent academic reputation.</p>
               </CardContent>
             </Card>
-            
+
             <Card className="text-center bg-card/50 backdrop-blur-sm">
               <CardContent className="pt-8">
                 <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -447,7 +419,7 @@ const Universities: React.FC = () => {
                 <p className="text-muted-foreground">Comprehensive support services for international students throughout their journey.</p>
               </CardContent>
             </Card>
-            
+
             <Card className="text-center bg-card/50 backdrop-blur-sm">
               <CardContent className="pt-8">
                 <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -472,9 +444,7 @@ const Universities: React.FC = () => {
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <ChatButton />
-                <Button variant="outline" size="lg" className="bg-white text-primary hover:bg-white/90">
-                  📞 Call +91 9502127788
-                </Button>
+                <a className="pub-link alt" href="tel:+919010425365">Call +91 90104 25365</a>
               </div>
             </div>
           </Card>
@@ -485,4 +455,6 @@ const Universities: React.FC = () => {
   );
 };
 
-export default Universities;
+export default function UniversitiesPage(){
+  return <PublicFrame page="Universities"><Universities/></PublicFrame>;
+}

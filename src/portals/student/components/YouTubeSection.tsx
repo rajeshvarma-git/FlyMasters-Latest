@@ -1,8 +1,9 @@
+import {PublicVideo} from '@student/public/PublicVideo';
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@student/components/ui/card';
 import { Button } from '@student/components/ui/button';
 import { Badge } from '@student/components/ui/badge';
-import { Play, Youtube, ExternalLink } from 'lucide-react';
+import { Youtube, ExternalLink } from 'lucide-react';
 import { supabase } from '@student/integrations/supabase/client';
 import {
   Carousel,
@@ -50,7 +51,7 @@ const YouTubeSection = () => {
       .eq('is_active', true)
       .order('display_order')
       .limit(6);
-    
+
     if (data) setVideos(data);
   };
 
@@ -60,16 +61,8 @@ const YouTubeSection = () => {
       .select('*')
       .eq('section_key', 'youtube_section')
       .single();
-    
+
     if (data) setContent(data);
-  };
-
-  const getYouTubeThumbnail = (videoId: string) => {
-    return `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
-  };
-
-  const openVideo = (videoUrl: string) => {
-    window.open(videoUrl, '_blank', 'noopener,noreferrer');
   };
 
   if (!content || videos.length === 0) return null;
@@ -108,31 +101,21 @@ const YouTubeSection = () => {
             <CarouselContent className="-ml-2 md:-ml-4">
               {videos.map((video, index) => (
                 <CarouselItem key={video.id} className="pl-2 md:pl-4 md:basis-1/2 lg:basis-1/3">
-                  <Card 
-                    className="glass-card group hover-scale cursor-pointer animate-fade-in" 
+                  <Card
+                    className="glass-card group animate-fade-in"
                     style={{animationDelay: `${index * 0.1}s`}}
-                    onClick={() => openVideo(video.video_url)}
                   >
                     <CardHeader className="p-0">
                       <div className="relative aspect-video overflow-hidden rounded-t-lg">
-                        <img
-                          src={video.thumbnail_url || getYouTubeThumbnail(video.video_id)}
-                          alt={video.title}
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        />
-                        <div className="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-                          <div className="bg-red-600 rounded-full p-4 shadow-lg transform scale-90 group-hover:scale-100 transition-transform duration-300">
-                            <Play className="w-8 h-8 text-white fill-white" />
-                          </div>
-                        </div>
+                        <PublicVideo url={video.video_id || video.video_url} title={video.title} thumbnail={video.thumbnail_url}/>
                         {video.is_featured && (
-                          <Badge className="absolute top-3 left-3 bg-red-600 hover:bg-red-700">
+                          <Badge className="pointer-events-none absolute top-3 left-3 bg-red-600 hover:bg-red-700">
                             Featured
                           </Badge>
                         )}
-                        <Badge 
-                          variant="secondary" 
-                          className="absolute top-3 right-3 bg-black/50 text-white border-0"
+                        <Badge
+                          variant="secondary"
+                          className="pointer-events-none absolute top-3 right-3 bg-black/50 text-white border-0"
                         >
                           {video.video_type}
                         </Badge>
@@ -169,17 +152,17 @@ const YouTubeSection = () => {
                 Join thousands of subscribers and get the latest study abroad tips, success stories, and expert guidance directly from our counselors.
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <Button 
-                  size="lg" 
+                <Button
+                  size="lg"
                   className="bg-red-600 hover:bg-red-700 text-white"
                   onClick={() => window.open(content.cta_link || 'https://youtube.com/@flymasters', '_blank')}
                 >
                   <Youtube className="w-5 h-5 mr-2" />
                   {content.cta_text || 'Subscribe to Our Channel'}
                 </Button>
-                <Button 
-                  variant="outline" 
-                  size="lg" 
+                <Button
+                  variant="outline"
+                  size="lg"
                   className="group border-red-200 hover:border-red-300"
                   onClick={() => window.open(content.cta_link || 'https://youtube.com/@flymasters', '_blank')}
                 >

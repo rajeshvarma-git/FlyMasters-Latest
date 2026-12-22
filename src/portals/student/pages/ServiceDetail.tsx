@@ -1,3 +1,4 @@
+import { PublicFrame } from '@student/public/PublicFrame';
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { Helmet } from 'react-helmet-async';
@@ -17,7 +18,6 @@ import {
   MessageCircle,
 } from 'lucide-react';
 import { supabase } from '@student/integrations/supabase/client';
-import Header from '@student/components/Header';
 import { SERVICE_DETAILS, slugifyService } from '@student/lib/serviceDetails';
 
 const iconMap = {
@@ -46,6 +46,7 @@ const ServiceDetail = () => {
   const details = slug ? SERVICE_DETAILS[slug] : undefined;
 
   useEffect(() => {
+    let current = true;
     const load = async () => {
       setLoading(true);
       const { data } = await supabase
@@ -54,11 +55,13 @@ const ServiceDetail = () => {
         .eq('is_active', true);
 
       const match = (data || []).find((row) => slugifyService(row.service_name) === slug) || null;
+      if (!current) return;
       setService(match);
       setLoading(false);
     };
 
-    if (slug) load();
+    if (slug) void load();
+    return () => { current = false; };
   }, [slug]);
 
   const Icon = useMemo(() => {
@@ -66,22 +69,13 @@ const ServiceDetail = () => {
     return iconMap[key] || GraduationCap;
   }, [service]);
 
-  if (loading) {
+  // The guide copy ships with this route. Paint it immediately while the
+  // active offering, icon and short description are being fetched.
+  if (!loading && !service) {
     return (
       <>
-        <Header />
-        <div className="min-h-screen pt-24 flex items-center justify-center">
-          <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary" />
-        </div>
-      </>
-    );
-  }
 
-  if (!service) {
-    return (
-      <>
-        <Header />
-        <div className="min-h-screen pt-24 px-4 flex items-center justify-center">
+        <div className="min-h-screen pt-8 px-4 flex items-center justify-center">
           <Card className="max-w-md">
             <CardContent className="p-8 text-center space-y-4">
               <h1 className="text-2xl font-bold">Service not found</h1>
@@ -96,51 +90,55 @@ const ServiceDetail = () => {
     );
   }
 
-  const features = service.features || [];
+  const features = service?.features?.length ? service.features : details?.outcomes || [];
 
   return (
     <>
-      <Helmet>
+      {service && <Helmet>
         <title>{service.service_name} | Fly Masters</title>
-        <meta name="description" content={details?.longDescription || service.description} />
-      </Helmet>
-      <Header />
+        <meta name="description" content={details?.longDescription || service?.description} />
+      </Helmet>}
 
-      <div className="min-h-screen pt-24 pb-16 bg-gradient-to-br from-background via-background to-primary/5">
+
+      <div className="pub-service-body min-h-screen pt-8 pb-16 bg-gradient-to-br from-background via-background to-primary/5">
         <div className="container mx-auto px-4 md:px-6 max-w-4xl">
           <Button variant="ghost" className="mb-6 -ml-2" asChild>
-            <Link to="/">
+            <Link to="/#services">
               <ArrowLeft className="w-4 h-4 mr-2" />
               Back to services
             </Link>
           </Button>
 
-          <div className="flex items-start gap-4 mb-8">
+          {service ? <div className="pub-service-heading">
             <div className="w-16 h-16 rounded-2xl bg-gradient-primary/10 flex items-center justify-center flex-shrink-0">
               <Icon className="w-8 h-8 text-primary" />
             </div>
             <div>
-              <div className="flex items-center gap-2 mb-2">
+              <div className="flex flex-wrap items-center gap-2 mb-2">
                 <h1 className="text-3xl md:text-4xl font-bold">{service.service_name}</h1>
                 {service.is_popular && <Badge className="bg-gradient-primary text-white">Popular</Badge>}
               </div>
               <p className="text-lg text-muted-foreground">{service.description}</p>
             </div>
-          </div>
+          </div> : <div className="pub-service-heading" role="status" aria-label="Loading service">
+            <div className="w-16 h-16" />
+            <div className="h-24 rounded-lg bg-muted" />
+          </div>}
 
-          <Card className="mb-8">
+          {(details || service) && <Card className="mb-8">
             <CardContent className="p-6 md:p-8 space-y-4">
               <h2 className="text-xl font-semibold">{details?.headline || 'How Fly Masters helps'}</h2>
               <p className="text-muted-foreground leading-relaxed">
-                {details?.longDescription || service.description}
+                {details?.longDescription || service?.description}
               </p>
             </CardContent>
-          </Card>
+          </Card>}
 
+          {service && <>
           <div className="grid md:grid-cols-2 gap-6 mb-8">
-            <Card>
+            {features.length > 0 && <Card>
               <CardContent className="p-6 space-y-3">
-                <h2 className="text-lg font-semibold">What is included</h2>
+                <h2 className="text-lg font-semibold">What you get</h2>
                 {features.map((feature) => (
                   <div key={feature} className="flex items-start gap-2">
                     <Check className="w-4 h-4 text-primary mt-1 flex-shrink-0" />
@@ -148,7 +146,7 @@ const ServiceDetail = () => {
                   </div>
                 ))}
               </CardContent>
-            </Card>
+            </Card>}
 
             <Card>
               <CardContent className="p-6 space-y-3">
@@ -183,18 +181,19 @@ const ServiceDetail = () => {
           )}
 
           <Card className="bg-gradient-primary/10 border-primary/20">
-            <CardContent className="p-8 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <CardContent className="p-6 flex flex-col items-center justify-between gap-4">
               <div>
-                <h2 className="text-xl font-bold mb-1">Ready to start?</h2>
+                <h2 className="text-xl font-bold mb-1">Talk to a counselor</h2>
                 <p className="text-muted-foreground">Talk to our AI advisor or a counselor about {service.service_name.toLowerCase()}.</p>
               </div>
-              <div className="flex flex-col sm:flex-row gap-3">
+              <div className="flex flex-wrap gap-3">
                 <Button asChild>
                   <Link to={details?.ctaPath || '/chat'}>
                     {details?.ctaLabel || 'Get Started'}
                     <ArrowRight className="w-4 h-4 ml-2" />
                   </Link>
                 </Button>
+                <a href="tel:+919010425365" className="pub-link alt">Call +91 90104 25365</a>
                 <Button variant="outline" asChild>
                   <Link to="/chat">
                     <MessageCircle className="w-4 h-4 mr-2" />
@@ -204,10 +203,14 @@ const ServiceDetail = () => {
               </div>
             </CardContent>
           </Card>
+          </>}
         </div>
       </div>
     </>
   );
 };
 
-export default ServiceDetail;
+export default function ServiceDetailPage(){
+  const {slug}=useParams();
+  return <PublicFrame page="ServiceDetail"><ServiceDetail key={slug}/></PublicFrame>;
+}

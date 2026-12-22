@@ -1,3 +1,4 @@
+import {PublicFrame} from '@student/public/PublicFrame';
 import {useEffect,useState} from "react";
 import {supabase} from "@student/integrations/supabase/client";
 import {apiUrl} from "@student/lib/apiBase";
@@ -84,8 +85,12 @@ function PublicDeletion(){
 }
 
 export function PublicInfo({page}:{page:string}){
-  return <main className="mx-auto max-w-xl space-y-5 p-8">
-    <h1 className="text-2xl font-semibold">Fly Masters · {page==="privacy"?"Privacy policy":page==="terms"?"Terms of use":"Delete your account"}</h1>
+  return <PublicFrame page={page}><section className="pub-sheet pub-panel space-y-5">
+    {page!=='delete-account' && <nav aria-label="Policies" className="pub-links">
+      <a aria-current={page==='privacy'?'page':undefined} href="/privacy">Privacy</a>
+      <a aria-current={page==='terms'?'page':undefined} href="/terms">Terms</a>
+    </nav>}
+    <h1 className="text-2xl font-semibold">{page==="privacy"?"Privacy policy":page==="terms"?"Terms of use":"Delete your account"}</h1>
     {page==="delete-account"?<PublicDeletion/>:<p>Draft placeholder. Fly Masters must provide and approve this policy before public release.</p>}
-  </main>;
+  </section></PublicFrame>;
 }

@@ -727,6 +727,211 @@ Full suite 1,138 pass, 1 skip, 0 fail. Typecheck, `build` and `build:student` pa
 
 From 419dc96 on feat/student-redesign. Clean Node 20 install without the Sentry override, PostgreSQL 1,223/1,223, typecheck and both builds passed. Chrome recorded 46 synthetic checks at 390 and 1280 px including Show results, unrated cards without a chip, a single Accepted passport with no edit controls, and rejected transcripts with the reason and Re-upload. Only display rows are grouped. Server refusals surface in the document alert. No production data, merge or deployment. LAUNCH-A present at e271cd6. PR #61 was read separately. Real activation after prior approval and rejection must be verified on the integrated revision.
 
+
+## UI-2 public site
+
+22 December 2026 · Local review on `feat/public-redesign` from `f73fecd`. Compared with main `ea0b6ae`. No merge, deployment or production changes.
+
+The shared header, footer and media helpers landed in `a8da20c`. Landing `7f58c5c`, universities `3323099`, country guides `317940e`, services `db12e3a`, chat `4fb433c`, policies, deletion and 404 `cd21159`, and travel `18f13b0` followed. The contact action opens an email draft. The signed-out chat introduction leads to sign-in. Existing USD fees stay in USD without a verified conversion rate.
+
+Clean npm install with UPDATE_SENTRY_CAPACITOR unset, Node 20.20.2, isolated PostgreSQL. All 1,213 tests passed with zero skips. Typecheck, web and student-native builds passed.
+
+Playwright checked the four pages below plus /chat, /privacy, /terms, /delete-account, /travel and a missing URL at 360, 390 and 1280 px. All 30 combinations passed with no horizontal overflow, console errors, uncaught page errors or CSP violations. The screenshot runner switched from network idle to the rendered page after an initial timeout. Empty country and service cards were corrected before the final pass. Extra checks covered country filtering, expansion, search, reset, mobile navigation, sign-in handoff and a simulated deletion receipt. No live code or message was sent.
+
+### Lighthouse mobile before UI-2
+
+| Page | Performance | Accessibility | Best practices | SEO |
+| --- | ---: | ---: | ---: | ---: |
+| / | 70 | 96 | 100 | 100 |
+| /universities | 68 | 88 | 100 | 100 |
+| /destinations/united-kingdom | 67 | 88 | 100 | 100 |
+| /services/university-selection | 69 | 95 | 100 | 100 |
+
+### Lighthouse mobile after UI-2
+
+| Page | Performance | Accessibility | Best practices | SEO |
+| --- | ---: | ---: | ---: | ---: |
+| / | 69 | 100 | 100 | 100 |
+| /universities | 68 | 98 | 100 | 100 |
+| /destinations/united-kingdom | 66 | 98 | 100 | 100 |
+| /services/university-selection | 54 | 100 | 100 | 100 |
+
+Lighthouse local mobile runs used synthetic data and the built web app. Runs with missing navigation traces (NO_NAVSTART) were discarded. The first valid result per route is shown. Service performance fell from 69 to 54 and needs a repeat check on representative hardware before approval. Single runs vary with machine load. These scores do not measure production latency.
+
+**Next check** · Review [claims, media, service scope, contacts and policy drafts](public-site-client-review.md) with the client. Rebase after UI-1 merges and repeat with approved content. Real communications, native device behaviour and client approval remain unverified.
+
+
+## 22 Dec 2026 · UI-2 review 359a02a. Services performance still variable. Recheck the 69 target before approval.
+
+From 3f2a37a on feat/public-redesign. On /services/university-selection the local mobile trace attributed a 0.324 layout shift to the footer beneath a short spinner. The largest content element was the guide paragraph waiting on service data. There was no video on that page. Reserve viewport space and render bundled guide copy while active service data loads. No content removed. The shared entry and App scripts and styles transferred about 646 KB uncompressed compared with roughly 7 KB for the Services chunk.
+
+Historical scores were 69 then 54. A fresh baseline scored 38, and the intermediate layout fix scored 66. The first three valid final Lighthouse mobile results scored 53, 71 and 58 (median 58). Layout shift fell to 0.010–0.018. Total blocking time varied from 52 to 785 ms. Accessibility, best practices and SEO scored 100 each. Discarded missing navigation traces. A separate pinned Chromium attempt produced no valid scores. Keep performance open until repeatable on a representative machine.
+
+The country and home players wait for a tap. The enforced CSP test loaded a lazy thumbnail and opened one simulated player. Existing img-src https permits img.youtube.com and frame-src explicitly permits www.youtube-nocookie.com. The bare host is not used. No server edits. Local tests used synthetic fixtures with no external playback. All 30 page and width combinations passed. Clean install with Sentry override unset, Node 20, isolated PostgreSQL 1,213/1,213, typecheck and both builds passed. No merge, deployment or production changes.
+
+
+## UI-2 Services mobile verification · 22 Dec 2026
+
+The unchanged public branch at `3b94551` cleared the 69 target with a median of **71**. Five consecutive valid Lighthouse 12.8.2 mobile runs, each with a fresh Chrome profile. Local static production build, synthetic service data, enforced CSP, /services/university-selection. No other test jobs ran alongside these measurements. No traces discarded.
+
+| Run | Performance | LCP seconds | TBT ms | CLS |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 72 | 5.181 | 15 | 0.010 |
+| 2 | 70 | 5.646 | 15 | 0.000 |
+| 3 | 71 | 5.323 | 10 | 0.010 |
+| 4 | 71 | 5.342 | 13 | 0.018 |
+| 5 | 71 | 5.341 | 6 | 0.010 |
+| Median | 71 | 5.341 | 13 | 0.010 |
+
+All five largest contentful paints were the service guide paragraph under the heading, `div.container > div.rounded-lg > div.p-6 > p.text-muted-foreground`. This text already paints from bundled copy while service data loads. The page has no hero image or video request. Each run transferred 762,509 bytes. Accessibility, best practices and SEO each scored 100 throughout.
+
+### Five largest requests
+
+| Asset | Transfer bytes | Request ms |
+| --- | ---: | ---: |
+| `App-CIFIZktU.js` | 250,599 | 7.0 |
+| `index-C6UTl5_9.js` | 240,918 | 6.6 |
+| `index-BEtVX4xs.css` | 136,795 | 4.1 |
+| `App-BH4r5Var.css` | 17,763 | 11.4 |
+| `plus-jakarta-sans-latin-500-normal-Bf-nb4oT.woff2` | 13,613 | 6.5 |
+
+### Five largest JavaScript requests
+
+| Asset | Transfer bytes | Request ms |
+| --- | ---: | ---: |
+| `App-CIFIZktU.js` | 250,599 | 7.0 |
+| `index-C6UTl5_9.js` | 240,918 | 6.6 |
+| `ServiceDetail-Dcoc6cmM.js` | 7,450 | 4.9 |
+| `serviceDetails-BtzQzUVN.js` | 7,156 | 7.5 |
+| `log-out-CRtwhLLm.js` | 3,279 | 6.5 |
+
+### Five slowest requests, all JavaScript
+
+| Asset | Transfer bytes | Request ms |
+| --- | ---: | ---: |
+| `users-C8tEY_5t.js` | 1,800 | 19.6 |
+| `smartphone-BRzGsojR.js` | 1,693 | 19.6 |
+| `log-in-n9151LHK.js` | 1,755 | 19.2 |
+| `plane-CSqjZnjc.js` | 1,797 | 19.2 |
+| `phone-qcVW9lle.js` | 1,890 | 14.5 |
+
+Times are medians of local network end minus request start for each URL. These timings exclude waiting for earlier scripts to discover an asset. Lighthouse simulates a mobile connection for the overall score. Production network timings may differ.
+
+The earlier three-run median was 58 with 532 ms median total blocking time. The repeat fell to 13 ms on the same assets. That difference is consistent with host contention, although it cannot prove the original cause. The student shell still precedes the lazy Services chunk. The two large scripts and global CSS account for 628,312 bytes. An independent public entry would require preserving verification, session handling and navigation across both shells. The requested threshold passed without changing those paths. No new preload or split was added.
+
+The clean Node 20 rebuild produced matching entry, App and ServiceDetail asset hashes. No Sentry install override. Isolated PostgreSQL 1,213 passed, zero skips. Typecheck, web and student-native builds passed. Local Chrome checked 10 paths at 360, 390 and 1280 px. No overflow, CSP violations or console errors. Media requests used local stand-ins. No deployment or client approval.
+
+## UI-2 Services mobile performance
+
+22 December 2026 · 4d2c74e · Review build based on b530270. Clean npm ci with UPDATE_SENTRY_CAPACITOR unset, Node 20 with NODE_ENV=test and disposable local PostgreSQL including student redesign tests (1,231/1,231), typecheck, web build and student-native build passed. No production changes.
+
+Compared the local production build at 203c766 (main integrated) with 4d2c74e. Playwright checked ten public routes or templates at 360, 390 and 1280 px with no horizontal overflow, console errors or CSP violations. Five interaction checks covered tap-to-play video, university search, service navigation, synthetic deletion and the chat sign-in link.
+
+Five mobile Lighthouse runs per build on /services/university-selection. The earlier 53/71/58 spread did not reproduce. Median performance rose from 71 to 72 against a target of 69. The LCP element was the service guide paragraph (p.text-muted-foreground). LCP fell from 5.494 to 5.346 seconds. Median TBT rose from 2 to 7 ms. Text paint remains slow despite meeting the score target.
+
+Service copy already rendered before the network fetch and embedded players already loaded on tap. Deferred the verification gate and unrelated route components and avoided mounting the extra mobile header on Services. The shared App script shrank from 251,296 to 205,905 transfer bytes. The index script still transfers 242,162 bytes. Median total transfer rose from 765,416 to 767,019 bytes with variable icon loading. No content removed. Tables rank median transfer bytes and network durations for requests observed across runs. Local request times exclude Lighthouse simulated throttling.
+
+### Before splitting public dependencies
+
+| Run | Performance | LCP seconds | TBT ms | CLS |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 71 | 5.494 | 0 | 0.010 |
+| 2 | 71 | 5.487 | 0 | 0.000 |
+| 3 | 71 | 5.494 | 2 | 0.010 |
+| 4 | 70 | 5.635 | 25 | 0.010 |
+| 5 | 68 | 5.649 | 19 | 0.000 |
+| Median | 71 | 5.494 | 2 | 0.010 |
+
+**Top five requests by size**
+
+| Asset | Transfer bytes | Request ms |
+| --- | ---: | ---: |
+| `App-Df_OgClN.js` | 251,296 | 7.4 |
+| `index-D78MOk4J.js` | 242,082 | 4.4 |
+| `index-CxDVZif8.css` | 137,660 | 4.2 |
+| `App-CpcPmvzh.css` | 17,944 | 7.3 |
+| `plus-jakarta-sans-latin-500-normal-Bf-nb4oT.woff2` | 13,613 | 7.2 |
+
+**Top five requests by time**
+
+| Asset | Transfer bytes | Request ms |
+| --- | ---: | ---: |
+| `log-in-CX1ybg2W.js` | 1,755 | 12.6 |
+| `plane-B99Japdc.js` | 1,797 | 12.3 |
+| `smartphone-DqVZgloq.js` | 1,693 | 11.8 |
+| `users-DJRBfKsd.js` | 1,800 | 11.1 |
+| `phone-CWYHlmou.js` | 1,890 | 10.5 |
+
+**Top five scripts by size**
+
+| Asset | Transfer bytes | Request ms |
+| --- | ---: | ---: |
+| `App-Df_OgClN.js` | 251,296 | 7.4 |
+| `index-D78MOk4J.js` | 242,082 | 4.4 |
+| `ServiceDetail-LoyDcDuc.js` | 7,450 | 4.5 |
+| `serviceDetails-BtzQzUVN.js` | 7,156 | 5.6 |
+| `log-out-G2iWH7Kg.js` | 3,279 | 5.9 |
+
+**Top five scripts by time**
+
+| Asset | Transfer bytes | Request ms |
+| --- | ---: | ---: |
+| `log-in-CX1ybg2W.js` | 1,755 | 12.6 |
+| `plane-B99Japdc.js` | 1,797 | 12.3 |
+| `smartphone-DqVZgloq.js` | 1,693 | 11.8 |
+| `users-DJRBfKsd.js` | 1,800 | 11.1 |
+| `phone-CWYHlmou.js` | 1,890 | 10.5 |
+
+### After splitting public dependencies
+
+| Run | Performance | LCP seconds | TBT ms | CLS |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 71 | 5.488 | 11 | 0.000 |
+| 2 | 72 | 5.177 | 0 | 0.000 |
+| 3 | 72 | 5.346 | 7 | 0.000 |
+| 4 | 73 | 5.030 | 7 | 0.010 |
+| 5 | 71 | 5.458 | 0 | 0.000 |
+| Median | 72 | 5.346 | 7 | 0.000 |
+
+**Top five requests by size**
+
+| Asset | Transfer bytes | Request ms |
+| --- | ---: | ---: |
+| `index-DRBaRyb2.js` | 242,162 | 5.4 |
+| `App-D-jejFxI.js` | 205,905 | 8.4 |
+| `index-CxDVZif8.css` | 137,660 | 3.6 |
+| `icon-192.png` | 44,948 | 2.8 |
+| `plus-jakarta-sans-latin-500-normal-Bf-nb4oT.woff2` | 13,613 | 8.9 |
+
+**Top five requests by time**
+
+| Asset | Transfer bytes | Request ms |
+| --- | ---: | ---: |
+| `log-in-Bk1QIMKR.js` | 1,764 | 12.1 |
+| `plane-DTCzPbV_.js` | 1,806 | 11.8 |
+| `graduation-cap-BPoJH-KU.js` | 1,836 | 10.2 |
+| `smartphone-BU9nAbzO.js` | 1,702 | 9.8 |
+| `arrow-right-CHa1Cwal.js` | 1,669 | 9.6 |
+
+**Top five scripts by size**
+
+| Asset | Transfer bytes | Request ms |
+| --- | ---: | ---: |
+| `index-DRBaRyb2.js` | 242,162 | 5.4 |
+| `App-D-jejFxI.js` | 205,905 | 8.4 |
+| `ServiceDetail-Bf0SQPUL.js` | 7,472 | 5.4 |
+| `serviceDetails-BtzQzUVN.js` | 7,156 | 6.0 |
+| `PublicFrame-B-eWO9_Y.js` | 4,308 | 5.4 |
+
+**Top five scripts by time**
+
+| Asset | Transfer bytes | Request ms |
+| --- | ---: | ---: |
+| `log-in-Bk1QIMKR.js` | 1,764 | 12.1 |
+| `plane-DTCzPbV_.js` | 1,806 | 11.8 |
+| `graduation-cap-BPoJH-KU.js` | 1,836 | 10.2 |
+| `smartphone-BU9nAbzO.js` | 1,702 | 9.8 |
+| `arrow-right-CHa1Cwal.js` | 1,669 | 9.6 |
 ## UI-1 student launch QA
 
 22 December 2026 · ed131d0 · Review build based on b530270. Clean npm ci with UPDATE_SENTRY_CAPACITOR unset, Node 20 with NODE_ENV=test and disposable local PostgreSQL including student redesign tests (1,231/1,231), typecheck, web build and student-native build passed. No production changes.

@@ -131,4 +131,6 @@ No additional product work is scheduled by this register. Follow the [ordered pl
 
 LAUNCH-A server update, 22 Dec. D16, D3, D10, D15, D8 and P3 implemented on development. D12 and D13 require client approval before enablement. [Verification limits](evidence.md#launch-a-server-fixes).
 
+
+22 Dec 2026 · UI-2 (18f13b0). Public chat directs visitors to sign in. Public deletion retains the WhatsApp code flow. Local fixtures only. Existing student acceptance criteria remain unchanged. [QA evidence](evidence.md#ui-2-public-site)
 LAUNCH-B · D10 requires verification at the new number before a profile change. BUG-17 requires one popup per recipient and alert, independent of unread state. See [evidence](evidence.md#launch-b).

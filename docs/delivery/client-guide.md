@@ -422,4 +422,21 @@ Only sourced replies show a catalogue or FAQ label. Scroll up to read earlier me
 
 Development preview, 22 Dec. A matching approved request counts once on the checklist. Students cannot replace or delete approved files. Verify a new WhatsApp number before saving it. Staff can update intake while changing application status.
 
+
+## Public visitor journey · UI-2 preview
+
+```mermaid
+flowchart TD
+ A[Public home] --> B[Countries and services]
+ B --> C[Universities]
+ C --> D[Search and explore programs]
+ A --> E[Public advisor introduction]
+ E --> F[Sign in]
+ F --> G[Existing student verification and onboarding]
+ A --> H[Delete account]
+ H --> I[Request WhatsApp code]
+ I --> J[Confirm request and see receipt]
+```
+
+[Claims and content for client review](public-site-client-review.md)
 To change WhatsApp, open Profile → Change number. Enter the new number with its country code. Select Send code and enter the code received there. Verify and update saves it. Cancel leaves the old number active.

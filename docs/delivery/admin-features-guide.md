@@ -291,6 +291,7 @@ Communication, templates, chat oversight and automation. See [conversation and e
 
 ## Status tracker
 
+22 Dec 2026 · [UI-2 Services mobile performance · 4d2c74e](evidence.md#ui-2-services-mobile-performance). Public Services mobile Lighthouse median 72. Public page layouts and synthetic interactions passed locally. Content review pending. Admin permissions unchanged.
 22 Dec 2026 · [UI-1 student launch QA · ed131d0](evidence.md#ui-1-student-launch-qa). Student filters omit loaded counts. Documents V2, 48 px mobile controls and the QA build passed local checks. Physical device review pending. Admin permissions unchanged.
 22 Dec · LAUNCH-B Admin loading and alert delivery tested locally. Browser confirmation pending.
 
@@ -300,6 +301,12 @@ Communication, templates, chat oversight and automation. See [conversation and e
 
 **21 Dec 2026 · LAUNCH-A (development only).** Branch access, reminders, staff mobile and APK workflow changes. Local Node 20 suite passed 1,134/1,134. Visual 360 px QA, signed artifact and live timings pending. [Evidence](evidence.md#launch-a).
 22 Dec 2026 · UI-1 review db8bed6. Student filters, fit chips and document status passed local checks. Rebase and repeat after Documents V2 and LAUNCH-A merge. No Admin feature status changed. Client acceptance pending. [Evidence](evidence.md)
+
+22 Dec 2026 · UI-2 at 3b94551. Local Services mobile median 71 over five runs. [Metrics and request sizes](evidence.md#ui-2-services-mobile-verification--22-dec-2026). No Admin status changed. Local browser and build checks passed. Client acceptance pending.
+
+22 Dec 2026 · UI-2 review 359a02a. Services performance still variable. Recheck the 69 target before approval. No Admin feature status changed. Client acceptance pending. [Evidence](evidence.md)
+
+22 Dec 2026 · UI-2 at 18f13b0. No Admin feature status changed. Public pages built and tested locally, with Chrome checks on synthetic data. Client approval and live verification pending. [Evidence](evidence.md#ui-2-public-site)
 
 **21 December 2026 · JOURNEY-2b CSP · 4585afd.** Counselor document preview, Finance invoices and public video embeds built. Node 20 focused checks passed 20/20. Visible browser, production reporting and owner approval pending. Finance availability and permissions unchanged.
 

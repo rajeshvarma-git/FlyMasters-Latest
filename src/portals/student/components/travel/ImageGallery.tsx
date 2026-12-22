@@ -1,3 +1,4 @@
+import {publicImage} from '@shared/publicMedia';
 import { useState } from 'react';
 import { Dialog, DialogContent } from '@student/components/ui/dialog';
 import { Button } from '@student/components/ui/button';
@@ -30,7 +31,7 @@ export default function ImageGallery({ images, packageName }: ImageGalleryProps)
         {images.map((image, index) => (
           <GalleryImage
             key={index}
-            src={image}
+            src={publicImage(image)}
             alt={`${packageName} - Image ${index + 1}`}
             onClick={() => setSelectedImage(index)}
           />
@@ -63,7 +64,7 @@ export default function ImageGallery({ images, packageName }: ImageGalleryProps)
                 )}
 
                 <img
-                  src={images[selectedImage]}
+                  src={publicImage(images[selectedImage])}
                   alt={`${packageName} - Image ${selectedImage + 1}`}
                   className="max-w-full max-h-full object-contain"
                 />
@@ -104,7 +105,7 @@ function GalleryImage({ src, alt, onClick }: { src: string; alt: string; onClick
       ) : (
         <>
           <img
-            src={imageSrc}
+            src={publicImage(imageSrc)}
             alt={alt}
             className="w-full h-full object-cover transition-transform group-hover:scale-110"
           />

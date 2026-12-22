@@ -4,7 +4,7 @@ import "@fontsource/plus-jakarta-sans/latin-600.css";
 import "@fontsource/plus-jakarta-sans/latin-700.css";
 import "@fontsource/plus-jakarta-sans/latin-800.css";
 import {isStoreReview} from "./lib/studentPreviewMock";
-import {PublicInfo} from "./components/StoreInfo";
+const PublicInfo = lazy(() => import("./components/StoreInfo").then(m => ({default:m.PublicInfo})));
 import { lazy } from "react";
 import React, { useEffect } from 'react';
 import { Toaster } from "@student/components/ui/toaster";
@@ -13,11 +13,14 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Routes, Route, useLocation } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
 const VerifiedStudentCaseChat = lazy(() => import("@student/components/dashboard/student/StudentCaseChat").then(module => ({ default: module.VerifiedStudentCaseChat })));
-import { WhatsAppVerificationGate } from "@student/components/whatsapp/WhatsAppVerificationGate";
+// The shared access boundary still gates every signed-in navigation. Visitors
+// should not have to download the OTP composer to read a public service.
+import './redesign/student.css';
+const WhatsAppVerificationGate = lazy(() => import("@student/components/whatsapp/WhatsAppVerificationGate").then(m => ({default:m.WhatsAppVerificationGate})));
 import { AuthProvider, useAuth } from "@student/hooks/useAuth";
 import { PWAInstallPrompt } from "@student/components/PWAInstallPrompt";
 import { Connectivity } from './redesign/Me';
-import { MobileHeader } from "@student/components/MobileHeader";
+const MobileHeader = lazy(() => import("@student/components/MobileHeader").then(m => ({default:m.MobileHeader})));
 import { MobileAssistiveTouch } from "@student/components/mobile/MobileAssistiveTouch";
 import { isPortalRoute } from "@student/hooks/useRouteContext";
 const Index = lazy(() => import("./pages/Index"));
@@ -25,7 +28,7 @@ const Auth = lazy(() => import("./pages/Auth"));
 const Chat = lazy(() => import("./pages/Chat"));
 const Universities = lazy(() => import("./pages/Universities"));
 const Dashboard = lazy(() => import("./pages/Dashboard"));
-import NotFound from "./pages/NotFound";
+const NotFound = lazy(() => import("./pages/NotFound"));
 const CountryDetail = lazy(() => import("./pages/CountryDetail"));
 const Travel = lazy(() => import("./pages/Travel"));
 const ServiceDetail = lazy(() => import("./pages/ServiceDetail"));
@@ -34,7 +37,8 @@ const queryClient = new QueryClient();
 
 function MobileShell({ children }: { children: React.ReactNode }) {
   const location = useLocation();
-  const showPublicMobile = !isPortalRoute(location.pathname) && location.pathname !== '/auth';
+  // ServiceDetail already renders the public header, including its mobile menu.
+  const showPublicMobile = !location.pathname.startsWith('/services/') && !isPortalRoute(location.pathname) && location.pathname !== '/auth';
 
   return (
     <>

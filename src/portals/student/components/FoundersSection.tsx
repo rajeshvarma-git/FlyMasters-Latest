@@ -1,3 +1,4 @@
+import {publicImage, publicVideo} from '@shared/publicMedia';
 import React, { useState, useEffect } from 'react';
 import { supabase } from '@student/integrations/supabase/client';
 import { Card, CardContent } from '@student/components/ui/card';
@@ -58,7 +59,7 @@ const FoundersSection = () => {
     <section className="py-20 px-4 relative overflow-hidden">
       {/* Background */}
       <div className="absolute inset-0 bg-gradient-to-b from-background via-primary/5 to-background" />
-      
+
       <div className="container mx-auto relative z-10 max-w-6xl">
         <div className="text-center mb-16">
           <div className="inline-flex items-center gap-2 px-6 py-3 rounded-full bg-primary/10 mb-6">
@@ -75,8 +76,8 @@ const FoundersSection = () => {
 
         <div className="grid md:grid-cols-2 gap-8 lg:gap-12">
           {founders.map((founder, index) => (
-            <Card 
-              key={founder.id} 
+            <Card
+              key={founder.id}
               className="glass-card overflow-hidden animate-fade-in hover:shadow-2xl transition-all duration-300"
               style={{ animationDelay: `${index * 0.2}s` }}
             >
@@ -84,8 +85,8 @@ const FoundersSection = () => {
                 <div className="flex flex-col">
                   {/* Image Section */}
                   <div className="relative h-80 overflow-hidden">
-                    <img
-                      src={founder.image_url || '/placeholder.svg'}
+                    <img loading="lazy" decoding="async"
+                      src={publicImage(founder.image_url) || '/placeholder.svg'}
                       alt={founder.name}
                       className="w-full h-full object-cover"
                       onError={(e) => {
@@ -94,7 +95,7 @@ const FoundersSection = () => {
                     />
                     {/* Gradient overlay */}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                    
+
                     {/* Name overlay */}
                     <div className="absolute bottom-0 left-0 right-0 p-6 text-white">
                       <h3 className="text-2xl font-bold mb-1">{founder.name}</h3>

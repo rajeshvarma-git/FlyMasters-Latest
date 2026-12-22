@@ -1,3 +1,4 @@
+import {publicImage, publicVideo} from '@shared/publicMedia';
 import React, { useEffect, useState } from 'react';
 import { Card, CardContent, CardHeader } from '@student/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@student/components/ui/avatar';
@@ -43,7 +44,7 @@ const TestimonialsSection = () => {
       .eq('is_featured', true)
       .order('display_order')
       .limit(4);
-    
+
     if (data) setTestimonials(data);
   };
 
@@ -53,7 +54,7 @@ const TestimonialsSection = () => {
       .select('*')
       .eq('section_key', 'testimonials_title')
       .single();
-    
+
     if (data) setContent(data);
   };
 
@@ -95,12 +96,12 @@ const TestimonialsSection = () => {
               <CardHeader>
                 <div className="flex items-start gap-4">
                   <Avatar className="w-16 h-16">
-                    <AvatarImage src={testimonial.image_url || undefined} />
+                    <AvatarImage src={publicImage(testimonial.image_url) || undefined} />
                     <AvatarFallback className="bg-gradient-primary text-white">
                       {getInitials(testimonial.student_name)}
                     </AvatarFallback>
                   </Avatar>
-                  
+
                   <div className="flex-1">
                     <div className="flex items-center gap-2 mb-2">
                       <h4 className="font-semibold text-lg">{testimonial.student_name}</h4>
@@ -116,7 +117,7 @@ const TestimonialsSection = () => {
                   </div>
                 </div>
               </CardHeader>
-              
+
               <CardContent>
                 <div className="relative">
                   <Quote className="w-8 h-8 text-primary/20 absolute -top-2 -left-2" />
