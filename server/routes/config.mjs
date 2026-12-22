@@ -1,4 +1,5 @@
 import { appLog } from "../lib/log.mjs";
+import { reconcileChecklistItems } from "../lib/checklistFiles.mjs";
 import {pendingRequests,approveErasure} from "../lib/erasure.mjs";
 import {sendVerificationEmail} from "../student/emailVerification.ts";
 import { statusInfo } from "../../src/shared/applicationJourney.ts";
@@ -764,6 +765,14 @@ router.post("/api/students/:id/checklists", counsellorOrAdmin, async (req, res) 
         ],
       );
     }
+    // Documents v2: files the student already has (approved through a request, Documents setup or
+    // another list) count straight away. Matching is by document name, not master row.
+    const linked = await reconcileChecklistItems(client, String(req.params.id), {
+      itemIds: (await client.query("SELECT id FROM student_checklist_items WHERE student_checklist_id=$1", [list.id])).rows.map(r => r.id),
+      actor: req.user.email || req.user.id,
+    });
+    const accepted = linked.filter(c => c.to === "accepted").length;
+    if (accepted > reused) reused = accepted;
     await client.query("COMMIT");
 
     await audit(req, "checklist.activate", "student_checklist", list.id, {
@@ -1210,7 +1219,7 @@ router.get("/api/alerts/feed", session, async (req, res) => {
       await refreshReminders(req.user, scopeFor(req.user), aliases);
     }
     const alerts = await pendingAlerts(req.user.id, { limit: Number(req.query.limit) || 50 });
-    const unread = alerts.length;
+    const unread = alerts[0]?.unread_total ?? alerts.length;
     if (alerts.length) {
       await pool.query(
         "UPDATE alert_queue SET delivered_at = COALESCE(delivered_at, now()) WHERE id = ANY($1::bigint[])",

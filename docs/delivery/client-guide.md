@@ -1,5 +1,10 @@
 # FlyMasters · Client walkthrough and training guide
 
+**Admin rollout · LAUNCH-A.** Admin access defaults to assigned branches. Super Admin stays global. Before deploying to an environment with global Admin access, set `ADMIN_ALL_BRANCHES=true` on the application service to preserve that access temporarily. Leave it off in already scoped environments. In Super Admin → Users → Admin branch coverage, review every account, assign explicit memberships and confirm zero missing with the owner. After approval remove the override, restart and verify both branches. An unassigned scoped Admin can lose access. The former enforcement setting has no effect.
+
+
+**21 Dec 2026 · LAUNCH-A (development only).** Branch access, reminders, staff mobile and APK workflow changes. Local Node 20 suite passed 1,134/1,134. Visual 360 px QA, signed artifact and live timings pending. [Evidence](evidence.md#launch-a).
+
 ### Finding universities
 
 Ask the advisor for a specific country, level and subject, for example “Suggest universities in Canada for MS in Computer Science.” The advisor uses saved preferences for missing criteria. Ask for “any country” to widen the search. Confirm fees and eligibility with your counselor.
@@ -414,6 +419,8 @@ flowchart TD
 ```
 
 Only sourced replies show a catalogue or FAQ label. Scroll up to read earlier messages and use New messages to return. In My Profile, type DELETE. Without the app, use /delete-account. Super Admin opens Deletion requests and reviews the deadline before approving permanent removal. Red indicates an overdue request. Check the email delivery result after approval.
+
+Development preview, 22 Dec. A matching approved request counts once on the checklist. Students cannot replace or delete approved files. Verify a new WhatsApp number before saving it. Staff can update intake while changing application status.
 
 
 ## Public visitor journey · UI-2 preview

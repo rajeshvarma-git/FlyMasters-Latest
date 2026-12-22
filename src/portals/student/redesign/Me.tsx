@@ -4,9 +4,14 @@ import {useAuth} from '@student/hooks/useAuth';
 import {whatsappLink} from '@student/lib/contact';
 
 export function Me(){
-  const {signOut}=useAuth();
+  const {signOut,userProfile}=useAuth();
+  const name=[userProfile?.first_name,userProfile?.last_name].filter(Boolean).join(' ');
   return <div className="mobile-page-content space-y-5">
-    <h1 className="text-3xl">Me</h1>
+    <header>
+      <h1 className="text-3xl">Me</h1>
+      {name && <p className="font-bold break-words">{name}</p>}
+      {userProfile?.phone && <p dir="ltr">{userProfile.phone}</p>}
+    </header>
     <section className="fm-panel space-y-4">
       <h2 className="text-xl">My profile</h2>
       <p>Keep your qualifications, study goals and contact details up to date.</p>

@@ -214,7 +214,7 @@ export function StudentProfileForm() {
       toast({
         title: 'Could not save profile',
         description: message.toLowerCase().includes('failed to fetch')
-          ? 'The page lost its database connection. Refresh once, then click Save Profile again.'
+          ? 'The page lost its database connection. Refresh once, then click Save changes again.'
           : (message || 'Please refresh and try again.'),
         variant: 'destructive'
       });
@@ -261,19 +261,14 @@ export function StudentProfileForm() {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      {user?.email && <section className="fm-panel">
-        <h2 className="fm-section">Account email</h2><p>{user.email}</p>
-        <p className="fm-help">Contact your counselor if this address needs to change.</p>
-      </section>}
+    <form onSubmit={handleSubmit} className="mx-auto max-w-2xl space-y-4" onInvalidCapture={event=>{
+      const panel=(event.target as HTMLElement).closest('details');
+      if(panel)panel.open=true;
+    }}>
       {/* Personal Information */}
-      <Card>
+      <Card className="rounded-2xl shadow-none">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <User className="w-5 h-5" />
-            Personal Information
-          </CardTitle>
-          <CardDescription>Where you live now — not the country you want to study in</CardDescription>
+          <CardTitle>Full name (as on passport)</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -296,14 +291,8 @@ export function StudentProfileForm() {
               />
             </div>
             <div>
-              <Label htmlFor="phone">Phone Number *</Label>
-              <Input
-                id="phone"
-                type="tel"
-                value={formData.phone}
-                onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                required
-              />
+              <Label htmlFor="profile-email">Email</Label>
+              <Input id="profile-email" type="email" value={user?.email || ''} readOnly/>
             </div>
             <div>
               <Label>Date of Birth *</Label>
@@ -346,8 +335,125 @@ export function StudentProfileForm() {
         </CardContent>
       </Card>
 
+      {/* Study plans */}
+      <Card className="rounded-2xl shadow-none">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Globe className="w-5 h-5" />
+            Study plans
+          </CardTitle>
+          <CardDescription>Where you want to study next — this drives university recommendations</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div>
+            <Label>Countries you want to study in *</Label>
+            <p className="text-xs text-muted-foreground mb-2">Choose all that apply.</p>
+            <div className="flex flex-wrap gap-2 mt-2">
+              {STUDY_COUNTRIES.map((country) => (
+                <Button type="button" aria-pressed={selectedCountries.includes(country)}
+                  key={country}
+                  variant={selectedCountries.includes(country) ? "default" : "outline"}
+                  className="cursor-pointer"
+                  onClick={() => toggleCountry(country)}
+                >
+                  {country}
+                </Button>
+              ))}
+              {selectedCountries
+                .filter((country) => !STUDY_COUNTRIES.includes(country))
+                .map((country) => (
+                  <Button type="button" aria-pressed={selectedCountries.includes(country)}
+                    key={country}
+                    variant="default"
+                    className="cursor-pointer"
+                    onClick={() => toggleCountry(country)}
+                  >
+                    {country}
+                    <X className="w-3 h-3 ml-1" />
+                  </Button>
+                ))}
+            </div>
+            <div className="flex gap-2 mt-3">
+              <Input
+                placeholder="Other country (e.g. Finland)"
+                value={customCountry}
+                onChange={(e) => setCustomCountry(e.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') {
+                    event.preventDefault();
+                    addCustomCountry();
+                  }
+                }}
+              />
+              <Button type="button" variant="outline" onClick={addCustomCountry}>
+                <Plus className="w-4 h-4 mr-1" />
+                Add
+              </Button>
+            </div>
+          </div>
+
+          <div>
+            <Label htmlFor="highest_qualification">Highest completed qualification</Label>
+            <Input id="highest_qualification" value={formData.highest_qualification} onChange={(e) => setFormData({ ...formData, highest_qualification: e.target.value })} placeholder="For example BTech" />
+            <Label htmlFor="preferred_intake">Preferred intake</Label>
+            <Input id="preferred_intake" value={formData.preferred_intake} onChange={(e) => setFormData({ ...formData, preferred_intake: e.target.value })} placeholder="Future month and year, or Not decided" />
+            <Label htmlFor="degree_level">Degree you want to study next *</Label>
+            <Select value={formData.degree_level} onValueChange={(value) => setFormData({ ...formData, degree_level: value })}>
+              <SelectTrigger>
+                <SelectValue placeholder="e.g. Masters — not the degree you already have" />
+              </SelectTrigger>
+              <SelectContent>
+                {formData.degree_level && !DEGREE_LEVELS.includes(formData.degree_level) && <SelectItem value={formData.degree_level}>{formData.degree_level}</SelectItem>}
+                {DEGREE_LEVELS.map((level) => (
+                  <SelectItem key={level} value={level}>{level}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div>
+            <Label htmlFor="course_preferences">Course/Field Preferences</Label>
+            <Textarea
+              id="course_preferences"
+              placeholder="e.g., Computer Science, Data Science, AI/ML"
+              value={formData.course_preferences}
+              onChange={(e) => setFormData({ ...formData, course_preferences: e.target.value })}
+              rows={3}
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="study_budget">Study budget</Label>
+            <Input
+              id="study_budget"
+              placeholder="e.g., 25 lakhs per year or $30,000"
+              value={formData.study_budget}
+              onChange={(e) => setFormData({ ...formData, study_budget: e.target.value })}
+            />
+          </div>
+
+          <div>
+            <Label htmlFor="student_notes">Notes for Counselor</Label>
+            <Textarea
+              id="student_notes"
+              placeholder="Any specific preferences, concerns, or questions you want to share with your counselor"
+              value={formData.student_notes}
+              onChange={(e) => setFormData({ ...formData, student_notes: e.target.value })}
+              rows={4}
+            />
+          </div>
+        </CardContent>
+      </Card>
+
+      <section className="fm-panel">
+        <Label htmlFor="phone">WhatsApp number</Label>
+        <Input id="phone" type="tel" value={formData.phone} readOnly aria-describedby="number-change"/>
+        <p className="text-sm mt-2" id="number-change">We'll send a code to the new number. Number changes are not available yet.</p>
+      </section>
+      <details className="space-y-4">
+        <summary className="min-h-12 font-semibold cursor-pointer">Academic details and test scores</summary>
       {/* Academic Information */}
-      <Card>
+      <Card className="rounded-2xl shadow-none">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <GraduationCap className="w-5 h-5" />
@@ -446,7 +552,7 @@ export function StudentProfileForm() {
       </Card>
 
       {/* Test Scores */}
-      <Card>
+      <Card className="rounded-2xl shadow-none">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <FileText className="w-5 h-5" />
@@ -500,120 +606,11 @@ export function StudentProfileForm() {
         </CardContent>
       </Card>
 
-      {/* Study Preferences */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Globe className="w-5 h-5" />
-            Study Preferences
-          </CardTitle>
-          <CardDescription>Where you want to study next — this drives university recommendations</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div>
-            <Label>Countries you want to study in *</Label>
-            <p className="text-xs text-muted-foreground mb-2">Tap to select. Blue means selected. Nepal is available here.</p>
-            <div className="flex flex-wrap gap-2 mt-2">
-              {STUDY_COUNTRIES.map((country) => (
-                <Button type="button" aria-pressed={selectedCountries.includes(country)}
-                  key={country}
-                  variant={selectedCountries.includes(country) ? "default" : "outline"}
-                  className="cursor-pointer"
-                  onClick={() => toggleCountry(country)}
-                >
-                  {country}
-                </Button>
-              ))}
-              {selectedCountries
-                .filter((country) => !STUDY_COUNTRIES.includes(country))
-                .map((country) => (
-                  <Button type="button" aria-pressed={selectedCountries.includes(country)}
-                    key={country}
-                    variant="default"
-                    className="cursor-pointer"
-                    onClick={() => toggleCountry(country)}
-                  >
-                    {country}
-                    <X className="w-3 h-3 ml-1" />
-                  </Button>
-                ))}
-            </div>
-            <div className="flex gap-2 mt-3">
-              <Input
-                placeholder="Other country (e.g. Finland)"
-                value={customCountry}
-                onChange={(e) => setCustomCountry(e.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    event.preventDefault();
-                    addCustomCountry();
-                  }
-                }}
-              />
-              <Button type="button" variant="outline" onClick={addCustomCountry}>
-                <Plus className="w-4 h-4 mr-1" />
-                Add
-              </Button>
-            </div>
-          </div>
-
-          <div>
-            <Label htmlFor="highest_qualification">Highest completed qualification</Label>
-            <Input id="highest_qualification" value={formData.highest_qualification} onChange={(e) => setFormData({ ...formData, highest_qualification: e.target.value })} placeholder="For example BTech" />
-            <Label htmlFor="preferred_intake">Preferred intake</Label>
-            <Input id="preferred_intake" value={formData.preferred_intake} onChange={(e) => setFormData({ ...formData, preferred_intake: e.target.value })} placeholder="Future month and year, or Not decided" />
-            <Label htmlFor="degree_level">Degree you want to study next *</Label>
-            <Select value={formData.degree_level} onValueChange={(value) => setFormData({ ...formData, degree_level: value })}>
-              <SelectTrigger>
-                <SelectValue placeholder="e.g. Masters — not the degree you already have" />
-              </SelectTrigger>
-              <SelectContent>
-                {formData.degree_level && !DEGREE_LEVELS.includes(formData.degree_level) && <SelectItem value={formData.degree_level}>{formData.degree_level}</SelectItem>}
-                {DEGREE_LEVELS.map((level) => (
-                  <SelectItem key={level} value={level}>{level}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-
-          <div>
-            <Label htmlFor="course_preferences">Course/Field Preferences</Label>
-            <Textarea
-              id="course_preferences"
-              placeholder="e.g., Computer Science, Data Science, AI/ML"
-              value={formData.course_preferences}
-              onChange={(e) => setFormData({ ...formData, course_preferences: e.target.value })}
-              rows={3}
-            />
-          </div>
-
-          <div>
-            <Label htmlFor="study_budget">Study budget</Label>
-            <Input
-              id="study_budget"
-              placeholder="e.g., 25 lakhs per year or $30,000"
-              value={formData.study_budget}
-              onChange={(e) => setFormData({ ...formData, study_budget: e.target.value })}
-            />
-          </div>
-
-          <div>
-            <Label htmlFor="student_notes">Notes for Counselor</Label>
-            <Textarea
-              id="student_notes"
-              placeholder="Any specific preferences, concerns, or questions you want to share with your counselor"
-              value={formData.student_notes}
-              onChange={(e) => setFormData({ ...formData, student_notes: e.target.value })}
-              rows={4}
-            />
-          </div>
-        </CardContent>
-      </Card>
-
+      </details>
       <div className="flex justify-end gap-4">
         <Button className="fm-action" type="submit" disabled={saving || version === undefined} size="lg">
           <Save className="w-4 h-4 mr-2" />
-          {saving ? 'Saving...' : 'Save Profile'}
+          {saving ? 'Saving...' : 'Save changes'}
         </Button>
       </div>
       <DeleteAccount/>

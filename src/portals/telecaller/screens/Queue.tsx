@@ -43,7 +43,7 @@ import { CallingHistory } from "../../../shared/CallingHistory";
 //   const leads = useMemo(() => {
 //     const q = query.trim().toLowerCase();
 //     return open
-//       .filter((lead) => status === "all" || lead.lead_status === status)
+//       .filter((lead) => status === "today" ? lead.next_follow_up_date?.slice(0, 10) === today() : status === "all" || lead.lead_status === status)
 //       .filter((lead) => `${lead.first_name} ${lead.last_name} ${lead.email} ${lead.phone}`.toLowerCase().includes(q))
 //       .sort((a, b) => urgency(b) - urgency(a));
 //   }, [open, query, status]);
@@ -173,7 +173,7 @@ export default function Queue() {
   const leads = useMemo(() => {
     const q = query.trim().toLowerCase();
     return open
-      .filter((lead) => status === "all" || lead.lead_status === status)
+      .filter((lead) => status === "today" ? lead.next_follow_up_date?.slice(0, 10) === today() : status === "all" || lead.lead_status === status)
       .filter((lead) =>
         `${lead.first_name} ${lead.last_name} ${lead.email} ${lead.phone} ${lead.whatsapp_number || ""}`
           .toLowerCase()
@@ -312,6 +312,7 @@ export default function Queue() {
         />
         <Select className="w-36" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="all">All statuses</option>
+          <option value="today">Follow-ups today ({open.filter(lead => lead.next_follow_up_date?.slice(0, 10) === today()).length})</option>
           <option value="hot">Hot</option>
           <option value="warm">Warm</option>
           <option value="cold">Cold</option>

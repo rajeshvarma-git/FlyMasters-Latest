@@ -1,4 +1,4 @@
-// ACCESS-03B follow-up (reviewer findings on 2c95f01), with ADMIN_SCOPE_ENFORCED=true:
+// ACCESS-03B follow-up (reviewer findings on 2c95f01), with ADMIN_ALL_BRANCHES=true:
 //   1. a scoped Admin must not read or act on another branch's case inbox / thread / reply / review;
 //   2. a scoped Admin must be able to notify a legitimate student (lead in their branch, no staff membership);
 //   3. the student portal's generic data API gives a scoped Admin their own branch's students, and only those.
@@ -20,9 +20,9 @@ const B = "bbbbbbbb-0000-0000-0000-000000000002";
 const norm = (sql) => String(sql).replace(/\s+/g, " ").trim();
 
 async function withEnforced(value, fn) {
-  const before = process.env.ADMIN_SCOPE_ENFORCED;
-  process.env.ADMIN_SCOPE_ENFORCED = value;
-  try { return await fn(); } finally { if (before === undefined) delete process.env.ADMIN_SCOPE_ENFORCED; else process.env.ADMIN_SCOPE_ENFORCED = before; }
+  const before = process.env.ADMIN_ALL_BRANCHES;
+  process.env.ADMIN_ALL_BRANCHES = String(value==="false");
+  try { return await fn(); } finally { if (before === undefined) delete process.env.ADMIN_ALL_BRANCHES; else process.env.ADMIN_ALL_BRANCHES = before; }
 }
 
 // ------------------------------------------------------------------------------------ 1. case routes

@@ -28,28 +28,31 @@ try{
   const page=await browser.newPage({serviceWorkers:'block'});
   page.setDefaultTimeout(30000);
   const errors=[];
-  let empty=false;
+  let rejected=false,empty=false,review=false,revoked=false,chatError=false;
   page.on('pageerror',e=>errors.push(e.message));
   const delayed=new Set();
   const id='qa-student';
-  const profile={user_id:id,first_name:'Asha',full_name:'Asha Example',interested_countries:['Canada']};
+  const profile={user_id:id,first_name:'Asha',phone:'+12025550119',full_name:'Asha Example',interested_countries:['Canada']};
   const session={access_token:'fixture',expires_at:new Date(Date.now()+3600000).toISOString(),
     user:{id,email:'student@example.test',user_metadata:profile}};
   const tables={
+    documents:[{id:'file',user_id:id,document_type:'Passport',request_id:'req',file_name:'synthetic.pdf',status:'approved'}],
+    document_requests:[{id:'req',student_id:id,document_type:'Passport',is_mandatory:true,status:'uploaded'}],
     student_country_document_approvals:[{student_id:id,enabled:true}],
     student_document_upload_authorizations:[{student_id:id,enabled:true,scope:'all'}],
+    notifications:[{id:'notice',title:'Your counselor has reviewed your documents',user_id:id,message:'Open your document list to see what is next.',type:'info',created_at:new Date().toISOString()}],
     profiles:[profile],user_roles:[{user_id:id,role:'student'}],
     student_leads:[{...profile,id:'lead',assigned_counselor_id:'staff'}],
     applications:[{id:'app',user_id:id,status:'offer_received',university_name:'Example University',course_name:'MSc Computing'}],
     university_shortlists:[{id:'pick',student_id:id,status:'recommended',university_id:'uni',university_name:'Example University',counselor_id:'staff',source_counselor_id:'staff'}],
-    universities:[{id:'uni',name:'Example University',country:'Canada',city:'Toronto'},{id:'uni2',name:'Example College',country:'Canada',city:'Ottawa'}],
+    universities:[{id:'uni',fit_band:'Safe',name:'Example University',country:'Canada',city:'Toronto'},{id:'uni2',name:'Example College',country:'Canada',city:'Ottawa'}],
   };
   await page.route('**/*',async route=>{
     const url=new URL(route.request().url());
     if(['fonts.googleapis.com','fonts.gstatic.com'].includes(url.hostname))return route.abort();
     if(url.origin!==origin)return route.abort();
     const reply=json=>route.fulfill({json});
-    if(url.pathname==='/__auth')return reply({session});
+    if(url.pathname==='/__auth')return revoked ? route.fulfill({status:401,json:{error:'Session ended'}}) : reply({session});
     if(url.pathname==='/__local_db'){
       const table=url.searchParams.get('table');
       const delay={profiles:800,university_shortlists:900,applications:1800}[table];
@@ -57,13 +60,17 @@ try{
         delayed.add(table);
         await new Promise(done=>setTimeout(done,delay));
       }
-      const rows=empty && ['applications','universities','university_shortlists'].includes(table) ? [] : tables[table] || [];
+      const rows=empty && ['student_document_upload_authorizations','documents','document_requests','applications','universities','university_shortlists'].includes(table) ? [] : tables[table] || [];
       return reply({rows,countries:['Canada'],more:false,saved:[]});
     }
-    if(url.pathname.endsWith('/verification-status'))return reply({verified:true,user_id:id,portal_required:false});
-    if(url.pathname==='/api/student/checklists')return reply({activated:true,checklists:[{country:'Canada',items:['Passport','Transcripts'].map(document_type=>({
-      id:document_type,document_type,country:'Canada',is_required:true,status:'pending',upload_allowed:true,allowed_file_types:['pdf','jpg'],max_file_size_mb:20
+    if(url.pathname.endsWith('/verification-status'))return reply({verified:true,user_id:id,portal_required:review});
+    if(url.pathname==='/api/student/checklists')return reply(empty?{activated:false,checklists:[]}:{activated:true,checklists:[{country:'Canada',items:['Passport','Transcripts','IELTS'].map(document_type=>({
+      id:document_type,document_type,country:document_type==='Transcripts'?'Canada':'All countries',is_required:true,already_available:document_type==='IELTS',rejection_reason:rejected && document_type==='Transcripts'?'Scan both sides':'',status:rejected && document_type==='Transcripts'?'resubmit':document_type==='IELTS'?'not_required':document_type==='Passport'?'accepted':'pending',upload_allowed:true,allowed_file_types:['pdf','jpg'],max_file_size_mb:20
     }))}]});
+    if(url.pathname.startsWith('/api/university-info/'))return reply({info:{programs:[{degree_level:url.pathname.endsWith('uni')?'Masters':'Bachelors'}],intakes:[{period:'September'}]}});
+    if(chatError && url.pathname==='/api/case/me')return route.fulfill({status:500,headers:{'X-Request-Id':'FM-ab1234567890abcdef1234567890abcd'},json:{error:'Internal error'}});
+    if(review && url.pathname==='/api/case/me/messages')return reply({messages:[],intake_complete:false,intake_field:'country'});
+    if(review && url.pathname==='/api/case/me')return reply({intake_field:'confirm',intake_complete:false,summary_version:'sample',messages:[{id:'summary',sender_role:'ai',kind:'text',created_at:new Date().toISOString(),body:'Check your answers · Please check your details:\n\ndestination: Canada\nfield: Engineering\nbudget: Not sure'}]});
     if(url.pathname==='/api/case/me')return reply({owner:{role:'counselor',id:'staff',name:'Preview Counselor'},messages:[],intake_complete:true});
     if(url.pathname.endsWith('/recommendations'))return reply({known:{country:'Canada'},missing:[],universities:[]});
     if(/^\/(api\/|__)/.test(url.pathname))return reply({});
@@ -72,7 +79,7 @@ try{
   const shot=async name=>{
     await page.evaluate(()=>document.fonts.ready);
     await page.waitForTimeout(350);
-    assert.doesNotMatch(await page.locator('body').innerText(),/Something went wrong/i);
+    assert.doesNotMatch(await page.locator(name.startsWith('chat-error')?'main main':'body').innerText(),/Something went wrong/i);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' overflows');
     await page.screenshot({path:output+'/'+name+'.png'});
     const primary=page.locator('[role=dialog]:visible .fm-primary, main .fm-primary:visible');
@@ -118,23 +125,64 @@ try{
     await header.getByRole('link',{name:/Updates, \d+ unread/}).waitFor();
     await page.locator('.fm-tabs a[href*="view=me"]').click();
     await page.getByRole('button',{name:'Sign out'}).waitFor();
+    await page.getByText('+12025550119',{exact:true}).waitFor();
     await shot('me-'+width);
+    await page.goto(origin+'/student/notifications');
+    await page.getByText('Update',{exact:true}).first().waitFor();
+    await page.getByText(/ at \d\d:\d\d/).first().waitFor();
+    await shot('updates-'+width);
+    await page.goto(origin+'/student/profile');
+    await page.getByText('Save changes',{exact:true}).first().waitFor();
+    assert.equal(await page.locator('#phone').isEditable(),false);
+    await shot('profile-'+width);
+    await page.locator('#phone').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+    await shot('whatsapp-'+width);
     for(const [route,ready] of [
-      ['documents','Upload'],['applications','You have an offer'],['shortlists','Give Consent'],
-      ['universities','Add']
+      ['documents','Upload'],['applications','You have an offer'],['shortlists','Not for me'],
+      ['universities','View University']
     ]){
       await page.locator('.fm-tabs a[href*="view=me"]').click();
       await page.locator('main a[href="/student/'+route+'"], .fm-tabs a[href="/student/'+route+'"]').first().click();
       await page.getByText(ready,{exact:true}).first().waitFor();
+      if(route==='universities'){
+        assert.equal(await page.getByRole('button',{name:'Add',exact:true}).count(),0);
+        await page.getByRole('button',{name:'Save university: Example University'}).waitFor();
+        assert.equal(await page.locator('.fm-chip').getByText('Unrated',{exact:true}).count(),0);
+        await page.getByRole('button',{name:'Safe',exact:true}).click();
+        assert.equal(await page.getByText('Example College',{exact:true}).count(),0);
+        await shot('safe-'+width);
+        await page.getByRole('button',{name:'All',exact:true}).click();
+      }
+      if(route==='shortlists')assert.equal(await page.getByText(/Start Application/i).count(),0);
+      if(route==='documents'){
+        const passport=page.getByRole('heading',{name:'Passport',exact:true});
+        assert.equal(await passport.count(),1);
+        await passport.locator('xpath=../../..').getByText('Accepted',{exact:true}).waitFor();
+        assert.equal(await passport.locator('xpath=../../..').locator('input[type=file],button:has-text("Delete"),button:has-text("Replace")').count(),0);
+        await page.getByText('2 of 3 required done').waitFor();
+        await page.getByText('Already with us',{exact:true}).waitFor();
+        assert.deepEqual(await page.locator('main h3').allTextContents(),['Needed for every country','Canada only']);
+      }
       await shot(route+'-'+width);
+      if(route==='documents'){
+        rejected=true;
+        await page.reload();
+        await page.getByText(/Scan both sides/).first().waitFor();
+        await page.getByRole('button',{name:'Re-upload',exact:true}).waitFor();
+        await shot('documents-rejected-'+width);
+        rejected=false;
+      }
     }
     await page.getByRole('button',{name:/^Filters/}).click();
-    await page.getByRole('button',{name:'Show matches'}).waitFor();
+    for(const name of ['Masters','Sep'])await page.getByRole('button',{name,exact:true}).click();
+    await page.getByRole('button',{name:'Show results',exact:true}).waitFor();
     await shot('filters-'+width);
-    await page.keyboard.press('Escape');
+    await page.getByRole('button',{name:'Clear',exact:true}).click();
+    await page.getByRole('button',{name:'Show results',exact:true}).click();
     await page.locator('nav.fm-tabs a[href="/student/messages"]').click();
     const input=page.locator('.fm-chat-composer :is(input,textarea)').first();
     await input.waitFor();
+    await page.getByRole('button',{name:'Request a call'}).waitFor();
     for(const h of width===390?[667,844]:[720,800]){
       await page.setViewportSize({width,height:h});
       await shot('chat-'+width+'x'+h);
@@ -145,19 +193,49 @@ try{
       }), 'Covered composer at '+width+'x'+h);
     }
     empty=true;
-    for(const [path,label] of [['applications','No applications yet'],['shortlists','Browse universities'],['universities','Show all']]){
+    for(const [path,label] of [['documents','Finish my shortlist'],['applications','No applications yet'],['shortlists','Browse universities'],['universities','Show all']]){
       await page.goto(origin+'/student/'+path);
       await page.getByText(label,{exact:true}).first().waitFor();
+      if(path==='documents'){
+        assert.equal(await page.locator('[data-testid=documents-not-enabled]').count(),1);
+        assert.equal(await page.getByText(label).getAttribute('href'),'/student/shortlists');
+        assert.equal(await page.locator('main input[type=file]').count(),0);
+      }
       await shot(path+'-empty-'+width);
     }
+    chatError=true;
+    await page.goto(origin+'/student/messages');
+    await page.getByRole('alert').filter({hasText:'Ref FM-ab1234567890abcdef1234567890abcd'}).waitFor();
+    await page.getByRole('button',{name:'Retry'}).waitFor();
+    await shot('chat-error-'+width);
+    chatError=false;
+    review=true;
+    await page.goto(origin+'/student');
+    await page.getByRole('button',{name:/Destination Canada Edit/i}).waitFor();
+    await shot('summary-'+width);
+    const edit=page.waitForRequest(req=>req.url().endsWith('/api/case/me/messages'));
+    await page.getByRole('button',{name:/Destination Canada Edit/i}).click();
+    const body=(await edit).postDataJSON();
+    assert.equal(body.message,'Edit country');
+    assert.equal(body.expected_field,'confirm');
+    assert.equal(body.summary_version,'sample');
+    review=false;
+    revoked=true;
+    await page.goto(origin+'/student');
+    await page.waitForURL('**/auth*');
+    await page.locator('#signin-email').waitFor();
+    await shot('revoked-'+width);
+    revoked=false;
     await page.evaluate(()=>{localStorage.clear();sessionStorage.clear()});
   }
   assert.deepEqual(errors,[]);
 }catch(error){
+  console.error(error);
   for(const context of browser.contexts())for(const page of context.pages())
     console.error(page.url(),(await page.locator('body').innerText()).slice(0,420));
   throw error;
 }finally{
+  await Promise.all(browser.contexts().map(context=>context.close()));
   await browser.close();
   server.close();
 }

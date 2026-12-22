@@ -8,7 +8,7 @@ from the code. Line numbers are for `server/routes/core.mjs` and `server/routes/
 | Role | How the account is created | Who can do it | Branch assignment | Notes |
 |---|---|---|---|---|
 | Super Admin | `POST /api/users` with role `super_admin` | Super Admin only (the route says so explicitly) | None needed | The first Super Admin is **not created anywhere in the code or migrations I read**. UNVERIFIED: check `user_roles` on staging and production. |
-| Admin | (a) `POST /api/users` with role `admin` | Super Admin only. An Admin asking for this is refused. | `PUT /api/users/:id/branches`, Super Admin only for Admin accounts | Needs at least one assigned branch once `ADMIN_SCOPE_ENFORCED=true`, otherwise the Admin sees no branch data. |
+| Admin | (a) `POST /api/users` with role `admin` | Super Admin only. An Admin asking for this is refused. | `PUT /api/users/:id/branches`, Super Admin only for Admin accounts | Needs at least one assigned branch once `ADMIN_ALL_BRANCHES=false`, otherwise the Admin sees no branch data. |
 | Admin | (b) Public `POST /api/auth/signup` | Anyone with the sign-up code | None at creation | **Closed in production unless `ADMIN_SIGNUP_CODE` is set or `ADMIN_SIGNUP_OPEN=true`.** With `ADMIN_SIGNUP_OPEN=true` and no code, anyone can create an Admin. |
 | Branch Head | `POST /api/users` with role `branch_head` | Super Admin only (privileged role) | Super Admin assigns branches | Cannot create employees: `NEEDS_DELEGATION` (no grants loaded). |
 | Counselor | (a) `POST /api/users` with role `counselor` | Admin or Super Admin. At least one branch is required. An Admin can only use branches they hold. | At creation | Refused with 400 if no branch is given. |
@@ -37,7 +37,7 @@ In the order the handler checks them:
 | Launch rule | Path that satisfies it | Path that breaks it today |
 |---|---|---|
 | Super Admin creates Admins | `POST /api/users` | Public admin sign-up if enabled |
-| Admin creates ordinary employees in assigned branches | `POST /api/users` with `ADMIN_SCOPE_ENFORCED=true` | Same route with the flag off: Admin can use any branch |
+| Admin creates ordinary employees in assigned branches | `POST /api/users` with `ADMIN_ALL_BRANCHES=false` | Same route with the flag true: Admin can use any branch |
 | Branch Head employee creation disabled | `POST /api/users` returns `NEEDS_DELEGATION` | None found |
 | Nobody gets access without an owner's decision | Pending counselor has no branch access | Public counselor sign-up creates a login without any Admin action |
 
@@ -46,7 +46,7 @@ In the order the handler checks them:
 1. Keep or close public counselor self sign-up (`POST /api/counselor/auth/signup`).
 2. Keep or close telecaller self sign-up (set or unset `TELECALLER_SIGNUP_CODE`).
 3. Remove the `changeme123` default password.
-4. Set `ADMIN_SCOPE_ENFORCED=true` after every Admin has an assigned branch.
+4. Set `ADMIN_ALL_BRANCHES=false` after every Admin has an assigned branch.
 5. Confirm how the first Super Admin is created in each environment.
 
 ## Not verified

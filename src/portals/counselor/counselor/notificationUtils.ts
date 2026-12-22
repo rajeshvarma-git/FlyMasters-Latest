@@ -9,7 +9,12 @@ export function notificationIcon(note: LocalNotification) {
   return Bell;
 }
 
-export function notificationUrl(note: LocalNotification) {
+export function notificationUrl(note: LocalNotification, store?: Pick<ReturnType<typeof import("@counselor/lib/store").useLocalStore>, "leads" | "callingHistory">) {
+  const id = note.lead_id || note.additional_data?.lead_id;
+  if (id && store && !store.leads.some(row => row.id === id) &&
+      store.callingHistory?.some(event => event.leadId === id)) {
+    return "/leads?history=" + encodeURIComponent(id);
+  }
   // Server links are written portal-absolute ("/counselor/chat"); this
   // router already runs under /counselor, so drop the prefix or the link
   // lands on /counselor/counselor/… (a blank Not Found page).

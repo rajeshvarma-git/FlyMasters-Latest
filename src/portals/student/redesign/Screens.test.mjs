@@ -66,7 +66,7 @@ screen('Main','StudentDashboard',{},'Anika','Do this next','bg-[#0F1B2D]','text-
 screen('University','UniversityInfoView',{universityId:'u1'},'Example College','Engineering');
 screen('Program','UniversityInfoView',{universityId:'u1'},'Mechanics');
 screen('Chat','VerifiedStudentCaseChat',{},'Send message','Fly Masters assistant','Your counselor reads this chat');
-screen('EditProfile','StudentProfileForm',{},'Personal Information','Save Profile');
+screen('EditProfile','StudentProfileForm',{},'Full name (as on passport)','WhatsApp number','Save changes');
 screen('Documents','StudentDocuments',{},'My documents');
 screen('Matches','StudentUniversities',{},'Matches','My list');
 screen('Search','StudentUniversities',{},'Search universities','Filters');

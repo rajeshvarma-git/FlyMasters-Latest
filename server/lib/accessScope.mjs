@@ -3,17 +3,10 @@
 // One pure decision shared by the staff API (branchScope middleware) and the student app's
 // generic data API, so the two cannot disagree.
 //
-// Rollout switch ADMIN_SCOPE_ENFORCED:
-//   off (default)  Admin keeps today's unrestricted branch view, so existing admins are not locked
-//                  out before their branches have been audited and confirmed.
-//   on             Admin is limited to the branches assigned to them (user_branches). An Admin with
-//                  no assigned branch gets NO branch access: there is no global fallback and no
-//                  Head Office default. Super Admin is always unrestricted.
-// Branch Head, Counselor, Telecaller and Accountant are always limited to their branches.
-
+// Only an explicit all-branches opt-in widens Admin access. Super Admin stays global.
 const SCOPED_ALWAYS = ["branch_head", "counselor", "telecaller", "accountant"];
 
-export const adminScopeEnforced = () => String(process.env.ADMIN_SCOPE_ENFORCED || "").toLowerCase() === "true";
+export const adminScopeEnforced = () => !["1","true"].includes(String(process.env.ADMIN_ALL_BRANCHES || "").toLowerCase());
 
 /** Is this role limited to assigned branches? */
 export function isBranchLimited(role, { enforced = adminScopeEnforced() } = {}) {

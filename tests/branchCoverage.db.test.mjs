@@ -12,7 +12,7 @@ test("Temporary coverage: both branches, manager eligibility, decisions, expiry,
   await db.connect();
   await db.query("CREATE SCHEMA " + schema);
   process.env.DATABASE_URL = url + (url.includes("?") ? "&" : "?") + "options=-c%20search_path%3D" + schema;
-  process.env.ADMIN_SCOPE_ENFORCED = "true";
+  process.env.ADMIN_ALL_BRANCHES = "false";
   const { pool } = await import("../server/lib/db.mjs");
   let server;
   try {
@@ -148,7 +148,7 @@ test("Temporary coverage: both branches, manager eligibility, decisions, expiry,
     const list=await run(root,{action:"list"});
     assert.equal(list.rows.find(r=>r.id===scheduled.id).status,"revoked");
     await pool.query("UPDATE user_roles SET is_active=true WHERE user_id=$1",[viz.id]);
-    process.env.ADMIN_SCOPE_ENFORCED="false";
+    process.env.ADMIN_ALL_BRANCHES="true";
     await run(admin,first,409);
   } finally {
     server?.close();

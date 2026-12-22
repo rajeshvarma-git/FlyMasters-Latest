@@ -291,6 +291,13 @@ Communication, templates, chat oversight and automation. See [conversation and e
 
 ## Status tracker
 
+22 Dec 2026 - LAUNCH-A development. Local load gate passed at a9b2301. Server fixes through 73494bb passed 1,138 tests. Browser and device checks pending.
+
+21 Dec · LAUNCH-A review of fe1564a. Users → Admin branch coverage built and API tested. Browser and client approval pending. Load gate failed.
+
+**21 Dec 2026 · LAUNCH-A (development only).** Branch access, reminders, staff mobile and APK workflow changes. Local Node 20 suite passed 1,134/1,134. Visual 360 px QA, signed artifact and live timings pending. [Evidence](evidence.md#launch-a).
+22 Dec 2026 · UI-1 review db8bed6. Student filters, fit chips and document status passed local checks. Rebase and repeat after Documents V2 and LAUNCH-A merge. No Admin feature status changed. Client acceptance pending. [Evidence](evidence.md)
+
 22 Dec 2026 · UI-2 at 3b94551. Local Services mobile median 71 over five runs. [Metrics and request sizes](evidence.md#ui-2-services-mobile-verification--22-dec-2026). No Admin status changed. Local browser and build checks passed. Client acceptance pending.
 
 22 Dec 2026 · UI-2 review 359a02a. Services performance still variable. Recheck the 69 target before approval. No Admin feature status changed. Client acceptance pending. [Evidence](evidence.md)

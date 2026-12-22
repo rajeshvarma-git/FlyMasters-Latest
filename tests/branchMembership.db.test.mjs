@@ -12,7 +12,7 @@ test("membership editor: Hyderabad and Vizag, role boundaries, conflict and audi
   await db.connect();
   await db.query("CREATE SCHEMA " + schema);
   process.env.DATABASE_URL = url + (url.includes("?") ? "&" : "?") + "options=-c%20search_path%3D" + schema;
-  process.env.ADMIN_SCOPE_ENFORCED = "true";
+  process.env.ADMIN_ALL_BRANCHES = "false";
   const { pool } = await import("../server/lib/db.mjs");
   let server;
   try {
@@ -98,7 +98,7 @@ test("membership editor: Hyderabad and Vizag, role boundaries, conflict and audi
     await pool.query("ALTER TABLE audit_log ADD CONSTRAINT test_reject CHECK (action <> 'user.branches') NOT VALID");
     await change(root,admin,[a],[b],500);
     assert.deepEqual(await scope(admin),[a]);
-    process.env.ADMIN_SCOPE_ENFORCED = "false";
+    process.env.ADMIN_ALL_BRANCHES = "true";
     assert.equal((await request(root,"branches")).adminScopeEnforced,false);
     assert.ok((await scope(admin)).includes(b));
     assert.deepEqual(await scope(head),[b]);

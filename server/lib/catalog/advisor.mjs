@@ -100,3 +100,8 @@ export async function personalAnswer(text,p,pool,university,named=[]) {
   if (/\b(my (profile|grades?|marks?|score|details|budget|subject|degree|intake|countries|preferences|qualification|12th)|what (do you know|have you saved) about me)\b/i.test(text))
     return {reply:savedDetails(p)||"No study details are saved yet.",sources:[]};
 }
+
+// Country and degree alone are not a search intent for process questions.
+export function faqIntent(text) {
+  return /\b(documents?|paperwork|checklists?|transcripts?|how (?:do|can|should) (?:i|we) apply|application process|process|procedure|steps to apply|how to apply)\b/i.test(text);
+}

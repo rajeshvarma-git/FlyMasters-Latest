@@ -3,7 +3,7 @@ import { Link, useNavigate } from "react-router-dom";
 import { formatDistanceToNow } from "date-fns";
 import { Bell } from "lucide-react";
 import { useAuth } from "@counselor/context/AuthContext";
-import { markNotificationRead, useLocalStore } from "@counselor/lib/store";
+import { markNotificationsRead, markNotificationRead, useLocalStore } from "@counselor/lib/store";
 import type { LocalNotification } from "@counselor/lib/store";
 import { notificationIcon, notificationUrl } from "@counselor/counselor/notificationUtils";
 import { Button } from "@counselor/components/ui/Button";
@@ -19,6 +19,7 @@ export default function NotificationBell() {
     .filter((item) => item.user_id === user?.id)
     .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
   const unread = notes.filter((item) => !item.is_read);
+  const [readError, setReadError] = useState(false);
   const preview = notes.slice(0, 6);
 
   useEffect(() => {
@@ -32,7 +33,7 @@ export default function NotificationBell() {
   const openNote = async (note: LocalNotification) => {
     if (!note.is_read) await markNotificationRead(note.id).catch(() => {});
     setOpen(false);
-    navigate(notificationUrl(note));
+    navigate(notificationUrl(note, store));
   };
 
   return (
@@ -47,7 +48,7 @@ export default function NotificationBell() {
         <Bell className="h-5 w-5 text-slate-700" />
         {unread.length > 0 && (
           <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-amber-400 px-1 text-[10px] font-bold text-navy-950">
-            {unread.length > 99 ? "99+" : unread.length}
+            {unread.length}
           </span>
         )}
       </Button>
@@ -59,10 +60,15 @@ export default function NotificationBell() {
               <p className="font-semibold text-slate-900">Notifications</p>
               <p className="text-xs text-slate-500">{unread.length} unread</p>
             </div>
+            {user && unread.length > 0 && <button className="text-xs font-medium text-sky-700" onClick={() => {
+              setReadError(false);
+              void markNotificationsRead(user.id).catch(() => setReadError(true));
+            }}>Mark all read</button>}
             <Link to="/notifications" className="text-xs font-medium text-sky-600 hover:underline" onClick={() => setOpen(false)}>
               View all
             </Link>
           </div>
+          {readError && <p role="alert">Could not update notifications. Please retry.</p>}
           <div className="max-h-96 overflow-y-auto">
             {preview.length === 0 && (
               <p className="px-4 py-8 text-center text-sm text-slate-500">No notifications yet.</p>

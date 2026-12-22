@@ -220,9 +220,13 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
   }
 
   if (loadError) {
+    const ref=loadError.match(/FM-[a-z0-9-]+/i)?.[0];
     return (
       <Card className="p-6 text-center text-muted-foreground max-w-4xl mx-auto">
-        {loadError === 'Students only' ? 'This chat is for student accounts.' : loadError}
+        <p role="alert">{loadError === 'Students only' ? 'This chat is for student accounts.' : 'We couldn’t open your chat. Please try again.'}
+          {ref && <span className="block text-xs break-all">Ref {ref}</span>}
+        </p>
+        <button className="fm-secondary block mx-auto mt-3" onClick={()=>void load().catch(()=>{})}>Retry</button>
       </Card>
     );
   }
@@ -234,7 +238,9 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
 
   const body = (
     <>
-          {!compact && !onboarding && <ChatHeading owner={owner}/>}
+          {!compact && !onboarding && <ChatHeading owner={owner} call={intakeDone && <button type="button" className="ml-auto shrink-0 grid place-items-center rounded-full border w-12 h-12" disabled={sending || requested}
+              aria-label={requested ? 'Call requested' : 'Request a call'} title={requested ? 'Call requested' : 'Request a call'}
+              onClick={()=>send(CALL_REQUEST)}><Phone aria-hidden size={20}/></button>}/>}
           <div ref={scroll.box} onScroll={scroll.onScroll}
             className={`flex-1 overflow-y-auto space-y-1 bg-gradient-to-b from-background/50 to-background ${compact ? 'p-3' : 'p-4 sm:p-6'}`}
             role="log"
@@ -301,13 +307,13 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
           </div>
             {scroll.unseen && <button type="button" className="self-center rounded-full bg-blue-700 px-4 py-2 text-white" onClick={scroll.jump}>New messages ↓</button>}
 
-          {onboarding && !intakeDone && field.current && <Intake field={field.current} busy={sending} send={send}/>}
+          {onboarding && !intakeDone && field.current && <Intake summary={[...messages].reverse().find(m=>m.sender_role==='ai' && m.body.includes('Please check your details:'))?.body} field={field.current} busy={sending} send={send}/>}
           {!intakeDone && ["country","field","target_degree"].includes(field.current || "") && <small className="px-4">Type Not sure or Other: followed by your own answer.</small>}
-          {intakeDone && (
+          {intakeDone && (onboarding || compact || requested) && (
             <div className="flex flex-wrap gap-3 px-4 py-2 text-sm">
               {onboarding && <a className="rounded-full bg-primary px-4 py-2 text-primary-foreground" href="/student">Open dashboard</a>}
-              <button type="button" className="rounded-full border px-4 py-2" disabled={sending || requested}
-                onClick={() => send(CALL_REQUEST)}><Phone aria-hidden className="inline mr-2" size={18}/>{requested ? 'Call requested' : 'Request a call'}</button>
+              {(onboarding || compact) && <button type="button" className="rounded-full border px-4 py-2" disabled={sending || requested}
+                onClick={() => send(CALL_REQUEST)}><Phone aria-hidden className="inline mr-2" size={18}/>{requested ? 'Call requested' : 'Request a call'}</button>}
               {requested && <CallReceipt/>}
             </div>
           )}
@@ -331,11 +337,11 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
   );
 }
 
-export function ChatHeading({owner}:{owner:CaseOwner|null}){
+export function ChatHeading({owner,call}:{owner:CaseOwner|null;call?:React.ReactNode}){
   const staff=owner && owner.role!=='ai' ? owner : null;
-  return <header className="border-b px-4 py-3">
+  return <header className="flex items-center gap-2 border-b px-4 py-3"><div className="min-w-0 break-words">
     <h1 className="text-lg">{staff?.name || 'Fly Masters assistant'}</h1>
-    <p className="text-sm text-slate-600">{staff ? 'Your '+ROLE_LABEL[staff.role].toLowerCase() : 'Your counselor reads this chat'}</p>
+    <p className="text-sm text-slate-600">{staff ? 'Your '+ROLE_LABEL[staff.role].toLowerCase() : 'Your counselor reads this chat'}</p></div>{call}
   </header>;
 }
 

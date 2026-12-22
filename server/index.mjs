@@ -33,6 +33,7 @@ import { migrate } from "./lib/migrate.mjs";
 import { preflight } from "./lib/preflight.mjs";
 import { alignAssignedLeadBranches } from "./lib/branches.mjs";
 import { pool } from "./lib/db.mjs";
+import {adminCoverage} from "./lib/adminCoverage.mjs";
 import { counselorHrEnabled, hrEnabled, telecallerHrEnabled } from "./lib/hrSwitch.mjs";
 import catalogRoutes, {drainQueue} from "./routes/catalog.mjs";
 import coreRoutes, { startUnassignedWatcher } from "./routes/core.mjs";
@@ -169,6 +170,8 @@ async function start() {
 
   try {
     const applied = await migrate();
+    const coverage = await adminCoverage(pool);
+    appLog.log("Admin branch coverage " + JSON.stringify(coverage.summary));
     void checkDeadlines();
     setInterval(checkDeadlines,86400000).unref();
     void drainQueue();

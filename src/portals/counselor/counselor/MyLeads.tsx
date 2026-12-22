@@ -6,7 +6,7 @@ import { conversionDetails } from "@shared/conversion.mjs";
 import { StudySummary } from "@shared/StudySummary";
 import { useMemo, useState } from "react";
 import { Flame, Mail, Phone, PhoneCall } from "lucide-react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "@counselor/context/AuthContext";
 import { saveCallingDetails, convertLeadAsTelecaller, logLeadCall, useLocalStore } from "@counselor/lib/store";
 import type { LeadStatus } from "@counselor/lib/types";
@@ -34,6 +34,8 @@ const OUTCOMES = callOutcomes.map(([value, label]) => ({ value, label }));
 export default function MyLeads() {
   const { user } = useAuth();
   const store = useLocalStore();
+  const [params] = useSearchParams();
+  const historical = params.get("history");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [outcome, setOutcome] = useState("connected");
   const [note, setNote] = useState("");
@@ -100,6 +102,9 @@ export default function MyLeads() {
 
   const history = (selected?.notes || "").split("\n").map((line) => line.trim()).filter(Boolean).reverse();
 
+  if (historical && store.callingHistory?.some(event => event.leadId === historical)) {
+    return <section><Link to="/leads">Back to leads</Link><LeadTimeline key={historical} leadId={historical} inline /></section>;
+  }
   return (
     <div>
       <details className="mb-4 rounded-xl border bg-white p-4">

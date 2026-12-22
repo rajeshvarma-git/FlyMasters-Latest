@@ -12,7 +12,7 @@ test("Approved Hyderabad and Vizag transfers: routing, competing decisions, hist
   await db.connect();
   await db.query("CREATE SCHEMA " + schema);
   process.env.DATABASE_URL = url + (url.includes("?") ? "&" : "?") + "options=-c%20search_path%3D" + schema;
-  process.env.ADMIN_SCOPE_ENFORCED = "true";
+  process.env.ADMIN_ALL_BRANCHES = "false";
   const { pool } = await import("../server/lib/db.mjs");
   let server;
   try {
@@ -90,9 +90,9 @@ test("Approved Hyderabad and Vizag transfers: routing, competing decisions, hist
       const body={fromId:from.id,toUserId:to.id,kind:student?"counseling":"telecalling",leadIds:[id],reason:"Relocation",destination};
       for(const actor of [head,caller,c1,finance]) await request(actor.token,"transfer-requests",body,403);
       await request(multi.token,"transfer-work/"+from.id,body,403);
-      process.env.ADMIN_SCOPE_ENFORCED="false";
+      process.env.ADMIN_ALL_BRANCHES="true";
       await request(owner.token,"transfer-work/"+from.id,body,403);
-      process.env.ADMIN_SCOPE_ENFORCED="true";
+      process.env.ADMIN_ALL_BRANCHES="false";
       for(const token of [studentToken,partnerToken]) await request(token,"transfer-requests",body,403);
       const asked=await request(owner.token,"transfer-requests",body);
       await request(owner.token,"transfer-requests",body,409);

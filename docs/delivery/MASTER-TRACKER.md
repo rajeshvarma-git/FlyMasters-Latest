@@ -11,9 +11,9 @@ Read this file first. Detailed history stays in [README.md](README.md) (changelo
 | Item | Value |
 |---|---|
 | Production URL | https://flymasters-latest-production.up.railway.app |
-| Production (main) | `4d3663a` — PR #55 OPS-A, deployed 21 Dec, `/ready` OK |
-| Development head (`fix/student-atomic-intake`) | JOURNEY-2b CSP correction `4585afd` · local tests complete · Claude re-review pending |
-| Redesign branch (`feat/student-redesign`) | Lane B — to be started (R1–R6) |
+| Production (main) | `73ef452` — PR #58 JOURNEY-2 + 2b, deployed 21 Dec (live checks pending: needs side panel) |
+| Development head (`fix/student-atomic-intake`) | LAUNCH-A · development verification · review pending |
+| Redesign branch (`feat/student-redesign`) | Lane B — R1–R6 built (`4e98033`); Claude visual review: 7 fixes requested; must rebase on main |
 | Launch | **25 Dec 2026, 10:00 IST** — web portals + signed Android APK download link |
 | Not in this launch | Google Play / App Store listing, iOS app (January) |
 | Catalogue in production | 11 countries · 2,475 universities · 189,899 programs |
@@ -75,22 +75,24 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | JOURNEY-3 | Catalogue import 707 files | Done in production | — | Yes (189,899 programs) |
 | AI-1 + STORE-1 | Grounded AI, live chat, SDK 36/AAB, reviewer login, deletion | Merged | #54 `200b2f4` | Yes (chat ≤5 s, delete dialog); AI country bug found |
 | OPS-A | Request IDs, Pino, Sentry ×3, /health /ready, backup job, staging guard | Merged | #55 `4d3663a` | Yes (`/ready`, request IDs, server traces in Sentry) |
-| JOURNEY-2 | Phone sign-in, OTP limits/lockout, onboarding resume, referral, reviewer limit, Sentry test button, DB report, purge preview, catalogue normaliser | Reviewed 21 Dec — OK (limits 30/IP, login credit, no per-row cleanup) | `49afb43`…`fbb31c0` | — |
+| JOURNEY-2 (merged #58) | Phone sign-in, OTP limits/lockout, onboarding resume, referral, reviewer limit, Sentry test button, DB report, purge preview, catalogue normaliser | Reviewed 21 Dec — OK (limits 30/IP, login credit, no per-row cleanup) | `49afb43`…`fbb31c0` | — |
 | JOURNEY-2b | AI country/subject, token out of URL, universities pagination, CSP, duplicate fetch, profile scroll | CSP correction built and tested locally. Re-review and 24-hour live observation pending | `b4e26ed`, `a8a0d41`, `4585afd` | — |
-| LAUNCH-A | J6 core (alerts, reminders, dead links) + J7 core (branch isolation on API) + J8 core (360 px, speed, APK) + k6 | Not started | — | — |
+| LAUNCH-A | J6 + J7 + J8, dashboard performance and [server fixes](evidence.md#launch-a-server-fixes) | Task 2 through 73494bb passed 1,138/1,138. D12 and D13 off pending approval.  Task 1 passed · 0/13,278 errors · max p95 889.91 ms · [evidence](evidence.md#22-dec--launch-a-idle-host-gate-passed) | Dev | Browser pending |
 | REDESIGN R1–R6 | Original 30 student references | Reviewed at f107387, advisor labels updated | feat/student-redesign | Seven review findings passed at 390 and 1280 per reviewer |
-| REDESIGN-2 / UI-1 | 21 Dec 2026 · Student Batch 1 · D1 local Latin fonts, D2 chat, D4 Home loading, D5 accessible header, action colours | Node 20 and PostgreSQL 1,212/1,212 then 1,213/1,213. Clean installs, typecheck, web and student-native builds passed twice. | Design d77c1bc · tokens 3bf9db7 · [Playwright checks](../../src/portals/student/redesign/browser-check.mjs) | Targeted Chrome checks passed. Batch 2, device QA and full 39-screen review pending. No deployment. |
+| REDESIGN-2 / UI-1 | 22 Dec · Batch 2 D3 unified document rows and locks, D6 fit groups, D7 filters, D9 ranked choices and consent, D10 profile, D14 editable summary, P3 student polish | Node 20 + isolated PostgreSQL 1,218/1,218 D3 and 1,221/1,221 combined. Final student + advisor rerun 116/116. Typecheck, web and student-native builds passed. Synthetic Chrome 390/1280, 46 captures. | Design d77c1bc · Batch 1 f73fecd · D3 a9f4063 · D6 13cab56 · D7 d7f4005 · D9 d77410f · D10 824ecdf · D14 30f07d5 | Review pending. Fit requires an explicit rating. Filters say Show results and omit partial counts. Number change verification and approved-file enforcement belong to the server lane. |
 | UI-2 | Public site · 22 Dec 2026 · feat/public-redesign | Built and tested locally. [QA and Lighthouse](evidence.md#ui-2-public-site) | f73fecd → 18f13b0 · [Client review](public-site-client-review.md) | Services mobile 71 median. Content approval and integration review pending. No deployment. |
 | OPS-B | Restore rehearsal, rollback runbook, env checks, npm audit, source-map alignment | Not started (parts pulled into launch night) | — | — |
+| DOCS-V2 (Claude) | One source of truth for document status: checklist items derived from the student's files (+ Admin waiver); approved files counted at checklist activation (BUG-16/D16); deleting one file no longer resets an approved type; students cannot replace or delete approved files (D3 server); history script `scripts/documents-reconcile.mjs` (dry run default) | Built and tested locally, PR open, not merged. Release target 26 Dec | `feat/documents-v2` (see PR) | Script run on production only after a backup and Shiva's yes, dry run first. Plan: docs/delivery/DOCUMENTS-V2.md |
 | JOURNEY-9 | Release candidate, UAT script, cleanup script | Not started | — | — |
 
 ## 6. Pending — by owner
 
+**Codex (Lane A):** LAUNCH-A review → QA bug batches.
+22 Dec 2026 · UI-1 review db8bed6. Student filters, fit chips and document status passed local checks. Rebase and repeat after Documents V2 and LAUNCH-A merge.
+
 22 Dec 2026 · UI-2 at 3b94551. Local Services mobile median 71 over five runs. [Metrics and request sizes](evidence.md#ui-2-services-mobile-verification--22-dec-2026).
 
-**Public site** · Client to verify [claims, contacts and sections](public-site-client-review.md). After UI-1 merges, rebase UI-2 and repeat the browser checks with approved content.
-
-**Codex (Lane A):** hold for re-review, merge and explicit LAUNCH-A prompt → LAUNCH-A → QA bug batches.
+**Public site** · Client to verify [claims, contacts and sections](public-site-client-review.md). After integration, repeat the browser checks with approved content.
 **Codex (Lane B):** start `feat/student-redesign` R1–R6 from mockups (`docs/design/student-redesign/`).
 
 **Claude:**
@@ -154,6 +156,9 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | 21 Dec | Live QA: AI answered Australia for a Canada question; session token in URL; 2,093 university cards rendered; no CSP | Profile-first matching; legacy student auth; no pagination | JOURNEY-2b (to verify) |
 | 21 Dec | Railway backups can't be enabled | Hobby plan | Client to upgrade to Pro |
 | 21 Dec | JOURNEY-2b CSP too strict: frame-src 'self' blob: blocks data:application/pdf previews (counselor Documents), YouTube iframes (public pages) and Finance print window | Policy written without an inventory of embeds | Blob previews with cleanup, normalized YouTube embeds, report-only default. [Inventory and rollout](observability.md#csp). No data frames. |
+| 21 Dec | LAUNCH-A review · student reads failed at the local connection limit | Staff pool 10 plus student pool 25 could exceed 20 connections | Limit the student pool to 5, bound connection waits and repeat the local test. Review Admin branch coverage before retiring the temporary global override. Final run still failed acquisition and latency thresholds. Profile dashboard query fan-out on representative hardware before merge. |
+| 21 Dec | LAUNCH-A default Admin scope changed | Old fixture assumed an unassigned global Admin | Assign a branch. ADMIN_ALL_BRANCHES defaults false. Check existing memberships before release. |
+| 21 Dec | PostgreSQL refused connections in concurrent QA. First k6 missed two error thresholds | Local connection capacity was implicit | Suite rerun at 160 connections. k6 rerun at 100. See evidence for limits. |
 | 21 Dec | Database 76% full | Raw import files + base64 documents in Postgres | DB report + purge preview built; resize/purge decision pending |
 
 ## 9. QA plan and bug rules
@@ -217,7 +222,11 @@ flowchart TD
 | Cloudflare | Account created (owner: Shiva) — R2 bucket pending (card needed) |
 | Uptime | Not set up yet |
 
-## 12. Where things are
+## 12. Student design — one source
+
+**The design is `docs/design/student-redesign/` (30 screens) in GitHub.** The design canvas artifact and the mockups zip are identical copies of it (checked 21 Dec, all 31 files match) — use the canvas only to view. Screenshots of the running app are progress checks, never a design; where they differ from the mockups, the app is wrong.
+
+## 13. Where things are
 
 | Need | File |
 |---|---|

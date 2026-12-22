@@ -69,6 +69,10 @@ export function getStoreError() {
 const POLL_MS = 30000;
 let coverageTimer: number | undefined;
 let fetchedAt = 0;
+let summaryOnly = false;
+function onDashboard() {
+  return typeof window !== 'undefined' && /^\/admin\/?$/.test(window.location?.pathname || '');
+}
 let subscribers = 0;
 let poller: number | null = null;
 
@@ -79,7 +83,14 @@ async function loadAdminState(): Promise<void> {
       // state. The server decides what each role may read — this only picks the
       // right door rather than acting as the restriction itself.
       const role = readStoredUser<{ role?: string }>()?.role;
-      cache = await api<AdminState>(role === "accountant" ? "/hr/state" : "/state");
+      const summary = role !== 'accountant' && onDashboard();
+      const result = await api<AdminState>(role === "accountant" ? "/hr/state" : summary ? "/state?view=dashboard" : "/state");
+      if (summary && !onDashboard()) {
+        void loader.fresh();
+        return;
+      }
+      summaryOnly = summary;
+      cache = result;
       window.clearTimeout(coverageTimer);
       if (cache.temporaryCoverage?.length) {
         const end = Math.min(...cache.temporaryCoverage.map(r=>Date.parse(r.ends_at)));
@@ -146,7 +157,7 @@ export function useAdminStore() {
   const [error, setError] = useState(getStoreError);
   useEffect(() => {
     // Fresh enough already? Then this mount does not need its own request.
-    if (Date.now() - fetchedAt > POLL_MS) void sharedRefresh();
+    if ((summaryOnly && !onDashboard()) || Date.now() - fetchedAt > POLL_MS) void sharedRefresh();
     const unsub = subscribeStore(() => {
       setData({ ...getStore() });
       setError(getStoreError());
@@ -157,7 +168,7 @@ export function useAdminStore() {
       stopPolling();
     };
   }, []);
-  return { ...data, error };
+  return { ...(summaryOnly && !onDashboard() ? empty : data), error };
 }
 
 export async function markAdminNotificationsRead(body: { all?: boolean; ids?: string[] }) {
