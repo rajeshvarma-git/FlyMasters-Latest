@@ -45,7 +45,14 @@ export async function requirements(db, lead, lock = false) {
     const existing = list.items.find(x => key(x.name)===key(item.name));
     if (!existing) { list.items.push(item); return; }
     if (item.requirement==="mandatory") existing.requirement="mandatory";
-    if (item.request_id) existing.request_id=item.request_id;
+    if (item.request_id) {
+      existing.request_id=item.request_id;
+      if (!done(existing) && item.status_code==='accepted' && item.counselor_evidence) {
+        existing.document_record_id=item.document_record_id;
+        existing.status_code='accepted';
+        existing.rejection_reason='';
+      }
+    }
     if (item.named) existing.named=true;
     existing.sources.push(...item.sources);
   }
@@ -68,13 +75,14 @@ export async function requirements(db, lead, lock = false) {
     if (countries.length && !scopes.length) return;
     for (const country of scopes.length ? scopes : ["All"]) {
       const list = group(country);
-      const file = records.rows.find(r=>r.table_name==="documents" && !r.data.archived &&
-        key(r.data.document_type)===key(row.document_type));
+      const files = records.rows.filter(r=>r.table_name==="documents" && !r.data.archived &&
+        key(r.data.document_type)===key(row.document_type) && (!r.data.lead_id || String(r.data.lead_id)===String(lead.id)));
+      const file = (request && files.find(r=>r.data.request_id===row.id)) || files[0];
       const approved = file?.stored && file.data.status==="approved" && file.data.reviewed_by && file.data.reviewed_at && ["counselor","admin"].includes(file.data.reviewed_via);
       const mandatory = request && Array.isArray(row.mandatory_countries)
         ? row.mandatory_countries.some(c=>key(c)==="all" || key(normalizeCountry(c))===key(country))
         : (request ? row.is_mandatory : row.is_required)!==false;
-      add(list,{id:"extra-"+row.id, extra:true, sources:[row.id], name:row.document_type,document_master_id:row.master,
+      add(list,{id:"extra-"+row.id, extra:true, counselor_evidence:!!approved && file.data.reviewed_via==="counselor", sources:[row.id], name:row.document_type,document_master_id:row.master,
         description:row.description || "",accepted_formats:row.allowed_file_types || ["pdf","jpg","png"],
         max_size_mb:row.max_file_size_mb || 20, named, request_id:request ? row.id : null,
         requirement:mandatory ? "mandatory" : "optional",

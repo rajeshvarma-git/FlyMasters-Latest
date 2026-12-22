@@ -19,7 +19,7 @@ export default function CounselorHome() {
   // Two kinds of work, counted exactly as their own screens list them (see lib/workload.ts).
   const students = counselingStudents(store.leads, user?.id);
   const openLeads = telecallingLeads(store.leads, user?.id);
-  const today = format(new Date(), "yyyy-MM-dd");
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Kolkata" });
   const todayAttendance = store.attendance.find((row) => row.counselor_id === user?.id && row.date === today) || null;
 
   useEffect(() => {

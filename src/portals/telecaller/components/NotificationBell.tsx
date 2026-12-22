@@ -154,12 +154,13 @@ export default function NotificationBell() {
       ids === "all"
         ? (store.notifications || []).filter((row) => !row.is_read).map((row) => row.id)
         : ids.filter((id) => !id.startsWith("wa:") && !id.startsWith("chat:"));
-    markNotificationsReadLocal(ids === "all" ? "all" : noticeIds);
     if (noticeIds.length) {
       try {
         await api("/telecaller/notifications/read", { method: "POST", body: { ids: noticeIds } });
+        markNotificationsReadLocal(noticeIds);
       } catch {
-        // Older APIs do not have this route; local unread state still updates.
+        await refreshStore();
+        return;
       }
     }
     if (ids !== "all") return;
@@ -210,7 +211,7 @@ export default function NotificationBell() {
         <Bell className="h-5 w-5" strokeWidth={2.25} />
         {unread > 0 && (
           <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold leading-none text-white">
-            {unread > 9 ? "9+" : unread}
+            {unread}
           </span>
         )}
       </button>

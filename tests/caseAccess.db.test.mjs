@@ -12,7 +12,7 @@ test("Cross-branch access: masked lookup, decisions, expiry and retries", {skip:
   await db.connect();
   await db.query("CREATE SCHEMA " + schema);
   process.env.DATABASE_URL = url + (url.includes("?") ? "&" : "?") + "options=-c%20search_path%3D" + schema;
-  process.env.ADMIN_SCOPE_ENFORCED = "true";
+  process.env.ADMIN_ALL_BRANCHES = "false";
   const { pool } = await import("../server/lib/db.mjs");
   let server;
   try {
@@ -92,7 +92,7 @@ test("Cross-branch access: masked lookup, decisions, expiry and retries", {skip:
     assert.equal((await pool.query("SELECT * FROM app_records WHERE table_name='notifications' AND data->>'user_id'=$1 AND data->>'title'='Cross-branch access'",[multi.id])).rowCount,7);
     for(let i=0;i<7;i++) await search("unknown@example.test",404);
     await search(email,429);
-    process.env.ADMIN_SCOPE_ENFORCED="false";
+    process.env.ADMIN_ALL_BRANCHES="true";
     await search(email,403);
   } finally {
     server?.close();

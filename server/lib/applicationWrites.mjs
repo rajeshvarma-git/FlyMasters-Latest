@@ -59,12 +59,12 @@ export function saveCounselorApplication({ id, actor, aliases, scope, status, co
     if (status) {
       if (snapshot.status !== row.status && row.status !== status) refuse(409, "Application changed. Refresh and retry.");
       if (row.status === "withdrawn" && status !== "withdrawn") refuse(409, "The application was withdrawn.");
-      if (row.status === status && (row.counselor_comments || "") === comments) {
+      if (row.status === status && (row.counselor_comments || "") === comments && (!intake || row.intake_term===intake)) {
         return { application: row, already: true };
       }
       const changed = applyApplicationStatus(row, status, { comments, actor, at: now });
       if (changed.error) refuse(409, changed.error);
-      application = { ...changed.next, counselor_id: actor.id };
+      application = { ...changed.next, counselor_id: actor.id, intake_term: intake || row.intake_term };
       event = buildApplicationEvent({ application, fromStatus: row.status, status,
         type: status === row.status ? "note" : "status", note: comments, actor, at: now });
     } else {

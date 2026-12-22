@@ -1,3 +1,4 @@
+import { databaseBusy, busyResponse } from "../lib/dbCapacity.mjs";
 /**
  * Agent / Freelancer portal API.
  *
@@ -69,6 +70,7 @@ router.get("/api/partner/referrals", partnerAuth, async (req, res) => {
     }));
     res.json({ referrals, statusVisible });
   } catch (error) {
+    if (databaseBusy(error)) return busyResponse(res);
     res.status(500).json({ error: error.message || "Could not load referrals" });
   }
 });

@@ -305,3 +305,23 @@ export function studentView(record, base) {
     published_at: record.published_at || null,
   };
 }
+
+// No draft fields are copied to the student response.
+export function catalogueView(base, rows) {
+  const info=emptyInfo();
+  Object.assign(info.basic,{name:base.name,country:base.country,city:base.city});
+  const fees=new Set(), intakes=new Set();
+  for(const r of rows){
+    const name=String(r.program_name||r.name||'').trim();
+    if(!name)continue;
+    const fee=String(r.fee_text||r.fee||[r.fee_currency,r.fee_amount].filter(Boolean).join(' ')).trim();
+    const periods=[r.intakes||r.intake||r.intake_text||''].flat().map(v=>String(v).trim()).filter(Boolean);
+    for(const period of periods)intakes.add(period);
+    if(fee)fees.add(fee);
+    info.programs.push({name,degree_level:r.degree||r.level||'',duration:r.duration||r.duration_text||'',
+      courses:[fee,periods.join(', ')].filter(Boolean).join(' · ')});
+  }
+  info.fees.tuition=[...fees].join(' · ');
+  info.intakes=[...intakes].map(period=>({period,deadline:'',notes:''}));
+  return {university:base,info:info.programs.length?info:null,published_at:null};
+}

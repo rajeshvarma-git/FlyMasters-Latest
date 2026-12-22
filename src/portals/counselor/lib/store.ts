@@ -47,6 +47,8 @@ export interface LocalMessage {
 }
 
 export interface LocalNotification {
+  lead_id?: string;
+  additional_data?: {lead_id?: string | null};
   id: string;
   user_id: string;
   title: string;

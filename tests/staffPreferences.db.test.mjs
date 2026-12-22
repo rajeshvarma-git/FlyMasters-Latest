@@ -10,7 +10,7 @@ test("ranked choices follow branch, ownership, conversion and explicit counselor
   await admin.connect();
   await admin.query("CREATE SCHEMA " + schema);
   process.env.DATABASE_URL = url + (url.includes("?") ? "&" : "?") + "options=-c%20search_path%3D" + schema;
-  process.env.ADMIN_SCOPE_ENFORCED = "true";
+  process.env.ADMIN_ALL_BRANCHES = "false";
   const { pool, withTransaction } = await import("../server/lib/db.mjs");
   try {
     const { migrate } = await import("../server/lib/migrate.mjs");

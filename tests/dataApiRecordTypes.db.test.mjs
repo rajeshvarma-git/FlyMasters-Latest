@@ -32,7 +32,7 @@ test.before(async () => {
   admin = new pg.Pool({ connectionString: URL });
   await admin.query(`CREATE SCHEMA ${schema}`);
   process.env.DATABASE_URL = `${URL}${URL.includes("?") ? "&" : "?"}options=-c%20search_path%3D${schema}`;
-  process.env.ADMIN_SCOPE_ENFORCED = "true";
+  process.env.ADMIN_ALL_BRANCHES = "false";
   pool = new pg.Pool({ connectionString: URL, options: `-c search_path=${schema}` });
   await pool.query(`
     CREATE TABLE branches (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), name text, code text UNIQUE NOT NULL, is_active boolean NOT NULL DEFAULT true);

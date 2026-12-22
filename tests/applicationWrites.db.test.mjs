@@ -166,7 +166,10 @@ test("R2 Hyderabad and Vizag application lifecycle, consent, serialized starts, 
       assert.notEqual((await save("fourth",{intake:"January"})).application.id,app.id);
       await patch("lead",{preferences:{preferred_intake:"Not decided"}});
       await add("fifth","university_shortlists",{...choice,course_name:"Chemistry"});
-      assert.equal((await save("fifth",{intake:""})).application.intake_term,"");
+      const fifth=(await save("fifth",{intake:""})).application;
+      assert.equal(fifth.intake_term,"");
+      assert.equal((await save(fifth.id,{status:fifth.status,intake:"January"})).application.intake_term,"January");
+      assert.equal((await save(fifth.id,{status:fifth.status,intake:""})).application.intake_term,"January");
       await patch("lead",{assigned_counselor_id:"replacement"});
       await assert.rejects(save(app.id,{status:"offer_received"}),{httpStatus:403});
       await save(app.id,{status:"offer_received",aliases:new Set(["replacement"]),actor:{id:"replacement",role:"counselor",name:"New advisor"}});

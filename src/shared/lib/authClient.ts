@@ -117,7 +117,13 @@ export async function refreshAccessToken(): Promise<string | null> {
  *
  * `init.headers` is expected to be a plain object, which is what all four portals pass.
  */
+import { staffRequest } from './staffRequests';
+
 export async function fetchWithRefresh(url: string, init: RequestInit = {}): Promise<Response> {
+  return staffRequest(url, init, getAccessToken(), () => sendWithRefresh(url, init));
+}
+
+async function sendWithRefresh(url: string, init: RequestInit): Promise<Response> {
   const headers: Record<string, string> = { ...((init.headers as Record<string, string>) || {}) };
   const hadAuth = Boolean(headers.Authorization);
   const first = await fetch(url, { ...init, headers });

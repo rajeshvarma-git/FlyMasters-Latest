@@ -230,13 +230,19 @@ router.post("/api/admin/universities/:id/assets", adminOnly, async (req, res) =>
 
 // ---------------------------------------------------------- student + staff
 
-/** The published information for one university. Anything unpublished answers `info: null`. */
+import { catalogueView } from "../lib/universityInfo.mjs";
 router.get("/api/university-info/:id", anySession, async (req, res) => {
   try {
     const id = String(req.params.id || "");
     const base = await baseUniversity(id);
     if (!base) return res.status(404).json({ error: "University not found." });
-    res.json(studentView(await loadRecord(id), base));
+    const published=studentView(await loadRecord(id),base);
+    if(published.info)return res.json(published);
+    const programs=await pool.query(`SELECT data FROM catalog_records
+      WHERE table_name='university_programs' AND coalesce(data->>'is_active','true')='true'
+      AND data->>'university_id'=coalesce((SELECT current_id FROM catalog_resolved_ids WHERE old_id=$1 LIMIT 1),$1)
+      ORDER BY data->>'program_name',id`,[id]);
+    res.json(catalogueView(base,programs.rows.map(r=>r.data)));
   } catch (error) {
     res.status(500).json({ error: error.message || "Could not load the university." });
   }

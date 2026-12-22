@@ -191,7 +191,7 @@ export function NotificationsPage() {
 
   const openNote = async (note: LocalNotification) => {
     if (!note.is_read) await markNotificationRead(note.id).catch(() => {});
-    navigate(notificationUrl(note));
+    navigate(notificationUrl(note, store));
   };
 
   return (
