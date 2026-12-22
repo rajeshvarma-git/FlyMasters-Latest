@@ -77,7 +77,9 @@ function Bubble({ m, onRetry }: { m: DisplayMessage; onRetry?: () => void }) {
             {m.sender_name || 'Fly Masters'} · {ROLE_LABEL[m.sender_role]}
           </p>
         )}
-        {m.sender_role==='ai' ? <AdvisorAnswer body={m.body} source={m.source}/> :
+        {m.sender_role==='ai' ? <AdvisorAnswer body={m.body.includes('Please check your details:')
+            ? m.body.split('To change one answer, reply Edit followed by')[0].trim()
+            : m.body} source={m.source}/> :
           <p className="text-sm leading-relaxed whitespace-pre-wrap">{m.body}</p>}
         {m.source === 'faq' && (m.sender_role !== 'ai' || m.review_status === 'approved' || m.review_status === 'corrected') && (
           <p className="text-[11px] mt-2 text-muted-foreground flex items-center gap-1">

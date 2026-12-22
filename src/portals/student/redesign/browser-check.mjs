@@ -82,7 +82,7 @@ try{
     if(url.pathname.startsWith('/api/university-info/'))return reply({info:{basic:{name:'Example University',overview:'A synthetic university.'},fees:{tuition:'2000',currency:'USD'},programs:[{name:'Engineering',courses:'Mechanics',degree_level:url.pathname.endsWith('uni')?'Masters':'Bachelors'}],intakes:[{period:'September'}]}});
     if(chatError && url.pathname==='/api/case/me')return route.fulfill({status:500,headers:{'X-Request-Id':'FM-ab1234567890abcdef1234567890abcd'},json:{error:'Internal error'}});
     if(review && url.pathname==='/api/case/me/messages')return reply({messages:[],intake_complete:false,intake_field:'country'});
-    if(review && url.pathname==='/api/case/me')return reply({intake_field:field,intake_complete:false,summary_version:'sample',messages:[{id:'summary',sender_role:'ai',kind:'text',created_at:new Date().toISOString(),body:'Check your answers · Please check your details:\n\ndestination: Canada\nfield: Engineering\nbudget: Not sure'}]});
+    if(review && url.pathname==='/api/case/me')return reply({intake_field:field,intake_complete:false,summary_version:'sample',messages:[{id:'summary',sender_role:'ai',kind:'text',created_at:new Date().toISOString(),body:'Check your answers · Please check your details:\n\ndestination: Canada\nfield: Engineering\nbudget: Not sure\nhome city: Vizag\ncompletion year: 2025\nEnglish test: IELTS 7\n\nReply Confirm if correct. To change one answer, reply Edit followed by home_city, target_degree, completion_year or english_test.'}]});
     if(chatExample && url.pathname==='/api/case/me')return reply({intake_complete:true,messages:[
       {id:'answer',sender_role:'ai',body:'Example University',source:'catalogue',created_at:new Date().toISOString()},
       {id:'call',sender_role:'student',body:'Please call me about my study plans.',created_at:new Date().toISOString()}
@@ -326,6 +326,8 @@ try{
     field='confirm';
     await page.goto(origin+'/student');
     await page.getByRole('button',{name:/Destination Canada Edit/i}).waitFor();
+    assert.doesNotMatch(await page.locator('body').innerText(),/home_city|target_degree|completion_year|english_test/);
+    await page.getByRole('button',{name:/English test IELTS 7 Edit/i}).waitFor();
     await shot('summary-'+width);
     const edit=page.waitForRequest(req=>req.url().endsWith('/api/case/me/messages'));
     await page.getByRole('button',{name:/Destination Canada Edit/i}).click();
