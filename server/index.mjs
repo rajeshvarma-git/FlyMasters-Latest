@@ -1,3 +1,4 @@
+import { refreshSwitches } from "./lib/switches.mjs";
 import { appLog } from "./lib/log.mjs";
 import { installOperations } from "./lib/operations.mjs";
 import { verifyDatabase } from "./lib/opsSafety.mjs";
@@ -134,7 +135,12 @@ app.use("/api", (_req, res) => {
 // /admin, /counselor, /telecaller and /student on the client.
 const distDir = path.join(ROOT, "dist");
 if (existsSync(distDir)) {
-  app.use(express.static(distDir, { maxAge: IS_PRODUCTION ? "1y" : 0, index: false }));
+  app.use(express.static(distDir, {
+    maxAge: IS_PRODUCTION ? "1y" : 0, index: false,
+    setHeaders(res,file) {
+      if (path.basename(file)==='sw.js') res.set('Cache-Control','no-cache');
+    }
+  }));
   // /r/<CODE> referral links are client-side routes, so they fall through
   // to the SPA like any other page.
   //
@@ -161,6 +167,8 @@ app.use((error, _req, res, _next) => {
 
 async function start() {
   await verifyDatabase(pool,process.env);
+  // Super Admin switches (Admin scope, student sign-up and reset options) are in memory before the first request.
+  await refreshSwitches(pool).catch((error) => appLog.warn("Switches not loaded yet:", error.message || error));
   await new Promise((resolve) => {
     app.listen(PORT, "0.0.0.0", () => {
       appLog.log(`Fly Masters platform API on port ${PORT}`);

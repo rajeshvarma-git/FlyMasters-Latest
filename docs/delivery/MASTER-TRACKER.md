@@ -1,6 +1,6 @@
 # FlyMasters — Master Tracker (single source of truth)
 
-**Last updated:** 21 Dec 2026, CSP review follow-up · **Maintained by:** Claude (review/merge/QA) · **Update rule:** every batch report, merge, deploy, decision or deviation adds a line here in the same PR.
+**Last updated:** 22 Dec 2026, LAUNCH-B server verification · **Maintained by:** Claude (review/merge/QA) · **Update rule:** every batch report, merge, deploy, decision or deviation adds a line here in the same PR.
 
 Read this file first. Detailed history stays in [README.md](README.md) (changelog) and [evidence.md](evidence.md) (test proof).
 
@@ -77,7 +77,10 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | OPS-A | Request IDs, Pino, Sentry ×3, /health /ready, backup job, staging guard | Merged | #55 `4d3663a` | Yes (`/ready`, request IDs, server traces in Sentry) |
 | JOURNEY-2 (merged #58) | Phone sign-in, OTP limits/lockout, onboarding resume, referral, reviewer limit, Sentry test button, DB report, purge preview, catalogue normaliser | Reviewed 21 Dec — OK (limits 30/IP, login credit, no per-row cleanup) | `49afb43`…`fbb31c0` | — |
 | JOURNEY-2b | AI country/subject, token out of URL, universities pagination, CSP, duplicate fetch, profile scroll | CSP correction built and tested locally. Re-review and 24-hour live observation pending | `b4e26ed`, `a8a0d41`, `4585afd` | — |
+| LAUNCH-B | D10, BUG-17, Admin loading, QA cleanup, auth worker | [1,144/1,144, typecheck and both builds](evidence.md#launch-b) through 4506ace | Dev | Pending device and browser review |
 | LAUNCH-A | J6 + J7 + J8, dashboard performance and [server fixes](evidence.md#launch-a-server-fixes) | Task 2 through 73494bb passed 1,138/1,138. D12 and D13 off pending approval.  Task 1 passed · 0/13,278 errors · max p95 889.91 ms · [evidence](evidence.md#22-dec--launch-a-idle-host-gate-passed) | Dev | Browser pending |
+| SUPER-SWITCHES | Admin all-branch access, student WhatsApp reset and student email code become Super Admin switches (Controls & activity → Switches); Railway variables only seed the first value | Branch feat/super-switches. superSwitches.db.test.mjs passes; full suite 1,138 pass, 1 skip; typecheck and both builds pass · [evidence](evidence.md#super-switches) | Claude | Merged 22 Dec (Shiva yes 18:28) |
+| REDESIGN R1–R6 | Student app new design (30 screens) | Not started | Lane B | — |
 | REDESIGN R1–R6 | Original 30 student references | Reviewed at f107387, advisor labels updated | feat/student-redesign | Seven review findings passed at 390 and 1280 per reviewer |
 | REDESIGN-2 / UI-1 | 22 Dec · Batch 2 D3 unified document rows and locks, D6 fit groups, D7 filters, D9 ranked choices and consent, D10 profile, D14 editable summary, P3 student polish | Node 20 + isolated PostgreSQL 1,218/1,218 D3 and 1,221/1,221 combined. Final student + advisor rerun 116/116. Typecheck, web and student-native builds passed. Synthetic Chrome 390/1280, 46 captures. | Design d77c1bc · Batch 1 f73fecd · D3 a9f4063 · D6 13cab56 · D7 d7f4005 · D9 d77410f · D10 824ecdf · D14 30f07d5 | Review pending. Fit requires an explicit rating. Filters say Show results and omit partial counts. Number change verification and approved-file enforcement belong to the server lane. |
 | UI-1 launch | Student 1.0.2 (3) · filter copy, mobile targets, Documents V2 | 1,231/1,231 · 141 browser checks · [QA APK evidence](evidence.md#ui-1-student-launch-qa) | ed131d0 | Internal debug build only. Physical phone review and release signing pending. |
@@ -264,3 +267,7 @@ The design has 49 HTML files. UI-1 tracks 39 student and account states. UI-2 ow
 - Recovery uses the existing email reset link. No student WhatsApp recovery or email code verification API was found. Profile contact editing does not verify a new login number.
 - Review with populated student data at 390 and 1280. Check data-dependent empty states, filters, consent, branch assignment and uploaded files. Do not infer programme fees, eligibility or counselor availability from mock data.
 - Removed unused StudentChatWidget, StudentPrivateChat, StudentTelecallerChat, StudentUnifiedChat and OfflineIndicator. Old chat links redirect to Messages. Matches no longer uses a detail dialog.
+
+### LAUNCH-B follow-up · 22 Dec
+
+Pending review includes real WhatsApp delivery, browser checks for one popup across devices, Admin transitions with a slow connection and the production /auth console. No changes to Documents V2 or PR #63 switches. Cleanup now previews all active Nepal universities. Deactivation requires explicit IDs and a backup ID, plus --confirm-production for remote targets. No production run. Historical signup-code usage is unknown without a dedicated audit event.

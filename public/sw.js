@@ -1,4 +1,4 @@
-const CACHE_NAME = 'flymasters-v1.2.1';
+const CACHE_NAME = 'flymasters-v1.2.2';
 const STATIC_ASSETS = [
   '/manifest.json',
   '/icon-192.png',
@@ -52,7 +52,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   const path = new URL(event.request.url).pathname;
-  if (shouldBypassCache(path)) {
+  if (!STATIC_ASSETS.includes(path) || shouldBypassCache(path)) {
     return;
   }
 

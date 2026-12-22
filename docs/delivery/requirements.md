@@ -130,3 +130,5 @@ The [testing sheet](https://docs.google.com/spreadsheets/d/1BhaAEDH-t4nJx6b09Jem
 No additional product work is scheduled by this register. Follow the [ordered plan](README.md).
 
 LAUNCH-A server update, 22 Dec. D16, D3, D10, D15, D8 and P3 implemented on development. D12 and D13 require client approval before enablement. [Verification limits](evidence.md#launch-a-server-fixes).
+
+LAUNCH-B · D10 requires verification at the new number before a profile change. BUG-17 requires one popup per recipient and alert, independent of unread state. See [evidence](evidence.md#launch-b).

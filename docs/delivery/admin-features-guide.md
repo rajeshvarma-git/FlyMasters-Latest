@@ -292,6 +292,7 @@ Communication, templates, chat oversight and automation. See [conversation and e
 ## Status tracker
 
 22 Dec 2026 · [UI-1 student launch QA · ed131d0](evidence.md#ui-1-student-launch-qa). Student filters omit loaded counts. Documents V2, 48 px mobile controls and the QA build passed local checks. Physical device review pending. Admin permissions unchanged.
+22 Dec · LAUNCH-B Admin loading and alert delivery tested locally. Browser confirmation pending.
 
 22 Dec 2026 - LAUNCH-A development. Local load gate passed at a9b2301. Server fixes through 73494bb passed 1,138 tests. Browser and device checks pending.
 
