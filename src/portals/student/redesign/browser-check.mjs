@@ -46,7 +46,8 @@ try{
     profiles:[profile],user_roles:[{user_id:id,role:'student'}],
     student_leads:[{...profile,preferences:{home_city:'Vizag'},id:'lead',assigned_counselor_id:'staff'}],
     applications:[{id:'app',user_id:id,status:'offer_received',university_name:'Example University',course_name:'MSc Computing'}],
-    university_shortlists:[{id:'pick',student_id:id,status:'recommended',university_id:'uni',university_name:'Example University',counselor_id:'staff',source_counselor_id:'staff'}],
+    user_favorites:[{id:'favorite',university_id:'uni2',user_id:id}],
+    university_shortlists:[{id:'suggestion',student_id:id,source:'ai',status:'recommended',university_name:'Suggested Institute'},{id:'pick',student_id:id,status:'recommended',university_id:'uni',university_name:'Example University',counselor_id:'staff',source_counselor_id:'staff'}],
     universities:[{id:'uni',fit_band:'Safe',matched_program:'MSc Computing',name:'Example University',country:'Canada',city:'Toronto'},{id:'uni2',name:'Example College',country:'Canada',city:'Ottawa'}],
   };
   await page.route('**/*',async route=>{
@@ -207,7 +208,11 @@ try{
         await shot('safe-'+width);
         await page.getByRole('button',{name:'All',exact:true}).click();
       }
-      if(route==='shortlists')assert.equal(await page.getByText(/Start Application/i).count(),0);
+      if(route==='shortlists'){
+        await page.getByText(/^Suggested by AI/).first().waitFor();
+        await page.getByText(/^In your list ·/).first().waitFor();
+        assert.equal(await page.getByText(/Start Application|Saved by you/i).count(),0);
+      }
       if(route==='documents'){
         const passport=page.getByRole('heading',{name:'Passport',exact:true});
         assert.equal(await passport.count(),1);

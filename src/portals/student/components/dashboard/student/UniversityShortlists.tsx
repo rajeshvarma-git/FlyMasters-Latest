@@ -250,7 +250,9 @@ export function UniversityShortlists() {
     ? [item.uni.city, item.uni.country].filter(Boolean).join(', ')
     : [item.row.course_name, item.row.location].filter(Boolean).join(' • ');
   const sourceLabel = (item: Item) => {
-    if (item.kind === 'saved') return 'Saved by you';
+    // Legacy favourites don't record whether a student or the advisor added them.
+    if (item.kind === 'saved') return 'In your list';
+    if (item.row.source === 'ai') return 'Suggested by AI';
     if (item.row.source === 'student') return 'Your pick';
     const name = counselorNames[String(item.row.source_counselor_id || item.row.counselor_id || '')];
     return name ? `Recommended by ${name}` : 'Recommended by your counsellor';
