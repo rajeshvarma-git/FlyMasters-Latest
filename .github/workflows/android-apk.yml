@@ -71,7 +71,7 @@ jobs:
           ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          : "${KEYSTORE_B64:?Missing ANDROID_KEYSTORE_BASE64}" "${ANDROID_STORE_PASSWORD:?}" "${ANDROID_KEY_ALIAS:?}" "${ANDROID_KEY_PASSWORD:?}"
+          : "${KEYSTORE_B64:?Missing ANDROID_KEYSTORE_BASE64}" "${ANDROID_STORE_PASSWORD:?Missing ANDROID_STORE_PASSWORD}" "${ANDROID_KEY_ALIAS:?Missing ANDROID_KEY_ALIAS}" "${ANDROID_KEY_PASSWORD:?Missing ANDROID_KEY_PASSWORD}"
           umask 077
           export ANDROID_KEYSTORE_PATH="$(mktemp)"
           trap 'rm -f "$ANDROID_KEYSTORE_PATH"' EXIT

@@ -727,6 +727,25 @@ Full suite 1,138 pass, 1 skip, 0 fail. Typecheck, `build` and `build:student` pa
 
 From 419dc96 on feat/student-redesign. Clean Node 20 install without the Sentry override, PostgreSQL 1,223/1,223, typecheck and both builds passed. Chrome recorded 46 synthetic checks at 390 and 1280 px including Show results, unrated cards without a chip, a single Accepted passport with no edit controls, and rejected transcripts with the reason and Re-upload. Only display rows are grouped. Server refusals surface in the document alert. No production data, merge or deployment. LAUNCH-A present at e271cd6. PR #61 was read separately. Real activation after prior approval and rejection must be verified on the integrated revision.
 
+## UI-1 student launch QA
+
+22 December 2026 · ed131d0 · Review build based on b530270. Clean npm ci with UPDATE_SENTRY_CAPACITOR unset, Node 20 with NODE_ENV=test and disposable local PostgreSQL including student redesign tests (1,231/1,231), typecheck, web build and student-native build passed. No production changes.
+
+The initial two-worker suite passed 1,230/1,231. The launchScope fixture timed out connecting to PostgreSQL during migration before any staff assertions. A complete single-worker rerun against a fresh database passed without test changes.
+
+The student filter retains the lookup failure message and removes the loaded-count explanation. The browser harness passed 47 checks at each of 360, 390 and 1280 px including short chat viewports. It checks horizontal overflow and mobile control sizes against 48 px. The 149 captures include intermediate actions.
+
+Documents V2 uses synthetic browser responses and separate PostgreSQL handler tests. The browser checks one row per document, Accepted without edit actions, resubmission with the reason and Re-upload, Not required, Already with us, 3/4 (75%) progress and the server refusal when approval races a delete. The database test in tests/documentsV2.db.test.mjs covers activation after approval, locks, waivers and history. A connected device walkthrough remains pending.
+
+### QA – not for release
+
+Internal testing only. FlyMasters-1.0.2-3-QA-only.apk · com.flymasters.app · versionCode 3 · versionName 1.0.2 · target SDK 36. SHA-256 `cf33b100fc7077a747c6142ace932a0a500a3bb17fc8dc2f240198bb9f65ea71`.
+
+1. Check out ed131d0. With Node 20, unset UPDATE_SENTRY_CAPACITOR and run `npm ci`. Set JAVA_HOME to JDK 21, ANDROID_HOME to the SDK with API 36, and ANDROID_USER_HOME to the existing QA directory. Stop if debug.keystore is absent or its certificate differs from the previous internal build.
+2. Set VITE_API_BASE_URL to https://flymasters-latest-production.up.railway.app and GITHUB_SHA to the checked-out commit. Run `npm run build:student` then `npx cap sync android`. The APK points to the live API. No live account was used during verification.
+3. In android run `gradlew.bat --no-daemon --max-workers=2 assembleDebug`. The initial offline build lacked two dependencies. Normal dependency resolution succeeded.
+4. Verify app/build/outputs/apk/debug/app-debug.apk with `apksigner verify --print-certs`, `aapt dump badging` and SHA-256. The signing certificate matched the prior debug APK and the existing key stayed unchanged. Rebuild hashes may vary.
+5. Release signing is reserved for GitHub Actions after Shiva sets ANDROID_KEYSTORE_BASE64, ANDROID_STORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD. Tested the workflow guard locally with dummy inputs. Each omitted value stopped the guard and identified the missing secret. No release signing or workflow dispatch.
 ## LAUNCH-B
 
 22 Dec 2026 · fix/launch-b from b530270, clean start. No changes to production, switches or document status.
