@@ -22,7 +22,10 @@ export async function universityPage(pool,userId,countries,q,offset){
     publicPage(pool,JSON.stringify([selected,query,offset]),()=>Promise.all([
     pool.query(`SELECT id,data ${source}
       AND (cardinality($2::text[])=0 OR lower(${country})=ANY($2))
-      AND ($3='' OR strpos(lower(concat_ws(' ',data->>'name',data->>'country',data->>'city')),$3)>0 OR lower(${country})=$4)
+      AND ($3='' OR strpos(lower(concat_ws(' ',data->>'name',data->>'country',data->>'city')),$3)>0 OR lower(${country})=$4
+        OR id IN (SELECT k.public_id FROM catalog_programs p
+          JOIN catalog_school_keys k ON k.original=p.university_id
+          WHERE p.active AND strpos(lower(concat_ws(' ',p.name,p.course,p.specialization)),$3)>0))
       ORDER BY lower(data->>'name'),id LIMIT 26 OFFSET $5`,
       [aliases,selected.map(c=>c.toLowerCase()),query.toLowerCase(),canonical(query).toLowerCase(),offset]),
     offset?null:pool.query(`SELECT DISTINCT ${country} AS country ${source}`,[aliases])])),
