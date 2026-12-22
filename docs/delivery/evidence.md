@@ -712,3 +712,14 @@ Both optional flows default off until client approval. With STUDENT_WHATSAPP_RES
 ## 22 Dec 2026 · UI-1 review db8bed6. Student filters, fit chips and document status passed local checks. Rebase and repeat after Documents V2 and LAUNCH-A merge.
 
 From 419dc96 on feat/student-redesign. Clean Node 20 install without the Sentry override, PostgreSQL 1,223/1,223, typecheck and both builds passed. Chrome recorded 46 synthetic checks at 390 and 1280 px including Show results, unrated cards without a chip, a single Accepted passport with no edit controls, and rejected transcripts with the reason and Re-upload. Only display rows are grouped. Server refusals surface in the document alert. No production data, merge or deployment. LAUNCH-A present at e271cd6. PR #61 was read separately. Real activation after prior approval and rejection must be verified on the integrated revision.
+
+
+## Student UI integration verification
+
+22 Dec 2026 · feat/student-redesign from f8d6323 rebased onto b530270 (LAUNCH-A, Documents V2 #61, UI-1 #64). Student change d07362f removes the stale count note and retains the failed lookup message. No server or production changes.
+
+Node 20 clean install with Sentry override unset, typecheck, web and student-native builds passed. First suite skipped the opt-in LAUNCH-A fixture. With NODE_ENV=test, the branch fixture passed but a concurrent run reached the telecaller busy response and the mock lacked setHeader. The final isolated run passed 1,231/1,231 including the telecaller queue and both branches, zero skips.
+
+Chrome passed 46 checks including the filter dialog at 390 and 1280 px. A supplemental isolated PostgreSQL scenario used the merged review, activation and student checklist handlers and the local HTTP document endpoint. Transcripts approved before activation returned accepted. Rejected Passport returned resubmit with “Blurred photo page”. HTTP delete returned 403 and the file remained. Chrome replayed the actual responses at both widths, showing Accepted without edit buttons, the rejection reason with Re-upload and the server's exact refusal “Approved documents cannot be changed or deleted.” The deletion UI check simulated a stale page loaded before approval. The second viewport needed its own browser session after the first stayed signed in.
+
+Local synthetic students only. Client acceptance pending. No merge or deployment.

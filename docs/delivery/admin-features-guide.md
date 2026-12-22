@@ -291,6 +291,8 @@ Communication, templates, chat oversight and automation. See [conversation and e
 
 ## Status tracker
 
+22 Dec 2026 · Student UI d07362f on b530270. Filter copy corrected. Merged document API and browser checks passed locally. [Verification](evidence.md#student-ui-integration-verification). No Admin feature status changed. Client acceptance pending.
+
 22 Dec 2026 - LAUNCH-A development. Local load gate passed at a9b2301. Server fixes through 73494bb passed 1,138 tests. Browser and device checks pending.
 
 21 Dec · LAUNCH-A review of fe1564a. Users → Admin branch coverage built and API tested. Browser and client approval pending. Load gate failed.
