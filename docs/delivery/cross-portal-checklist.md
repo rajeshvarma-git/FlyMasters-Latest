@@ -1,5 +1,7 @@
 # FlyMasters cross-portal delivery checklist
 
+22 Dec 2026 · [UI-1 student launch QA · ed131d0](evidence.md#ui-1-student-launch-qa). Student filters omit loaded counts. Documents V2, 48 px mobile controls and the QA build passed local checks. Physical device review pending.
+
 **Admin rollout · LAUNCH-A.** Admin access defaults to assigned branches. Super Admin stays global. Before deploying to an environment with global Admin access, set `ADMIN_ALL_BRANCHES=true` on the application service to preserve that access temporarily. Leave it off in already scoped environments. In Super Admin → Users → Admin branch coverage, review every account, assign explicit memberships and confirm zero missing with the owner. After approval remove the override, restart and verify both branches. An unassigned scoped Admin can lose access. The former enforcement setting has no effect.
 
 
