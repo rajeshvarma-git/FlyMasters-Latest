@@ -599,3 +599,12 @@ Playwright checked the four pages below plus /chat, /privacy, /terms, /delete-ac
 Lighthouse local mobile runs used synthetic data and the built web app. Runs with missing navigation traces (NO_NAVSTART) were discarded. The first valid result per route is shown. Service performance fell from 69 to 54 and needs a repeat check on representative hardware before approval. Single runs vary with machine load. These scores do not measure production latency.
 
 **Next check** · Review [claims, media, service scope, contacts and policy drafts](public-site-client-review.md) with the client. Rebase after UI-1 merges and repeat with approved content. Real communications, native device behaviour and client approval remain unverified.
+
+
+## 22 Dec 2026 · UI-2 review 359a02a. Services performance still variable. Recheck the 69 target before approval.
+
+From 3f2a37a on feat/public-redesign. On /services/university-selection the local mobile trace attributed a 0.324 layout shift to the footer beneath a short spinner. The largest content element was the guide paragraph waiting on service data. There was no video on that page. Reserve viewport space and render bundled guide copy while active service data loads. No content removed. The shared entry and App scripts and styles transferred about 646 KB uncompressed compared with roughly 7 KB for the Services chunk.
+
+Historical scores were 69 then 54. A fresh baseline scored 38, and the intermediate layout fix scored 66. The first three valid final Lighthouse mobile results scored 53, 71 and 58 (median 58). Layout shift fell to 0.010–0.018. Total blocking time varied from 52 to 785 ms. Accessibility, best practices and SEO scored 100 each. Discarded missing navigation traces. A separate pinned Chromium attempt produced no valid scores. Keep performance open until repeatable on a representative machine.
+
+The country and home players wait for a tap. The enforced CSP test loaded a lazy thumbnail and opened one simulated player. Existing img-src https permits img.youtube.com and frame-src explicitly permits www.youtube-nocookie.com. The bare host is not used. No server edits. Local tests used synthetic fixtures with no external playback. All 30 page and width combinations passed. Clean install with Sentry override unset, Node 20, isolated PostgreSQL 1,213/1,213, typecheck and both builds passed. No merge, deployment or production changes.

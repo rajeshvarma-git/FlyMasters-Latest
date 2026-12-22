@@ -86,6 +86,8 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 
 ## 6. Pending — by owner
 
+22 Dec 2026 · UI-2 review 359a02a. Services performance still variable. Recheck the 69 target before approval.
+
 **Public site** · Client to verify [claims, contacts and sections](public-site-client-review.md). After UI-1 merges, rebase UI-2 and repeat the browser checks with approved content.
 
 **Codex (Lane A):** hold for re-review, merge and explicit LAUNCH-A prompt → LAUNCH-A → QA bug batches.

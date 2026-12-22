@@ -196,3 +196,6 @@ Use it **before a batch** to compare the branch, baseline, evidence and affected
 
 
 22 Dec 2026 · UI-2 (18f13b0). Public chat directs visitors to sign in. Public deletion retains the WhatsApp code flow. Local fixtures only. Existing student acceptance criteria remain unchanged. [QA evidence](evidence.md#ui-2-public-site)
+
+
+22 Dec 2026 · UI-2 review 359a02a. Services performance still variable. Recheck the 69 target before approval.

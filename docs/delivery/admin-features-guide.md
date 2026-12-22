@@ -291,6 +291,8 @@ Communication, templates, chat oversight and automation. See [conversation and e
 
 ## Status tracker
 
+22 Dec 2026 · UI-2 review 359a02a. Services performance still variable. Recheck the 69 target before approval. No Admin feature status changed. Client acceptance pending. [Evidence](evidence.md)
+
 22 Dec 2026 · UI-2 at 18f13b0. No Admin feature status changed. Public pages built and tested locally, with Chrome checks on synthetic data. Client approval and live verification pending. [Evidence](evidence.md#ui-2-public-site)
 
 **21 December 2026 · JOURNEY-2b CSP · 4585afd.** Counselor document preview, Finance invoices and public video embeds built. Node 20 focused checks passed 20/20. Visible browser, production reporting and owner approval pending. Finance availability and permissions unchanged.

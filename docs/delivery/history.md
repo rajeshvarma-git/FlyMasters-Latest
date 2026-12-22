@@ -1,6 +1,6 @@
 # Change history
 
-Through [18f13b0](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/18f13b0cd56080fa2e294fc2d8f02c7717c7848d) · compared with [main ea0b6ae](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/ea0b6aec34d55d543d24bb4fe53275525bb0c6e9) · 487 commits · 58 distinct PR numbers in commit titles.
+Through [359a02a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/359a02a2f65c39d3d5c43a38324d704934e90fc4) · compared with [main ea0b6ae](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/ea0b6aec34d55d543d24bb4fe53275525bb0c6e9) · 489 commits · 58 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 250 | 11 |
+| 2026-12 | 252 | 11 |
 
 ## Areas changed
 
@@ -23,10 +23,10 @@ Count of non-merge commits touching each directory after initial import. A singl
 |---|---:|
 | server | 237 |
 | tests | 184 |
+| docs | 121 |
 | src/portals/admin | 121 |
-| docs | 120 |
 | Other and shared files | 117 |
-| src/portals/student | 104 |
+| src/portals/student | 105 |
 | src/portals/counselor | 60 |
 | scripts | 43 |
 | src/portals/telecaller | 34 |
@@ -36,6 +36,8 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
+| 2026-12-22 | [359a02a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/359a02a2f65c39d3d5c43a38324d704934e90fc4) |  | dev | UI-2 Stabilize Services first paint and defer public media until visible or played |
+| 2026-12-22 | [3f2a37a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3f2a37a202035fabe52c710a6e402983bd354c16) |  | dev | UI-2 Document public review, Lighthouse and browser evidence |
 | 2026-12-22 | [18f13b0](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/18f13b0cd56080fa2e294fc2d8f02c7717c7848d) |  | dev | UI-2.8 Restyle travel packages and serve the five existing carousel photos locally |
 | 2026-12-22 | [cd21159](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/cd21159040d7e10a81c176f15d17397c3c773c2e) |  | dev | UI-2.7 Unify public policies, deletion and missing pages |
 | 2026-12-22 | [4fb433c](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4fb433c51ea50388002a53c6dac36f5abf3a622b) |  | dev | UI-2.6 Introduce the public assistant before personalised chat |
