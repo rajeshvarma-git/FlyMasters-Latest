@@ -209,7 +209,7 @@ export function RecommendedUniversityCard({
                 <RotateCcw className="mr-1.5 h-4 w-4" /> Change my mind
               </Button>
             ) : (
-              <Button size="sm" disabled={busy} data-testid="give-consent" onClick={onGiveConsent} className="bg-emerald-600 text-white hover:bg-emerald-700">
+              <Button size="sm" disabled={busy} data-testid="give-consent" onClick={onGiveConsent} className="fm-primary">
                 <ClipboardCheck className="mr-1.5 h-4 w-4" /> Give Consent
               </Button>
             )

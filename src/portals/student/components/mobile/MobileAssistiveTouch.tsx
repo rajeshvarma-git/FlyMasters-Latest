@@ -239,7 +239,7 @@ export function MobileAssistiveTouch() {
     };
   },[location.pathname,open,dragging,fabPos]);
 
-  if (/^\/(?:auth|chat|student\/(?:messages|chat))(?:\/|$)/.test(location.pathname)) return null;
+  if (/^\/(?:auth|chat|student)(?:\/|$)/.test(location.pathname)) return null;
 
   return (
     <div className="md:hidden">

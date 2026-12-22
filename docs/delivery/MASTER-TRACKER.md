@@ -78,14 +78,19 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | JOURNEY-2 (merged #58) | Phone sign-in, OTP limits/lockout, onboarding resume, referral, reviewer limit, Sentry test button, DB report, purge preview, catalogue normaliser | Reviewed 21 Dec — OK (limits 30/IP, login credit, no per-row cleanup) | `49afb43`…`fbb31c0` | — |
 | JOURNEY-2b | AI country/subject, token out of URL, universities pagination, CSP, duplicate fetch, profile scroll | CSP correction built and tested locally. Re-review and 24-hour live observation pending | `b4e26ed`, `a8a0d41`, `4585afd` | — |
 | LAUNCH-A | J6 + J7 + J8, dashboard performance and [server fixes](evidence.md#launch-a-server-fixes) | Task 2 through 73494bb passed 1,138/1,138. D12 and D13 off pending approval.  Task 1 passed · 0/13,278 errors · max p95 889.91 ms · [evidence](evidence.md#22-dec--launch-a-idle-host-gate-passed) | Dev | Browser pending |
-| SUPER-SWITCHES | Admin all-branch access, student WhatsApp reset and student email code become Super Admin switches (Controls & activity → Switches); Railway variables only seed the first value | Branch feat/super-switches. superSwitches.db.test.mjs passes; full suite 1,138 pass, 1 skip; typecheck and both builds pass · [evidence](evidence.md#super-switches) | Claude | Review pending |
+| SUPER-SWITCHES | Admin all-branch access, student WhatsApp reset and student email code become Super Admin switches (Controls & activity → Switches); Railway variables only seed the first value | Branch feat/super-switches. superSwitches.db.test.mjs passes; full suite 1,138 pass, 1 skip; typecheck and both builds pass · [evidence](evidence.md#super-switches) | Claude | Merged 22 Dec (Shiva yes 18:28) |
 | REDESIGN R1–R6 | Student app new design (30 screens) | Not started | Lane B | — |
+| REDESIGN R1–R6 | Original 30 student references | Reviewed at f107387, advisor labels updated | feat/student-redesign | Seven review findings passed at 390 and 1280 per reviewer |
+| REDESIGN-2 / UI-1 | 22 Dec · Batch 2 D3 unified document rows and locks, D6 fit groups, D7 filters, D9 ranked choices and consent, D10 profile, D14 editable summary, P3 student polish | Node 20 + isolated PostgreSQL 1,218/1,218 D3 and 1,221/1,221 combined. Final student + advisor rerun 116/116. Typecheck, web and student-native builds passed. Synthetic Chrome 390/1280, 46 captures. | Design d77c1bc · Batch 1 f73fecd · D3 a9f4063 · D6 13cab56 · D7 d7f4005 · D9 d77410f · D10 824ecdf · D14 30f07d5 | Review pending. Fit requires an explicit rating. Filters say Show results and omit partial counts. Number change verification and approved-file enforcement belong to the server lane. |
 | OPS-B | Restore rehearsal, rollback runbook, env checks, npm audit, source-map alignment | Not started (parts pulled into launch night) | — | — |
+| DOCS-V2 (Claude) | One source of truth for document status: checklist items derived from the student's files (+ Admin waiver); approved files counted at checklist activation (BUG-16/D16); deleting one file no longer resets an approved type; students cannot replace or delete approved files (D3 server); history script `scripts/documents-reconcile.mjs` (dry run default) | Built and tested locally, PR open, not merged. Release target 26 Dec | `feat/documents-v2` (see PR) | Script run on production only after a backup and Shiva's yes, dry run first. Plan: docs/delivery/DOCUMENTS-V2.md |
 | JOURNEY-9 | Release candidate, UAT script, cleanup script | Not started | — | — |
 
 ## 6. Pending — by owner
 
 **Codex (Lane A):** LAUNCH-A review → QA bug batches.
+22 Dec 2026 · UI-1 review db8bed6. Student filters, fit chips and document status passed local checks. Rebase and repeat after Documents V2 and LAUNCH-A merge.
+
 **Codex (Lane B):** start `feat/student-redesign` R1–R6 from mockups (`docs/design/student-redesign/`).
 
 **Claude:**
@@ -231,3 +236,32 @@ flowchart TD
 | Ops | [production-architecture.md](production-architecture.md), [observability.md](observability.md), [operations-runbook.md](operations-runbook.md), [backup-recovery.md](backup-recovery.md), [environments.md](environments.md) |
 | Student redesign mockups | `docs/design/student-redesign/` (Lane B adds) |
 | Roles and flows | [../ROLES-AND-FLOWS.md](../ROLES-AND-FLOWS.md) |
+
+## REDESIGN-2 implementation notes
+
+**21 Dec 2026 · Student Batch 1.** After rebasing on ea0b6ae, D1 bb2d4c6 and D2 50558e9 passed with Google font hosts blocked. Chat hit tests passed at 390×667, 390×844, 1280×720 and 1280×800. D4 307db34 showed the offer stage after delayed profile, shortlist and application responses. D5 78461c9 retained support and sign-out under Me. The final colour pass covered repeated actions and empty states. Local Playwright used synthetic API responses with service workers blocked for fixture isolation. Evidence includes 8 initial and 31 final screenshots. Document rules, server work, client acceptance and the 14-workflow retest remain separate.
+
+Node 20.20.2 passed 1,212 of 1,212 tests on isolated PostgreSQL, including 48 screen checks. Typecheck, web build and student-native web assets passed. Browser and device acceptance remain pending.
+
+The design has 49 HTML files. UI-1 tracks 39 student and account states. UI-2 owns the nine public screens. DesignSystem supplies tokens in student.css. React render tests check content and controls, including placeholders. They do not establish visual parity.
+
+| Reference | Component | Behaviour |
+|---|---|---|
+| ReferralLanding, SignIn, SignUp, ResetPassword | ReferralLanding, Auth | Referral link continues to signup. Existing phone, email and student login credentials are preserved. |
+| Otp, AboutYou, Welcome, Studies, Summary | WhatsAppVerificationGate, ChatInput, Intake, StudentCaseChat | One accessible six-digit field. The advisor controls the order of questions and edits. |
+| Main, Waiting, Journey, Notifications, SearchAll | StudentDashboard, Journey, StudentNotifications, StudentNavigation, GlobalSearch | Saved data drives next actions, recent updates, counselor and tuition. Search covers student links, chat excerpts, documents and paged universities. |
+| VerifyEmail | EmailDetails | Read-only saved address with a counselor link. No verification transaction. |
+| Matches, Search, University, UniversityDetails, Program | StudentUniversities, UniversityInfoView, Program | Country filter sheet, paged search, inline university page and three tabs. Published courses only. Saving remains university-level. |
+| MyList, ConsentList | UniversityShortlists | Counselor picks share the existing per-choice consent actions. |
+| Chat, ChatCatalogue, CallRequested | StudentMessages, StudentCaseChat, AdvisorAnswer, CallReceipt | One conversation and callback request. No promised call time. |
+| Documents, Upload, DocRejected, DocsLocked | StudentDocuments, FileGuidance | Country and shared requirements use existing permissions and review status. |
+| Applications, Application, Offer | StudentApplications, Offer | Active and finished applications share one view. |
+| Me, EditProfile, BranchPicker | Me, StudentProfileForm, BranchChange | Branch choices use active branches and report when staff ownership prevents a change. |
+| DeleteAccount, DeleteDone, Offline, LoadError | DeleteAccount, DeletionReceipt, Connectivity, ScreenState | Existing deletion request, one offline indicator and retry. |
+
+### Outstanding differences
+
+- Signup still collects email and name before verification. The server requires a valid email. Moving these fields after verification needs an account API change. Returning students keep password login and existing server challenges.
+- Recovery uses the existing email reset link. No student WhatsApp recovery or email code verification API was found. Profile contact editing does not verify a new login number.
+- Review with populated student data at 390 and 1280. Check data-dependent empty states, filters, consent, branch assignment and uploaded files. Do not infer programme fees, eligibility or counselor availability from mock data.
+- Removed unused StudentChatWidget, StudentPrivateChat, StudentTelecallerChat, StudentUnifiedChat and OfflineIndicator. Old chat links redirect to Messages. Matches no longer uses a detail dialog.

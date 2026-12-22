@@ -200,3 +200,5 @@ Use it **before a batch** to compare the branch, baseline, evidence and affected
 - **After work:** “Use FlyMasters Progress to recheck the affected portals and dependent stages. Report passes, failures, skips and live QA gaps. Reconcile both checklists, the affected diagram and delivery evidence with an expected-head guard. No merge or deploy.”
 
 22 Dec 2026 - LAUNCH-A development. Local load gate passed at a9b2301. Server fixes through 73494bb passed 1,138 tests. Browser and device checks pending. [Server evidence](evidence.md#launch-a-server-fixes).
+
+22 Dec 2026 · UI-1 review db8bed6. Student filters, fit chips and document status passed local checks. Rebase and repeat after Documents V2 and LAUNCH-A merge.

@@ -30,7 +30,7 @@ export function clearReferral() {
 }
 
 export default function ReferralLanding() {
-  const code = decodeURIComponent(window.location.pathname.replace(/^\/r\//, "").split("/")[0] || "");
+  const code = typeof window==="undefined" ? "" : decodeURIComponent(window.location.pathname.replace(/^\/r\//, "").split("/")[0] || "");
   const [state, setState] = useState<"checking" | "ok" | "bad">("checking");
   const [partner, setPartner] = useState<{ name: string; type: string } | null>(null);
 
@@ -57,10 +57,10 @@ export default function ReferralLanding() {
             <p className="mt-1 text-xs text-slate-500">
               We will keep this with your enquiry. Carry on and create your account.
             </p>
-            <a href="/auth" className="mt-5 block rounded-xl bg-navy-900 px-4 py-2.5 text-sm font-semibold text-white">
-              Continue
+            <a href="/auth?mode=signup" className="mt-5 flex min-h-12 items-center justify-center rounded-[14px] bg-[#C2410C] px-4 font-bold text-white">
+              Create account
             </a>
-            <a href="/" className="mt-3 block text-xs text-slate-500 hover:underline">
+            <a href="/" onClick={clearReferral} className="mt-3 block py-4 text-sm text-slate-600 hover:underline">
               Not you? Continue without a referral
             </a>
           </>

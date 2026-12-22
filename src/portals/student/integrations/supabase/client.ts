@@ -85,6 +85,7 @@ async function fetchJson(url: string, init?: RequestInit, timeoutMs = 15000) {
           status?: number;
           details?: Record<string, any>;
         };
+        if (res.status===401 && token && token===readBrowserSession()?.access_token && url.includes('/__local_db')) void loadAuth();
         err.status = res.status;
         err.details = payload;
         throw err;
@@ -124,15 +125,18 @@ async function readAuth() {
   if (!local?.access_token) return { session: null };
   try {
     const payload = await fetchJson(apiUrl("/__auth"));
+    if (readBrowserSession()?.access_token !== local.access_token) return {session:readBrowserSession()};
     if (payload.session?.user) {
       writeBrowserSession(payload.session);
       return { session: payload.session as Session };
     }
-    writeBrowserSession(null);
-    return { session: null };
-  } catch {
-    return { session: local };
+  } catch (error) {
+    if ((error as {status?:number})?.status !== 401 || readBrowserSession()?.access_token !== local.access_token)
+      return {session:readBrowserSession()};
   }
+  writeBrowserSession(null);
+  authListeners.forEach(fn=>fn("SIGNED_OUT",null));
+  return {session:null};
 }
 
 function readBrowserSession(): Session | null {
@@ -466,7 +470,7 @@ export const supabase = {
         const local = readBrowserSession();
         if (!local) return { data: { session: null }, error: null };
         const db = await loadAuth();
-        return { data: { session: db.session || local }, error: null };
+        return { data: { session: db.session }, error: null };
       } catch (error: any) {
         return { data: { session: readBrowserSession() }, error: { message: error.message } };
       }

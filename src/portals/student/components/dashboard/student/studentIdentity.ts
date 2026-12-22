@@ -17,3 +17,13 @@ export function studentInitials(name: string): string {
   const letters = parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : (parts[0] || 'S').slice(0, 2);
   return letters.toUpperCase();
 }
+
+export function studentFirstName(user: NamedUser, profile: NamedProfile): string {
+  const login = user?.email?.split('@')[0].toLowerCase();
+  for (const value of [profile?.first_name, profile?.full_name, user?.user_metadata?.first_name, user?.user_metadata?.full_name]) {
+    if (typeof value !== 'string') continue;
+    const first = value.trim().split(/\s+/)[0];
+    if (first && !first.includes('@') && first.toLowerCase() !== login) return first;
+  }
+  return '';
+}

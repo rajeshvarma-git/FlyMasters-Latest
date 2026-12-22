@@ -567,6 +567,13 @@ Node 20.20.2, PostgreSQL 16, fresh npm ci --include=dev without UPDATE_SENTRY_CA
 
 Clean start at 07a650a on fix/student-atomic-intake against main 4d3663a. Typecheck, web and native student bundle passed. Tests cspFrames, authHttp, operations and documentWorkflow.db used an isolated PostgreSQL database. Enforced header checks exercise blob lifecycle, a simulated popup and video URL mapping. The first run skipped a database marker test before the isolated rerun. Actual browser PDF rendering, printing and video playback remain open. No release action. Follow the [24-hour rollout](observability.md#csp) after re-review and Shiva's approval.
 
+## DOCS-V2 document status
+
+**22 December 2026 · DOCS-V2 · feat/documents-v2 from main ea0b6ae (Claude).** Server only: `server/lib/checklistFiles.mjs` (reconcileChecklistItems), checklist activation in `server/routes/config.mjs`, approved-file lock in `server/student/dataPolicy.ts`, `scripts/documents-reconcile.mjs`. Affected portals: student Documents, counselor and admin checklists, application submission gate. No schema change, no migration on deploy.
+
+Verification (local, isolated PostgreSQL 16, Node 20): new `tests/documentsV2.db.test.mjs` covers S1–S9 of DOCUMENTS-V2.md and fails on main without the change; full suite 1,132/1,132; typecheck, web build and student-native build passed. Script dry run on a local QA database (1 student, waived items) reported 0 changes, as expected.
+
+Not yet done: browser QA on the student and counselor screens, production dry run of the script, owner acceptance. Next pass condition: Delivery Lead review, then a dry run on a copy of production data.
 ## LAUNCH-A
 
 21 December 2026. Dev only. Tests ran with synthetic data in disposable loopback PostgreSQL 16, Node 20.20.2. Full rerun 1,134 passed, zero skipped. Typecheck, web and student builds passed.
@@ -716,3 +723,6 @@ Branch `feat/super-switches`, based on main `e271cd6`.
 Kept in Railway: `CSP_ENFORCE` (helmet builds the policy at boot, and a bad policy could lock the Super Admin out of the page that would undo it) and database pool sizes (infrastructure).
 
 Full suite 1,138 pass, 1 skip, 0 fail. Typecheck, `build` and `build:student` pass. No production changes.
+## 22 Dec 2026 · UI-1 review db8bed6. Student filters, fit chips and document status passed local checks. Rebase and repeat after Documents V2 and LAUNCH-A merge.
+
+From 419dc96 on feat/student-redesign. Clean Node 20 install without the Sentry override, PostgreSQL 1,223/1,223, typecheck and both builds passed. Chrome recorded 46 synthetic checks at 390 and 1280 px including Show results, unrated cards without a chip, a single Accepted passport with no edit controls, and rejected transcripts with the reason and Re-upload. Only display rows are grouped. Server refusals surface in the document alert. No production data, merge or deployment. LAUNCH-A present at e271cd6. PR #61 was read separately. Real activation after prior approval and rejection must be verified on the integrated revision.

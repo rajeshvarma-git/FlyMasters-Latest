@@ -28,7 +28,15 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
     },
   });
   const payload = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error((payload as { error?: string }).error || `Request failed (${res.status})`);
+  if (!res.ok) {
+    if (res.status===401 && token && token===studentToken()) {
+      const {supabase}=await import('@student/integrations/supabase/client');
+      if(token===studentToken())void supabase.auth.getSession();
+    }
+    const ref=res.headers.get('X-Request-Id') || payload.requestId;
+    const message=(payload as {error?:string}).error || 'Request failed';
+    throw new Error(message+(ref ? ' Ref '+ref : ''));
+  }
   return payload as T;
 }
 
