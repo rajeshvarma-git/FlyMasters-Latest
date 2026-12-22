@@ -19,6 +19,7 @@ export interface Branch {
   phone?: string | null;
   is_active: boolean;
   is_head_office: boolean;
+  is_default?: boolean;
   staff_count?: number;
   lead_count?: number;
 }

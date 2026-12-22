@@ -43,6 +43,7 @@ import {
   audit, auditOn,
 } from "../lib/auth.mjs";
 import { logChange, readChanges, developerOnly, isDeveloper, diffOf } from "../lib/changelog.mjs";
+import { overdueRoutes } from "../lib/branchRouting.mjs";
 import { raiseAlert, pendingAlerts, refreshReminders, ALERT_TYPES } from "../lib/alerts.mjs";
 
 const router = Router();
@@ -1218,6 +1219,7 @@ router.get("/api/alerts/feed", session, async (req, res) => {
       const aliases = req.user.role === "counselor" ? await resolveCounselorAliases(req.user.id) : [req.user.id];
       await refreshReminders(req.user, scopeFor(req.user), aliases);
     }
+    await overdueRoutes(pool,req.user);
     const alerts = await pendingAlerts(req.user.id, { limit: Number(req.query.limit) || 50 });
     const unread = alerts[0]?.unread_total ?? alerts.length;
     // Only a toast consumer claims delivery. Bell reads must not consume it.

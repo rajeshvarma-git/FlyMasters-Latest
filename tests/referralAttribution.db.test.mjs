@@ -91,6 +91,7 @@ test("a sign-up with a good code is attributed, and the lead moves to the partne
   assert.equal(String(lead.referred_by_partner_id), String(partnerId));
   assert.equal(lead.referral_code_entered, "REFGOOD1");
   assert.equal(String(lead.branch_id), String(B1));
+  assert.equal(lead.data.branch_source,"partner");
   const events = await eventsFor(lead.id);
   assert.equal(events.length, 1, JSON.stringify(events));
   assert.equal(events[0].outcome, "captured");
@@ -204,5 +205,22 @@ test("if the captured event cannot be written, the attribution does not stand", 
     );
   } finally {
     await pool.query("ALTER TABLE referral_events DROP CONSTRAINT ref_block_captured");
+  }
+});
+
+test("BUG-09 signup validates the picker and persists city, chosen and default sources",{skip},async()=>{
+  await pool.query("UPDATE branches SET city='QA Hyderabad' WHERE id=$1",[B1]);
+  const base={password:"secret12",user_metadata:{first_name:"QA",last_name:"Route"}};
+  const bad=await signUpUser({...base,email:"qa-invalid@x.test",branch_id:"invalid"});
+  assert.equal(bad.status,400);
+  assert.equal(bad.error,"Choose a branch from the list.");
+  assert.equal(await leadFor("qa-invalid@x.test"),undefined);
+  for(const [source,fields] of [["chosen",{branch_id:B1}],["city_match",{home_city:"qa HYDER ABAD"}],["default",{}]]){
+    const email="qa-"+source+"@x.test";
+    const signup=await signUpUser({...base,email,...fields});
+    assert.ok(signup.session,signup.error);
+    const row=await leadFor(email);
+    assert.equal(row.data.branch_source,source);
+    assert.equal(row.branch_id,source==="default"?null:B1);
   }
 });

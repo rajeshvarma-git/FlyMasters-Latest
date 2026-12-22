@@ -31,19 +31,14 @@ export async function convertOwnedLead(client, snapshot, { directActor = null, t
     return {status:400,error:"Next degree is required before conversion."};
   const { phone, missing } = conversionDetails(lead);
   if (missing.length && !directActor) return { status: 400, error: `Capture ${missing.join(", ")} before converting.` };
-  let branch=row.branch_id || mirrorBranch || lead.branch_id;
-  if (!branch) {
-    const branches=await staffBranches(client,actorId || directActor || lead.assigned_telecaller_id);
-    if (branches.length===1) branch=branches[0];
-  }
-  if (!branch) return {status:409,error:"Assign a branch before conversion."};
-  if (!allowed(branch) || (mirrorBranch && branch!==mirrorBranch)) return {status:403,error:"Check the lead branch before conversion."};
+  const branch=row.branch_id || mirrorBranch || null;
+  if ((branch && !allowed(branch)) || (mirrorBranch && branch!==mirrorBranch)) return {status:403,error:"Check the lead branch before conversion."};
   before.branch_id=branch;
   const stamp = new Date().toISOString();
   const chosen = await eligiblePreselection(client, before);
   const releaseCaller = Boolean(chosen || directActor);
   const patch = {
-    branch_id:branch,
+    branch_id:branch, branch_source:lead.branch_source || (branch?"staff":"default"),
     preferences: {...lead.preferences,target_degree:target,degree_level:target},
     lead_status: "converted", lead_stage: "converted", entity_type: "student",
     conversion_date: stamp, updated_at: stamp,

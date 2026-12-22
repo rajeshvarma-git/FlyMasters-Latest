@@ -121,7 +121,7 @@ import { CallingHistory } from "../../../shared/CallingHistory";
 //   );
 // }
 
-import { FormEvent, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ChevronRight, PhoneCall, Plus, X } from "lucide-react";
 import { api } from "@telecaller/lib/api";
@@ -166,6 +166,9 @@ export default function Queue() {
   const [showAddLead, setShowAddLead] = useState(false);
   const [addBusy, setAddBusy] = useState(false);
   const [addError, setAddError] = useState("");
+  const [branches,setBranches]=useState<{id:string,name:string,is_active:boolean}[]>([]);
+  useEffect(()=>{ if(showAddLead) void api<{branches:typeof branches}>("/branches")
+    .then(r=>setBranches(r.branches.filter(b=>b.is_active))).catch(()=>setAddError("Could not load branches.")) },[showAddLead]);
   const [duplicate,setDuplicate] = useState("");
 
   const open = useMemo(() => store.leads.filter((lead) => !isConvertedStudent(lead)), [store.leads]);
@@ -195,6 +198,7 @@ export default function Queue() {
       const created = await api<Lead>("/telecaller/leads", {
         method: "POST",
         body: {
+          branchId: data.get("branchId") || undefined,
           first_name: String(data.get("first_name") || ""),
           last_name: String(data.get("last_name") || ""),
           email: String(data.get("email") || ""),
@@ -260,6 +264,9 @@ export default function Queue() {
             <p className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">{addError} {duplicate && <Link className="underline" to={duplicate}>Open existing lead</Link>}</p>
           )}
           <form onSubmit={(e) => void addLead(e)} className="grid gap-3 sm:grid-cols-2">
+            {branches.length>1 && <label>Branch<select required name="branchId" className="block w-full rounded border p-2">
+              <option value="">Choose branch</option>{branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
+            </select></label>}
             <div>
               <Label>First name</Label>
               <Input name="first_name" placeholder="Priya" />

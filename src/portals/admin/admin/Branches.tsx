@@ -23,6 +23,7 @@ import { Input, Label } from "@admin/components/ui/Field";
 const titleCase = (value?: string | null) =>
   (value || "").trim().replace(/\s+/g, " ").replace(/\b\p{L}/gu, (c) => c.toUpperCase());
 
+import { RoutingPanel } from "../components/BranchRouting";
 export default function Branches() {
   const { user } = useAuth();
   const [branches, setBranches] = useState<Branch[]>([]);
@@ -64,7 +65,7 @@ export default function Branches() {
     () =>
       [...branches].sort(
         (a, b) =>
-          Number(b.is_head_office) - Number(a.is_head_office) ||
+          Number(b.is_default) - Number(a.is_default) ||
           Number(b.is_active) - Number(a.is_active) ||
           a.name.localeCompare(b.name),
       ),
@@ -115,6 +116,7 @@ export default function Branches() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
+      <RoutingPanel key={branches.find(b=>b.is_default)?.id || "unset"} />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-navy-900">
@@ -219,7 +221,7 @@ export default function Branches() {
                     <td className="px-5 py-3.5">
                       <div className="flex flex-wrap items-center gap-2">
                         <span className={`font-semibold ${branch.is_active ? "text-navy-900" : "text-slate-500"}`}>{titleCase(branch.name)}</span>
-                        {branch.is_head_office && (
+                        {branch.is_default && (
                           <span className="rounded-md bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800">Head office</span>
                         )}
                       </div>
@@ -247,7 +249,14 @@ export default function Branches() {
                     </td>
                     {canManage && (
                       <td className="px-5 py-3.5 text-right">
-                        {branch.is_head_office ? (
+                        {user?.role==="super_admin" && branch.is_active && !branch.is_default &&
+                          <Button size="sm" variant="secondary" disabled={!!togglingId} onClick={async()=>{
+                            setTogglingId(branch.id);
+                            try {await api("/branches/"+branch.id+"/head-office",{method:"POST",body:{}});await load()}
+                            catch(e){setListError(e instanceof Error?e.message:"Could not change Head Office")}
+                            finally{setTogglingId(null)}
+                          }}>Mark as Head Office</Button>}
+                        {branch.is_default ? (
                           <span className="text-xs text-slate-400">Always active</span>
                         ) : confirmingId === branch.id ? (
                           <div role="group" aria-label={`Confirm deactivating ${branch.name}`} className="inline-flex flex-wrap items-center justify-end gap-2">

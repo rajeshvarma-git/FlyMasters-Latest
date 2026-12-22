@@ -187,7 +187,7 @@ const REFUSED_SITUATIONS = {
 for (const [action, act] of Object.entries(ACTIONS)) {
   for (const [situation, makeLead] of Object.entries(REFUSED_SITUATIONS)) {
     if(action==='convert' && situation==='a lead with no branch'){
-      test('BUG-09 unbranched lead needs its assigned caller and a valid qualification before adopting their branch',{skip},async()=>{
+      test('BUG-09 unbranched lead needs its assigned caller and a valid qualification and stays in To route',{skip},async()=>{
         const id=await makeLead();
         assert.equal((await ACTIONS.convert(id,asT(T2,scopeOf(B1)))).code,403);
         assert.equal((await ACTIONS.convert(id,asT(T1,scopeOf(B1)))).code,400);
@@ -197,8 +197,8 @@ for (const [action, act] of Object.entries(ACTIONS)) {
         const result=await withNoOutbound(()=>ACTIONS.convert(id,asT(T1,scopeOf(B1))));
         assert.equal(result.code,200,JSON.stringify(result.body));
         const saved=(await pool.query('SELECT branch_id,data FROM app_records WHERE id=$1',[id])).rows[0];
-        assert.equal(saved.branch_id,B1);
-        assert.equal(saved.data.branch_id,B1);
+        assert.equal(saved.branch_id,null);
+        assert.equal(saved.data.branch_source,"default");
         assert.equal(saved.data.entity_type,'student');
       });
       continue;

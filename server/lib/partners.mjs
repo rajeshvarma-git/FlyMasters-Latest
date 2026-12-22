@@ -125,17 +125,20 @@ export async function attachReferral(leadId, code, { source = "chat", lead = nul
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    const {rows:[destination]}=await client.query("SELECT id FROM branches WHERE is_active AND (id=$1 OR is_default) ORDER BY (id=$1) DESC LIMIT 1",[partner.branch_id || null]);
+    const branch=destination?.id || null;
     const updated = await client.query(
       `UPDATE app_records
           SET referred_by_partner_id = $2,
               referral_code_entered  = $3,
               referral_source        = $4,
-              branch_id              = COALESCE($5::uuid, branch_id),
-              data                   = data - 'referral_code_submitted',
+              branch_id              = $5::uuid,
+              data                   = (data - 'referral_code_submitted') || jsonb_build_object('branch_id',$5::uuid,'branch_source',$6::text,'branch_confirmed_by',null,'branch_confirmed_at',null),
               updated_at = now()
         WHERE id = $1 AND table_name = 'student_leads' AND referred_by_partner_id IS NULL`,
-      [String(leadId), partner.id, String(code).toUpperCase(), source, partner.branch_id || null],
+      [String(leadId), partner.id, String(code).toUpperCase(), source, branch, branch && branch===partner.branch_id?'partner':'default'],
     );
+    if(updated.rowCount) await client.query("UPDATE student_leads SET branch_id=$2 WHERE id::text=$1",[String(leadId),branch]);
     if (!updated.rowCount) {
       await client.query("ROLLBACK");
       return record("rejected_duplicate", "This lead already has a referral.", partner.id);

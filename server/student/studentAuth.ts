@@ -212,7 +212,10 @@ export async function completeMfaSignIn(userId: string): Promise<{ session?: Aut
   return { session: await createSession(publicUser(user)) };
 }
 
+import {activeBranches,placement} from "../lib/branchRouting.mjs";
 export async function signUpUser(input: {
+  branch_id?: string;
+  home_city?: string;
   email: string;
   password: string;
   user_metadata?: Record<string, any>;
@@ -262,12 +265,15 @@ export async function signUpUser(input: {
   // them exist or none do, so a failure can't leave half a student behind.
   const now = new Date().toISOString();
   const record = (table: string, data: { id: string } & Record<string, unknown>) => ({ table, data: { ...data, created_at: now, updated_at: now } });
+  const home_city=String(input.home_city ?? input.user_metadata?.home_city ?? "");
+  const routing=placement(await activeBranches(getPool()),{branch_id:input.branch_id ?? input.user_metadata?.branch_id,home_city});
+  if(!routing) return {status:400,error:"Choose a branch from the list."};
   const leadId = crypto.randomUUID();
   let linkedLater = false;
   const records = [
     record("profiles", { id: crypto.randomUUID(), user_id: user.id, first_name: firstName, last_name: lastName, phone, student_self_signup: true }),
     record("student_leads", {
-      id: leadId, phone,
+      id: leadId, phone, home_city, ...routing,
       user_id: user.id,
       email,
       first_name: firstName,
@@ -315,7 +321,7 @@ export async function signUpUser(input: {
     }
     for (const r of records) {
       if (match && r.table === "student_leads") continue;
-      await client.query("INSERT INTO app_records (id, table_name, data) VALUES ($1, $2, $3::jsonb)", [r.data.id, r.table, JSON.stringify(r.data)]);
+      await client.query("INSERT INTO app_records (id, table_name, data,branch_id) VALUES ($1, $2, $3::jsonb,$4)", [r.data.id, r.table, JSON.stringify(r.data),r.table==="student_leads"?routing.branch_id:null]);
     }
     await client.query("COMMIT");
   } catch (error: any) {
