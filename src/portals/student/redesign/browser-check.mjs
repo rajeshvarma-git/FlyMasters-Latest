@@ -176,6 +176,7 @@ try{
     await page.getByRole('button',{name:/^Filters/}).click();
     for(const name of ['Masters','Sep'])await page.getByRole('button',{name,exact:true}).click();
     await page.getByRole('button',{name:'Show results',exact:true}).waitFor();
+    assert.equal(await page.getByText(/Counts cover loaded universities/i).count(),0);
     await shot('filters-'+width);
     await page.getByRole('button',{name:'Clear',exact:true}).click();
     await page.getByRole('button',{name:'Show results',exact:true}).click();
