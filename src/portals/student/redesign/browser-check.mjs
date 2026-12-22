@@ -37,7 +37,8 @@ try{
   const session={access_token:'fixture',expires_at:new Date(Date.now()+3600000).toISOString(),
     user:{id,email:'student@example.test',user_metadata:profile}};
   const tables={
-    documents:[{id:'file',user_id:id,document_type:'Passport',request_id:'req',file_name:'synthetic.pdf',status:'approved'}],
+    document_versions:[2,1].map(n=>({id:'v'+n,document_id:'file',user_id:id,file_name:'old'+n+'.pdf',created_at:'2026-01-0'+n+'T00:00:00Z',status:'rejected'})),
+    documents:[{id:'file',created_at:'2026-01-01T00:00:00Z',file_path:'qa/Passport_'+Date.parse('2026-01-03T00:00:00Z')+'.pdf',reviewed_at:'2026-01-04T00:00:00Z',user_id:id,document_type:'Passport',request_id:'req',file_name:'synthetic.pdf',status:'approved'}],
     document_requests:[{id:'req',student_id:id,document_type:'Passport',is_mandatory:true,status:'uploaded'}],
     student_country_document_approvals:[{student_id:id,enabled:true}],
     student_document_upload_authorizations:[{student_id:id,enabled:true,scope:'all'}],
@@ -213,6 +214,12 @@ try{
         assert.equal(await passport.locator('xpath=../../..').locator('input[type=file],button:has-text("Delete"),button:has-text("Replace")').count(),0);
         await page.getByText('3 of 4 required done').waitFor();
         await page.getByText('75% approved or waived').waitFor();
+        const card=passport.locator('xpath=../../..');
+        assert.deepEqual(await card.locator('time:visible').evaluateAll(nodes=>nodes.map(n=>n.dateTime)),['2026-01-03T00:00:00.000Z','2026-01-04T00:00:00Z']);
+        const history=card.locator('details').filter({hasText:'Earlier versions'});
+        await history.locator('summary').click();
+        assert.deepEqual(await history.getByRole('button').allTextContents(),['old1.pdf','old2.pdf']);
+        await history.locator('summary').click();
         for(const [title,label] of [['Test waiver','Not required'],['IELTS','Already with us']]){
           const row=page.getByRole('heading',{name:title,exact:true});
           assert.equal(await row.count(),1);
