@@ -198,3 +198,5 @@ Use it **before a batch** to compare the branch, baseline, evidence and affected
 - **Before work:** “Use FlyMasters Progress to review S16–S17 and the checklist. Compare main and fix/student-atomic-intake. Map the impact on Student, Admin, Telecaller and Counselor. Return one next action with a pass condition. Review only.”
 - **To implement one batch:** “Use FlyMasters Progress to run the first open student acceptance gate on fix/student-atomic-intake. Keep new enhancements and legacy repair separate.”
 - **After work:** “Use FlyMasters Progress to recheck the affected portals and dependent stages. Report passes, failures, skips and live QA gaps. Reconcile both checklists, the affected diagram and delivery evidence with an expected-head guard. No merge or deploy.”
+
+22 Dec 2026 - LAUNCH-A development. Local load gate passed at a9b2301. Server fixes through 73494bb passed 1,138 tests. Browser and device checks pending. [Server evidence](evidence.md#launch-a-server-fixes).

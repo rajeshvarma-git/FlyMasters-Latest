@@ -77,7 +77,7 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | OPS-A | Request IDs, Pino, Sentry ×3, /health /ready, backup job, staging guard | Merged | #55 `4d3663a` | Yes (`/ready`, request IDs, server traces in Sentry) |
 | JOURNEY-2 (merged #58) | Phone sign-in, OTP limits/lockout, onboarding resume, referral, reviewer limit, Sentry test button, DB report, purge preview, catalogue normaliser | Reviewed 21 Dec — OK (limits 30/IP, login credit, no per-row cleanup) | `49afb43`…`fbb31c0` | — |
 | JOURNEY-2b | AI country/subject, token out of URL, universities pagination, CSP, duplicate fetch, profile scroll | CSP correction built and tested locally. Re-review and 24-hour live observation pending | `b4e26ed`, `a8a0d41`, `4585afd` | — |
-| LAUNCH-A | J6 + J7 + J8 and dashboard performance | Task 1 passed · 0/13,278 errors · max p95 889.91 ms · [evidence](evidence.md#22-dec--launch-a-idle-host-gate-passed) | Dev | Browser pending |
+| LAUNCH-A | J6 + J7 + J8, dashboard performance and [server fixes](evidence.md#launch-a-server-fixes) | Task 2 through 73494bb passed 1,138/1,138. D12 and D13 off pending approval.  Task 1 passed · 0/13,278 errors · max p95 889.91 ms · [evidence](evidence.md#22-dec--launch-a-idle-host-gate-passed) | Dev | Browser pending |
 | REDESIGN R1–R6 | Student app new design (30 screens) | Not started | Lane B | — |
 | OPS-B | Restore rehearsal, rollback runbook, env checks, npm audit, source-map alignment | Not started (parts pulled into launch night) | — | — |
 | JOURNEY-9 | Release candidate, UAT script, cleanup script | Not started | — | — |

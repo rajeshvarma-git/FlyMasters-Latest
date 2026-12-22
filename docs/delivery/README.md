@@ -125,3 +125,5 @@ Run one direct and one referred signup on the same approved test revision. Use a
 ## Keeping the record useful
 
 After each bounded implementation, update the affected flow and evidence row in the same development branch. Keep the earlier dated results. A new failure reopens the affected stage. Use the [change entry](evidence.md#new-entry-template) and [refresh procedure](engineering.md#after-each-batch). The Git history is automatic. Human decisions, hours and test results need explicit entries.
+
+22 Dec 2026 - LAUNCH-A development. Local load gate passed at a9b2301. Server fixes through 73494bb passed 1,138 tests. Browser and device checks pending. [Server evidence](evidence.md#launch-a-server-fixes).

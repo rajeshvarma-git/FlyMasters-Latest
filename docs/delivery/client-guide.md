@@ -419,3 +419,5 @@ flowchart TD
 ```
 
 Only sourced replies show a catalogue or FAQ label. Scroll up to read earlier messages and use New messages to return. In My Profile, type DELETE. Without the app, use /delete-account. Super Admin opens Deletion requests and reviews the deadline before approving permanent removal. Red indicates an overdue request. Check the email delivery result after approval.
+
+Development preview, 22 Dec. A matching approved request counts once on the checklist. Students cannot replace or delete approved files. Verify a new WhatsApp number before saving it. Staff can update intake while changing application status.

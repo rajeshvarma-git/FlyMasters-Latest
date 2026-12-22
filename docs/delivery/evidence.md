@@ -686,3 +686,18 @@ Same code and thresholds after the competing jobs ended. No other Node processes
    ✓ universities_errors............: 0.00%  0 out of 1330
    ✓ universities_ms................: avg=166.61ms min=978.7µs med=30.46ms max=2.99s   p(90)=415.71ms p(95)=574.55ms
 ```
+
+## LAUNCH-A server fixes
+
+22 Dec 2026, development only. After the load gate at a9b2301, clean npm ci with UPDATE_SENTRY_CAPACITOR unset, Node 20 with isolated PostgreSQL 16, 1,138 passed with no skips or failures, typecheck and both builds passed. The k6 figures above apply to Task 1.
+
+| Change | Automated coverage |
+|---|---|
+| 2ce7eda D16 merges counselor-reviewed request evidence with the same case requirement. e17b36b D3 rejects student changes to approved files with 403 and records the refusal. | documentWorkflow.db.test.mjs covers merged requirements and policy refusals. |
+| 23d15e7 D10 checks both phone fields against the verified number. | studentOtpFlow.db.test.mjs checks the old number stays until verification. |
+| 54d2f88 D15 routes document and process questions to knowledge answers. | faqIntent.test.mjs includes the UK Masters documents prompt. |
+| 4f73517 D8 uses active catalogue programmes, fees and intakes when published information is absent. | catalogueView.test.mjs checks the fallback model. |
+| e17fac5 D12 WhatsApp reset and 89d95c3 D13 signup email verification | studentOtpFlow.db.test.mjs checks disabled actions and email input validation. |
+| 73494bb P3 saves intake_term on application status changes and preserves it when omitted. | applicationWrites.db.test.mjs |
+
+Both optional flows default off until client approval. With STUDENT_WHATSAPP_RESET=1 the /__auth actions are whatsapp_reset_request and whatsapp_reset_confirm. With STUDENT_EMAIL_VERIFICATION=1 use signup_email_code then supply email_code at signup. Live delivery, successful enabled flows, visible UI and device checks remain pending. No production changes.
