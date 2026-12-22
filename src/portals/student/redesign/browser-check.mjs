@@ -28,7 +28,8 @@ try{
   const page=await browser.newPage({serviceWorkers:'block'});
   page.setDefaultTimeout(30000);
   const errors=[];
-  let rejected=false,empty=false,review=false,revoked=false,chatError=false;
+  let field='confirm';
+  let chatExample=false,otp=false,stale=false,rejected=false,empty=false,review=false,revoked=false,chatError=false;
   page.on('pageerror',e=>errors.push(e.message));
   const delayed=new Set();
   const id='qa-student';
@@ -52,9 +53,18 @@ try{
     if(['fonts.googleapis.com','fonts.gstatic.com'].includes(url.hostname))return route.abort();
     if(url.origin!==origin)return route.abort();
     const reply=json=>route.fulfill({json});
+    if(url.pathname==='/api/referral/QA')return reply({partner:{name:'QA partner',type:'agent'}});
     if(url.pathname==='/__auth')return revoked ? route.fulfill({status:401,json:{error:'Session ended'}}) : reply({session});
     if(url.pathname==='/__local_db'){
+      if(route.request().method()==='POST' && route.request().postDataJSON()?.action==='delete'){
+        assert.equal(stale,true);
+        return route.fulfill({status:403,json:{error:'Approved documents cannot be changed or deleted.'}});
+      }
       const table=url.searchParams.get('table');
+      if(table==='documents' && !empty)return reply({rows:[
+        {...tables.documents[0],status:stale?'uploaded':'approved'},
+        ...(rejected?[{id:'rejected',user_id:id,document_type:'Transcripts',file_name:'scan.pdf',status:'rejected',admin_comments:'Scan both sides'}]:[])
+      ]});
       const delay={profiles:800,university_shortlists:900,applications:1800}[table];
       if(delay){
         delayed.add(table);
@@ -63,14 +73,19 @@ try{
       const rows=empty && ['student_document_upload_authorizations','documents','document_requests','applications','universities','university_shortlists'].includes(table) ? [] : tables[table] || [];
       return reply({rows,countries:['Canada'],more:false,saved:[]});
     }
-    if(url.pathname.endsWith('/verification-status'))return reply({verified:true,user_id:id,portal_required:review});
-    if(url.pathname==='/api/student/checklists')return reply(empty?{activated:false,checklists:[]}:{activated:true,checklists:[{country:'Canada',items:['Passport','Transcripts','IELTS'].map(document_type=>({
-      id:document_type,document_type,country:document_type==='Transcripts'?'Canada':'All countries',is_required:true,already_available:document_type==='IELTS',rejection_reason:rejected && document_type==='Transcripts'?'Scan both sides':'',status:rejected && document_type==='Transcripts'?'resubmit':document_type==='IELTS'?'not_required':document_type==='Passport'?'accepted':'pending',upload_allowed:true,allowed_file_types:['pdf','jpg'],max_file_size_mb:20
+    if(url.pathname.endsWith('/verification-status'))return reply({verified:!otp,user_id:id,portal_required:review||otp});
+    if(url.pathname.endsWith('/send-otp'))return reply({phone_number:profile.phone});
+    if(url.pathname==='/api/student/checklists')return reply(empty?{activated:false,checklists:[]}:{activated:true,checklists:[{country:'Canada',items:['Passport','Transcripts','IELTS','Test waiver'].map(document_type=>({
+      id:document_type,document_type,country:document_type==='Transcripts'?'Canada':'All countries',is_required:true,already_available:document_type==='IELTS',rejection_reason:rejected && document_type==='Transcripts'?'Scan both sides':'',status:rejected && document_type==='Transcripts'?'resubmit':['IELTS','Test waiver'].includes(document_type)?'not_required':document_type==='Passport'?(stale?'uploaded':'accepted'):'pending',upload_allowed:true,allowed_file_types:['pdf','jpg'],max_file_size_mb:20
     }))}]});
-    if(url.pathname.startsWith('/api/university-info/'))return reply({info:{programs:[{degree_level:url.pathname.endsWith('uni')?'Masters':'Bachelors'}],intakes:[{period:'September'}]}});
+    if(url.pathname.startsWith('/api/university-info/'))return reply({info:{basic:{name:'Example University',overview:'A synthetic university.'},fees:{tuition:'2000',currency:'USD'},programs:[{name:'Engineering',courses:'Mechanics',degree_level:url.pathname.endsWith('uni')?'Masters':'Bachelors'}],intakes:[{period:'September'}]}});
     if(chatError && url.pathname==='/api/case/me')return route.fulfill({status:500,headers:{'X-Request-Id':'FM-ab1234567890abcdef1234567890abcd'},json:{error:'Internal error'}});
     if(review && url.pathname==='/api/case/me/messages')return reply({messages:[],intake_complete:false,intake_field:'country'});
-    if(review && url.pathname==='/api/case/me')return reply({intake_field:'confirm',intake_complete:false,summary_version:'sample',messages:[{id:'summary',sender_role:'ai',kind:'text',created_at:new Date().toISOString(),body:'Check your answers · Please check your details:\n\ndestination: Canada\nfield: Engineering\nbudget: Not sure'}]});
+    if(review && url.pathname==='/api/case/me')return reply({intake_field:field,intake_complete:false,summary_version:'sample',messages:[{id:'summary',sender_role:'ai',kind:'text',created_at:new Date().toISOString(),body:'Check your answers · Please check your details:\n\ndestination: Canada\nfield: Engineering\nbudget: Not sure'}]});
+    if(chatExample && url.pathname==='/api/case/me')return reply({intake_complete:true,messages:[
+      {id:'answer',sender_role:'ai',body:'Example University',source:'catalogue',created_at:new Date().toISOString()},
+      {id:'call',sender_role:'student',body:'Please call me about my study plans.',created_at:new Date().toISOString()}
+    ]});
     if(url.pathname==='/api/case/me')return reply({owner:{role:'counselor',id:'staff',name:'Preview Counselor'},messages:[],intake_complete:true});
     if(url.pathname.endsWith('/recommendations'))return reply({known:{country:'Canada'},missing:[],universities:[]});
     if(/^\/(api\/|__)/.test(url.pathname))return reply({});
@@ -81,6 +96,13 @@ try{
     await page.waitForTimeout(350);
     assert.doesNotMatch(await page.locator(name.startsWith('chat-error')?'main main':'body').innerText(),/Something went wrong/i);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),name+' overflows');
+    if(page.viewportSize().width<=390){
+      const small=await page.evaluate(()=>[...document.querySelectorAll('a[href],button,input:not([type=hidden]),select,textarea,summary,[role=button]')].filter(el=>{
+        const box=el.getBoundingClientRect();
+        return !el.matches('.sr-only') && el.checkVisibility({checkVisibilityCSS:true}) && box.width && box.height && (box.width<48 || box.height<48) && !el.closest('[inert],[aria-hidden=true]');
+      }).map(el=>[el.tagName,el.getAttribute('aria-label')||el.innerText?.slice(0,24),el.className?.toString().slice(0,50),el.offsetWidth,el.offsetHeight]));
+      assert.deepEqual(small,[],name+' has controls smaller than 48 px');
+    }
     await page.screenshot({path:output+'/'+name+'.png'});
     const primary=page.locator('[role=dialog]:visible .fm-primary, main .fm-primary:visible');
     if(await primary.count() && !name.startsWith('filters')){
@@ -93,12 +115,20 @@ try{
     }
     console.log('PASS',name);
   };
-  for(const [width,height] of [[390,844],[1280,800]]){
+  for(const [width,height] of [[360,740],[390,844],[1280,800]]){
     empty=false;
     await page.setViewportSize({width,height});
+    await page.goto(origin+'/r/QA');
+    await page.getByText('QA partner',{exact:true}).waitFor();
+    await shot('referral-'+width);
     await page.goto(origin+'/auth');
     await page.locator('#signin-email').waitFor();
     await shot('auth-'+width);
+    for(const [tab,name] of [['Sign Up','signup'],['Forgot password','recovery']]){
+      await page.getByRole('tab',{name:tab}).click();
+      await shot(name+'-'+width);
+    }
+    await page.getByRole('tab',{name:'Sign In'}).click();
     delayed.clear();
     await page.evaluate(()=>{
       window.observed={stale:false,loading:false};
@@ -118,6 +148,12 @@ try{
     assert.deepEqual(await page.evaluate(()=>window.observed),{stale:false,loading:true});
     for(const table of ['profiles','university_shortlists','applications'])assert.ok(delayed.has(table),table);
     await shot('home-'+width);
+    await page.getByRole('button',{name:'Search everything'}).click();
+    await shot('search-all-'+width);
+    await page.keyboard.press('Escape');
+    await page.goto(origin+'/student?journey=open');
+    await page.getByText('Do this next',{exact:true}).first().waitFor();
+    await shot('journey-'+width);
     const header=page.locator('header.fm-header');
     assert.equal(await header.locator('button,a,summary').count(),3);
     await header.getByRole('link',{name:'Fly Masters'}).waitFor();
@@ -127,6 +163,11 @@ try{
     await page.getByRole('button',{name:'Sign out'}).waitFor();
     await page.getByText('+12025550119',{exact:true}).waitFor();
     await shot('me-'+width);
+    await page.context().setOffline(true);
+    try {
+      await page.getByText(/Reconnect before sending/).waitFor();
+      await shot('offline-'+width);
+    } finally { await page.context().setOffline(false); }
     await page.goto(origin+'/student/notifications');
     await page.getByText('Update',{exact:true}).first().waitFor();
     await page.getByText(/ at \d\d:\d\d/).first().waitFor();
@@ -148,6 +189,14 @@ try{
         assert.equal(await page.getByRole('button',{name:'Add',exact:true}).count(),0);
         await page.getByRole('button',{name:'Save university: Example University'}).waitFor();
         assert.equal(await page.locator('.fm-chip').getByText('Unrated',{exact:true}).count(),0);
+        await page.getByTestId('view-university').first().click();
+        await page.getByRole('button',{name:'Overview',exact:true}).waitFor();
+        await shot('university-'+width);
+        for(const label of ['Costs & intake','All programmes']){
+          await page.getByRole('button',{name:label,exact:true}).click();
+          await shot((label.startsWith('Costs')?'costs':'program')+'-'+width);
+        }
+        await page.getByRole('button',{name:'← Matches'}).click();
         await page.getByRole('button',{name:'Safe',exact:true}).click();
         assert.equal(await page.getByText('Example College',{exact:true}).count(),0);
         await shot('safe-'+width);
@@ -159,7 +208,13 @@ try{
         assert.equal(await passport.count(),1);
         await passport.locator('xpath=../../..').getByText('Accepted',{exact:true}).waitFor();
         assert.equal(await passport.locator('xpath=../../..').locator('input[type=file],button:has-text("Delete"),button:has-text("Replace")').count(),0);
-        await page.getByText('2 of 3 required done').waitFor();
+        await page.getByText('3 of 4 required done').waitFor();
+        await page.getByText('75% approved or waived').waitFor();
+        for(const [title,label] of [['Test waiver','Not required'],['IELTS','Already with us']]){
+          const row=page.getByRole('heading',{name:title,exact:true});
+          assert.equal(await row.count(),1);
+          await row.locator('xpath=../../..').getByText(label,{exact:true}).waitFor();
+        }
         await page.getByText('Already with us',{exact:true}).waitFor();
         assert.deepEqual(await page.locator('main h3').allTextContents(),['Needed for every country','Canada only']);
       }
@@ -170,12 +225,22 @@ try{
         await page.getByText(/Scan both sides/).first().waitFor();
         await page.getByRole('button',{name:'Re-upload',exact:true}).waitFor();
         await shot('documents-rejected-'+width);
+        assert.equal(await page.getByRole('heading',{name:'Transcripts',exact:true}).count(),1);
+        await page.getByText('3 of 4 required done').waitFor();
         rejected=false;
+        // Review completed after this screen loaded. The next write gets the V2 API refusal.
+        stale=true;
+        await page.reload();
+        await page.getByRole('button',{name:'Delete',exact:true}).click();
+        await page.getByText('Approved documents cannot be changed or deleted.',{exact:true}).first().waitFor();
+        await shot('documents-refusal-'+width);
+        stale=false;
       }
     }
     await page.getByRole('button',{name:/^Filters/}).click();
     for(const name of ['Masters','Sep'])await page.getByRole('button',{name,exact:true}).click();
     await page.getByRole('button',{name:'Show results',exact:true}).waitFor();
+    assert.equal(await page.getByText(/Counts cover loaded universities/i).count(),0);
     await shot('filters-'+width);
     await page.getByRole('button',{name:'Clear',exact:true}).click();
     await page.getByRole('button',{name:'Show results',exact:true}).click();
@@ -183,7 +248,7 @@ try{
     const input=page.locator('.fm-chat-composer :is(input,textarea)').first();
     await input.waitFor();
     await page.getByRole('button',{name:'Request a call'}).waitFor();
-    for(const h of width===390?[667,844]:[720,800]){
+    for(const h of width===360?[667,740]:width===390?[667,844]:[720,800]){
       await page.setViewportSize({width,height:h});
       await shot('chat-'+width+'x'+h);
       assert.ok(await input.evaluate(el=>{
@@ -192,7 +257,18 @@ try{
           document.elementFromPoint(rect.left+rect.width/2,rect.top+rect.height/2)===el;
       }), 'Covered composer at '+width+'x'+h);
     }
+    chatExample=true;
+    await page.reload();
+    await page.getByText('From our university catalogue',{exact:true}).waitFor();
+    await page.getByRole('button',{name:'Call requested'}).waitFor();
+    await shot('catalogue-call-'+width);
+    chatExample=false;
     empty=true;
+    tables.student_leads[0].assigned_counselor_id=null;
+    await page.goto(origin+'/student');
+    await page.getByText('Finding your counselor',{exact:true}).first().waitFor();
+    await shot('waiting-'+width);
+    tables.student_leads[0].assigned_counselor_id='staff';
     for(const [path,label] of [['documents','Finish my shortlist'],['applications','No applications yet'],['shortlists','Browse universities'],['universities','Show all']]){
       await page.goto(origin+'/student/'+path);
       await page.getByText(label,{exact:true}).first().waitFor();
@@ -209,7 +285,34 @@ try{
     await page.getByRole('button',{name:'Retry'}).waitFor();
     await shot('chat-error-'+width);
     chatError=false;
+    for(const section of ['email','branch','delete']){
+      await page.goto(origin+'/student/profile?section='+section);
+      await page.locator('.fm-shell main').waitFor();
+      await shot('profile-'+section+'-'+width);
+    }
+    for(const path of ['visa','enrolled','whatsapp-updates']){
+      await page.goto(origin+'/student/'+path);
+      await page.locator('.fm-shell main').waitFor();
+      await shot(path+'-'+width);
+    }
+    otp=true;
+    await page.goto(origin+'/student');
+    const phone=page.getByLabel('WhatsApp number with country code');
+    await phone.waitFor();
+    await shot('verify-'+width);
+    await phone.fill(profile.phone);
+    await page.getByRole('button',{name:'Send WhatsApp code'}).click();
+    await page.getByText('Enter the code',{exact:true}).waitFor();
+    await shot('otp-'+width);
+    otp=false;
     review=true;
+    for(const [key,heading] of [['home_city','Where do you live?'],['qualification','What have you finished?'],['country','Where would you like to study?']]){
+      field=key;
+      await page.goto(origin+'/student');
+      await page.getByText(heading,{exact:true}).first().waitFor();
+      await shot(key+'-'+width);
+    }
+    field='confirm';
     await page.goto(origin+'/student');
     await page.getByRole('button',{name:/Destination Canada Edit/i}).waitFor();
     await shot('summary-'+width);
@@ -220,9 +323,14 @@ try{
     assert.equal(body.expected_field,'confirm');
     assert.equal(body.summary_version,'sample');
     review=false;
+    await page.evaluate(()=>sessionStorage.setItem('fm.deletionReceipt','Local QA deletion receipt'));
     revoked=true;
     await page.goto(origin+'/student');
     await page.waitForURL('**/auth*');
+    await page.locator('#signin-email').waitFor();
+    await page.getByText('Local QA deletion receipt',{exact:true}).waitFor();
+    await shot('deletion-receipt-'+width);
+    await page.reload();
     await page.locator('#signin-email').waitFor();
     await shot('revoked-'+width);
     revoked=false;

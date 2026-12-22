@@ -98,3 +98,19 @@ body:has(.fm-shell .fm-tabs) #fm-error-ref {
   width:max-content;
   max-width:calc(100vw - 32px) !important;
 }
+
+/* Keep student hit areas independent of the 40px shared mobile fallback. */
+@media (max-width: 640px) {
+  :is(.fm-shell,.fm-access,.fm-entry,.fm-sheet) :is(a[href],button,summary,select,input:not([type="file"],[type="hidden"],[type="checkbox"],[type="radio"]),textarea,[role="button"]) {
+    min-height: var(--target);
+    min-width: var(--target);
+  }
+  :is(.fm-shell,.fm-access,.fm-entry,.fm-sheet) a[href]:not(.flex,.grid,.block,.inline-flex,.fm-tabs a) {
+    display:inline-flex;
+    align-items:center;
+  }
+  body:has(.fm-shell,.fm-entry,.fm-access) :is([role="dialog"] button,input[aria-label="Search everything"],[toast-close]) {
+    min-width:48px;
+    min-height:48px;
+  }
+}
