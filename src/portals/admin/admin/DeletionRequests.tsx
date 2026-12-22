@@ -1,7 +1,7 @@
 import {useEffect,useState} from "react";
 import {api} from "@admin/lib/api";
 
-type RequestRow={id:string,requested_at:string,due_at:string,overdue:boolean};
+type RequestRow={name:string|null,email:string|null,id:string,requested_at:string,due_at:string,overdue:boolean};
 export default function DeletionRequests(){
   const [rows,setRows]=useState<RequestRow[]>();
   const [busy,setBusy]=useState(false);
@@ -25,7 +25,9 @@ export default function DeletionRequests(){
     <p role="status">{message}</p>
     {rows?.length===0 && <p>No pending requests.</p>}
     {rows?.map(row=><article key={row.id} className={"rounded-xl border p-4 "+(row.overdue?"border-red-500 bg-red-50 text-red-800":"bg-white")}>
-      <strong className="break-all">Request #{row.id}</strong>
+      <strong>{row.name || 'Name unavailable'}</strong>
+      <p className="break-all">{row.email || 'Email unavailable'}</p>
+      <p className="break-all">Request #{row.id}</p>
       <p>Received {new Date(row.requested_at).toLocaleString()}</p>
       <p>{row.overdue?"Overdue":"Due"} {new Date(row.due_at).toLocaleString()}</p>
       <button className="mt-2 rounded-lg bg-red-700 px-4 py-3 text-white" disabled={busy} onClick={()=>void approve(row.id)}>Approve permanent deletion</button>
