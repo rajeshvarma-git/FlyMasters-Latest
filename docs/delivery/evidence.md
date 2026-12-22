@@ -566,3 +566,8 @@ Node 20.20.2, PostgreSQL 16, fresh npm ci --include=dev without UPDATE_SENTRY_CA
 **21 December 2026 · JOURNEY-2b CSP · 4585afd.** Counselor document preview, Finance invoices and public video embeds built. Node 20 focused checks passed 20/20. Visible browser, production reporting and owner approval pending.
 
 Clean start at 07a650a on fix/student-atomic-intake against main 4d3663a. Typecheck, web and native student bundle passed. Tests cspFrames, authHttp, operations and documentWorkflow.db used an isolated PostgreSQL database. Enforced header checks exercise blob lifecycle, a simulated popup and video URL mapping. The first run skipped a database marker test before the isolated rerun. Actual browser PDF rendering, printing and video playback remain open. No release action. Follow the [24-hour rollout](observability.md#csp) after re-review and Shiva's approval.
+
+
+## 22 Dec 2026 · UI-1 review db8bed6. Student filters, fit chips and document status passed local checks. Rebase and repeat after Documents V2 and LAUNCH-A merge.
+
+From 419dc96 on feat/student-redesign. Clean Node 20 install without the Sentry override, PostgreSQL 1,223/1,223, typecheck and both builds passed. Chrome recorded 46 synthetic checks at 390 and 1280 px including Show results, unrated cards without a chip, a single Accepted passport with no edit controls, and rejected transcripts with the reason and Re-upload. Only display rows are grouped. Server refusals surface in the document alert. No production data, merge or deployment. LAUNCH-A present at e271cd6. PR #61 was read separately. Real activation after prior approval and rejection must be verified on the integrated revision.

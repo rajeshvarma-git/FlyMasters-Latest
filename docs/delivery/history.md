@@ -1,6 +1,6 @@
 # Change history
 
-Through [4585afd](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4585afd694bbdd744f31068121f1f55aec10cea6) · compared with [main 4d3663a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4d3663a759d82bc93d4a81eede0ad3db813b58cc) · 454 commits · 55 distinct PR numbers in commit titles.
+Through [db8bed6](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/db8bed68a3b87ba18d15d1110ed6c806495e4c33) · compared with [main ea0b6ae](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/ea0b6aec34d55d543d24bb4fe53275525bb0c6e9) · 487 commits · 58 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 217 | 10 |
+| 2026-12 | 250 | 11 |
 
 ## Areas changed
 
@@ -22,11 +22,11 @@ Count of non-merge commits touching each directory after initial import. A singl
 | Area | Commits touching area |
 |---|---:|
 | server | 237 |
-| tests | 183 |
+| tests | 184 |
+| docs | 122 |
 | src/portals/admin | 121 |
-| Other and shared files | 114 |
-| docs | 111 |
-| src/portals/student | 79 |
+| Other and shared files | 116 |
+| src/portals/student | 104 |
 | src/portals/counselor | 60 |
 | scripts | 43 |
 | src/portals/telecaller | 34 |
@@ -36,20 +36,53 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
-| 2026-12-21 | [4585afd](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4585afd694bbdd744f31068121f1f55aec10cea6) |  | dev | JOURNEY-2b CSP: use blob previews, normalize YouTube embeds and report violations before enforcement |
-| 2026-12-21 | [07a650a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/07a650a51179ad90221ea894add2f0dbbca409fd) | [#57](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/57) | dev | Merge pull request #57 from rajeshvarma-git/docs/one-direction |
-| 2026-12-21 | [ad94c42](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/ad94c421f9f4a269bbf0574eb0a19452b24cb788) |  | dev | docs: one direction — archive superseded plans, point README/HANDOFF/changelog to MASTER-TRACKER, record JOURNEY-2 review |
-| 2026-12-21 | [db9490a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/db9490a1fdaba98e381c6ad0ec2263e6c856547b) | [#56](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/56) | dev | Merge pull request #56 from rajeshvarma-git/docs/master-tracker |
-| 2026-12-21 | [2c2fef8](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/2c2fef83c399199395c1fb43cead0b3c46eebf84) |  | dev | docs: master tracker (status, launch plan, pending by owner, decisions, deviations, QA plan, flows, infra) |
-| 2026-12-21 | [fbb31c0](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fbb31c0b89a448e5e1b79122850b04e82827ba88) |  | dev | Record JOURNEY-2 review, clean regression and benchmark evidence |
-| 2026-12-21 | [a8a0d41](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a8a0d419e532fee8b6794c106e5643550dfbde29) |  | dev | JOURNEY-2: split school and program filters for indexed free-text search |
-| 2026-12-21 | [b4e26ed](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b4e26edd72f1b1d2c0a013212766ccf9c56cfb08) |  | dev | JOURNEY-2b: scope advisor matches, protect sessions and CSP, page universities and unify profile scrolling |
-| 2026-12-21 | [51a530e](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/51a530e384f6a3e01ebb5b73027b6d4ae7947326) |  | dev | JOURNEY-2 review: separate shared IP limits, credit logins and move catalogue cleanup off reads |
-| 2026-12-21 | [38cfa39](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/38cfa39b2d67bcd1d1a560b7e301b8e2d9c64c8e) |  | dev | Record JOURNEY-2 checks, limits, workflow and remaining device verification |
-| 2026-12-21 | [d2cbd98](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/d2cbd98eb85b6a2ae875795b12572c1340cdd86c) |  | dev | C: Clean legacy catalogue labels and Super Admin search results on read |
-| 2026-12-21 | [49afb43](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/49afb43d7c9740ff2ccffacb4bbc5f5550f1906d) |  | dev | JOURNEY-2: Share phone sign-in limits, handle OTP failures and resume guided onboarding |
-| 2026-12-21 | [94ba5b8](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/94ba5b888ba3f2d5609079ef6d76aea4e6ec8794) |  | dev | B/C: Preview protected import cleanup, report storage and normalize catalogue labels |
-| 2026-12-21 | [69cb6b7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/69cb6b7e0ef9932f4986b1933ef84abc3dc981a7) |  | dev | A: Audit Super Admin manual Sentry tests in the server and web portal |
+| 2026-12-22 | [db8bed6](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/db8bed68a3b87ba18d15d1110ed6c806495e4c33) |  | dev | UI-1 Remove partial match counts and unassessed chips, reflect document review outcomes |
+| 2026-12-22 | [419dc96](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/419dc967094e119db125fda941696a7bd816f5e8) |  | dev | P3 Polish student updates, profile header, chat and revoked-session handling |
+| 2026-12-22 | [30f07d5](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/30f07d5fdd3e96ffb8f0f53928094037e7ddc947) |  | dev | D14 Edit each saved answer directly from onboarding summary |
+| 2026-12-22 | [824ecdf](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/824ecdfb1e1d60a6642c43589449600617e35bb1) |  | dev | D10 Group profile fields and explain pending WhatsApp verification |
+| 2026-12-22 | [d77410f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/d77410f141287fd3eea09b4452af1671719ff201) |  | dev | D9 Compact ranked choices and make counselor consent explicit |
+| 2026-12-22 | [d7f4005](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/d7f4005f7a365641ec4127462df5016e07ad6a9a) |  | dev | D7 Filter loaded university results by published levels and intakes |
+| 2026-12-22 | [13cab56](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/13cab56160222dd5f335711c922a545ddf54ed28) |  | dev | D6 Group explicit fit assessments, retain unrated results and use one save control |
+| 2026-12-22 | [a9f4063](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a9f4063f38eb5f0a9d2a488ab71941839edd6a40) |  | dev | D3 Unify student requirements and lock approved documents in the portal |
+| 2026-12-22 | [f73fecd](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/f73fecd1249b8d8f09f08d5177b44233435323e7) |  | dev | Batch 1 colours: use student action tokens and verify repeated and empty states |
+| 2026-12-21 | [78461c9](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/78461c9bf016fe18d8553024d2d8c062ffef32f4) |  | dev | D5 Simplify the student header and keep support and sign-out accessible in Me |
+| 2026-12-21 | [307db34](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/307db3490fb35a43863e9c0570e9ab89449983af) |  | dev | D4 Wait for profile, shortlist and applications before showing the Home journey |
+| 2026-12-21 | [50558e9](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/50558e951aa73537327a1ab4fb63037e874e1b28) |  | dev | D2 Keep the student chat composer above tabs and test touch targets at four viewports |
+| 2026-12-21 | [bb2d4c6](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/bb2d4c684cdf7c6e2b24409816c8f66366e9fccc) |  | dev | D1 Bundle Latin Plus Jakarta Sans in the student entry and test blocked font hosts |
+| 2026-12-21 | [da2dc5e](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/da2dc5e4db43ee41ce17749714be9e5f016597c8) |  | dev | REDESIGN-2 Connect student journey, university details, consent, branch and account views |
+| 2026-12-21 | [5f614f4](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/5f614f47cf2800b7de9c73f3c65649ec260a5ed6) |  | dev | tokens |
+| 2026-12-21 | [77a0a9d](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/77a0a9dcc5c46a71b22b1e4442809535585ea53a) |  | dev | design: WhatsApp code once at sign-up, then number + password sign-in; restore SignUp and ResetPassword (49 screens) |
+| 2026-12-21 | [7171e93](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7171e93f267629042dd0e0a8d0074cd22410f782) |  | dev | Track new design references separately from the 30 rendered student screens |
+| 2026-12-21 | [4364b89](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4364b897c54f848f74d668dac8ccc57fd279c390) |  | dev | Match advisor source labels to ChatCatalogue and verify the source renderer |
+| 2026-12-21 | [985a3ab](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/985a3ab903b728a409207d1e858dc810da6e84fe) |  | dev | design: clean student journey to 47 screens — remove duplicates, one sign-in, tabs as states, nav map |
+| 2026-12-21 | [d5e81cc](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/d5e81ccef9943ce94df7db3ddfef11d7958a9106) |  | dev | design: full student journey — 52 screens + design system (public site, sign-up/reset, branch, referral, costs, consent, common docs, finished apps) |
+| 2026-12-21 | [586eda2](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/586eda23eaf4ac2c827cc0eb26eabcd901874d8b) |  | dev | Align student navigation, greeting, next action and chat with reviewed designs and retain paged catalogue reads |
+| 2026-12-21 | [e075138](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e0751382259d472b0cefee6f30470d2fb76802de) |  | dev | Cover all 30 student reference states and fix chat clearance, tuition and deletion receipt |
+| 2026-12-21 | [00a03b3](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/00a03b31c3ef7c1d6ce02736a9ccffb32a05a140) |  | dev | R6 Connect Me to profile, privacy and deletion, and show offline status |
+| 2026-12-21 | [b161357](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b1613572109fab6c40c200a78fe6fc4a500d6755) |  | dev | R5 Explain locked uploads, corrections and offer decisions alongside timelines |
+| 2026-12-21 | [99f5e4e](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/99f5e4e7263b60b16a7f6602fd49a639f9ecc2f8) |  | dev | R4 Render advisor answers with verified catalogue and FAQ labels |
+| 2026-12-21 | [8a2f9c5](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/8a2f9c5a395166dbbb3360e7daed96b81e58c3a4) |  | dev | R3 Page matches and saved choices, expand published programs and omit empty tuition |
+| 2026-12-21 | [fa6e531](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fa6e5314c4ff93c1d2a3f7fa9174d0759b4f57d8) |  | dev | R2 Guide next actions, waiting, updates and journey progress |
+| 2026-12-21 | [0d98a28](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/0d98a2898ad7e10a7381a55fc8a2e84553a063b6) |  | dev | R1 Student shell, accessible authentication and guided advisor intake |
+| 2026-12-21 | [005de84](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/005de84272098e480531c447240d9bf04c48f326) |  | dev | design: student app Release 1 redesign mockups (30 screens, 390x844) |
+| 2026-12-21 | [ea0b6ae](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/ea0b6aec34d55d543d24bb4fe53275525bb0c6e9) | [#59](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/59) | shared | docs: Claude Delivery Lead brief (#59) |
+| 2026-12-21 | [73ef452](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/73ef452a6016980ca6e940bbbdeafd3fd9b848c1) | [#58](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/58) | shared | Merge pull request #58 from rajeshvarma-git/fix/student-atomic-intake |
+| 2026-12-21 | [a2fe88d](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a2fe88de38bce1fa93ff3af7fd163ccf5c9fbdd4) |  | shared | Record CSP test evidence and review handoff |
+| 2026-12-21 | [4585afd](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4585afd694bbdd744f31068121f1f55aec10cea6) |  | shared | JOURNEY-2b CSP: use blob previews, normalize YouTube embeds and report violations before enforcement |
+| 2026-12-21 | [07a650a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/07a650a51179ad90221ea894add2f0dbbca409fd) | [#57](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/57) | shared | Merge pull request #57 from rajeshvarma-git/docs/one-direction |
+| 2026-12-21 | [ad94c42](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/ad94c421f9f4a269bbf0574eb0a19452b24cb788) |  | shared | docs: one direction — archive superseded plans, point README/HANDOFF/changelog to MASTER-TRACKER, record JOURNEY-2 review |
+| 2026-12-21 | [db9490a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/db9490a1fdaba98e381c6ad0ec2263e6c856547b) | [#56](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/56) | shared | Merge pull request #56 from rajeshvarma-git/docs/master-tracker |
+| 2026-12-21 | [2c2fef8](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/2c2fef83c399199395c1fb43cead0b3c46eebf84) |  | shared | docs: master tracker (status, launch plan, pending by owner, decisions, deviations, QA plan, flows, infra) |
+| 2026-12-21 | [fbb31c0](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fbb31c0b89a448e5e1b79122850b04e82827ba88) |  | shared | Record JOURNEY-2 review, clean regression and benchmark evidence |
+| 2026-12-21 | [a8a0d41](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a8a0d419e532fee8b6794c106e5643550dfbde29) |  | shared | JOURNEY-2: split school and program filters for indexed free-text search |
+| 2026-12-21 | [b4e26ed](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b4e26edd72f1b1d2c0a013212766ccf9c56cfb08) |  | shared | JOURNEY-2b: scope advisor matches, protect sessions and CSP, page universities and unify profile scrolling |
+| 2026-12-21 | [51a530e](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/51a530e384f6a3e01ebb5b73027b6d4ae7947326) |  | shared | JOURNEY-2 review: separate shared IP limits, credit logins and move catalogue cleanup off reads |
+| 2026-12-21 | [38cfa39](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/38cfa39b2d67bcd1d1a560b7e301b8e2d9c64c8e) |  | shared | Record JOURNEY-2 checks, limits, workflow and remaining device verification |
+| 2026-12-21 | [d2cbd98](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/d2cbd98eb85b6a2ae875795b12572c1340cdd86c) |  | shared | C: Clean legacy catalogue labels and Super Admin search results on read |
+| 2026-12-21 | [49afb43](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/49afb43d7c9740ff2ccffacb4bbc5f5550f1906d) |  | shared | JOURNEY-2: Share phone sign-in limits, handle OTP failures and resume guided onboarding |
+| 2026-12-21 | [94ba5b8](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/94ba5b888ba3f2d5609079ef6d76aea4e6ec8794) |  | shared | B/C: Preview protected import cleanup, report storage and normalize catalogue labels |
+| 2026-12-21 | [69cb6b7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/69cb6b7e0ef9932f4986b1933ef84abc3dc981a7) |  | shared | A: Audit Super Admin manual Sentry tests in the server and web portal |
+| 2026-12-21 | [4d3663a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4d3663a759d82bc93d4a81eede0ad3db813b58cc) | [#55](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/55) | shared | Merge pull request #55 from rajeshvarma-git/fix/student-atomic-intake |
 | 2026-12-21 | [e779102](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e7791022b11e2c939190cf12d2ef356e13a5e073) |  | shared | Record clean install evidence and queue source map alignment for OPS-B |
 | 2026-12-21 | [01fb20a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/01fb20abfb695869a0e8a25996c72e16f973aa5b) |  | shared | OPS-A: pin Sentry siblings at 10.76.2 for clean Capacitor installs |
 | 2026-12-21 | [36d9bad](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/36d9bad1c1483a50a5b9b886a3fe2c463764c9c7) |  | shared | docs: record all 12 student stages at 6f92e37 and separate local checks from acceptance |
