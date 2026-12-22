@@ -1,5 +1,7 @@
 # FlyMasters student journey
 
+22 Dec 2026 · 791a539 · Student branch picker and read-only assignment passed local browser checks. Server integration and client approval pending. Admin permissions unchanged.
+
 22 Dec 2026 · [UI-1 student QA](delivery/evidence.md#student-qa-december-22) · d864f59 · 1237 tests and 141 local browser checks passed. Programme match text awaits the server field.
 
 22 Dec 2026 · [UI-2 Services mobile performance · 4d2c74e](delivery/evidence.md#ui-2-services-mobile-performance). Public Services mobile Lighthouse median 72. Public page layouts and synthetic interactions passed locally. Content review pending.

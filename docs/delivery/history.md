@@ -1,6 +1,6 @@
 # Change history
 
-Through [d864f59](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/d864f59c7c07bbf129d5af8276821752d15b94e7) · compared with [main 77180ec](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/77180ecc8b1dfc88c9d9adae9cbb114d76de71be) · 557 commits · 61 distinct PR numbers in commit titles.
+Through [791a539](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/791a5397f5517a6c902ac45ccec1537de6b63efc) · compared with [main 77180ec](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/77180ecc8b1dfc88c9d9adae9cbb114d76de71be) · 559 commits · 61 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 320 | 11 |
+| 2026-12 | 322 | 11 |
 
 ## Areas changed
 
@@ -23,10 +23,10 @@ Count of non-merge commits touching each directory after initial import. A singl
 |---|---:|
 | server | 253 |
 | tests | 204 |
-| docs | 146 |
+| docs | 147 |
 | src/portals/admin | 126 |
+| src/portals/student | 124 |
 | Other and shared files | 123 |
-| src/portals/student | 123 |
 | src/portals/counselor | 61 |
 | scripts | 49 |
 | src/portals/telecaller | 35 |
@@ -36,6 +36,8 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
+| 2026-12-22 | [791a539](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/791a5397f5517a6c902ac45ccec1537de6b63efc) |  | dev | UI-1 Add optional nearest branch at student signup and read-only assignment |
+| 2026-12-22 | [3ee16c4](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3ee16c44b238cf861ef2293c4f4db860c7622971) |  | dev | UI-1 Record student QA results and outstanding programme API dependency |
 | 2026-12-22 | [d864f59](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/d864f59c7c07bbf129d5af8276821752d15b94e7) |  | dev | BUG-18 Exercise the student deletion form through the signed-out receipt |
 | 2026-12-22 | [45c5ab7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/45c5ab7cbc98d76fa61872688d7d7a29c53d20c1) |  | dev | BUG-08 Avoid attributing suggestions and unsourced favourites to the student |
 | 2026-12-22 | [ef360b3](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/ef360b321f6acc892eae9c090e37c9472eaae0b3) |  | dev | BUG-05 Keep internal edit keys out of the onboarding summary |

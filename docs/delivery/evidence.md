@@ -983,3 +983,13 @@ Clean npm ci with UPDATE_SENTRY_CAPACITOR unset, Node 20.20.2 and isolated Postg
 - BUG-18 d864f59 · Confirm DELETE through the form, receive a simulated 202 and check Request received after sign-out.
 
 Clean npm ci, Node 20 isolated PostgreSQL with redesign tests 1237/1237, typecheck, web and native web assets passed. Browser-check passed 47 cases at each of 360, 390 and 1280 px using intercepted responses including post-onboarding data. Live API and physical device acceptance pending.
+
+## Student branch picker
+
+22 Dec 2026 · fix/student-qa · 791a539 after 3ee16c4, base 77180ec. Student UI only.
+
+Phone → optional home city for matching → nearest branch or Not sure → signup → WhatsApp verification. A unique city match is preselected. Multiple matches move first. Lists over eight support search. Explicit choices use top-level branch_id. Not sure and unavailable lists omit the field. Me and Profile show the assigned branch read-only and direct changes to the counselor.
+
+Clean npm ci, Node 20 isolated PostgreSQL including redesign tests 1,237/1,237, typecheck, web and student-native builds passed. Browser-check passed 49 cases per width at 360, 390 and 1280 with synthetic data. The initial 503 case exposed a global error notice. The optional lookup now handles failure locally. The rerun checked omission, exact 400 feedback, search, selection, city matching and read-only display. No deployment or real signup.
+
+GET /api/public/branches is absent from origin/main 77180ec. After server integration rebase and repeat with local API data, including verification of persisted assignments.
