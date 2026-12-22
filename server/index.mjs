@@ -1,3 +1,4 @@
+import { refreshSwitches } from "./lib/switches.mjs";
 import { appLog } from "./lib/log.mjs";
 import { installOperations } from "./lib/operations.mjs";
 import { verifyDatabase } from "./lib/opsSafety.mjs";
@@ -166,6 +167,8 @@ app.use((error, _req, res, _next) => {
 
 async function start() {
   await verifyDatabase(pool,process.env);
+  // Super Admin switches (Admin scope, student sign-up and reset options) are in memory before the first request.
+  await refreshSwitches(pool).catch((error) => appLog.warn("Switches not loaded yet:", error.message || error));
   await new Promise((resolve) => {
     app.listen(PORT, "0.0.0.0", () => {
       appLog.log(`Fly Masters platform API on port ${PORT}`);

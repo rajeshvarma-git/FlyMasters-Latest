@@ -9,6 +9,8 @@
 const TABLE = "system_switches";
 
 const envOn = () => String(process.env.LOGIN_WHATSAPP_MFA || "").trim().toLowerCase() === "on";
+// Older Railway variables are only the default until the Super Admin flips the switch once.
+const envFlag = (name) => ["1", "true", "on"].includes(String(process.env[name] || "").trim().toLowerCase());
 
 export const SWITCHES = [
   {
@@ -32,7 +34,55 @@ export const SWITCHES = [
     risky: "If turned off, Admins' cross-branch requests are refused instead of waiting for you.",
     defaultValue: () => true,
   },
+  {
+    key: "admin_all_branches",
+    label: "Admins can see every branch (temporary)",
+    help: "Use only while you give each Admin their branches in Users. When it is off, every Admin sees only their own branches.",
+    risky: "While on, every Admin sees and changes students, leads and staff in all branches.",
+    defaultValue: () => envFlag("ADMIN_ALL_BRANCHES"),
+  },
+  {
+    key: "student_whatsapp_reset",
+    label: "Students reset their password with a WhatsApp code",
+    help: "On the sign-in page a student can get a 6-digit code on their verified WhatsApp number and set a new password.",
+    risky: "Costs one WhatsApp message per reset request.",
+    defaultValue: () => envFlag("STUDENT_WHATSAPP_RESET"),
+  },
+  {
+    key: "student_email_code",
+    label: "Students confirm their email with a code at sign-up",
+    help: "A new student must enter a 6-digit code sent to their email before the account is created.",
+    risky: "If email sending stops working, new students cannot finish signing up.",
+    defaultValue: () => envFlag("STUDENT_EMAIL_VERIFICATION"),
+  },
 ];
+
+// In-process copy so hot paths (every staff request checks the Admin scope) never wait on the database.
+// Refreshed at start-up, after every change made by this server, and at most every 30 seconds.
+const cache = new Map();
+let loadedAt = 0;
+let loading = null;
+
+/** Load every stored switch into memory. */
+export async function refreshSwitches(pool) {
+  const r = await pool.query("SELECT data FROM app_records WHERE table_name = $1", [TABLE]);
+  cache.clear();
+  for (const row of r.rows) if (row.data?.key && typeof row.data.value === "boolean") cache.set(row.data.key, row.data.value);
+  loadedAt = Date.now();
+}
+
+/**
+ * Current value without a database round trip. Falls back to the default until the first load finishes.
+ * `pool` is optional: when given and the copy is older than 30 s, a background refresh starts.
+ */
+export function switchCached(key, pool = null) {
+  const def = switchByKey(key);
+  if (!def) return false;
+  if (pool && !loading && Date.now() - loadedAt > 30_000) {
+    loading = refreshSwitches(pool).catch(() => undefined).finally(() => { loading = null; });
+  }
+  return cache.has(key) ? cache.get(key) : def.defaultValue();
+}
 
 export const switchByKey = (key) => SWITCHES.find((s) => s.key === key) || null;
 
@@ -68,4 +118,5 @@ export async function setSwitch(pool, key, value, by) {
      ON CONFLICT (id) DO UPDATE SET data = EXCLUDED.data, updated_at = now()`,
     [`switch:${key}`, TABLE, JSON.stringify(data)],
   );
+  cache.set(key, Boolean(value));
 }
