@@ -806,3 +806,115 @@ Times are medians of local network end minus request start for each URL. These t
 The earlier three-run median was 58 with 532 ms median total blocking time. The repeat fell to 13 ms on the same assets. That difference is consistent with host contention, although it cannot prove the original cause. The student shell still precedes the lazy Services chunk. The two large scripts and global CSS account for 628,312 bytes. An independent public entry would require preserving verification, session handling and navigation across both shells. The requested threshold passed without changing those paths. No new preload or split was added.
 
 The clean Node 20 rebuild produced matching entry, App and ServiceDetail asset hashes. No Sentry install override. Isolated PostgreSQL 1,213 passed, zero skips. Typecheck, web and student-native builds passed. Local Chrome checked 10 paths at 360, 390 and 1280 px. No overflow, CSP violations or console errors. Media requests used local stand-ins. No deployment or client approval.
+
+## UI-2 Services mobile performance
+
+22 December 2026 · 4d2c74e · Review build based on b530270. Clean npm ci with UPDATE_SENTRY_CAPACITOR unset, Node 20 with NODE_ENV=test and disposable local PostgreSQL including student redesign tests (1,231/1,231), typecheck, web build and student-native build passed. No production changes.
+
+Compared the local production build at 203c766 (main integrated) with 4d2c74e. Playwright checked ten public routes or templates at 360, 390 and 1280 px with no horizontal overflow, console errors or CSP violations. Five interaction checks covered tap-to-play video, university search, service navigation, synthetic deletion and the chat sign-in link.
+
+Five mobile Lighthouse runs per build on /services/university-selection. The earlier 53/71/58 spread did not reproduce. Median performance rose from 71 to 72 against a target of 69. The LCP element was the service guide paragraph (p.text-muted-foreground). LCP fell from 5.494 to 5.346 seconds. Median TBT rose from 2 to 7 ms. Text paint remains slow despite meeting the score target.
+
+Service copy already rendered before the network fetch and embedded players already loaded on tap. Deferred the verification gate and unrelated route components and avoided mounting the extra mobile header on Services. The shared App script shrank from 251,296 to 205,905 transfer bytes. The index script still transfers 242,162 bytes. Median total transfer rose from 765,416 to 767,019 bytes with variable icon loading. No content removed. Tables rank median transfer bytes and network durations for requests observed across runs. Local request times exclude Lighthouse simulated throttling.
+
+### Before splitting public dependencies
+
+| Run | Performance | LCP seconds | TBT ms | CLS |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 71 | 5.494 | 0 | 0.010 |
+| 2 | 71 | 5.487 | 0 | 0.000 |
+| 3 | 71 | 5.494 | 2 | 0.010 |
+| 4 | 70 | 5.635 | 25 | 0.010 |
+| 5 | 68 | 5.649 | 19 | 0.000 |
+| Median | 71 | 5.494 | 2 | 0.010 |
+
+**Top five requests by size**
+
+| Asset | Transfer bytes | Request ms |
+| --- | ---: | ---: |
+| `App-Df_OgClN.js` | 251,296 | 7.4 |
+| `index-D78MOk4J.js` | 242,082 | 4.4 |
+| `index-CxDVZif8.css` | 137,660 | 4.2 |
+| `App-CpcPmvzh.css` | 17,944 | 7.3 |
+| `plus-jakarta-sans-latin-500-normal-Bf-nb4oT.woff2` | 13,613 | 7.2 |
+
+**Top five requests by time**
+
+| Asset | Transfer bytes | Request ms |
+| --- | ---: | ---: |
+| `log-in-CX1ybg2W.js` | 1,755 | 12.6 |
+| `plane-B99Japdc.js` | 1,797 | 12.3 |
+| `smartphone-DqVZgloq.js` | 1,693 | 11.8 |
+| `users-DJRBfKsd.js` | 1,800 | 11.1 |
+| `phone-CWYHlmou.js` | 1,890 | 10.5 |
+
+**Top five scripts by size**
+
+| Asset | Transfer bytes | Request ms |
+| --- | ---: | ---: |
+| `App-Df_OgClN.js` | 251,296 | 7.4 |
+| `index-D78MOk4J.js` | 242,082 | 4.4 |
+| `ServiceDetail-LoyDcDuc.js` | 7,450 | 4.5 |
+| `serviceDetails-BtzQzUVN.js` | 7,156 | 5.6 |
+| `log-out-G2iWH7Kg.js` | 3,279 | 5.9 |
+
+**Top five scripts by time**
+
+| Asset | Transfer bytes | Request ms |
+| --- | ---: | ---: |
+| `log-in-CX1ybg2W.js` | 1,755 | 12.6 |
+| `plane-B99Japdc.js` | 1,797 | 12.3 |
+| `smartphone-DqVZgloq.js` | 1,693 | 11.8 |
+| `users-DJRBfKsd.js` | 1,800 | 11.1 |
+| `phone-CWYHlmou.js` | 1,890 | 10.5 |
+
+### After splitting public dependencies
+
+| Run | Performance | LCP seconds | TBT ms | CLS |
+| --- | ---: | ---: | ---: | ---: |
+| 1 | 71 | 5.488 | 11 | 0.000 |
+| 2 | 72 | 5.177 | 0 | 0.000 |
+| 3 | 72 | 5.346 | 7 | 0.000 |
+| 4 | 73 | 5.030 | 7 | 0.010 |
+| 5 | 71 | 5.458 | 0 | 0.000 |
+| Median | 72 | 5.346 | 7 | 0.000 |
+
+**Top five requests by size**
+
+| Asset | Transfer bytes | Request ms |
+| --- | ---: | ---: |
+| `index-DRBaRyb2.js` | 242,162 | 5.4 |
+| `App-D-jejFxI.js` | 205,905 | 8.4 |
+| `index-CxDVZif8.css` | 137,660 | 3.6 |
+| `icon-192.png` | 44,948 | 2.8 |
+| `plus-jakarta-sans-latin-500-normal-Bf-nb4oT.woff2` | 13,613 | 8.9 |
+
+**Top five requests by time**
+
+| Asset | Transfer bytes | Request ms |
+| --- | ---: | ---: |
+| `log-in-Bk1QIMKR.js` | 1,764 | 12.1 |
+| `plane-DTCzPbV_.js` | 1,806 | 11.8 |
+| `graduation-cap-BPoJH-KU.js` | 1,836 | 10.2 |
+| `smartphone-BU9nAbzO.js` | 1,702 | 9.8 |
+| `arrow-right-CHa1Cwal.js` | 1,669 | 9.6 |
+
+**Top five scripts by size**
+
+| Asset | Transfer bytes | Request ms |
+| --- | ---: | ---: |
+| `index-DRBaRyb2.js` | 242,162 | 5.4 |
+| `App-D-jejFxI.js` | 205,905 | 8.4 |
+| `ServiceDetail-Bf0SQPUL.js` | 7,472 | 5.4 |
+| `serviceDetails-BtzQzUVN.js` | 7,156 | 6.0 |
+| `PublicFrame-B-eWO9_Y.js` | 4,308 | 5.4 |
+
+**Top five scripts by time**
+
+| Asset | Transfer bytes | Request ms |
+| --- | ---: | ---: |
+| `log-in-Bk1QIMKR.js` | 1,764 | 12.1 |
+| `plane-DTCzPbV_.js` | 1,806 | 11.8 |
+| `graduation-cap-BPoJH-KU.js` | 1,836 | 10.2 |
+| `smartphone-BU9nAbzO.js` | 1,702 | 9.8 |
+| `arrow-right-CHa1Cwal.js` | 1,669 | 9.6 |

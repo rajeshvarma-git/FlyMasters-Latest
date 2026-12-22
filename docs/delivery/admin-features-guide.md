@@ -291,6 +291,8 @@ Communication, templates, chat oversight and automation. See [conversation and e
 
 ## Status tracker
 
+22 Dec 2026 · [UI-2 Services mobile performance · 4d2c74e](evidence.md#ui-2-services-mobile-performance). Public Services mobile Lighthouse median 72. Public page layouts and synthetic interactions passed locally. Content review pending. Admin permissions unchanged.
+
 22 Dec 2026 - LAUNCH-A development. Local load gate passed at a9b2301. Server fixes through 73494bb passed 1,138 tests. Browser and device checks pending.
 
 21 Dec · LAUNCH-A review of fe1564a. Users → Admin branch coverage built and API tested. Browser and client approval pending. Load gate failed.

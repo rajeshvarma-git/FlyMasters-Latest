@@ -1,6 +1,6 @@
 # Change history
 
-Through [cd2e883](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/cd2e8839aff5a34fa987d8e68fc583fff10f4a6b) · compared with [main b530270](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b530270b2e8824f8e211c0ccd8bd56ce9202cd68) · 491 commits · 58 distinct PR numbers in commit titles.
+Through [4d2c74e](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4d2c74e3a8114acfb451f0eca3cee1fcaeb8a238) · compared with [main b530270](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b530270b2e8824f8e211c0ccd8bd56ce9202cd68) · 526 commits · 58 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 254 | 11 |
+| 2026-12 | 289 | 11 |
 
 ## Areas changed
 
@@ -21,36 +21,71 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 237 |
-| tests | 184 |
-| docs | 123 |
-| src/portals/admin | 121 |
-| Other and shared files | 117 |
-| src/portals/student | 105 |
-| src/portals/counselor | 60 |
-| scripts | 43 |
-| src/portals/telecaller | 34 |
+| server | 249 |
+| tests | 197 |
+| docs | 136 |
+| src/portals/admin | 124 |
+| Other and shared files | 120 |
+| src/portals/student | 114 |
+| src/portals/counselor | 61 |
+| scripts | 47 |
+| src/portals/telecaller | 35 |
 | src/portals/partner | 14 |
 
 ## 2026-12
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
+| 2026-12-22 | [4d2c74e](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4d2c74e3a8114acfb451f0eca3cee1fcaeb8a238) |  | dev | UI-2 Defer verification and other route dependencies on public service visits |
+| 2026-12-22 | [203c766](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/203c7662d765047a30a4da78c5b31faadb74f58a) |  | dev | UI-2 Integrate main b530270 and retain both delivery records |
 | 2026-12-22 | [cd2e883](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/cd2e8839aff5a34fa987d8e68fc583fff10f4a6b) |  | dev | Record public UI rerun and review evidence |
+| 2026-12-22 | [b530270](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b530270b2e8824f8e211c0ccd8bd56ce9202cd68) |  | shared | Merge UI-1 REDESIGN-2 (#64): student app redesign (f8d6323) |
+| 2026-12-22 | [36f0cc5](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/36f0cc5614ac13a0f2f85c54fc06ea90e7604c80) |  | shared | Merge UI-1 REDESIGN-2 (f8d6323) into main; docs conflicts resolved, both sides kept |
+| 2026-12-22 | [ca09284](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/ca0928475c3dd32e759d27ac056835eea04b4878) |  | shared | Merge DOCS-V2 (#61): one source of truth for document status (8aba3c8) |
+| 2026-12-22 | [8aba3c8](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/8aba3c8e6b749ca0f799f9b22b9f5f7628336f44) |  | shared | docs: regenerate delivery history |
+| 2026-12-22 | [6c95a34](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/6c95a347349ce616e7a21564935d31b9e49eca41) |  | shared | Merge main into feat/documents-v2 |
 | 2026-12-22 | [3b94551](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3b945516f95b987b640a50a083481b9b7b78fd26) |  | dev | Record public UI review and verification |
 | 2026-12-22 | [359a02a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/359a02a2f65c39d3d5c43a38324d704934e90fc4) |  | dev | UI-2 Stabilize Services first paint and defer public media until visible or played |
+| 2026-12-22 | [f8d6323](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/f8d6323988cfb654cd1db7fae0e10cdd13e7e15a) |  | shared | Record student UI review and verification |
+| 2026-12-22 | [db8bed6](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/db8bed68a3b87ba18d15d1110ed6c806495e4c33) |  | shared | UI-1 Remove partial match counts and unassessed chips, reflect document review outcomes |
+| 2026-12-22 | [e271cd6](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e271cd672991f52ea865bd84c157f288947de1aa) |  | shared | Merge LAUNCH-A (#62): load gate, Admin scope, server fixes |
 | 2026-12-22 | [3f2a37a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3f2a37a202035fabe52c710a6e402983bd354c16) |  | dev | UI-2 Document public review, Lighthouse and browser evidence |
+| 2026-12-22 | [15acbc1](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/15acbc15be8d39cf5ee8a404b1315d2e8c7a6bb9) |  | shared | DOCS-V2 test: accept either lock message (server lane words it 'Approved documents cannot be changed') |
 | 2026-12-22 | [18f13b0](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/18f13b0cd56080fa2e294fc2d8f02c7717c7848d) |  | dev | UI-2.8 Restyle travel packages and serve the five existing carousel photos locally |
 | 2026-12-22 | [cd21159](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/cd21159040d7e10a81c176f15d17397c3c773c2e) |  | dev | UI-2.7 Unify public policies, deletion and missing pages |
 | 2026-12-22 | [4fb433c](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4fb433c51ea50388002a53c6dac36f5abf3a622b) |  | dev | UI-2.6 Introduce the public assistant before personalised chat |
 | 2026-12-22 | [db12e3a](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/db12e3a0c842e6097ce567f6f35b3b67aecc7be4) |  | dev | UI-2.5 Organise services around counselling and included support |
 | 2026-12-22 | [317940e](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/317940e5a26de0e4ca1839a75e26326bc28965f1) |  | dev | UI-2.4 Present country guides with available facts and validated media |
 | 2026-12-22 | [3323099](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3323099c47cbbb3fa417e22471e237a8a4d2f37f) |  | dev | UI-2.3 Restyle university search, results and program details |
+| 2026-12-22 | [a0c0a24](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a0c0a247469cc7bff5690010ac38888dd9b288d2) |  | shared | LAUNCH-A: record server verification, tracker and opt-in switches |
+| 2026-12-22 | [e9b8227](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e9b822774200ad0bedf1852e89f849df4cf22842) |  | shared | docs: refresh delivery history for DOCS-V2 |
+| 2026-12-22 | [9e32e9f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/9e32e9fa117d86551b09e13fd3a1948a08776857) |  | shared | DOCS-V2 Derive checklist status from the student's files and lock approved files |
 | 2026-12-22 | [7f58c5c](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7f58c5c9ab31a254ff8ddf9949f4ffa88552744f) |  | dev | UI-2.2 Rebuild landing and retain home sections and media |
 | 2026-12-22 | [a8da20c](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a8da20c913a60c91a90ff6fbd97429f3b2ebbd4a) |  | dev | UI-2.1 Shared navigation, footer, design tokens and media helpers |
+| 2026-12-22 | [73494bb](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/73494bb48d410fd5eb0b62db7f56416fe3e3ce11) |  | shared | P3: persist changed intake on status updates and retain omitted values |
+| 2026-12-22 | [89d95c3](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/89d95c329f76774f0945168fd2624bdb9595c035) |  | shared | D13: opt-in email code verification for student signup |
+| 2026-12-22 | [e17fac5](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e17fac560ec61cf0babfb8e747199871965c9b4e) |  | shared | D12: optional verified student WhatsApp recovery, disabled by default |
+| 2026-12-22 | [4f73517](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4f735179ebd7457d7debcbc7492edc7ae7aaa320) |  | shared | D8: show active catalogue programs on unpublished university pages |
+| 2026-12-22 | [54d2f88](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/54d2f88da4aa28242a04e2dea729ccd32d2d3e71) |  | shared | D15: prefer knowledge answers for document and process questions |
+| 2026-12-22 | [23d15e7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/23d15e78559cfc911ce34601ca0743d7ff8314d9) |  | shared | D10: require verified mobile for both profile phone fields |
+| 2026-12-22 | [e17b36b](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e17b36bed2ae1c84107d525599d871f3bcca3f14) |  | shared | D3: reject and audit student changes to approved documents |
+| 2026-12-22 | [2ce7eda](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/2ce7eda21df3913a49b0f409d66592abaec565a8) |  | shared | D16: merge verified counselor request evidence into the same case requirement |
+| 2026-12-22 | [a9b2301](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a9b2301b1d986a867904098573cb79093b5faaf0) |  | shared | LAUNCH-A Task 1: scope dashboard reads, reduce caller work and record idle load gate |
+| 2026-12-22 | [419dc96](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/419dc967094e119db125fda941696a7bd816f5e8) |  | shared | P3 Polish student updates, profile header, chat and revoked-session handling |
+| 2026-12-22 | [30f07d5](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/30f07d5fdd3e96ffb8f0f53928094037e7ddc947) |  | shared | D14 Edit each saved answer directly from onboarding summary |
+| 2026-12-22 | [824ecdf](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/824ecdfb1e1d60a6642c43589449600617e35bb1) |  | shared | D10 Group profile fields and explain pending WhatsApp verification |
+| 2026-12-22 | [d77410f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/d77410f141287fd3eea09b4452af1671719ff201) |  | shared | D9 Compact ranked choices and make counselor consent explicit |
+| 2026-12-22 | [d7f4005](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/d7f4005f7a365641ec4127462df5016e07ad6a9a) |  | shared | D7 Filter loaded university results by published levels and intakes |
+| 2026-12-22 | [13cab56](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/13cab56160222dd5f335711c922a545ddf54ed28) |  | shared | D6 Group explicit fit assessments, retain unrated results and use one save control |
+| 2026-12-22 | [a9f4063](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a9f4063f38eb5f0a9d2a488ab71941839edd6a40) |  | shared | D3 Unify student requirements and lock approved documents in the portal |
 | 2026-12-22 | [f73fecd](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/f73fecd1249b8d8f09f08d5177b44233435323e7) |  | shared | Batch 1 colours: use student action tokens and verify repeated and empty states |
 | 2026-12-21 | [78461c9](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/78461c9bf016fe18d8553024d2d8c062ffef32f4) |  | shared | D5 Simplify the student header and keep support and sign-out accessible in Me |
 | 2026-12-21 | [307db34](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/307db3490fb35a43863e9c0570e9ab89449983af) |  | shared | D4 Wait for profile, shortlist and applications before showing the Home journey |
+| 2026-12-21 | [819b0d4](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/819b0d4d21e19fd902a77118771fee0cee6385fb) |  | shared | LAUNCH-A: index coverage and capacity review |
+| 2026-12-21 | [772786f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/772786f7afdbbdae28b54a98b84e80b8530dda1a) |  | shared | LAUNCH-A review: audit Admin coverage, bound PostgreSQL pools and guard test fixtures |
+| 2026-12-21 | [3c13cb9](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3c13cb9769cb749fa68982e20767c77da16fbf23) |  | shared | LAUNCH-A: record load retest, tracker and change history |
+| 2026-12-21 | [0c809a6](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/0c809a6c0f1f5177f4c8ed3e2d04162799fbb04d) |  | shared | LAUNCH-A: scope Admin by default, align reminders and staff saves, verify APK and exercise local branch workloads |
+| 2026-12-21 | [1491d61](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/1491d617b826b67c5167b1a086b008661b7f8f9a) |  | shared | docs: tracker — JOURNEY-2 live, redesign status, single design source rule |
 | 2026-12-21 | [50558e9](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/50558e951aa73537327a1ab4fb63037e874e1b28) |  | shared | D2 Keep the student chat composer above tabs and test touch targets at four viewports |
 | 2026-12-21 | [bb2d4c6](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/bb2d4c684cdf7c6e2b24409816c8f66366e9fccc) |  | shared | D1 Bundle Latin Plus Jakarta Sans in the student entry and test blocked font hosts |
 | 2026-12-21 | [da2dc5e](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/da2dc5e4db43ee41ce17749714be9e5f016597c8) |  | shared | REDESIGN-2 Connect student journey, university details, consent, branch and account views |
