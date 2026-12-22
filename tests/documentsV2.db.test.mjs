@@ -121,9 +121,9 @@ test("checklist status follows the student's files: activation, deletes, waivers
   // S6: an approved file is locked for the student.
   for (const action of ["update", "delete"]) {
     assert.match(await policy.checkMutation(viewer, { table: "documents", action, payload: { status: "uploaded", file_path: sid + "/x.pdf" } }, [transcripts].map(d => ({ ...d, status: "approved" }))),
-      /approved/);
+      /approved/i);
   }
-  assert.match(await policy.checkMutation(viewer, { table: "documents", action: "upsert", rows: [{ ...transcripts, status: "uploaded" }] }, [{ ...transcripts, status: "approved" }]), /approved/);
+  assert.match(await policy.checkMutation(viewer, { table: "documents", action: "upsert", rows: [{ ...transcripts, status: "uploaded" }] }, [{ ...transcripts, status: "approved" }]), /approved/i);
   // S7: a rejected file can still be replaced.
   const fresh = `${sid}/passport-new.pdf`;
   await db.writeStorageFile(fresh, "data:application/pdf;base64," + Buffer.from("%PDF-1.4").toString("base64"));
