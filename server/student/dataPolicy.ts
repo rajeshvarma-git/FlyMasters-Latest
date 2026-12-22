@@ -538,6 +538,12 @@ export async function checkMutation(viewer: Viewer | null, mutation: Mutation, m
   }
 
   if (table === "document_versions") return "Document history is read-only.";
+  // Documents v2: an approved file is evidence for submissions. Students cannot replace or remove it;
+  // staff can still act through their own review paths.
+  if (table === "documents" && ["update", "upsert", "delete"].includes(mutation.action)
+      && matching.some((row) => row?.status === "approved")) {
+    return "This document is approved. Ask your counselor if it needs to change.";
+  }
   // A student may not add, replace or remove a document until the counselor
   // has authorised uploads for that kind of document (see
   // lib/documentUploadAuthorization.mjs). Existing rows are judged by their
