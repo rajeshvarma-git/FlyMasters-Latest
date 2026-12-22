@@ -1,3 +1,6 @@
+import {Phone} from 'lucide-react';
+import {AdvisorAnswer} from '../../../redesign/AdvisorAnswer';
+import {Intake} from '../../../redesign/Intake';
 import {isStoreReview} from "@student/lib/studentPreviewMock";
 import {useChatScroll} from "@shared/components/useChatScroll";
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -74,9 +77,9 @@ function Bubble({ m, onRetry }: { m: DisplayMessage; onRetry?: () => void }) {
             {m.sender_name || 'Fly Masters'} · {ROLE_LABEL[m.sender_role]}
           </p>
         )}
-        <p className="text-sm leading-relaxed whitespace-pre-wrap">{m.body}</p>
-        {m.source === 'catalogue' && <small>Catalogue</small>}
-        {m.source === 'faq' && (
+        {m.sender_role==='ai' ? <AdvisorAnswer body={m.body} source={m.source}/> :
+          <p className="text-sm leading-relaxed whitespace-pre-wrap">{m.body}</p>}
+        {m.source === 'faq' && (m.sender_role !== 'ai' || m.review_status === 'approved' || m.review_status === 'corrected') && (
           <p className="text-[11px] mt-2 text-muted-foreground flex items-center gap-1">
             {m.review_status === 'corrected' ? (
               <><PencilLine className="w-3 h-3" /> Corrected by {m.reviewed_by_name || 'your advisor'}</>
@@ -217,9 +220,13 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
   }
 
   if (loadError) {
+    const ref=loadError.match(/FM-[a-z0-9-]+/i)?.[0];
     return (
       <Card className="p-6 text-center text-muted-foreground max-w-4xl mx-auto">
-        {loadError === 'Students only' ? 'This chat is for student accounts.' : loadError}
+        <p role="alert">{loadError === 'Students only' ? 'This chat is for student accounts.' : 'We couldn’t open your chat. Please try again.'}
+          {ref && <span className="block text-xs break-all">Ref {ref}</span>}
+        </p>
+        <button className="fm-secondary block mx-auto mt-3" onClick={()=>void load().catch(()=>{})}>Retry</button>
       </Card>
     );
   }
@@ -231,12 +238,9 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
 
   const body = (
     <>
-          {!compact && owner && owner.role !== 'ai' && (
-            <div className="flex items-center gap-2 border-b px-4 py-2 text-xs text-muted-foreground">
-              {owner.role === 'telecaller' ? <Headphones className="w-4 h-4" /> : <GraduationCap className="w-4 h-4" />}
-              Your {ROLE_LABEL[owner.role].toLowerCase()}: <span className="font-medium text-foreground">{owner.name}</span>
-            </div>
-          )}
+          {!compact && !onboarding && <ChatHeading owner={owner} call={intakeDone && <button type="button" className="ml-auto shrink-0 grid place-items-center rounded-full border w-12 h-12" disabled={sending || requested}
+              aria-label={requested ? 'Call requested' : 'Request a call'} title={requested ? 'Call requested' : 'Request a call'}
+              onClick={()=>send(CALL_REQUEST)}><Phone aria-hidden size={20}/></button>}/>}
           <div ref={scroll.box} onScroll={scroll.onScroll}
             className={`flex-1 overflow-y-auto space-y-1 bg-gradient-to-b from-background/50 to-background ${compact ? 'p-3' : 'p-4 sm:p-6'}`}
             role="log"
@@ -303,21 +307,20 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
           </div>
             {scroll.unseen && <button type="button" className="self-center rounded-full bg-blue-700 px-4 py-2 text-white" onClick={scroll.jump}>New messages ↓</button>}
 
-          {!intakeDone && field.current==="confirm" && <div className="flex gap-2 overflow-x-auto p-2">
-            <button type="button" disabled={sending} className="rounded bg-primary px-4 text-primary-foreground" onClick={()=>send("Confirm")}>Confirm</button>
-            {["home_city","country","target_degree","budget","field","intake","qualification","score","completion_year","english_test"].map(key=>
-              <button key={key} type="button" className="shrink-0 rounded border px-3 py-2" disabled={sending} onClick={()=>send("Edit "+key)}>Edit {key.replaceAll("_"," ")}</button>)}
-          </div>}
+          {onboarding && !intakeDone && field.current && <Intake summary={[...messages].reverse().find(m=>m.sender_role==='ai' && m.body.includes('Please check your details:'))?.body} field={field.current} busy={sending} send={send}/>}
           {!intakeDone && ["country","field","target_degree"].includes(field.current || "") && <small className="px-4">Type Not sure or Other: followed by your own answer.</small>}
-          {intakeDone && (
+          {intakeDone && (onboarding || compact || requested) && (
             <div className="flex flex-wrap gap-3 px-4 py-2 text-sm">
               {onboarding && <a className="rounded-full bg-primary px-4 py-2 text-primary-foreground" href="/student">Open dashboard</a>}
-              <button type="button" className="rounded-full border px-4 py-2" disabled={sending || requested}
-                onClick={() => send(CALL_REQUEST)}>{requested ? 'Call requested' : 'Request a call'}</button>
+              {(onboarding || compact) && <button type="button" className="rounded-full border px-4 py-2" disabled={sending || requested}
+                onClick={() => send(CALL_REQUEST)}><Phone aria-hidden className="inline mr-2" size={18}/>{requested ? 'Call requested' : 'Request a call'}</button>}
+              {requested && <CallReceipt/>}
             </div>
           )}
           {/* Discard a draft if polling replaces the question or summary in another tab. */}
-          <ChatInput key={summary.current ?? field.current ?? 'advisor'} onSendMessage={send} isLoading={sending} otpMode={false} phoneNumber="" />
+          <div className="fm-chat-composer">
+            <ChatInput key={summary.current ?? field.current ?? 'advisor'} onSendMessage={send} isLoading={sending} otpMode={false} phoneNumber="" />
+          </div>
     </>
   );
 
@@ -326,10 +329,22 @@ export function VerifiedStudentCaseChat({ onboarding, compact = false, onOpenFul
   }
 
   return (
-    <div className="max-w-4xl mx-auto p-2 sm:p-4 h-[600px] sm:h-[700px] flex flex-col animate-scale-in" role="main">
+    <div className={`max-w-4xl mx-auto p-2 sm:p-4 ${onboarding ? 'h-[600px] sm:h-[700px]' : 'h-full min-h-0'} flex flex-col animate-scale-in`} role="main">
       <Card className="flex-1 flex flex-col shadow-hover backdrop-blur-sm border-border/50 min-h-0">
         <CardContent className="flex-1 flex flex-col p-0 min-h-0">{body}</CardContent>
       </Card>
     </div>
   );
+}
+
+export function ChatHeading({owner,call}:{owner:CaseOwner|null;call?:React.ReactNode}){
+  const staff=owner && owner.role!=='ai' ? owner : null;
+  return <header className="flex items-center gap-2 border-b px-4 py-3"><div className="min-w-0 break-words">
+    <h1 className="text-lg">{staff?.name || 'Fly Masters assistant'}</h1>
+    <p className="text-sm text-slate-600">{staff ? 'Your '+ROLE_LABEL[staff.role].toLowerCase() : 'Your counselor reads this chat'}</p></div>{call}
+  </header>;
+}
+
+export function CallReceipt(){
+  return <p role="status">Your call request is in this chat. You can keep asking questions here.</p>;
 }

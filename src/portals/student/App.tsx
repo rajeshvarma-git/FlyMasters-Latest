@@ -1,3 +1,8 @@
+import "@fontsource/plus-jakarta-sans/latin-400.css";
+import "@fontsource/plus-jakarta-sans/latin-500.css";
+import "@fontsource/plus-jakarta-sans/latin-600.css";
+import "@fontsource/plus-jakarta-sans/latin-700.css";
+import "@fontsource/plus-jakarta-sans/latin-800.css";
 import {isStoreReview} from "./lib/studentPreviewMock";
 import {PublicInfo} from "./components/StoreInfo";
 import { lazy } from "react";
@@ -11,7 +16,7 @@ const VerifiedStudentCaseChat = lazy(() => import("@student/components/dashboard
 import { WhatsAppVerificationGate } from "@student/components/whatsapp/WhatsAppVerificationGate";
 import { AuthProvider, useAuth } from "@student/hooks/useAuth";
 import { PWAInstallPrompt } from "@student/components/PWAInstallPrompt";
-import { OfflineIndicator } from "@student/components/OfflineIndicator";
+import { Connectivity } from './redesign/Me';
 import { MobileHeader } from "@student/components/MobileHeader";
 import { MobileAssistiveTouch } from "@student/components/mobile/MobileAssistiveTouch";
 import { isPortalRoute } from "@student/hooks/useRouteContext";
@@ -97,7 +102,7 @@ const App = () => {
             <div className="min-h-screen w-full overflow-x-hidden bg-gradient-background">
               <Toaster />
               <Sonner />
-              <OfflineIndicator />
+              <Connectivity />
               <StudentAccess>
               <MobileShell>
                 <Routes>

@@ -296,6 +296,7 @@ Communication, templates, chat oversight and automation. See [conversation and e
 21 Dec · LAUNCH-A review of fe1564a. Users → Admin branch coverage built and API tested. Browser and client approval pending. Load gate failed.
 
 **21 Dec 2026 · LAUNCH-A (development only).** Branch access, reminders, staff mobile and APK workflow changes. Local Node 20 suite passed 1,134/1,134. Visual 360 px QA, signed artifact and live timings pending. [Evidence](evidence.md#launch-a).
+22 Dec 2026 · UI-1 review db8bed6. Student filters, fit chips and document status passed local checks. Rebase and repeat after Documents V2 and LAUNCH-A merge. No Admin feature status changed. Client acceptance pending. [Evidence](evidence.md)
 
 **21 December 2026 · JOURNEY-2b CSP · 4585afd.** Counselor document preview, Finance invoices and public video embeds built. Node 20 focused checks passed 20/20. Visible browser, production reporting and owner approval pending. Finance availability and permissions unchanged.
 

@@ -1,7 +1,8 @@
+import { Results } from '../../../redesign/Catalog';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@student/hooks/useAuth';
-import { supabase } from '@student/integrations/supabase/client';
+import { supabase, universityPage } from '@student/integrations/supabase/client';
 import { Card, CardContent } from '@student/components/ui/card';
 import { Button } from '@student/components/ui/button';
 import { Badge } from '@student/components/ui/badge';
@@ -17,14 +18,14 @@ import { Calendar, Check, DollarSign, GraduationCap, Info, MapPin, RotateCcw, Us
 import { format } from 'date-fns';
 import { collectStudentShortlistKeys, shortlistBelongsToStudent } from '@student/lib/studentShortlists';
 import { rankedIds, decideShortlist, fetchShortlistDetails, requestApplicationStart, shortlistMyPick, type ShortlistDetails } from '@student/lib/shortlistDecisions';
-import { RecommendedUniversityCard } from './RecommendedUniversityCard';
+
 import { UniversityDetailsDialog } from './UniversityDetailsDialog';
 import { UniversityInfoView } from './UniversityInfoView';
 import { statusInfo } from '@shared/applicationJourney';
 
 /**
  * My Shortlists - exactly two lists of universities that are only *interests*:
- *   A. Saved by you / your interests - hearted or picked by the student.
+ *   A. Your choices - hearted or picked by the student.
  *   B. Recommended by your counselor.
  * Neither is an application. A tick tells the counselor you want to go ahead;
  * only the counselor can start an application, and once they do the entry
@@ -96,25 +97,29 @@ export function UniversityShortlists() {
   const load = useCallback(async () => {
     if (!user) return;
     try {
-      const [{ data: rows, error }, { data: leads }, { data: favs }, { data: unis }, { data: apps }] = await Promise.all([
+      const [{ data: rows, error }, { data: leads }, { data: favs }, catalogPage, { data: apps }] = await Promise.all([
         supabase.from('university_shortlists').select('*').order('created_at', { ascending: false }),
         supabase.from('student_leads').select('id, user_id, email'),
         supabase.from('user_favorites').select('*').eq('user_id', user.id),
-        supabase.from('universities').select('id, name, country, city, website_url'),
+        universityPage([], '', 0),
         supabase.from('applications').select('*').eq('user_id', user.id),
       ]);
       const keys = collectStudentShortlistKeys(user, leads || []);
       const mine = ((error ? [] : rows || []) as ShortlistRow[]).filter((row) => shortlistBelongsToStudent(row, user, keys));
       setShortlists(mine);
 
-      const favIds = new Set(rankedIds(favs || []));
-      setSaved(((unis || []) as any[]).filter((u) => favIds.has(String(u.id))).sort((a,b) => [...favIds].indexOf(String(a.id)) - [...favIds].indexOf(String(b.id))).map((u) => ({
-        id: String(u.id),
-        name: u.name,
-        country: u.country || '',
-        city: u.city || null,
-        website_url: u.website_url || null,
-      })));
+      const savedNames: Record<string,string> = catalogPage.saved || {};
+      const byId = new Map<string,SavedUniversity>(catalogPage.rows.map((u:SavedUniversity)=>[String(u.id),u]));
+      const favoriteIds = rankedIds(favs || []).map(String).filter(id=>savedNames[id] || byId.has(id));
+      // Names are returned for all favourites. Fetch missing details only for those names.
+      const missing = [...new Set(favoriteIds.filter(id=>!byId.has(id)).map(id=>savedNames[id]))];
+      for(let i=0;i<missing.length;i+=4){
+        await Promise.all(missing.slice(i,i+4).map(async name=>{
+          const page=await universityPage([],name,0).catch(()=>null);
+          for(const row of page?.rows || [])byId.set(String(row.id),row);
+        }));
+      }
+      setSaved(favoriteIds.map(id=>byId.get(id) || {id,name:savedNames[id],city:null,country:'',website_url:null}));
       setApplications((apps || []) as ApplicationRow[]);
       // The real university and programme behind each recommendation (catalogue records, not copies).
       fetchShortlistDetails().then(setCatalog).catch((error) => console.error('Could not load university details:', error));
@@ -211,7 +216,7 @@ export function UniversityShortlists() {
     ? run(item.key, () => decideShortlist(item.row.id, 'undo'), 'Moved back to your decisions')
     : Promise.resolve();
 
-  // Start Application never creates an application. Before consent it explains why; after consent it asks the counselor.
+  // Only request action by the counselor.
   const startApplication = async (row: ShortlistRow) => {
     const setNotice = (message: string) => setNotices((current) => ({ ...current, [row.id]: message }));
     const consented = row.student_consent || String(row.status || '').toLowerCase() === 'consented';
@@ -251,100 +256,37 @@ export function UniversityShortlists() {
     return name ? `Recommended by ${name}` : 'Recommended by your counsellor';
   };
 
-  const renderRecommended = (item: Item) => {
-    if (item.kind !== 'shortlist') return null;
-    const row = item.row;
-    const app = applicationFor(row);
-    return (
-      <RecommendedUniversityCard
-        key={item.key}
-        row={row}
-        details={catalog[row.id]}
-        application={app ? { id: app.id, status: app.status } : null}
-        busy={busyKey === item.key}
-        notice={notices[row.id]}
-        onGiveConsent={() => { setNotices((c) => ({ ...c, [row.id]: '' })); void accept(item); }}
-        onWithdrawConsent={() => { setNotices((c) => ({ ...c, [row.id]: '' })); void undo(item); }}
-        onNotInterested={() => void decline(item)}
-        onStartApplication={() => void startApplication(row)}
-        onView={() => setViewing(row)}
-      />
-    );
-  };
-
   const renderCard = (item: Item) => {
     const busy = busyKey === item.key;
     const state = item.kind === 'saved' ? 'pending' : decisionOf(item.row);
     const app = item.kind === 'shortlist' ? applicationFor(item.row) : null;
     const applicationStatus = app?.status || (item.kind === 'shortlist' ? item.row.application_status || null : null);
     return (
-      <Card key={item.key} className="glass-card">
-        <CardContent className="flex flex-wrap items-center gap-4 p-4">
-          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary/10">
-            <GraduationCap className="h-5 w-5 text-primary" />
+      <article key={item.key} className="fm-panel space-y-2">
+        <div className="flex items-start gap-3">
+          {groups.mine.includes(item) && <strong className="rounded-full bg-muted px-3 py-1">{groups.mine.indexOf(item)+1}</strong>}
+          <button className="min-w-0 text-left min-h-12 break-words" data-testid="view-university"
+            onClick={()=>item.kind==='shortlist' && item.row.source!=='student' ? setViewing(item.row) : setDetails(item)}>
+            <strong>{title(item)}</strong>
+            <span className="block text-sm text-muted-foreground">{subtitle(item)}</span>
+          </button>
+        </div>
+        <p className="text-xs">{sourceLabel(item)} · {applicationStatus || (state==='pending'?'Awaiting your choice':state)}</p>
+        {item.kind==='shortlist' && item.row.application_deadline && <p>Deadline {safeDate(item.row.application_deadline)}</p>}
+        {!app && state==='pending' && <>
+          <p className="text-sm">Add gives your counselor permission to apply.</p>
+          <div className="grid grid-cols-2 gap-2">
+            <Button className="fm-secondary" disabled={busy} onClick={()=>void decline(item)}>{item.kind==='saved'?'Remove':'Not for me'}</Button>
+            <Button className="fm-secondary" disabled={busy} onClick={()=>void accept(item)}>Add</Button>
           </div>
-          <div className="min-w-0 flex-1">
-            <p className="font-semibold leading-snug">{title(item)}</p>
-            {subtitle(item) ? <p className="text-sm text-muted-foreground">{subtitle(item)}</p> : null}
-            <div className="mt-1 flex flex-wrap gap-2">
-              <Badge variant="outline">{sourceLabel(item)}</Badge>
-              {item.kind === 'saved' ? <Badge variant="secondary">Saved - not an application</Badge> : null}
-              {item.kind === 'shortlist' && state === 'pending' ? <Badge variant="secondary">Waiting for your decision</Badge> : null}
-              {state === 'accepted' ? <Badge className="bg-emerald-600 text-white">Interested - waiting for your counselor</Badge> : null}
-              {state === 'applied' ? (
-                <Badge className="bg-purple-600 text-white">{statusInfo(applicationStatus || 'in_progress').label}</Badge>
-              ) : null}
-              {state === 'declined' ? <Badge variant="secondary">Not interested</Badge> : null}
-            </div>
-            {state === 'applied' ? (
-              <p className="mt-2 text-sm text-muted-foreground">
-                {statusInfo(applicationStatus || 'in_progress').summary}{' '}
-                <Link className="font-medium text-primary underline" to={`/student/applications${app ? `#${encodeURIComponent(app.id)}` : ''}`}>View application</Link>
-              </p>
-            ) : null}
-            {item.kind === 'shortlist' && state !== 'applied' && item.row.counselor_notes && item.row.source !== 'student' ? (
-              <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">Counselor: {item.row.counselor_notes}</p>
-            ) : null}
-            {item.kind === 'shortlist' && safeDate(item.row.application_deadline) && state !== 'applied' ? (
-              <p className="mt-1 text-xs text-muted-foreground">Deadline: {safeDate(item.row.application_deadline)}</p>
-            ) : null}
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" data-testid="view-university" onClick={() => setDetails(item)}>
-              <Info className="mr-1 h-4 w-4" /> View University
-            </Button>
-            {state === 'pending' ? (
-              <>
-                <Button
-                  size="icon"
-                  aria-label="Go ahead with this university"
-                  title="Go ahead — my counsellor can start the application"
-                  disabled={busy}
-                  className="h-9 w-9 rounded-full bg-emerald-600 text-white hover:bg-emerald-700"
-                  onClick={() => void accept(item)}
-                >
-                  <Check className="h-5 w-5" />
-                </Button>
-                <Button
-                  size="icon"
-                  aria-label="Not interested"
-                  title="Not interested"
-                  disabled={busy}
-                  className="h-9 w-9 rounded-full bg-rose-600 text-white hover:bg-rose-700"
-                  onClick={() => void decline(item)}
-                >
-                  <X className="h-5 w-5" />
-                </Button>
-              </>
-            ) : null}
-            {state === 'accepted' || state === 'declined' ? (
-              <Button variant="ghost" size="sm" disabled={busy} onClick={() => void undo(item)} title="Change my mind">
-                <RotateCcw className="mr-1 h-4 w-4" /> Change
-              </Button>
-            ) : null}
-          </div>
-        </CardContent>
-      </Card>
+        </>}
+        {!app && item.kind==='shortlist' && (state==='accepted'||state==='declined') &&
+          <div className="flex flex-wrap gap-2">
+            <Button className="fm-secondary" disabled={busy} onClick={()=>void undo(item)}>{state==='accepted'?'Withdraw consent':'Change decision'}</Button>
+            {state==='accepted' && <Button className="fm-secondary" disabled={busy} onClick={()=>void startApplication(item.row)}>Ask counselor to apply</Button>}
+          </div>}
+        {item.kind==='shortlist' && notices[item.row.id] && <p role="status">{notices[item.row.id]}</p>}
+      </article>
     );
   };
 
@@ -353,34 +295,26 @@ export function UniversityShortlists() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center gap-4">
-        <div className="flex h-12 w-12 items-center justify-center rounded-full bg-gradient-primary">
-          <GraduationCap className="h-6 w-6 text-white" />
-        </div>
-        <div>
-          <h1 className="text-3xl font-bold">My Shortlists</h1>
-          <p className="text-muted-foreground">
-            Universities you are interested in. These are not applications. For your counselor's recommendations, give your consent when you want them to go ahead. For your own picks, tick <span className="font-medium text-emerald-700">&#10003;</span> the ones you want to
-            go ahead with, or cross <span className="font-medium text-rose-700">&#10007;</span> the ones you don&apos;t. Only your counselor can start an application, and
-            it then appears under <Link to="/student/applications" className="font-medium text-primary underline">My Applications</Link>.
-          </p>
-        </div>
-      </div>
+      <header>
+        <h1 className="text-3xl font-bold">My list</h1>
+        <p className="mt-1 text-muted-foreground">Put your favourite first. Your counselor applies in this order.</p>
+      </header>
 
       <section className="space-y-3" aria-labelledby="shortlist-mine">
-        <h2 id="shortlist-mine" className="text-lg font-semibold">Saved by you / your interests ({groups.mine.length})</h2>
+        <h2 id="shortlist-mine" className="text-lg font-semibold">Your choices ({groups.mine.length})</h2>
         {groups.mine.length === 0 ? (
           <Card className="glass-card">
             <CardContent className="flex flex-wrap items-center justify-between gap-3 py-6">
               <p className="text-sm text-muted-foreground">Universities you save with the heart, or pick yourself, appear here.</p>
-              <Button asChild variant="outline" size="sm"><Link to="/student/universities">Browse universities</Link></Button>
+              <Button asChild className={groups.recommended.length ? 'fm-secondary' : 'fm-primary'} size="sm"><Link to="/student/universities">Browse universities</Link></Button>
             </CardContent>
           </Card>
-        ) : groups.mine.map(renderCard)}
+        ) : <Results items={groups.mine} card={renderCard}/>}
       </section>
 
-      <section className="space-y-3" aria-labelledby="shortlist-recommended">
-        <h2 id="shortlist-recommended" className="text-lg font-semibold">Recommended by your counselor ({groups.recommended.length})</h2>
+      <details className="space-y-3 fm-panel" open={groups.recommended.length>0}>
+        <summary className="min-h-12 font-bold cursor-pointer">Counselor picks · Review consent ({groups.recommended.length})</summary>
+        <section className="space-y-3" aria-label="Counselor recommendations">
         {groups.recommended.length === 0 ? (
           <Card className="glass-card">
             <CardContent className="flex flex-wrap items-center justify-between gap-3 py-6">
@@ -388,8 +322,9 @@ export function UniversityShortlists() {
               <Button asChild variant="outline" size="sm"><Link to="/student/messages">Message your advisor</Link></Button>
             </CardContent>
           </Card>
-        ) : groups.recommended.map(renderRecommended)}
-      </section>
+        ) : <Results items={groups.recommended} card={renderCard}/>}
+        </section>
+      </details>
 
       <UniversityDetailsDialog
         open={Boolean(viewing)}

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Search, Clock, Command } from 'lucide-react';
 import {
   Dialog,
-  DialogContent,
+  DialogContent, DialogTitle, DialogDescription,
 } from '@student/components/ui/dialog';
 import { Input } from '@student/components/ui/input';
 import { ScrollArea } from '@student/components/ui/scroll-area';
@@ -23,15 +23,18 @@ export function GlobalSearch({ open, onOpenChange, userRole, userId }: GlobalSea
   const [selectedIndex, setSelectedIndex] = useState(0);
   const { search, recentSearches, saveRecentSearch, isLoading } = useGlobalSearch({ 
     userRole: userRole || null, 
-    userId 
+    userId, open
   });
   const navigate = useNavigate();
 
   // Perform search when query changes
   useEffect(() => {
+    if(!open){setResults([]);setQuery('');return;}
+    let live=true;
     const performSearch = async () => {
       if (query.trim()) {
         const searchResults = await search(query);
+        if(!live)return;
         setResults(searchResults);
       } else {
         setResults([]);
@@ -40,13 +43,14 @@ export function GlobalSearch({ open, onOpenChange, userRole, userId }: GlobalSea
     };
 
     const debounce = setTimeout(performSearch, 300);
-    return () => clearTimeout(debounce);
-  }, [query, search]);
+    return () => {live=false;clearTimeout(debounce)};
+  }, [query,search,open]);
 
   // Handle keyboard navigation
   const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
     const displayResults = query.trim() ? results : recentSearches;
     
+    if(!displayResults.length && e.key.startsWith('Arrow'))return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setSelectedIndex(prev => (prev + 1) % displayResults.length);
@@ -73,10 +77,12 @@ export function GlobalSearch({ open, onOpenChange, userRole, userId }: GlobalSea
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="p-0 gap-0 max-w-2xl">
+        <DialogTitle className="sr-only">Search everything</DialogTitle>
+        <DialogDescription className="sr-only">Search available pages and recent links</DialogDescription>
         <div className="flex items-center border-b px-3">
           <Search className="h-4 w-4 opacity-50" />
           <Input
-            placeholder="Search anything..."
+            aria-label="Search everything" placeholder="Search anything..."
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             onKeyDown={handleKeyDown}

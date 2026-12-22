@@ -16,8 +16,7 @@ interface StudentMessagesProps {
 // eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function StudentMessages(_props: StudentMessagesProps = {}) {
   return (
-    <div className="space-y-4">
-      <p className="text-sm text-muted-foreground md:hidden">Your AI advisor, telecaller and counselor — all in one chat</p>
+    <div className="h-full min-h-0">
       <StudentCaseChat />
     </div>
   );

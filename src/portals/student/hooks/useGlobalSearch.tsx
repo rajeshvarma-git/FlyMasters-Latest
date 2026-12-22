@@ -1,5 +1,6 @@
-import { useState, useEffect } from 'react';
-import { supabase } from '@student/integrations/supabase/client';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import {getMyCase} from '../lib/caseChatApi';
+import {supabase, universityPage} from '@student/integrations/supabase/client';
 
 export interface SearchResult {
   id: string;
@@ -13,36 +14,48 @@ export interface SearchResult {
 interface UseGlobalSearchProps {
   userRole: string | null;
   userId: string | undefined;
+  open?:boolean;
 }
 
-export function useGlobalSearch({ userRole, userId }: UseGlobalSearchProps) {
+export function useGlobalSearch({ userRole, userId, open }: UseGlobalSearchProps) {
   const [recentSearches, setRecentSearches] = useState<SearchResult[]>([]);
   const [isLoading, setIsLoading] = useState(false);
 
+  const sources=useRef<Promise<SearchResult[]> | null>(null);
+  const sequence=useRef(0);
+  useEffect(()=>{
+    sources.current=null;
+    sequence.current++;
+    setIsLoading(false);
+  },[userId,userRole,open]);
+
   // Load recent searches from localStorage
   useEffect(() => {
+    setRecentSearches([]);
     if (userId) {
       const stored = localStorage.getItem(`recent-searches-${userId}`);
       if (stored) {
         try {
-          setRecentSearches(JSON.parse(stored));
+          const rows: SearchResult[]=JSON.parse(stored);
+          setRecentSearches(userRole==='student'?rows.filter(row=>/^\/student(?:\/|$)/.test(row.path)):rows);
         } catch (error) {
           console.error('Error loading recent searches:', error);
         }
       }
     }
-  }, [userId]);
+  }, [userId,userRole]);
 
   // Save recent searches to localStorage
   const saveRecentSearch = (result: SearchResult) => {
-    if (!userId) return;
+    if (!userId || result.id.startsWith('private:')) return;
     const updated = [result, ...recentSearches.filter(r => r.id !== result.id)].slice(0, 5);
     setRecentSearches(updated);
     localStorage.setItem(`recent-searches-${userId}`, JSON.stringify(updated));
   };
 
   // Get search results based on role
-  const search = async (query: string): Promise<SearchResult[]> => {
+  const search = useCallback(async (query: string): Promise<SearchResult[]> => {
+    const request=++sequence.current;
     if (!query.trim()) return [];
     
     setIsLoading(true);
@@ -110,7 +123,8 @@ export function useGlobalSearch({ userRole, userId }: UseGlobalSearchProps) {
         ];
 
         // Search assigned students
-        if (userId) {
+        setRecentSearches([]);
+    if (userId) {
           try {
             const { data: assignedStudents } = await supabase
               .from('student_leads')
@@ -155,16 +169,34 @@ export function useGlobalSearch({ userRole, userId }: UseGlobalSearchProps) {
       } else if (userRole === 'student') {
         // Student search options
         const studentOptions: SearchResult[] = [
-          { id: 'student-dashboard', title: 'Dashboard', description: 'View your dashboard', category: 'Navigation', path: '/dashboard', icon: 'LayoutDashboard' },
-          { id: 'student-profile', title: 'My Profile', description: 'Update your profile information', category: 'Settings', path: '/dashboard/profile', icon: 'User' },
-          { id: 'student-universities', title: 'Universities', description: 'Browse and search universities', category: 'Applications', path: '/dashboard/universities', icon: 'Building' },
-          { id: 'student-shortlists', title: 'My Shortlists', description: 'View your university shortlists', category: 'Applications', path: '/dashboard/shortlists', icon: 'Bookmark' },
-          { id: 'student-applications', title: 'Applications', description: 'Track your application status', category: 'Applications', path: '/dashboard/applications', icon: 'FileCheck' },
-          { id: 'student-documents', title: 'Documents', description: 'Manage your documents', category: 'Documents', path: '/dashboard/documents', icon: 'FileText' },
-          { id: 'student-chat', title: 'Chat with Counselor', description: 'Message your assigned counselor', category: 'Support', path: '/dashboard/chat', icon: 'MessageSquare' },
-          { id: 'student-notifications', title: 'Notifications', description: 'View your notifications', category: 'Updates', path: '/dashboard/notifications', icon: 'Bell' },
+          { id: 'student-dashboard', title: 'Home', description: 'View your dashboard', category: 'Navigation', path: '/student', icon: 'LayoutDashboard' },
+          { id: 'student-profile', title: 'My Profile', description: 'Update your profile information', category: 'Settings', path: '/student/profile', icon: 'User' },
+          { id: 'student-universities', title: 'Matches', description: 'Browse and search universities', category: 'Applications', path: '/student/universities', icon: 'Building' },
+          { id: 'student-shortlists', title: 'My list', description: 'View your university shortlists', category: 'Applications', path: '/student/shortlists', icon: 'Bookmark' },
+          { id: 'student-applications', title: 'Applications', description: 'Track your application status', category: 'Applications', path: '/student/applications', icon: 'FileCheck' },
+          { id: 'student-documents', title: 'Documents', description: 'Manage your documents', category: 'Documents', path: '/student/documents', icon: 'FileText' },
+          { id: 'student-chat', title: 'Chat with Counselor', description: 'Message your assigned counselor', category: 'Support', path: '/student/messages', icon: 'MessageSquare' },
+          { id: 'student-notifications', title: 'Notifications', description: 'View your notifications', category: 'Updates', path: '/student/notifications', icon: 'Bell' },
         ];
 
+        if(userId && open && lowerQuery.trim().length>=2){
+          // Only retain personal results for the lifetime of this search dialog.
+          sources.current ??= Promise.all([
+            getMyCase().then(data=>data.messages.map(m=>({
+              id:'private:chat:'+m.id,title:m.body.slice(0,120),description:'Open chat',category:'Chat',path:'/student/messages'
+            }))).catch(()=>[]),
+            Promise.resolve(supabase.from('documents').select('id,document_type,status').eq('user_id',userId))
+              .then(({data})=>(data||[]).map(doc=>({
+                id:'private:doc:'+doc.id,title:doc.document_type,description:doc.status || '',category:'Documents',path:'/student/documents'
+              }))).catch(()=>[])
+          ]).then(groups=>groups.flat());
+          const [local,page]=await Promise.all([sources.current,universityPage([],query.trim(),0).catch(()=>null)]);
+          results.push(...local.filter(row=>row.title?.toLowerCase().includes(lowerQuery)).slice(0,8));
+          for(const row of (page?.rows || []).slice(0,5)){
+            results.push({id:'private:school:'+row.id,title:row.name,description:row.country || '',category:'Universities',
+              path:'/student/universities?'+new URLSearchParams({school:row.id,q:query.trim()})});
+          }
+        }
         // Add matching student options
         studentOptions.forEach(option => {
           if (option.title.toLowerCase().includes(lowerQuery) || 
@@ -179,9 +211,9 @@ export function useGlobalSearch({ userRole, userId }: UseGlobalSearchProps) {
       console.error('Search error:', error);
       return [];
     } finally {
-      setIsLoading(false);
+      if(sequence.current===request)setIsLoading(false);
     }
-  };
+  },[userId,userRole,open]);
 
   return {
     search,

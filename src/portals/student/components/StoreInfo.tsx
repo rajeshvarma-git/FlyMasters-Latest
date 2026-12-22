@@ -10,8 +10,8 @@ async function submit(body:Record<string,string>,token?:string){
   return data;
 }
 
-export function DeleteAccount(){
-  const [open,toggle]=useState(false);
+export function DeleteAccount({expanded=false}:{expanded?:boolean}){
+  const [open,toggle]=useState(expanded);
   const [confirm,change]=useState("");
   const [error,setError]=useState("");
   const [busy,setBusy]=useState(false);
@@ -23,14 +23,19 @@ export function DeleteAccount(){
       const {data:{session}}=await supabase.auth.getSession();
       if(!session?.access_token) throw Error("Sign in again.");
       const data=await submit({action:"request_erasure",confirm},session.access_token);
-      window.alert(data.receipt);
+      try { sessionStorage.setItem("fm.deletionReceipt",data.receipt); }
+      catch { window.alert(data.receipt); }
       await supabase.auth.signOut();
       window.location.replace("/auth");
     }catch{setError("Could not confirm the request. Check your session or contact support.");setBusy(false);}
   }
   return <section className="mt-8 border-t pt-4">
-    <button type="button" className="block text-red-700 min-h-11" onClick={()=>toggle(true)}>Delete my account</button>
+    {!open && <button type="button" className="block text-red-700 min-h-12" onClick={()=>toggle(true)}>Delete my account</button>}
     {open && <div className="space-y-3 rounded border p-4">
+      <h3 className="fm-section">We delete</h3>
+      <p>Your profile, chats, documents, saved universities, notifications and sign-in records.</p>
+      <h3 className="fm-section">We keep</h3>
+      <p>Only required payment records, anonymised submitted application details and a deletion audit record.</p>
       <p>All sessions will end immediately. Deletion within 30 days is permanent. Only your deletion confirmation will be sent.</p>
       <label>Type DELETE to confirm<input className="block border p-2" autoComplete="off" value={confirm} onKeyDown={e=>{if(e.key==="Enter")e.preventDefault();}} onChange={e=>change(e.target.value)}/></label>
       <button type="button" disabled={busy||confirm!=="DELETE"} className="bg-red-700 p-3 text-white disabled:opacity-50" onClick={request}>Confirm deletion</button>

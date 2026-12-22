@@ -116,20 +116,12 @@ export function StudentNotifications() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-gradient-primary flex items-center justify-center">
-            <Bell className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold">Notifications</h1>
-            <p className="text-muted-foreground">Stay updated on your application progress</p>
-          </div>
-        </div>
+      <div className="flex flex-wrap gap-3 items-center justify-between">
+        <h1 className="text-2xl font-bold">Updates</h1>
         <div className="flex gap-2">
           {unreadCount > 0 && (
             <Button variant="outline" size="sm" onClick={markAllAsRead}>
-              Mark All Read ({unreadCount})
+              Mark all read ({unreadCount})
             </Button>
           )}
         </div>
@@ -137,21 +129,7 @@ export function StudentNotifications() {
 
       {/* Notifications List */}
       <Card className="glass-card">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Bell className="w-5 h-5" />
-            Recent Notifications
-            {unreadCount > 0 && (
-              <Badge variant="secondary" className="bg-primary/20 text-primary">
-                {unreadCount} new
-              </Badge>
-            )}
-          </CardTitle>
-          <CardDescription>
-            Important updates about your study abroad journey
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
+        <CardContent className="p-3">
           {notifications.length === 0 ? (
             <div className="text-center py-8 text-muted-foreground">
               <Bell className="w-12 h-12 mx-auto mb-4 opacity-50" />
@@ -159,10 +137,10 @@ export function StudentNotifications() {
               <p className="text-sm">When your counselor reviews a document, requests a file, or messages you, it will show here.</p>
             </div>
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-1">
               {notifications.map((notification, index) => (
                 <div key={notification.id}>
-                  <div className={`flex gap-4 p-4 rounded-lg transition-all ${
+                  <div className={`flex gap-2 px-1 py-3 rounded-lg transition-all ${
                     !notification.is_read 
                       ? 'bg-primary/5 border border-primary/20' 
                       : 'bg-muted/30'
@@ -170,13 +148,13 @@ export function StudentNotifications() {
                     <div className="flex-shrink-0 mt-1">
                       {getNotificationIcon(notification.type)}
                     </div>
-                    <div className="flex-1 space-y-2">
-                      <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0 flex-1 space-y-1 break-words">
+                      <div className="flex flex-wrap items-start justify-between gap-2">
                         <h3 className="font-semibold text-sm">
                           {notification.title}
                         </h3>
                         <div className="flex items-center gap-2">
-                          <Badge variant={getNotificationBadgeVariant(notification.type)}>
+                          <Badge className="shrink-0 whitespace-nowrap" variant={getNotificationBadgeVariant(notification.type)}>
                             {notification.type === 'success' ? 'Approved' : notification.type === 'error' ? 'Action needed' : notification.type === 'warning' ? 'Request' : 'Update'}
                           </Badge>
                           {!notification.is_read && (
@@ -187,9 +165,9 @@ export function StudentNotifications() {
                       <p className="text-sm text-muted-foreground">
                         {notification.message}
                       </p>
-                      <div className="flex items-center justify-between">
+                      <div className="flex flex-wrap gap-3 items-center justify-between">
                         <span className="text-xs text-muted-foreground">
-                          {format(new Date(notification.created_at), 'MMM dd, yyyy at HH:mm')}
+                          {format(new Date(notification.created_at), "MMM d, yyyy 'at' HH:mm")}
                         </span>
                         <div className="flex gap-2">
                           {notification.action_url && (
