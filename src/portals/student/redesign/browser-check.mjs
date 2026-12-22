@@ -33,7 +33,7 @@ try{
   page.on('pageerror',e=>errors.push(e.message));
   const delayed=new Set();
   const id='qa-student';
-  const profile={user_id:id,first_name:'Asha',phone:'+12025550119',full_name:'Asha Example',interested_countries:['Canada']};
+  const profile={user_id:id,english_test:'IELTS 7',completion_year:'2025',first_name:'Asha',phone:'+12025550119',full_name:'Asha Example',interested_countries:['Canada']};
   const session={access_token:'fixture',expires_at:new Date(Date.now()+3600000).toISOString(),
     user:{id,email:'student@example.test',user_metadata:profile}};
   const tables={
@@ -44,7 +44,7 @@ try{
     student_document_upload_authorizations:[{student_id:id,enabled:true,scope:'all'}],
     notifications:[{id:'notice',title:'Your counselor has reviewed your documents',user_id:id,message:'Open your document list to see what is next.',type:'info',created_at:new Date().toISOString()}],
     profiles:[profile],user_roles:[{user_id:id,role:'student'}],
-    student_leads:[{...profile,id:'lead',assigned_counselor_id:'staff'}],
+    student_leads:[{...profile,preferences:{home_city:'Vizag'},id:'lead',assigned_counselor_id:'staff'}],
     applications:[{id:'app',user_id:id,status:'offer_received',university_name:'Example University',course_name:'MSc Computing'}],
     university_shortlists:[{id:'pick',student_id:id,status:'recommended',university_id:'uni',university_name:'Example University',counselor_id:'staff',source_counselor_id:'staff'}],
     universities:[{id:'uni',fit_band:'Safe',matched_program:'MSc Computing',name:'Example University',country:'Canada',city:'Toronto'},{id:'uni2',name:'Example College',country:'Canada',city:'Ottawa'}],
@@ -176,6 +176,7 @@ try{
     await page.goto(origin+'/student/profile');
     await page.getByText('Save changes',{exact:true}).first().waitFor();
     assert.equal(await page.locator('#phone').isEditable(),false);
+    for(const answer of ['IELTS 7','2025','Vizag'])await page.locator('dd').getByText(answer,{exact:true}).or(page.locator('dd').filter({hasText:answer})).first().waitFor();
     await shot('profile-'+width);
     await page.locator('#phone').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
     await shot('whatsapp-'+width);
