@@ -1,3 +1,4 @@
+import {staffEngaged} from "../lib/staffEngaged.mjs";
 import { databaseBusy, busyResponse } from "../lib/dbCapacity.mjs";
 import { appLog } from "../lib/log.mjs";
 import { personalAnswer } from "../lib/catalog/advisor.mjs";
@@ -946,6 +947,10 @@ ${corpus}`;
 
 // Each accepted turn gets feedback, even while the previous question is waiting.
 async function routeToStaff(conversation, owner) {
+  // Staff can join during model latency. Read the persisted thread before sending.
+  const [messages,thread]=await Promise.all([rawMessages(conversation.id),
+    pool.query("SELECT data->>'staff_last_read_at' AS seen FROM app_records WHERE table_name='case_conversations' AND id=$1",[conversation.id])]);
+  if(staffEngaged(messages,thread.rows[0]?.seen)) return null;
   const body = owner.role === "ai"
     ? "Thanks! I've noted this. A Fly Masters advisor will be assigned to you soon and will reply here."
     : `I've shared this with ${owner.name}, your ${owner.role}. They'll reply here soon.`;
@@ -956,7 +961,8 @@ async function routeToStaff(conversation, owner) {
 async function ensureReply(conversation, owner, before) {
   const created = (await rawMessages(conversation.id)).filter(m => !before.has(m.id));
   if (!created.some(m => m.sender_role === "ai")) {
-    created.push(await routeToStaff(conversation, owner));
+    const reply=await routeToStaff(conversation, owner);
+    if(reply) created.push(reply);
   }
   return created;
 }
