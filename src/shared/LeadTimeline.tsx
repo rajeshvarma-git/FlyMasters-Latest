@@ -10,8 +10,8 @@ function describe({detail:d}:Event){
  if(d.from||d.to||d.field)return [d.field?.replaceAll("_"," "), (d.fromName||d.from||"None")+" → "+(d.toName||d.to||"None")].filter(Boolean).join(" · ");
  return [d.text,d.document,d.value,d.channel,d.outcome,d.note].filter(Boolean).join(" · ");
 }
-export function LeadTimeline({leadId,inline=false}:{leadId:string;inline?:boolean}){
- const [open,setOpen]=useState(inline);
+export function LeadTimeline({leadId,inline=false,callsOnly=false,notes}:{leadId:string;inline?:boolean;callsOnly?:boolean;notes?:string}){
+ const [open,setOpen]=useState(inline || callsOnly);
  const [record,setRecord]=useState<RecordView>();
  const [error,setError]=useState("");
  const [type,setType]=useState("");
@@ -29,7 +29,17 @@ export function LeadTimeline({leadId,inline=false}:{leadId:string;inline?:boolea
      if(!controller.signal.aborted)setRecord(result);
    }).catch(e=>{if(!controller.signal.aborted)setError(e.message);});
    return ()=>controller.abort();
- },[open,leadId,refresh]);
+ },[open,leadId,refresh,notes]);
+ if(callsOnly){
+   if(error) return <p role="alert">{error} <button type="button" onClick={()=>setRefresh(n=>n+1)}>Retry</button></p>;
+   if(!record)return <p role="status">Loading calls…</p>;
+   const calls=record.events.filter(event=>event.kind==='call');
+   if(!calls.length)return <p className="whitespace-pre-wrap text-sm">{notes || 'No calls logged yet.'}</p>;
+   return <div className="space-y-2 text-sm">{calls.map(event=><div key={event.id}>
+     <strong>{event.actor_name || 'Caller unavailable'}</strong> · <time dateTime={event.occurred_at}>{when(event.occurred_at)}</time>
+     <p>{describe(event)}</p>
+   </div>)}</div>;
+ }
  const events=record?.events.filter(e=>!type||e.kind===type)||[];
  return <section className="my-3 min-w-0 rounded-lg border bg-white p-3 text-left text-sm text-slate-800">
    <div className="flex flex-wrap items-center gap-3">

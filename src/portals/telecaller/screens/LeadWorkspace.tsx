@@ -292,14 +292,10 @@ export default function LeadWorkspace() {
             </form>
           </Card>
 
-          {lead.notes && (
-            <Card className="p-5 lg:col-span-2">
-              <p className="font-semibold">Call history</p>
-              <pre className="mt-3 whitespace-pre-wrap font-sans text-sm text-slate-600">
-                {formatNotesDates(lead.notes)}
-              </pre>
-            </Card>
-          )}
+          <Card className="p-5 lg:col-span-2">
+            <p className="font-semibold">Call history</p>
+            <LeadTimeline key={lead.id} leadId={lead.id} callsOnly notes={formatNotesDates(lead.notes || "")} />
+          </Card>
         </div>
     </div>
   );
