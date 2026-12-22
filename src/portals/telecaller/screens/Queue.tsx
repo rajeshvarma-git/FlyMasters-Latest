@@ -310,7 +310,7 @@ export default function Queue() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
         />
-        <Select className="w-36" value={status} onChange={(e) => setStatus(e.target.value)}>
+        <Select className="min-w-0 w-full max-w-full pr-8 sm:w-64" value={status} onChange={(e) => setStatus(e.target.value)}>
           <option value="all">All statuses</option>
           <option value="today">Follow-ups today ({open.filter(lead => lead.next_follow_up_date?.slice(0, 10) === today()).length})</option>
           <option value="hot">Hot</option>

@@ -189,7 +189,7 @@ export default function Applications() {
                 {!needsReview(app.status) && !CLOSED.has(app.status) && app.status !== "returned" ? (
                   <Select
                     aria-label="Application step"
-                    className="h-8 w-auto py-0 text-xs"
+                    className="min-h-10 max-w-full w-full sm:w-auto py-2 pr-8 text-xs"
                     value={STEPS.some((step) => step.id === app.status) ? app.status : ""}
                     disabled={stepBusy === app.id}
                     onChange={(e) => e.target.value === "submitted_to_university" ? setSubmission({id:app.id,reference:""}) : e.target.value && void moveTo(app.id, e.target.value)}
