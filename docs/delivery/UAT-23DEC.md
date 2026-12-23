@@ -1,0 +1,164 @@
+# UAT issue log, 23 December 2026
+
+Tested live at 8ad3760. Causes confirmed in code. Screenshots are kept outside this public repository.
+
+## Must keep working
+
+- **Notifications:** Each type opens its own page for the right student, once per person, with popup and sound.
+- **Chat:** Student, AI and counselor messages arrive in order, and the AI stays quiet when staff replied.
+- **Documents:** Accepted files stay locked, rejected files show the reason and Re-upload.
+- **Applications:** Only the counselor changes status, and the student gets one matching update each time.
+- **Shortlist:** Student choices and counselor picks stay separate, and consent comes before applying.
+- **Leads and calls:** Assignment, transfer and conversion keep the full history and the owner.
+- **Branches:** Staff see only their branches, and unplaced students appear in To route.
+- **Sign-in:** Phone, email, WhatsApp code and Forgot password all work.
+- **Matches:** Search, country, level and intake work together across the whole catalogue.
+- **Android app:** Every change above also works in the installed app.
+
+## Notifications
+
+### BUG-19 · Old updates look new, including a false "Offer received"
+
+Severity: High · Batch 1 · Status: Open
+
+- Seen: You marked Brescia as submitted, and the student's Updates page showed "Offer received" from Kathmandu University. Every update has the same time, 23 Dec 18:02.
+- Cause: No wrong alert was sent. The Kathmandu offer comes from an earlier test application. When the server saves an update it drops the date, and the student app then shows the current time for any update without one. Old items look new and the order is wrong.
+- Fix: Send the real saved date with every update. Never replace a missing date with the current time. This also corrects old updates.
+
+### BUG-20 · New document notification opens the chat
+
+Severity: High · Batch 1 · Status: Open
+
+- Seen: The counselor clicks "New student document" and lands in Student Chat. Shortlist notifications open the right page.
+- Cause: The student app never sends the page to open, so the server uses its default, which is the chat.
+- Fix: Open Documents, filtered to that student. Check the link of every notification type in the same batch.
+
+### BUG-21 · No popup or sound
+
+Severity: High · Batch 1 · Status: Open
+
+- Seen: New documents and messages arrive silently. Sound used to work.
+- Cause: New documents and chat messages are only written to the bell list. They never reach the popup and sound queue. The chat sound was also removed on 19 Dec with old chat screens that were thought to be unused.
+- Fix: Staff: popup and sound for new documents and messages. Students: popup and sound for a new message, a document decision or an application change. Browsers only play sound after the person has clicked once on the page.
+
+## Matches
+
+### BUG-22 · Safe, Good fit and Stretch are always empty
+
+Severity: High · Batch 2 · Status: Open
+
+- Seen: Every university is under All or Unrated. The other tabs show nothing.
+- Cause: The server never calculates a rating, so no university can appear there.
+- Fix: Hide the tabs until real ratings exist. Counselor ratings are planned first, in January.
+
+### BUG-23 · Level and intake filter hangs, then shows a blank list
+
+Severity: High · Batch 1 · Status: Open
+
+- Seen: The button stays on "Checking…". If you close the box, the filter is applied anyway and the page is blank with only "Load more".
+- Cause: The app loads 25 universities, then fetches each one's full details to check level and intake. That is slow, and it only filters those 25. If none match, the page looks empty even when later pages have matches.
+- Fix: Filter on the server across the whole catalogue in one request. Apply only when the student presses Show results, then close the box. Show a clear message when nothing matches. The heading must also follow the filter: it said Canada while Australia was selected.
+
+### BUG-24 · University page is slow to load
+
+Severity: Medium · Batch 2 · Status: Open
+
+- Seen: A spinner shows for a while before the details appear.
+- Cause: Every programme of the university is loaded at once, even though the student first sees the Overview tab. The exact time has not been measured yet.
+- Fix: Measure it first. Load the overview straight away and programmes 25 at a time.
+
+### BUG-25 · Fee is labelled "Courses"
+
+Severity: Medium · Batch 1 · Status: Open
+
+- Seen: Programmes show "Courses: $18500 (Annual cost)".
+- Cause: The server puts the fee and intake into the courses field.
+- Fix: Send fee and intake separately. Show "Fee: $18,500 a year" and "Diploma" with a capital letter. Use one border per card, closed until tapped.
+
+## Home and applications
+
+### BUG-26 · Home says the journey is finished while a new application is active
+
+Severity: High · Batch 2 · Status: Open
+
+- Seen: Home shows "Offer accepted. You have completed the application journey" although Brescia was submitted today.
+- Cause: Home checks all applications together. One accepted offer, even from an old test, hides everything else.
+- Fix: Show the next step for the newest active application. Show an accepted offer as its own card.
+
+### BUG-27 · Application can be submitted with no course
+
+Severity: Medium · Batch 1 · Status: Open
+
+- Seen: The counselor's application says "Course not set" and was still marked as submitted. The status also appears twice.
+- Cause: Nothing checks for a course before the status changes.
+- Fix: Require course and intake before "Submitted to university". Show the status once.
+
+## Account
+
+### BUG-28 · Your branch: Not available
+
+Severity: Medium · Batch 2 · Status: Open
+
+- Seen: Edit profile shows "Your branch: Not available".
+- Cause: This student has no branch yet. It is an older record from before branch routing.
+- Fix: The founder marks Head Office, then the branch fill-in runs after a backup and your yes. Until then show "We are assigning your branch".
+
+### BUG-29 · Sign-in looks like phone only
+
+Severity: Medium · Batch 2 · Status: Open
+
+- Seen: The sign-in page seems to accept only a phone number.
+- Cause: Email already works in the same box. The +91 selector beside it makes it look like a phone field.
+- Fix: Two clear choices: Phone or Email. The country code shows only for Phone. Sign-up still confirms the WhatsApp number once.
+
+## Chat
+
+### BUG-30 · Keyboard hint on phones, and old chat colours
+
+Severity: Low · Batch 2 · Status: Open
+
+- Seen: "Press Enter to send, Shift + Enter for new line" also shows on mobile. The bubbles use the old bright gradient.
+- Cause: The hint has no screen check, and the chat kept its colours from before the redesign.
+- Fix: Show the hint only on computers. Use the new design colours.
+
+## Search
+
+### BUG-31 · Searching "applications" shows old chats first
+
+Severity: Medium · Batch 2 · Status: Open
+
+- Seen: The Applications page is missing from the first results. The shortcut hint overlaps the close button and shows a Mac key on Windows.
+- Cause: Chat messages and universities are added before app pages.
+- Fix: Order: pages, documents, universities, chats. Fix the overlap and show Ctrl K on Windows.
+
+## Documents
+
+### BUG-32 · Button colours and dates are inconsistent
+
+Severity: Low · Batch 2 · Status: Open
+
+- Seen: One Replace button is orange and the next is white. Dates show as 12/23/2026.
+- Cause: A design rule makes only the first button on a page orange. Dates follow the browser's US setting.
+- Fix: Make Replace a secondary button everywhere. Show dates as 23 Dec 2026, 5:51 PM across the whole app.
+
+## Web design
+
+### BUG-33 · The website is the phone app stretched wide
+
+Severity: High · Batch 3 · Status: Open
+
+- Seen: On a computer there is a phone tab bar at the bottom, a narrow column, very wide buttons and empty sides.
+- Cause: The approved designs were for phone screens. No computer layout was designed, so Codex reused the phone one.
+- Fix: Design the computer layout first: side or top menu, two columns, normal button widths. You approve it, then Codex builds it.
+
+### BUG-34 · Arrows and ticks look unprofessional
+
+Severity: Medium · Batch 3 · Status: Open
+
+- Seen: Arrows, ticks and triangles look different from the other icons and vary between phones.
+- Cause: They are typed characters, not icons.
+- Fix: Replace all of them with the icon set the app already uses, in one size and weight. Add one automatic check so typed symbols cannot return.
+
+## Response shapes
+
+Main Dev fills this in for BUG-21, 23, 24 and 25.
