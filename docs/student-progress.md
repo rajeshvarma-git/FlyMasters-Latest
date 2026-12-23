@@ -1,5 +1,7 @@
 # FlyMasters student journey
 
+23 Dec 2026 · 5fdf1de · Student signup city and dual recovery passed simulated browser checks. Admin status unchanged. Integrated verification pending.
+
 22 Dec 2026 · 791a539 · Student branch picker and read-only assignment passed local browser checks. Server integration and client approval pending. Admin permissions unchanged.
 
 22 Dec 2026 · [UI-1 student QA](delivery/evidence.md#student-qa-december-22) · d864f59 · 1237 tests and 141 local browser checks passed. Programme match text awaits the server field.

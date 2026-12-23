@@ -993,3 +993,9 @@ Phone → optional home city for matching → nearest branch or Not sure → sig
 Clean npm ci, Node 20 isolated PostgreSQL including redesign tests 1,237/1,237, typecheck, web and student-native builds passed. Browser-check passed 49 cases per width at 360, 390 and 1280 with synthetic data. The initial 503 case exposed a global error notice. The optional lookup now handles failure locally. The rerun checked omission, exact 400 feedback, search, selection, city matching and read-only display. No deployment or real signup.
 
 GET /api/public/branches is absent from origin/main 77180ec. After server integration rebase and repeat with local API data, including verification of persisted assignments.
+
+## Student recovery
+
+23 Dec 2026 · fix/student-qa from c70ea8e · 7b20692 and 5fdf1de. Student UI only. Signup sends home_city and only explicitly selected branch_id. No branch write from chat. Assignment stays read-only. Forgot password offers both methods and handles unavailable responses on submission without probing accounts. Both unavailable leads to WhatsApp support.
+
+Clean npm ci, Node 20, typecheck and web and student-native builds passed. Initial 1,236/1,237 included an obsolete test expecting the branch question. Removed the step at source and verified the direct transition to WhatsApp. Fresh isolated PostgreSQL suite including redesign passed 1,237/1,237. Playwright passed 159 checks across 360/390/1280, including synthetic wrong code, rate limit, reset success, 404, 503 and fallback. Contract reference 9dc9b85. Provider delivery and integrated server verification pending. No production actions.

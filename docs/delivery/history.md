@@ -1,6 +1,6 @@
 # Change history
 
-Through [791a539](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/791a5397f5517a6c902ac45ccec1537de6b63efc) · compared with [main 77180ec](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/77180ecc8b1dfc88c9d9adae9cbb114d76de71be) · 559 commits · 61 distinct PR numbers in commit titles.
+Through [5fdf1de](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/5fdf1de51d3576339e429b303d2a1d3e0bed3abe) · compared with [main 77180ec](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/77180ecc8b1dfc88c9d9adae9cbb114d76de71be) · 562 commits · 61 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 322 | 11 |
+| 2026-12 | 325 | 12 |
 
 ## Areas changed
 
@@ -22,10 +22,10 @@ Count of non-merge commits touching each directory after initial import. A singl
 | Area | Commits touching area |
 |---|---:|
 | server | 253 |
-| tests | 204 |
-| docs | 147 |
+| tests | 205 |
+| docs | 148 |
 | src/portals/admin | 126 |
-| src/portals/student | 124 |
+| src/portals/student | 126 |
 | Other and shared files | 123 |
 | src/portals/counselor | 61 |
 | scripts | 49 |
@@ -36,6 +36,9 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
+| 2026-12-23 | [5fdf1de](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/5fdf1de51d3576339e429b303d2a1d3e0bed3abe) |  | dev | UI-1 Retire branch step at its source and verify budget advances to WhatsApp |
+| 2026-12-23 | [7b20692](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7b2069236844aa187932e1b68acca09759b999b9) |  | dev | UI-1 Send signup city, retire chat branch writes and offer both recovery methods |
+| 2026-12-22 | [c70ea8e](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c70ea8e3f52b2e36ed679d4f6c9e376b1d38fc29) |  | dev | UI-1 Record branch picker verification and pending API checks |
 | 2026-12-22 | [791a539](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/791a5397f5517a6c902ac45ccec1537de6b63efc) |  | dev | UI-1 Add optional nearest branch at student signup and read-only assignment |
 | 2026-12-22 | [3ee16c4](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3ee16c44b238cf861ef2293c4f4db860c7622971) |  | dev | UI-1 Record student QA results and outstanding programme API dependency |
 | 2026-12-22 | [d864f59](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/d864f59c7c07bbf129d5af8276821752d15b94e7) |  | dev | BUG-18 Exercise the student deletion form through the signed-out receipt |
