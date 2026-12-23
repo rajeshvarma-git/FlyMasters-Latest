@@ -125,7 +125,7 @@ export async function attachReferral(leadId, code, { source = "chat", lead = nul
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
-    const {rows:[destination]}=await client.query("SELECT id FROM branches WHERE is_active AND (id=$1 OR is_default) ORDER BY (id=$1) DESC LIMIT 1",[partner.branch_id || null]);
+    const {rows:[destination]}=await client.query("SELECT id FROM branches WHERE is_active AND (id=$1 OR is_head_office) ORDER BY (id=$1) DESC LIMIT 1",[partner.branch_id || null]);
     const branch=destination?.id || null;
     const updated = await client.query(
       `UPDATE app_records

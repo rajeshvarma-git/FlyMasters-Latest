@@ -4,7 +4,7 @@ import {refreshStore} from "@admin/lib/store";
 import {useAuth} from "@admin/context/AuthContext";
 
 type Item={id:string;branch_id?:string|null;home_city?:string|null};
-type Branch={id:string;name:string;city:string;is_default:boolean};
+type Branch={id:string;name:string;city:string;is_head_office:boolean};
 type Queue={branches:Branch[];review:boolean;records:(Item & {name:string;source:string;created_at:string;suggested:string})[]};
 const key=(city?:string|null)=>city?.replace(/\s/g,"").toLowerCase()||"";
 function useRouting(banner=false){
@@ -28,11 +28,11 @@ function Actions({record,branches,done,review=false}:{record:Item;branches:Branc
     finally{setBusy(false)}
   };
   return <div className="space-y-2 text-sm">
-    {review && branches.some(b=>b.is_default) && <button type="button" className="text-sky-700" disabled={busy} onClick={()=>void save({keep:true})}>Keep in Head Office</button>}
+    {review && branches.some(b=>b.is_head_office) && <button type="button" className="text-sky-700" disabled={busy} onClick={()=>void save({keep:true})}>Keep in Head Office</button>}
     {ordered.length>0 && <details><summary className="cursor-pointer text-sky-700">{review?"Move to branch":"Change branch"}</summary>
       <form className="flex flex-wrap gap-2 py-2" onSubmit={e=>{e.preventDefault();void save(Object.fromEntries(new FormData(e.currentTarget)))}}>
         <select required name="branchId" aria-label="Destination branch" className="max-w-full rounded border p-2">
-          <option value="">Choose branch</option>{ordered.map(b=><option key={b.id} value={b.id}>{b.name} · {b.city}{b.is_default?" (Head Office)":""}</option>)}
+          <option value="">Choose branch</option>{ordered.map(b=><option key={b.id} value={b.id}>{b.name} · {b.city}{b.is_head_office?" (Head Office)":""}</option>)}
         </select>
         <input required name="reason" aria-label="Reason" placeholder="Reason for move" className="min-w-0 rounded border p-2"/>
         <button disabled={busy} className="rounded bg-sky-700 px-3 py-2 text-white">Move to branch</button>
@@ -44,13 +44,13 @@ export function ChangeBranch({record}:{record:Item}){
   const {state,error,user}=useRouting();
   if(!state)return error?<p role="alert">{error}</p>:null;
   return <div className="my-2">{state.branches.find(b=>b.id===record.branch_id)?.name || (record.branch_id?"Current branch":"Move this student to a branch first")}
-    <Actions record={record} branches={state.branches.filter(b=>user?.role!=="branch_head"||b.is_default)} done={refreshStore}/></div>
+    <Actions record={record} branches={state.branches.filter(b=>user?.role!=="branch_head"||b.is_head_office)} done={refreshStore}/></div>
 }
 export function RoutingPanel({bannerOnly=false}:{bannerOnly?:boolean}){
   const {state,error,user,load}=useRouting(bannerOnly);
   if(!state?.review)return error?<p role="alert">{error}</p>:null;
   return <>
-    {user?.role==="super_admin" && !state.branches.some(b=>b.is_default) && <a href="/admin/branches" className="mb-3 block rounded bg-amber-100 p-3">Choose your Head Office branch</a>}
+    {user?.role==="super_admin" && !state.branches.some(b=>b.is_head_office) && <a href="/admin/branches" className="mb-3 block rounded bg-amber-100 p-3">Choose your Head Office branch</a>}
     {!bannerOnly && <details className="rounded border bg-white p-4"><summary className="cursor-pointer font-semibold">To route ({state.records.length})</summary>
       {state.records.map(r=><article key={r.id} className="border-t py-3">
         <strong>{r.name||"Unnamed record"}</strong> · {r.source||"Default"} · {r.home_city||"City unknown"} · {new Date(r.created_at).toLocaleDateString()}

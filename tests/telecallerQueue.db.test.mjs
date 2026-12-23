@@ -33,6 +33,7 @@ if (!skip) {
   ({ pool } = await import("../server/lib/db.mjs"));
   const { migrate } = await import("../server/lib/migrate.mjs");
   await migrate();
+  await pool.query("UPDATE branches SET is_head_office=false WHERE is_head_office");
   const core = (await import("../server/routes/core.mjs")).default;
   const finalHandler = (path, method) => core.stack.find((l) => l.route?.path === path && l.route.methods[method]).route.stack.at(-1).handle;
   handlers = {

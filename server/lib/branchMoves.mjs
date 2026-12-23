@@ -9,21 +9,21 @@ export async function markOffice(db,req){
   const branches=await activeBranches(db);
   const id=req.params.id;
   if(!branches.some(b=>b.id===id)) return {status:400,error:'Choose an active branch.'};
-  const from=branches.find(b=>b.is_default)?.id ?? null;
-  await db.query('UPDATE branches SET is_default=false WHERE is_default');
-  await db.query('UPDATE branches SET is_default=true WHERE id=$1',[id]);
+  const from=branches.find(b=>b.is_head_office)?.id ?? null;
+  await db.query('UPDATE branches SET is_head_office=false WHERE is_head_office');
+  await db.query('UPDATE branches SET is_head_office=true WHERE id=$1',[id]);
   await auditOn(db,req,'branch.head_office','branches',id,{from,to:id});
   return {ok:true};
 }
 
 export async function routingInfo(db,req){
   const all=await activeBranches(db);
-  const office=all.find(b=>b.is_default);
+  const office=all.find(b=>b.is_head_office);
   const role=req.user.role;
   const superUser=role==='super_admin';
   const review=superUser || (role==='admin' && office && (req.scope.allBranches || req.scope.branchIds.includes(office.id)));
   const branches=all.filter(b=>superUser || req.scope.allBranches || req.scope.branchIds.includes(b.id)
-    || (role==='branch_head' && b.is_default));
+    || (role==='branch_head' && b.is_head_office));
   if(review && req.query?.summary==="1") return {branches,review:true,records:[]};
   if(!review) return {branches,review:false,records:[]};
   const {rows}=await db.query(`SELECT id,branch_id,created_at, data->>'home_city' home_city,
@@ -46,7 +46,7 @@ export async function moveRecord(db,req){
   if(!['super_admin','admin','branch_head'].includes(role)) return denied;
   await db.query("LOCK TABLE branches IN SHARE MODE");
   const branches=await activeBranches(db);
-  const target=branches.find(b=>keep?b.is_default:b.id===req.body.branchId);
+  const target=branches.find(b=>keep?b.is_head_office:b.id===req.body.branchId);
   if(!target) return {status:400,error:'Choose an active branch.'};
   // Use the same lock order as conversion and assignment.
   await db.query("SELECT id FROM student_leads WHERE id::text=$1 FOR UPDATE",[id]);

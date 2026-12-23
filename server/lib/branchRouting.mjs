@@ -4,7 +4,7 @@ export function placement(branches, {branch_id,home_city,partner,staff}={}) {
   const active = branches.filter(b=>b.is_active);
   const find = id => active.find(b=>b.id===id);
   const route = (b,branch_source)=>({branch_id:b?.id ?? null,branch_source});
-  const fallback = route(active.find(b=>b.is_default),'default');
+  const fallback = route(active.find(b=>b.is_head_office),'default');
   if (partner !== undefined) return find(partner) ? route(find(partner),'partner') : fallback;
   if (staff !== undefined) return find(staff) ? route(find(staff),'staff') : fallback;
   if (branch_id != null) return find(branch_id) ? route(find(branch_id),'chosen') : null;
@@ -13,13 +13,13 @@ export function placement(branches, {branch_id,home_city,partner,staff}={}) {
   return matches.length===1 ? route(matches[0],'city_match') : fallback;
 }
 export async function activeBranches(db) {
-  return (await db.query('SELECT id,name,city,is_active,is_default FROM branches WHERE is_active ORDER BY city,name,id')).rows;
+  return (await db.query('SELECT id,name,city,is_active,is_head_office FROM branches WHERE is_active ORDER BY city,name,id')).rows;
 }
 export function canMove(role, scope, from, target) {
   if (role==='super_admin') return true;
   const covers = id=>Boolean(id && (scope?.allBranches || scope?.branchIds?.includes(id)));
   if(!covers(from)) return false;
-  return role==='admin' ? covers(target.id) : role==='branch_head' && target.is_default;
+  return role==='admin' ? covers(target.id) : role==='branch_head' && target.is_head_office;
 }
 export async function staffPlacement(db,req) {
   const branches=await activeBranches(db);

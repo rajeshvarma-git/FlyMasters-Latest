@@ -6,7 +6,7 @@ import {preview} from '../scripts/student-branch-preview.mjs';
 
 test('BUG-09 picker, ambiguous cities, staff, partner and no default',()=>{
  const hyd={id:'QA H',city:'Hyderabad',is_active:true};
- const vzg={id:'QA V',city:'Vizag',is_active:true,is_default:true};
+ const vzg={id:'QA V',city:'Vizag',is_active:true,is_head_office:true};
  const route=input=>placement([hyd,vzg],input);
  assert.deepEqual(route({branch_id:hyd.id}),{branch_source:'chosen',branch_id:hyd.id});
  assert.equal(route({branch_id:'QA invalid'}),null);
@@ -38,6 +38,8 @@ test('BUG-09 HYD and VZG routing, roles, review, alerts and guarded backfill',
  assert.deepEqual(Object.keys(list[0]).sort(),['city','id','name']);
  const add=async id=>pool.query(`INSERT INTO app_records(id,table_name,data,created_at)
  VALUES ($1,'student_leads','{"first_name":"QA Route"}',now()-interval '25 hours')`,[id]);
+ assert.equal((await pool.query("SELECT count(*) FROM branches WHERE is_head_office AND code='HO'")).rows[0].count,'1');
+ await pool.query("UPDATE branches SET is_head_office=false WHERE is_head_office");
  await add('QA-null');
  const db=await pool.connect();
  const run=(args=[])=>preview(db,args,()=>{});
@@ -49,7 +51,7 @@ test('BUG-09 HYD and VZG routing, roles, review, alerts and guarded backfill',
    await request('admin',office(a),{},403);
    await request(boss,office(b),{});
    await request(boss,office(a),{});
-   assert.equal((await pool.query('SELECT id FROM branches WHERE is_default')).rows[0].id,a.branch);
+   assert.equal((await pool.query('SELECT id FROM branches WHERE is_head_office')).rows[0].id,a.branch);
    await request(boss,'branches/'+a.branch,{is_active:false},409,'PATCH');
    assert.ok((await run()).some(r=>r.id==='QA-null'&&r.branch_id===a.branch));
    assert.ok((await run(flags)).some(r=>r.id==='QA-null'));

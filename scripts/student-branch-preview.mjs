@@ -20,7 +20,7 @@ export async function preview(db,args,print=console.log){
       default:plan.filter(r=>r.branch_source==='default').length,unplaced:plan.filter(r=>!r.branch_id).length}));
     for(const row of plan) print(JSON.stringify(row));
     if(apply){
-      if(!branches.some(b=>b.is_default)) throw Error('Mark a Head Office first');
+      if(!branches.some(b=>b.is_head_office)) throw Error('Mark a Head Office first');
       for(const row of plan){
         const args=[row.id,row.branch_id,row.branch_source];
         await db.query(`UPDATE app_records SET branch_id=$2,data=data||jsonb_build_object('branch_id',$2::uuid,'branch_source',$3::text)

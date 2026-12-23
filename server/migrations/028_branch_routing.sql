@@ -1,6 +1,6 @@
-ALTER TABLE branches ADD COLUMN IF NOT EXISTS is_default boolean NOT NULL DEFAULT false;
-CREATE UNIQUE INDEX IF NOT EXISTS one_default_branch ON branches(is_default) WHERE is_default;
-ALTER TABLE branches ADD CONSTRAINT default_branch_active CHECK (NOT is_default OR is_active IS TRUE);
+-- Retain the office designated by 004 or by an existing administrator.
+CREATE UNIQUE INDEX IF NOT EXISTS one_default_branch ON branches(is_head_office) WHERE is_head_office;
+ALTER TABLE branches ADD CONSTRAINT default_branch_active CHECK (NOT is_head_office OR is_active IS TRUE);
 
 ALTER TABLE student_leads ADD COLUMN IF NOT EXISTS branch_source text,
  ADD COLUMN IF NOT EXISTS branch_confirmed_by text, ADD COLUMN IF NOT EXISTS branch_confirmed_at timestamptz;
@@ -14,7 +14,7 @@ BEGIN
  IF NEW.table_name <> 'student_leads' THEN RETURN NEW; END IF;
  IF TG_OP='INSERT' THEN
    IF NEW.branch_id IS NULL THEN
-     SELECT id INTO NEW.branch_id FROM branches WHERE is_default AND is_active;
+     SELECT id INTO NEW.branch_id FROM branches WHERE is_head_office AND is_active;
      NEW.data := NEW.data || '{"branch_source":"default"}'::jsonb;
    ELSIF NEW.data->>'branch_source' IS NULL THEN
      NEW.data := NEW.data || '{"branch_source":"staff"}'::jsonb;

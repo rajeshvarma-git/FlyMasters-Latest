@@ -44,6 +44,7 @@ import { whatsappWindowOpen } from "../lib/waDelivery.mjs";
 import { getReminderSettings, reminderHoursOpen, templateAllowance } from "../lib/reminders.mjs";
 import crypto from "crypto";
 import { isDeepStrictEqual } from "node:util";
+import { activeBranches, placement } from "../lib/branchRouting.mjs";
 import { pool, jsonTable, jsonFind, jsonUpsert, withTransaction } from "../lib/db.mjs";
 import { anySession, branchScope, ROLES, auditOn } from "../lib/auth.mjs";
 import { geminiJson, geminiConfigured } from "../lib/gemini.mjs";
@@ -581,11 +582,20 @@ function scoreField(qualification) {
 
 /** Saves one intake answer to profile + lead so staff see it and nobody re-asks. */
 export async function saveAnswer(studentUserId, lead, key, value, known) {
-  const patch = await withStudentRecords(studentUserId, lead?.id, async (client, profile, lockedLead) => {
+  const patch = await withStudentRecords(studentUserId, lead?.id, async (client, profile, lockedLead, branchId) => {
     if (!lead && knownProfile(profile, null)[key]) return;
-    return writeAnswer(client, profile, studentUserId, lead ? lockedLead : null, key, value, known);
+    const patch = await writeAnswer(client, profile, studentUserId, lead || key==="home_city" ? lockedLead : null, key, value, known);
+    if (key!=="home_city" || lockedLead?.branch_source!=="default" || lockedLead.branch_confirmed_at) return patch;
+    const match=placement(await activeBranches(client),{home_city:value});
+    if(match.branch_source!=="city_match") return patch;
+    await client.query(`UPDATE app_records SET branch_id=$2, data=data||$3::jsonb,updated_at=now()
+      WHERE id=$1 AND table_name='student_leads'`,[lockedLead.id,match.branch_id,JSON.stringify(match)]);
+    await client.query("UPDATE alert_queue SET read_at=now() WHERE alert_type='routing_overdue' AND entity_id=$1 AND read_at IS NULL",[lockedLead.id]);
+    await auditOn(client,{headers:{},user:{id:studentUserId,role:studentUserId?"student":"system",branch_id:branchId}},
+      "lead.branch","student_leads",lockedLead.id,{from:branchId,to:match.branch_id,source:"city_match",reason:"Onboarding city matched one active branch"});
+    return {...patch,...match};
   });
-  if (patch) Object.assign(lead, patch);
+  if (patch && lead) Object.assign(lead, patch);
 }
 
 async function withStudentRecords(userId, leadId, write) {
@@ -633,6 +643,7 @@ async function writeAnswer(client, profile, studentUserId, lead, key, value, kno
   if (lead) {
     const prefs = { ...(lead.preferences || {}), ai_chat_updated_at: now };
     const l = { id: lead.id, updated_at: now, last_activity_at: now };
+    if (key==="home_city") l.home_city=value;
     if (["home_city","completion_year","english_test"].includes(key)) prefs[key]=value;
     if (key === "country") {
       prefs.study_country_answer = value;

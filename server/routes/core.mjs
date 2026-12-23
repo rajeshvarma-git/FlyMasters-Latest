@@ -5285,7 +5285,7 @@ router.patch("/api/branches/:id", [session, requireRole(ADMIN_ROLES, "Admin"), b
   try {
     // ACCESS-03B: only a branch the caller manages.
     if (!branchInScope(req.scope, req.params.id)) return res.status(403).json({ error: "That branch is outside the branches you manage.", code: "OUT_OF_SCOPE" });
-    if(req.body.is_active===false && (await pool.query("SELECT is_default FROM branches WHERE id=$1",[req.params.id])).rows[0]?.is_default)
+    if(req.body.is_active===false && (await pool.query("SELECT is_head_office FROM branches WHERE id=$1",[req.params.id])).rows[0]?.is_head_office)
       return res.status(409).json({error:"Mark another Head Office before deactivating this branch."});
     const fields = [];
     const params = [req.params.id];
