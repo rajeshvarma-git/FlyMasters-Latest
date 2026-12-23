@@ -163,11 +163,13 @@ export async function jsonUpsert(tableName, data, { branchId = null, client = po
      VALUES (COALESCE(NULLIF($1, ''), gen_random_uuid()::text), $2, $3::jsonb,
              COALESCE($4::uuid, CASE WHEN $5 THEN (SELECT id FROM branches WHERE is_head_office LIMIT 1) END))
      ON CONFLICT (id) DO UPDATE
-       SET data = app_records.data || EXCLUDED.data,
+       SET data = app_records.data || CASE WHEN $2='student_leads' AND $6
+             THEN EXCLUDED.data - 'branch_source' - 'branch_confirmed_at' - 'branch_confirmed_by'
+             ELSE EXCLUDED.data END,
            branch_id = CASE WHEN $6 THEN app_records.branch_id ELSE COALESCE(EXCLUDED.branch_id, app_records.branch_id) END,
            updated_at = now()
      RETURNING id, data, branch_id, created_at`,
-    [id, tableName, JSON.stringify(payload), branchId || data.branch_id || null, isBranchOwned(tableName), preserveBranch || (tableName === "student_leads" && !branchId && !data.branch_id)],
+    [id, tableName, JSON.stringify(payload), branchId || data.branch_id || null, isBranchOwned(tableName) && tableName !== "student_leads", preserveBranch || (tableName === "student_leads" && !branchId && !data.branch_id)],
   );
   const row = result.rows[0];
   return { id: row.id, ...row.data, branch_id: row.branch_id, created_at: row.created_at };

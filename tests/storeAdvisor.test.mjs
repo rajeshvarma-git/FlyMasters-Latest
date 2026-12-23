@@ -48,6 +48,7 @@ test("chat polling, scroll and source UI contracts",()=>{
 });
 test("Android release, public pages, deletion and document fallback",()=>{
   assert.match(read("android/variables.gradle"),/compileSdkVersion = 36[\s\S]*targetSdkVersion = 36/);
+  assert.match(read(".github/workflows/android-apk.yml"),/android-actions\/setup-android@[a-f0-9]{40}[\s\S]*platforms;android-36[\s\S]*command -v sdkmanager/);
   assert.match(read(".github/workflows/android-apk.yml"),/ANDROID_KEYSTORE_BASE64[\s\S]*bundleRelease[\s\S]*jarsigner/);
   assert.match(read("src/portals/student/App.tsx"),/privacy.*terms.*delete-account/);
   assert.match(read("src/portals/student/components/StoreInfo.tsx"),/confirm!=="DELETE"[\s\S]*request_erasure/);

@@ -88,7 +88,7 @@ export default function CounselorHome() {
     { label: "Applications", value: myApplications.length, icon: BookOpen },
     { label: "Shortlisted", value: myShortlists.length, icon: GraduationCap },
     { label: "Follow-ups today", value: followUps.length, icon: Target },
-    { label: "Conversion rate", value: `${rate}%`, icon: TrendingUp },
+    { label: "Conversion rate", value: students.length ? `${rate}%` : "—", icon: TrendingUp },
   ], [openLeads.length, students.length, myApplications.length, myShortlists.length, followUps.length, rate]);
 
   return (

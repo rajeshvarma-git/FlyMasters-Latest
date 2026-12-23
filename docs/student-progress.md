@@ -5,6 +5,7 @@
 22 Dec 2026 · 791a539 · Student branch picker and read-only assignment passed local browser checks. Server integration and client approval pending. Admin permissions unchanged.
 
 22 Dec 2026 · [UI-1 student QA](delivery/evidence.md#student-qa-december-22) · d864f59 · 1237 tests and 141 local browser checks passed. Programme match text awaits the server field.
+23 Dec 2026 · BUG-09 development · Signup location is optional. A unique onboarding city match moves only an unconfirmed default. Conversion preserves placement. Verify the UI-1 picker and removal of post-signup changes in browser QA. [Evidence](delivery/evidence.md#bug-09-routing).
 
 22 Dec 2026 · [UI-2 Services mobile performance · 4d2c74e](delivery/evidence.md#ui-2-services-mobile-performance). Public Services mobile Lighthouse median 72. Public page layouts and synthetic interactions passed locally. Content review pending.
 22 Dec 2026 · [UI-1 student launch QA · ed131d0](delivery/evidence.md#ui-1-student-launch-qa). Student filters omit loaded counts. Documents V2, 48 px mobile controls and the QA build passed local checks. Physical device review pending.
@@ -304,3 +305,5 @@ Earlier isolated PostgreSQL 16 run passed 917 with zero failures or skips, inclu
 
 22 Dec 2026 · UI-2 at 3b94551. Local Services mobile median 71 over five runs. [Metrics and request sizes](delivery/evidence.md#ui-2-services-mobile-verification--22-dec-2026).
 22 Dec · LAUNCH-B D10. Profile → Change number → send code to new WhatsApp → verify → update. The existing number stays active until confirmation. Real device verification pending.
+
+22 Dec 2026 · QA smoke fixes. Programme searches, student-only authentication and staff handoff suppression have automated coverage. Verify timed cross-tab behavior. [Evidence](delivery/evidence.md#qa-smoke-fixes).

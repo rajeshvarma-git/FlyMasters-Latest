@@ -1,4 +1,4 @@
-// The student's first chat asks which branch is easiest to visit. Optional; skipping means Head Office.
+// Signup is the only student-facing branch selection.
 //
 //   $env:TEST_DATABASE_URL = "postgresql://user:pass@localhost:5432/anydb"   (PowerShell)
 //   npm test
@@ -29,8 +29,8 @@ if (!skip) {
   await migrate();
   api = await import("../server/lib/studentBranchChoice.mjs");
   HO = (await pool.query("SELECT id FROM branches WHERE is_head_office LIMIT 1")).rows[0].id;
-  AMP = (await pool.query("INSERT INTO branches (name, code, area, city) VALUES ('Ameerpet', 'AMP', 'Ameerpet', 'Hyderabad') RETURNING id")).rows[0].id;
-  OFF = (await pool.query("INSERT INTO branches (name, code, is_active) VALUES ('Closed', 'CLS', false) RETURNING id")).rows[0].id;
+  AMP = (await pool.query("INSERT INTO branches (name, code, area, city) VALUES ('QA Ameerpet', 'AMP', 'QA Ameerpet', 'Hyderabad') RETURNING id")).rows[0].id;
+  OFF = (await pool.query("INSERT INTO branches (name, code, is_active) VALUES ('QA Closed', 'CLS', false) RETURNING id")).rows[0].id;
 }
 
 test.after(async () => {
@@ -57,58 +57,15 @@ async function student(extra = {}, branchId = null) {
 }
 const branchOf = async (leadId) => (await pool.query("SELECT branch_id, data FROM app_records WHERE id = $1", [leadId])).rows[0];
 
-test("the list offers only active branches, Head Office first", { skip }, async () => {
-  const list = await api.listChoosableBranches(pool);
-  const names = list.map((b) => b.name);
-  assert.equal(names[0], "Head Office");
-  assert.ok(names.includes("Ameerpet"));
-  assert.ok(!names.includes("Closed"), "an inactive branch was offered");
-  assert.equal(list.find((b) => b.name === "Ameerpet").area, "Ameerpet");
-});
-
-test("a student picks a branch: the lead and the profile carry it, and the choice is on record", { skip }, async () => {
-  const { viewer, leadId } = await student();
-  const r = await api.chooseBranchForStudent(pool, viewer, String(AMP));
-  assert.equal(r.status, 200, JSON.stringify(r.body));
-  const row = await branchOf(leadId);
-  assert.equal(String(row.branch_id), String(AMP));
-  assert.equal(row.data.branch_choice, "chosen");
-  const profile = (await pool.query("SELECT branch_id, data FROM app_records WHERE id = $1", [`prof-${leadId}`])).rows[0];
-  assert.equal(String(profile.branch_id), String(AMP));
-  assert.equal(profile.data.branch_choice, "chosen");
-});
-
-test("skipping puts the student in Head Office", { skip }, async () => {
-  const { viewer, leadId } = await student();
-  const r = await api.chooseBranchForStudent(pool, viewer, null);
-  assert.equal(r.status, 200, JSON.stringify(r.body));
-  assert.equal(r.body.skipped, true);
-  const row = await branchOf(leadId);
-  assert.equal(String(row.branch_id), String(HO));
-  assert.equal(row.data.branch_choice, "skipped");
-});
-
-test("an inactive or unknown branch is refused, and nothing changes", { skip }, async () => {
-  const { viewer, leadId } = await student();
-  const closed = await api.chooseBranchForStudent(pool, viewer, String(OFF));
-  assert.equal(closed.status, 400);
-  const unknown = await api.chooseBranchForStudent(pool, viewer, "00000000-0000-0000-0000-000000000000");
-  assert.equal(unknown.status, 400);
-  assert.equal((await branchOf(leadId)).branch_id, null);
-});
-
-test("a student cannot pull a case out of a branch whose staff already have it", { skip }, async () => {
-  const { viewer, leadId } = await student({ assigned_telecaller_id: "someone" }, HO);
-  const r = await api.chooseBranchForStudent(pool, viewer, String(AMP));
-  assert.equal(r.status, 200);
-  assert.equal(r.body.changed, 0);
-  assert.equal(String((await branchOf(leadId)).branch_id), String(HO), "a worked case was moved by the student");
-});
-
-test("only a student can use it; with no lead yet it asks them to finish the earlier questions", { skip }, async () => {
-  const { viewer } = await student();
-  const staff = await api.chooseBranchForStudent(pool, { ...viewer, role: "telecaller" }, String(AMP));
-  assert.equal(staff.status, 403);
-  const nobody = await api.chooseBranchForStudent(pool, { userId: "ghost", email: "ghost@x.test", role: "student" }, String(AMP));
-  assert.equal(nobody.status, 404);
+test("Legacy branch picker lists active branches and refuses post-signup changes",{skip},async()=>{
+  const choices=await api.listChoosableBranches(pool);
+  assert.ok(choices.some(b=>b.id===AMP));
+  assert.ok(!choices.some(b=>b.id===OFF));
+  for(const branch of [AMP,OFF,null]){
+    const {viewer,leadId}=await student({},HO);
+    const before=await branchOf(leadId);
+    const result=await api.chooseBranchForStudent(pool,viewer,branch);
+    assert.equal(result.status,403);
+    assert.deepEqual(await branchOf(leadId),before);
+  }
 });

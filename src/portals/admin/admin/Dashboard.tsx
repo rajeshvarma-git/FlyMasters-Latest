@@ -233,6 +233,7 @@ import { Card } from "@admin/components/ui/Card";
 import { HR_ENABLED } from "@shared/lib/features";
 import { buildEmployeeRows, unit } from "@admin/lib/employeeWorkload";
 
+import { RoutingPanel } from "../components/BranchRouting";
 export default function Dashboard() {
   const store = useAdminStore();
   const staffLabel = (id?: string) => {
@@ -275,6 +276,7 @@ export default function Dashboard() {
 
   return (
     <div>
+      <RoutingPanel bannerOnly />
       <div className="mb-6 flex items-center gap-3">
         <LayoutDashboard className="h-6 w-6 text-sky-500" />
         <div>

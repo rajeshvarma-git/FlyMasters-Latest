@@ -2,9 +2,18 @@ import { conversionDetails } from "../../src/shared/conversion.mjs";
 import { eligiblePreselection } from "./leadOverride.mjs";
 import { staffSqlKey } from "./staffSqlKey.mjs";
 
+export async function staffBranches(db, login) {
+  const {rows}=await db.query(`SELECT DISTINCT branch_id FROM (
+    SELECT branch_id FROM user_branches WHERE user_id=$1
+    UNION SELECT branch_id FROM user_roles WHERE user_id=$1 AND is_active AND branch_id IS NOT NULL
+      AND NOT EXISTS (SELECT 1 FROM user_branches WHERE user_id=$1)
+  ) memberships`,[login]);
+  return rows.map(row=>row.branch_id);
+}
+
 // Lock the authorized lead again inside the transaction. Recheck both
 // ownership and branch before using the latest persisted qualification.
-export async function convertOwnedLead(client, snapshot, { directActor = null, targetDegree = "" } = {}) {
+export async function convertOwnedLead(client, snapshot, { directActor = null, targetDegree = "", actorId, mirrorBranch, allowed = () => true } = {}) {
   const id = String(snapshot.id);
   const { rows: [row] } = await client.query(
     "SELECT data, branch_id FROM app_records WHERE table_name='student_leads' AND id=$1 FOR UPDATE", [id]);
@@ -22,10 +31,14 @@ export async function convertOwnedLead(client, snapshot, { directActor = null, t
     return {status:400,error:"Next degree is required before conversion."};
   const { phone, missing } = conversionDetails(lead);
   if (missing.length && !directActor) return { status: 400, error: `Capture ${missing.join(", ")} before converting.` };
+  const branch=row.branch_id || mirrorBranch || null;
+  if ((branch && !allowed(branch)) || (mirrorBranch && branch!==mirrorBranch)) return {status:403,error:"Check the lead branch before conversion."};
+  before.branch_id=branch;
   const stamp = new Date().toISOString();
   const chosen = await eligiblePreselection(client, before);
   const releaseCaller = Boolean(chosen || directActor);
   const patch = {
+    branch_id:branch, branch_source:lead.branch_source || (branch?"staff":"default"),
     preferences: {...lead.preferences,target_degree:target,degree_level:target},
     lead_status: "converted", lead_stage: "converted", entity_type: "student",
     conversion_date: stamp, updated_at: stamp,
@@ -43,16 +56,16 @@ export async function convertOwnedLead(client, snapshot, { directActor = null, t
   // merely because they share a user ID.
   if (/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i.test(id)) {
     const result = await client.query(`
-      UPDATE student_leads SET lead_status='converted', lead_stage='converted', entity_type='student',
+      UPDATE student_leads SET branch_id=$9, lead_status='converted', lead_stage='converted', entity_type='student',
         conversion_date=$2, last_contact_date=$4, phone=$3, assigned_counselor_id=$5,
         assigned_counselor_at=$6, status=$7,
         assigned_telecaller_id=CASE WHEN $8 THEN NULL ELSE assigned_telecaller_id END,
         assigned_telecaller_at=CASE WHEN $8 THEN NULL ELSE assigned_telecaller_at END
       WHERE id=$1 OR (user_id=$1 AND NOT EXISTS (SELECT 1 FROM student_leads WHERE id=$1))`,
-      [id, stamp, patch.phone, patch.last_contact_date, staffSqlKey(chosen), patch.assigned_counselor_at, patch.status, releaseCaller]);
+      [id, stamp, patch.phone, patch.last_contact_date, staffSqlKey(chosen), patch.assigned_counselor_at, patch.status, releaseCaller,branch]);
     if (result.rowCount > 1) throw new Error("Multiple lead records need review before conversion.");
   }
-  await client.query("UPDATE app_records SET data=data || $2::jsonb, updated_at=now() WHERE table_name='student_leads' AND id=$1", [id, JSON.stringify(patch)]);
+  await client.query("UPDATE app_records SET branch_id=$3, data=data || $2::jsonb, updated_at=now() WHERE table_name='student_leads' AND id=$1", [id, JSON.stringify(patch),branch]);
   // Close only the old calling tasks, including snoozed ones. Counselor
   // assignment notifications are created after this transaction commits.
   await client.query(`UPDATE alert_queue SET read_at = now()

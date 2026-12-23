@@ -37,7 +37,7 @@ import { createWhatsAppService } from "../lib/whatsappService.mjs";
 import { runEvent as runCommsEvent } from "../lib/automation.mjs";
 import { announceCaseOwner } from "./cases.mjs";
 import { raiseAlert } from "../lib/alerts.mjs";
-import { convertOwnedLead, closeLeadNotices } from "../lib/studentConversion.mjs";
+import { convertOwnedLead, staffBranches, closeLeadNotices } from "../lib/studentConversion.mjs";
 import { pool, jsonTable, jsonUpsert, withTransaction, activityActor } from "../lib/db.mjs";
 import { documentAppliesToStudent, studentForTargeting } from "../lib/documentTargeting.mjs";
 import { applyRoleChange } from "../lib/roleChange.mjs";
@@ -1116,12 +1116,17 @@ async function transferCounselorStudents(fromCounselorId, toCounselorId, { req, 
 
   const targetId = String(to.id);
   const leads = await jsonTable("student_leads");
+  const memberships=await staffBranches(pool,to.auth_user_id||targetId);
+  for(const lead of leads.filter(l=>isConvertedForAssignment(l)&&leadOwnedByCounselor(l,from))){
+    if(!lead.branch_id) throw new Error("Move this student to a branch first");
+    if(!memberships.includes(lead.branch_id)) throw new Error("Choose a counselor in the same branch.");
+  }
   let count = 0;
   for (const lead of leads) {
     const converted = lead.entity_type === "student" || lead.lead_status === "converted";
     if (!converted || !leadOwnedByCounselor(lead, from)) continue;
     const before = { ...lead };
-    const updated = await saveCheckedAssignment(req, lead, { assigned_counselor_id: targetId, status: "assigned", ...rebranchPatch(lead, rebranchTo) });
+    const updated = await saveCheckedAssignment(req, lead, { assigned_counselor_id: targetId, status: "assigned" });
     if (!updated) throw new Error("Assignment changed or pending Super Admin selection. Refresh and review.");
     await syncOwnershipOnAssignment(before, updated, { req, batch: true });
     count += 1;
@@ -1264,28 +1269,8 @@ async function applyLeadPatch(id, patch, assignmentLead = null, client = pool) {
   const storeId = String(shared.id || id);
   const merged = { ...shared, ...patch, ...jsonOnly, id: storeId, updated_at: now };
 
-  // A telecaller only sees leads in their own branches. WhatsApp leads start in Head
-  // Office, so assigning one to a telecaller in another branch used to leave the lead
-  // invisible to them (chat listed, lead missing, "add a phone number"). The lead
-  // follows its new owner instead.
-  let moveToBranch = null;
-  if (patch.assigned_telecaller_id) {
-    const { rows: branches } = await pool
-      .query("SELECT branch_id FROM user_branches WHERE user_id = $1 ORDER BY created_at ASC", [String(patch.assigned_telecaller_id)])
-      .catch(() => ({ rows: [] }));
-    const owned = branches.map((row) => String(row.branch_id));
-    const current = shared.branch_id ? String(shared.branch_id) : "";
-    if (owned.length && !owned.includes(current)) moveToBranch = owned[0];
-  }
-  await jsonUpsert("student_leads", merged, { client, branchId: moveToBranch });
-  if (moveToBranch) {
-    merged.branch_id = moveToBranch;
-    if (isUuid(storeId)) await client.query("UPDATE student_leads SET branch_id = $2 WHERE id = $1", [storeId, moveToBranch]);
-    await client.query(
-      "UPDATE app_records SET branch_id = $2 WHERE table_name = 'student_leads' AND id = $1",
-      [storeId, moveToBranch],
-    ).catch(() => {});
-  }
+  // Assigning staff does not implicitly move a case.
+  await jsonUpsert("student_leads", merged, { client, branchId: patch.branch_id || null });
 
   // CRM 2.6.1 / 2.7 events that depend on what the status changed TO.
   await notifyIfBecameHot(shared, merged);
@@ -1711,7 +1696,23 @@ const whatsapp = createWhatsAppService({
   },
 });
 
+import {activeBranches,staffPlacement} from "../lib/branchRouting.mjs";
+import {markOffice,routingInfo,moveRecord} from "../lib/branchMoves.mjs";
 const router = express.Router();
+router.get("/api/public/branches",safely(async(req,res)=>{
+  if(!await allowedAttempt(pool,"public-branches",req.ip || req.socket?.remoteAddress || "unknown",300))
+    return res.status(429).json({error:"Too many branch requests. Please try again later."});
+  const branches=await activeBranches(pool);
+  res.set("Cache-Control","public, max-age=60").json(branches.map(({id,name,city})=>({id,name,city})));
+}));
+router.post("/api/branches/:id/head-office",superAdminAuth,safely(async(req,res)=>{
+  const result=await withTransaction(db=>markOffice(db,req));
+  res.status(result.status||200).json(result);
+}));
+router.get("/api/branch-routing",[session,requireRole(BRANCH_ADMIN_ROLES,"Branch management"),branchScope],safely(async(req,res)=>{
+  if(!req.scope.allBranches && !req.scope.branchIds?.length) return res.status(403).json({error:"Branch coverage required."});
+  res.json(await routingInfo(pool,req));
+}));
 
 // Any write through this router drops the shared read cache, so the person who just changed something
 // sees it on their next read instead of after the cache's few seconds.
@@ -2205,7 +2206,7 @@ async function callerMatches(login, lead) {
 
 // Contact and conversion may receive a portal user ID. Resolve exactly one lead,
 // never by email. A shared record takes precedence over a stale SQL mirror.
-async function withCallingLead(req, action, { superOverride = false } = {}) {
+async function withCallingLead(req, action, { superOverride = false, conversion=false } = {}) {
   const key = String(req.params.id);
   const login = req.user.id;
   const denied = { status: 403, error: "This lead is not assigned to you in your branch." };
@@ -2233,7 +2234,7 @@ async function withCallingLead(req, action, { superOverride = false } = {}) {
     if (!record && !sql) return denied;
     const lead = record ? { ...record.data, id, branch_id: record.branch_id } : asLead(sql);
     if (lead.merged_into || (key !== id && String(lead.user_id || "") !== key)
-        || !branchInScope(req.scope, lead.branch_id)) return denied;
+        || (!(conversion && !lead.branch_id && !isConvertedForAssignment(lead)) && !branchInScope(req.scope, lead.branch_id))) return denied;
     if (!superOverride && record) {
       if (isConvertedForAssignment(lead) && lead.counselor_override?.outcome === "activated"
           && lead.converted_by_telecaller_id === login) {
@@ -2253,7 +2254,7 @@ async function withCallingLead(req, action, { superOverride = false } = {}) {
       if (!inserted.rowCount) return denied;
     }
     await activityActor(client,req);
-    const result = await action(client, lead);
+    const result = await action(client, lead, sql?.branch_id);
     if (result.error) throw Object.assign(new Error(result.error), { callingResult: result });
     return result;
   }).catch(error => {
@@ -2760,7 +2761,10 @@ router.post("/api/telecaller/leads", telecallerAuth, async (req, res) => {
 
     const studentId = crypto.randomUUID();
     const assignedAt = new Date().toISOString();
+    const routing=await staffPlacement(pool,req);
+    if(!routing) return res.status(400).json({error:"Choose a branch from the list."});
     const payload = {
+      ...routing,
       id: crypto.randomUUID(),
       user_id: studentId,
       email,
@@ -2793,16 +2797,16 @@ router.post("/api/telecaller/leads", telecallerAuth, async (req, res) => {
       await client.query(
         `INSERT INTO student_leads (
           id, user_id, email, phone, first_name, last_name, preferred_countries, field_of_interest,
-          academic_score, lead_status, lead_stage, lead_source, assigned_telecaller_id, assigned_counselor_id, entity_type, status, notes
-        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'warm','warm',$10,$11,NULL,'lead','assigned',$12)
+          academic_score, lead_status, lead_stage, lead_source, assigned_telecaller_id, assigned_counselor_id, entity_type, status, notes, branch_id
+        ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'warm','warm',$10,$11,NULL,'lead','assigned',$12,$13)
         ON CONFLICT (id) DO NOTHING`,
         [
           payload.id, studentId, payload.email, payload.phone, payload.first_name, payload.last_name, countries,
-          payload.field_of_interest, payload.academic_score, payload.lead_source, staffSqlKey(req.user.id), payload.notes,
+          payload.field_of_interest, payload.academic_score, payload.lead_source, staffSqlKey(req.user.id), payload.notes, routing.branch_id,
         ],
       );
     }
-    await jsonUpsert("student_leads", payload, { client, branchId: req.scope?.allBranches ? null : req.scope?.branchId });
+    await jsonUpsert("student_leads", payload, { client, branchId: routing.branch_id });
     });
     if (conflict) return res.status(409).json(conflict);
     res.json(payload);
@@ -2917,14 +2921,13 @@ async function convertAsTelecaller(req, res) {
 
 async function finishLeadConversion(req, res, direct) {
   try {
-    const result = await withCallingLead(req, async (client, lead) => {
-      if (direct && !lead.branch_id) return { status: 409, error: "Assign a branch before direct conversion." };
+    const result = await withCallingLead(req, async (client, lead, mirrorBranch) => {
       if (direct && !isConvertedForAssignment(lead) && req.body?.expectedBranchId !== undefined &&
           (req.body.expectedBranchId !== lead.branch_id || req.body.expectedCallerId !== (lead.assigned_telecaller_id || null)
            || req.body.expectedSelection !== (lead.pending_counselor?.selectedAt || null))) {
         return { status: 409, error: "Assignment changed. Refresh before converting." };
       }
-      const converted = await convertOwnedLead(client, lead, { directActor: direct ? req.user.id : null, targetDegree:req.body?.target_degree });
+      const converted = await convertOwnedLead(client, lead, { actorId:req.user.id, mirrorBranch, allowed:branch=>branchInScope(req.scope,branch), directActor: direct ? req.user.id : null, targetDegree:req.body?.target_degree });
       if (converted.error || converted.already) return converted;
       const student = converted.updated;
       if (student.user_id && student.preferences?.target_degree !== lead.preferences?.target_degree) {
@@ -2935,13 +2938,13 @@ async function finishLeadConversion(req, res, direct) {
         if (updated.rowCount>1) throw new Error("Ambiguous profile");
       }
       await auditOn(client, req, direct ? "lead.direct_conversion" : "lead.convert", "student_leads", lead.id, {
-        branchId: lead.branch_id, target_degree: student.preferences.target_degree, caller: lead.assigned_telecaller_id, override: student.counselor_override,
+        branchId: student.branch_id, target_degree: student.preferences.target_degree, caller: lead.assigned_telecaller_id, override: student.counselor_override,
         counselor: student.assigned_counselor_id,
       });
       if (!direct) await recordCallingEvent(client, lead, req.user.id, "Converted");
       await notifyConversion(client, student, req.user.id);
       return converted;
-    }, { superOverride: direct });
+    }, { superOverride: direct, conversion:true });
     if (result.error) return res.status(result.status).json({ error: result.error });
     const { before, updated } = result;
     if (result.already) return res.json({ ok: true, lead: direct ? asLead(updated) : {
@@ -3128,7 +3131,10 @@ router.post("/api/leads", auth, safely(async (req, res) => {
   } else if (telecallerId && !(await allow(res, checkStaffInScope(pool, req.scope, telecallerId)))) return;
   if (await refuseInactiveAssignee(req, res, telecallerId)) return;
   const assignedAt = new Date().toISOString();
-  const payload = {
+  const routing=await staffPlacement(pool,req);
+    if(!routing) return res.status(400).json({error:"Choose a branch from the list."});
+    const payload = {
+      ...routing,
     id: crypto.randomUUID(),
     user_id: studentId,
     email: String(req.body.email || "").trim().toLowerCase(),
@@ -3160,7 +3166,7 @@ router.post("/api/leads", auth, safely(async (req, res) => {
       const plan = await planOverride(client, req.user, telecallerId, req.body.counselorId, req.body.branchId);
       if (plan.error) return plan;
       payload.pending_counselor = plan.pending;
-      payload.branch_id = plan.branch;
+      payload.branch_id = plan.branch; payload.branch_source="staff";
       telecallerId = payload.assigned_telecaller_id = plan.caller;
       await auditOn(client, req, "lead.preselect", "student_leads", payload.id, plan.pending);
     }
@@ -3355,39 +3361,22 @@ router.patch("/api/leads/:id", auth, coverScope, async (req, res) => {
       .catch(() => ({ rows: [] }));
     const telecallerBranchIds = membership.rows.map((row) => String(row.branch_id));
     if (telecallerBranchIds.length && !telecallerBranchIds.includes(String(leadBranchId))) {
-      if (req.user.role!==ROLES.SUPER_ADMIN) {
-        return res.status(403).json({
+      return res.status(403).json({
           error: counselorAsTelecaller
             ? "That counselor does not work in this lead's branch."
             : "That telecaller does not work in this record's branch.",
           code: "CROSS_BRANCH",
         });
-      }
-      patch.branch_id = telecallerBranchIds[0];
+
     }
   }
   // A counselor given an open lead was turned into its telecaller above, so only a converted student
   // reaches here with assigned_counselor_id.
   if (patch.assigned_counselor_id) {
-    // Branch check: don't hand a student to a counselor outside their
-    // branch. Soft-fails open when either side has no branch on record yet
-    // (doc 03 flags real leads still missing branch_id) rather than blocking
-    // legitimate assignments on incomplete legacy data — but blocks a clear
-    // cross-branch conflict.
-    if (leadBranchId) {
-      const membership = await pool
-        .query("SELECT branch_id FROM user_branches WHERE user_id = $1", [patch.assigned_counselor_id])
-        .catch(() => ({ rows: [] }));
-      const counselorBranchIds = membership.rows.map((row) => String(row.branch_id));
-      if (counselorBranchIds.length && !counselorBranchIds.includes(String(leadBranchId))) {
-        if (req.user.role!==ROLES.SUPER_ADMIN) {
-          return res.status(400).json({
-            error: "That counselor is not assigned to this student's branch.",
-          });
-        }
-        patch.branch_id = counselorBranchIds[0];
-      }
-    }
+    const login=await staffAuthId(pool,patch.assigned_counselor_id);
+    if (!leadBranchId) return res.status(409).json({error:"Move this student to a branch first"});
+    if (!login || !(await staffBranches(pool,login)).includes(leadBranchId))
+      return res.status(403).json({error:"That counselor is not assigned to this student's branch. Choose a counselor in the same branch.",code:"CROSS_BRANCH"});
   }
   if (patch.email !== undefined || patch.phone !== undefined) {
     const match = await personMatch(pool,patch,current?.id || req.params.id);
@@ -3454,10 +3443,8 @@ router.post("/api/leads/bulk-assign", auth, async (req, res) => {
   if (await refuseInactiveAssignee(req, res, counselorId)) return;
   // Same branch check as the single-lead PATCH route — resolved once here
   // rather than per lead, since the counselor doesn't change across the batch.
-  const counselorMembership = await pool
-    .query("SELECT branch_id FROM user_branches WHERE user_id = $1", [counselorId])
-    .catch(() => ({ rows: [] }));
-  const counselorBranchIds = counselorMembership.rows.map((row) => String(row.branch_id));
+  const counselorLogin=await staffAuthId(pool,counselorId);
+  const counselorBranchIds=counselorLogin ? await staffBranches(pool,counselorLogin) : [];
   const formerOwners = new Map();
   let count = 0;
   let skippedBranch = 0;
@@ -3484,9 +3471,9 @@ router.post("/api/leads/bulk-assign", auth, async (req, res) => {
       skipped.push({ id, reason: "out_of_scope", message: "That record is in a branch you do not cover." });
       continue;
     }
-    if (lead.branch_id && counselorBranchIds.length && !counselorBranchIds.includes(String(lead.branch_id))) {
+    if (!lead.branch_id || !counselorBranchIds.includes(String(lead.branch_id))) {
       skippedBranch += 1;
-      skipped.push({ id, reason: "counselor_other_branch", message: "That counselor does not work in this record's branch." });
+      skipped.push({ id, reason: lead.branch_id?"counselor_other_branch":"no_branch", message: !lead.branch_id?"Move this student to a branch first":"That counselor does not work in this record's branch." });
       continue;
     }
     if (lead.assigned_counselor_id === counselorId) continue;
@@ -3536,7 +3523,7 @@ router.post("/api/leads/bulk-assign-telecaller", auth, async (req, res) => {
     const jsonLeads = await jsonTable("student_leads");
     const lead = jsonLeads.find((row) => String(row.id) === id);
     if (!lead) continue;
-    if (!branchInScope(req.scope, lead.branch_id) || (req.user.role!==ROLES.SUPER_ADMIN && !worker?.branchIds.includes(lead.branch_id))) { skippedScope += 1; continue; }
+    if (!branchInScope(req.scope, lead.branch_id) || !worker?.branchIds.includes(lead.branch_id)) { skippedScope += 1; continue; }
     if (isConvertedForAssignment(lead)) { skippedConverted += 1; continue; }
     if (lead.pending_counselor || String(lead.assigned_telecaller_id || "") === telecallerId || lead.assigned_counselor_id) continue;
     const updated = await saveCheckedAssignment(req, lead, { assigned_telecaller_id: telecallerId, status: "assigned" });
@@ -5005,18 +4992,8 @@ async function autoAssignTelecallers(req={user:{id:"system",role:"system"}}) {
 
   let assigned = 0;
   for (const lead of waiting) {
-    // Branch-scope the pool when the lead has one on record: a telecaller in
-    // Hyderabad picking up a Vijayawada lead is exactly the kind of
-    // auto-assignment the client flagged as unsafe. Falls back to every
-    // active telecaller when the lead has no branch yet (still real, per
-    // doc 03) rather than stranding it unassigned. Skill/language/capacity
-    // matching is not implemented — there's no data for it yet (no skill or
-    // language fields on telecaller accounts); that needs its own feature,
-    // not a guess bolted onto this loop.
-    const eligibleIds = lead.branch_id
-      ? [...load.keys()].filter((id) => (telecallersById.get(id)?.branch_ids || []).includes(String(lead.branch_id)))
-      : [...load.keys()];
-    const candidateIds = eligibleIds.length ? eligibleIds : [...load.keys()];
+    if(!lead.branch_id || (lead.branch_source==="default" && !lead.branch_confirmed_at)) continue;
+    const candidateIds=[...load.keys()].filter(id=>telecallersById.get(id)?.branch_ids?.includes(String(lead.branch_id)));
 
     let target = null;
     let lowest = Infinity;
@@ -5308,6 +5285,8 @@ router.patch("/api/branches/:id", [session, requireRole(ADMIN_ROLES, "Admin"), b
   try {
     // ACCESS-03B: only a branch the caller manages.
     if (!branchInScope(req.scope, req.params.id)) return res.status(403).json({ error: "That branch is outside the branches you manage.", code: "OUT_OF_SCOPE" });
+    if(req.body.is_active===false && (await pool.query("SELECT is_head_office FROM branches WHERE id=$1",[req.params.id])).rows[0]?.is_head_office)
+      return res.status(409).json({error:"Mark another Head Office before deactivating this branch."});
     const fields = [];
     const params = [req.params.id];
     for (const key of ["name", "city", "state", "area", "address", "phone", "is_active"]) {
@@ -5379,51 +5358,11 @@ router.put("/api/users/:id/branches", [session, requireRole(ADMIN_ROLES, "Admin"
 });
 
 /** Move a lead to another branch. Both the blob row and the table row. */
-/**
- * Moves a lead, or a student, to another branch. **Super Admin only.**
- *
- * A branch Admin moving a record out of their own branch would be handing it to people they do not
- * manage and losing sight of it themselves; moving one IN would be helping themselves to someone
- * else's work. Neither is theirs to decide, so the role check is the whole rule here and there is no
- * scope path for an Admin to fall through - `requireRole` refuses them before any of this runs.
- *
- * This is also the only way a portal signup gets a branch at all: someone who signs up on the student
- * site arrives with none, and branch-scoped staff cannot see a record that belongs to no branch.
- */
-router.post("/api/leads/:id/branch", [session, requireRole([ROLES.SUPER_ADMIN], "Super Admin"), branchScope], async (req, res) => {
-  try {
-    // Checked again inside the handler, not only in the guard above. This is the whole rule for this
-    // route, and a rule that lives in one place is one mounting mistake away from being no rule.
-    if (req.user?.role !== ROLES.SUPER_ADMIN) {
-      return res.status(403).json({ error: "Only a Super Admin can move a record to another branch.", code: "SUPER_ADMIN_ONLY" });
-    }
-    const branchId = String(req.body.branchId || "");
-    if (!(await branchExists(branchId))) return res.status(400).json({ error: "Unknown branch." });
-    const leads = await jsonTable("student_leads");
-    const lead = findLeadJsonRecord(leads, req.params.id);
-    if (!lead) return res.status(404).json({ error: "That record no longer exists." });
-    const from = lead.branch_id ? String(lead.branch_id) : null;
-    if (from === branchId) return res.json({ ok: true, unchanged: true });
-
-    await withTransaction(async client=>{
-      await activityActor(client,req);
-      await client.query("UPDATE student_leads SET branch_id = $2 WHERE id::text = $1", [req.params.id, branchId]);
-      await client.query("UPDATE app_records SET branch_id = $2, updated_at = now() WHERE id = $1 AND table_name = 'student_leads'",[req.params.id,branchId]);
-    });
-    // Who moved what, from where, to where. A record changing branch changes who can see it, so the
-    // trail has to carry both ends, not just the destination.
-    await audit(req, "lead.branch", "student_leads", req.params.id, {
-      branchId,
-      from,
-      to: branchId,
-      wasUnplaced: from === null,
-      ...(from ? { undo: { kind: "lead_branch", leadId: String(req.params.id), value: from, expect: branchId } } : {}),
-    });
-    res.json({ ok: true, from, to: branchId });
-  } catch (error) {
-    res.status(500).json({ error: error.message || "Could not move lead" });
-  }
-});
+router.post("/api/leads/:id/branch", [session, requireRole(BRANCH_ADMIN_ROLES,"Branch management"), branchScope], safely(async(req,res)=>{
+  if(!req.scope.allBranches && !req.scope.branchIds?.length) return res.status(403).json({error:"Branch coverage required."});
+  const result=await withTransaction(db=>moveRecord(db,req));
+  res.status(result.status||200).json(result);
+}));
 
 /**
  * The accountant's slice of the world.

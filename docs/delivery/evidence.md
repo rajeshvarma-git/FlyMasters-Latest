@@ -1,5 +1,23 @@
 # Dated development and verification log
 
+## BUG-09 review
+
+23 Dec 2026 · Development commit 2827f99. Migration 028 protects the existing active Head Office designation from migration 004. Check for duplicate or inactive designations before rollout. No production migration or backfill ran.
+
+- referralAttribution.db.test.mjs verifies jsonUpsert, signup and partner fallback agree. Onboarding audits one unique city match for an unconfirmed default and preserves confirmed and explicit placements.
+- Clean npm ci, Node 20.20.2 and isolated PostgreSQL. Focused tests passed 73/73. Full suite passed 1,154/1,154 with zero skipped. Typecheck, web and student builds passed.
+- [Android CI](https://github.com/rajeshvarma-git/FlyMasters-Latest/actions/runs/51217141131) passed on fix/qa-bugs with pinned SDK tooling. Signed [APK](https://github.com/rajeshvarma-git/FlyMasters-Latest/actions/runs/51217141131/artifacts/17613239553) and [AAB](https://github.com/rajeshvarma-git/FlyMasters-Latest/actions/runs/51217141131/artifacts/17614892386) verified. UI-1 browser acceptance and a release rebuild from merged main remain separate.
+
+## BUG-09 routing
+
+23 Dec 2026 · fix/qa-bugs from 3fc1d2c · [implementation 2e203b2](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/2e203b26ede88f80222ed2aba16a3ba8a3318161). Supersedes dbe52ac. Review pending. No deployment or production operation.
+
+- Migration 028 adds explicit Head Office designation, provenance, confirmation and a unique overdue reminder. No new branch or automatic Head Office selection. Conversion retains placement. Role-scoped changes require a reason and clear out-of-branch owners.
+- branchRouting.db.test.mjs covers active choices, normalized city matching, default and staff placement, both review actions, HYD/VZG move permissions, strict assignment, alert uniqueness and preview/apply guards. Only synthetic rows were used. referralAttribution.db.test.mjs covers source persistence. studentOtpFlow.db.test.mjs checks simulated Meta signup through six handoffs. dataApiRecordTypes.db.test.mjs verifies generic writes cannot move a record.
+- Earlier runs exposed a PostgreSQL parameter type error, a city suggestion masked by the existing default ID, generic API scope-check order, unclassified routes and obsolete post-signup selection tests. Corrected and rerun. The focused routing and Admin scope run passed 25/25.
+- Clean Node 20.20.2 install with npm ci --include=dev. Final NODE_ENV=test npm test passed 1,152/1,152 in 848.97 seconds with zero skipped on disposable loopback PostgreSQL. npm run typecheck, npm run build and npm run build:student passed. History regenerated with scripts/delivery-history.py.
+- Pending browser acceptance, UI-1 signup picker and retirement of the old student change UI. Verify Head Office selection and review with real branch memberships before rollout. No production backfill, live alerts or client acceptance claimed.
+
 ## OPS-A clean installation
 
 **21 December 2026 · OPS-A install correction · 7387c35.** Local development only. Node 20 clean install and web build passed with Capacitor postinstall enabled. No feature status or client acceptance change.
@@ -999,3 +1017,21 @@ GET /api/public/branches is absent from origin/main 77180ec. After server integr
 23 Dec 2026 · fix/student-qa from c70ea8e · 7b20692 and 5fdf1de. Student UI only. Signup sends home_city and only explicitly selected branch_id. No branch write from chat. Assignment stays read-only. Forgot password offers both methods and handles unavailable responses on submission without probing accounts. Both unavailable leads to WhatsApp support.
 
 Clean npm ci, Node 20, typecheck and web and student-native builds passed. Initial 1,236/1,237 included an obsolete test expecting the branch question. Removed the step at source and verified the direct transition to WhatsApp. Fresh isolated PostgreSQL suite including redesign passed 1,237/1,237. Playwright passed 159 checks across 360/390/1280, including synthetic wrong code, rate limit, reset success, 404, 503 and fallback. Contract reference 9dc9b85. Provider delivery and integrated server verification pending. No production actions.
+## QA smoke fixes
+
+22 Dec 2026 · fix/qa-bugs from clean 77180ec. Local Node 20 and loopback PostgreSQL, simulated message providers. No student redesign or student dashboard edits. No production access or execution of repair scripts.
+
+| Item | Implementation and verification |
+|---|---|
+| BUG-09 dbe52ac | studentConversion.test.mjs and telecallerQueue.db.test.mjs cover missing branch, qualification and caller scope. Conversion persists the lead branch or sole eligible staff branch. Cross-branch assignment cannot implicitly transfer a student. scripts/student-branch-preview.mjs prints student and proposed branch IDs only. Null requires review. |
+| BUG-06 a738e16 | qaCatalog.test.mjs covers blanks, quote matching and referenced candidates. scripts/usa-catalog-preview.mjs is read-only. The suggested keeper uses reference count, then ID. Name matches may be distinct campuses. Review before any separate backed-up merge. |
+| BUG-07 1089b8e | qaProgramSearch.test.mjs uses temporary tables for programme, course and specialization matches with country and active filters. |
+| BUG-12 4809597 | studentOtpFlow.db.test.mjs reproduced a staff account accepted by student password sign-in. Refuse staff sessions on this path and MFA completion. Student localStorage and staff tab sessionStorage already use different keys. The exact reported timed loss after normal staff login was not reproduced. |
+| BUG-13 c45130a | qaHandoff.test.mjs checks actual staff responses and recent activity before an automatic handoff. Five minutes is the assumed activity interval. |
+| BUG-11 a85328a | qaLeadRecovery.test.ts checks 409 classification and one reload per Admin path within 60 seconds. The refreshed lead uses the existing student redirect. A deployed chunk transition still needs browser verification. |
+| BUG-18 07ea276 | erasure.db.test.mjs checks name and email before approval on the Super Admin queue. |
+| BUG-01 6ada88b, BUG-02 411088d, BUG-10 5c0d095, BUG-15 fc4f929 | qaStaff01/02/10/15 source assertions cover counselor rate, mobile telecaller identity, attributed call events and responsive status controls. Target screens inferred from the brief. Check actual rendering in browser. Legacy notes without events cannot establish an actor. |
+
+Initial suite reported 1,151 passes and four failures including the file-level failure. A signup connection timeout passed on retry. The alert fixture lacked a branch and the queue fixture expected unconditional rejection of unbranched conversions. Updated both to exercise the new branch rule, preserving rejected wrong callers and incomplete qualification. Focused reruns passed.
+
+Final verification with clean npm ci, Node 20.20.2 and NODE_ENV=test passed 1,154/1,154 with zero skips. Typecheck, build and build:student passed. The original failed file no longer counted separately.

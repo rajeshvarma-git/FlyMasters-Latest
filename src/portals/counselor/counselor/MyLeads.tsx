@@ -100,7 +100,7 @@ export default function MyLeads() {
     }
   };
 
-  const history = (selected?.notes || "").split("\n").map((line) => line.trim()).filter(Boolean).reverse();
+
 
   if (historical && store.callingHistory?.some(event => event.leadId === historical)) {
     return <section><Link to="/leads">Back to leads</Link><LeadTimeline key={historical} leadId={historical} inline /></section>;
@@ -256,15 +256,7 @@ export default function MyLeads() {
               </div>
 
               <h2 className="mt-5 font-semibold">Call history</h2>
-              {history.length ? (
-                <div className="mt-2 grid gap-2">
-                  {history.map((line, index) => (
-                    <p key={index} className="rounded-lg bg-slate-50 p-2 text-sm text-slate-700">{line}</p>
-                  ))}
-                </div>
-              ) : (
-                <p className="mt-2 text-sm text-slate-500">No calls yet. Log the first one above.</p>
-              )}
+              <LeadTimeline key={selected.id} leadId={selected.id} callsOnly notes={selected.notes || ""} />
               <p className="mt-4 border-t pt-3 text-xs text-slate-500">Call notes are for staff only. Students never see them.</p>
             </Card>
           ) : null}

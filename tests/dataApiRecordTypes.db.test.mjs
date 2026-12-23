@@ -145,7 +145,7 @@ test("simultaneous writes using one id for different record types: exactly one w
   }
 });
 
-test("branches through the API: a new lead in Branch A is stored in SQL and JSON; Admin A cannot move it to C; a Super Admin can, and SQL follows", { skip }, async () => {
+test("branches through the API: a new lead in Branch A is stored in SQL and JSON; neither Admin nor Super Admin may bypass Change branch", { skip }, async () => {
   const made = await post("tokA", { action: "insert", table: "student_leads", rows: [{ id: "lead-new", branch_id: A, email: "new@x.test" }] });
   assert.equal(made.status, 200, JSON.stringify(made.body));
   let row = await stored("lead-new");
@@ -155,7 +155,7 @@ test("branches through the API: a new lead in Branch A is stored in SQL and JSON
   row = await stored("lead-new");
   assert.deepEqual([row.branch_id, row.data.branch_id], [A, A]);
   const moved = await post("tokS", { action: "update", table: "student_leads", payload: { branch_id: C }, filters: [{ op: "eq", column: "id", value: "lead-new" }] });
-  assert.equal(moved.status, 200, JSON.stringify(moved.body));
+  assert.equal(moved.status, 403, JSON.stringify(moved.body));
   row = await stored("lead-new");
-  assert.deepEqual([row.table_name, row.branch_id, row.data.branch_id], ["student_leads", C, C]);
+  assert.deepEqual([row.table_name, row.branch_id, row.data.branch_id], ["student_leads", A, A]);
 });

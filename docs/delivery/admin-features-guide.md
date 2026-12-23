@@ -398,3 +398,5 @@ Communication, templates, chat oversight and automation. See [conversation and e
 | Controls & activity | Switches, approvals and audit | Selected access and coverage checks | Pending | Pending |
 | Change history | Configuration log | End-to-end pending | Pending | Pending |
 | Help | Searchable topics | Client content review pending | Pending | Pending |
+
+22 Dec 2026 · QA smoke development. Super Admin sees the pending student name and email in Deletion requests. Use a branch transfer before assigning a counselor outside a student’s branch. Browser verification pending.

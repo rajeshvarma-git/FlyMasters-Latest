@@ -41,7 +41,7 @@ import { chooseBranchForStudent, listChoosableBranches } from "../lib/studentBra
 import { handleWhatsAppRequest, isWhatsAppConfigured, isWhatsAppPath, sendWhatsAppOtpTemplate } from "./whatsapp";
 import { checkLoginCode, resendLoginCode } from "../lib/loginMfa.mjs";
 import { rowMatches } from "./postgres";
-import { branchAdminFolders, canUseFile, checkMutation, isBranchAdmin, rowsForFilters, viewerFromRequest, visibleRows, visibleStorageListing } from "./dataPolicy";
+import { branchAdminFolders, canUseFile, checkMutation, routingMutationError, isBranchAdmin, rowsForFilters, viewerFromRequest, visibleRows, visibleStorageListing } from "./dataPolicy";
 
 const API_PATHS = new Set(["/__local_db", "/__db_health", "/__auth", "/__session", "/__storage", "/__public_media", "/__branches", "/__branch_choice"]);
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
@@ -212,7 +212,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
       return;
     }
 
-    // The student's first chat: which branch is easiest to visit (optional; skipping means Head Office).
+    // Legacy clients may list branches, but only signup may choose one.
     if (url === "/__branches" && req.method === "GET") {
       const viewer = await viewerFromRequest(req);
       if (!viewer) { sendJson(res, 401, { error: "Please sign in." }); return; }
@@ -222,8 +222,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
     if (url === "/__branch_choice" && req.method === "POST") {
       const viewer = await viewerFromRequest(req);
       if (!viewer) { sendJson(res, 401, { error: "Please sign in." }); return; }
-      const body = JSON.parse((await readBody(req)) || "{}");
-      const result = await chooseBranchForStudent(getPool(), viewer, body.branchId ? String(body.branchId) : null);
+      const result = await chooseBranchForStudent();
       sendJson(res, result.status, result.body);
       return;
     }
@@ -346,6 +345,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
           await clearSignupVerification(String(body.email));
         }
         const result = await signUpUser({
+          branch_id: body.branch_id ?? body.user_metadata?.branch_id ?? body.data?.branch_id, home_city:body.home_city,
           email: body.email,
           password: body.password,
           user_metadata: {...(body.user_metadata || body.data || {}),phone:body.phone ?? body.user_metadata?.phone ?? body.data?.phone},
@@ -550,7 +550,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
           [viewer?.userId,matching.find(r=>r.status==='approved' && r.user_id===viewer?.userId)?.id || null,JSON.stringify({operation:mutation.action})]);
         sendJson(res,403,{error:"Approved documents cannot be changed or deleted."});
       };
-      const denied = await checkMutation(viewer, mutation, matching);
+      const denied = await checkMutation(viewer, mutation, matching) || routingMutationError(viewer,mutation,matching);
       if (denied==="Approved documents cannot be changed or deleted.") return await blocked();
       if (denied) {
         sendJson(res, viewer ? 403 : 401, { error: denied });

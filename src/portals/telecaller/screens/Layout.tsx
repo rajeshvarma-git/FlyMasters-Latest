@@ -130,7 +130,10 @@ export default function Layout() {
   return (
     <div className="min-h-screen bg-slate-50 md:flex">
       {/* Left sidebar replaces the old top header; same pattern as the counselor portal. */}
-      {phone ? <MobileMenu>{sidebar}</MobileMenu> : sidebar}
+      {phone ? <div className="flex min-w-0 items-center gap-2 px-4">
+        <MobileMenu>{sidebar}</MobileMenu>
+        <span className="min-w-0 break-words text-sm md:hidden">{displayName(user?.firstName,user?.lastName,user?.email)}</span>
+      </div> : sidebar}
 
       <main className="min-w-0 flex-1 px-4 py-5 pb-20 md:pb-5">
         <div className="mx-auto max-w-5xl">

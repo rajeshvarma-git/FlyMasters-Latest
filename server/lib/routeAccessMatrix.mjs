@@ -129,6 +129,8 @@ export function classifyRoute(route) {
   if (!adminish && !who.includes("any signed-in")) {
     return { ...base, scope: "own", verdict: "ok", note: `${who.join("/")} self-service: limited to the caller's own records or assignments (not changed by ACCESS-03)` };
   }
+  if (scoped && (key==="GET /api/branch-routing" || key==="POST /api/leads/:id/branch"))
+    return {...base,scope:"branch",verdict:"enforced",note:"branchMoves checks Head Office review or both branch memberships (branchRouting.db.test.mjs)"};
   if (scoped) return { ...base, scope: "branch", verdict: "enforced", note: TESTED_ROUTES[key] ? `branch scope applied in the handler; permitted and forbidden access regression-tested in ${TESTED_ROUTES[key]}` : "branch scope applied in the handler (detected in code)" };
   const frozen = FROZEN_RULINGS[key];
   if (frozen && frozen.who.length === who.length && frozen.who.every((r) => who.includes(r))) {

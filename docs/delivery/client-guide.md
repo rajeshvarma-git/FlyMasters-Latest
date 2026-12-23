@@ -1,5 +1,29 @@
 # FlyMasters · Client walkthrough and training guide
 
+## Branch routing · 23 Dec 2026 · development
+
+The existing Head Office stays selected. If none is marked or the office changes, Super Admin opens **Branches** and chooses **Mark as Head Office** on one active branch. To change it, mark the replacement first.
+
+```mermaid
+flowchart TD
+  A[Student signup] --> B{Selected branch?}
+  B -->|Yes| Q[Branch assignment queue]
+  B -->|Not sure| C{One active branch matches home city?}
+  C -->|Yes| Q
+  C -->|No| H[Head Office or unplaced]
+  D[Staff lead] -->|One membership or selected branch| Q
+  E[Partner referral] -->|Active partner branch| Q
+  E -->|No active branch| H
+  H --> R[Branches · To route]
+  R -->|Unconfirmed and onboarding city uniquely matches| Q
+  R -->|Keep in Head Office| Q
+  R -->|Move with reason| Q
+  Q --> S[Conversion keeps placement]
+  S --> T[Assign a counselor in that branch]
+```
+
+Super Admin reviews unplaced records. Admins covering Head Office can review defaults in their scope. A default still waiting after 24 hours triggers a Super Admin bell reminder. A move alerts the receiving Branch Head and clears staff who cannot work there. Branch Heads can return records only to Head Office. The student picker is pending UI-1 integration.
+
 **Admin rollout · LAUNCH-A.** Admin access defaults to assigned branches. Super Admin stays global. Before deploying to an environment with global Admin access, set `ADMIN_ALL_BRANCHES=true` on the application service to preserve that access temporarily. Leave it off in already scoped environments. In Super Admin → Users → Admin branch coverage, review every account, assign explicit memberships and confirm zero missing with the owner. After approval remove the override, restart and verify both branches. An unassigned scoped Admin can lose access. The former enforcement setting has no effect.
 
 
