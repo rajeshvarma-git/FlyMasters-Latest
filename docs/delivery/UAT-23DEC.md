@@ -4,6 +4,7 @@ Tested live at 8ad3760. Causes confirmed in code. Screenshots are kept outside t
 
 ## Must keep working
 
+- **Student's order:** My list and the counselor's screen show the same universities in the same order.
 - **Notifications:** Each type opens its own page for the right student, once per person, with popup and sound. Read notices stay read after a refresh.
 - **Chat:** Student, AI and counselor messages arrive in order, and the AI stays quiet when staff replied.
 - **Documents:** Accepted files stay locked, rejected files show the reason and Re-upload.
@@ -84,6 +85,38 @@ Severity: Medium · Batch 1 · Status: Open
 - Cause: The server puts the fee and intake into the courses field.
 - Fix: Send fee and intake separately. Show "Fee: $18,500 a year" and "Diploma" with a capital letter. Use one border per card, closed until tapped.
 
+### BUG-38 · Universities appear twice, and one has no name
+
+Severity: High · Batch 1 · Status: Open
+
+- Seen: The USA list shows 'Abilene Christian University' in quote marks and then the same university again without them. The same happens to Adelphi, Agnes Scott, Albion, Albright, Alfred and others. The first card has no name at all, only two quote marks.
+- Cause: One import file kept its quote marks, so the server treats those rows as different universities. A display fix from 21 Dec removed the marks, but the next database update (026) replaced it. The two clean-up scripts exist and were never run on live. The duplicate one only previews.
+- Fix: Hide rows with no name straight away. Then merge each pair into one, keeping its programmes, saved hearts and applications. Changing live data needs a verified backup, a dry run list and your yes. The import must strip the marks so they cannot return.
+
+### BUG-43 · Cards say "to be confirmed" although the catalogue has the details
+
+Severity: Medium · Batch 1 · Status: Open
+
+- Seen: Every Recommended card repeats the same three lines: duration, visa, deadline and entry requirements to be confirmed. Every Matches card says "Contact your counselor for fees", yet Algonquin Pembroke has 12 fees on its own page.
+- Cause: These sentences are typed into the code and shown for every university. The programme details in the catalogue are never read for the cards.
+- Fix: Show the matched programme's real duration, fee, intake and deadline. If a detail is missing, leave that line out. Write "Masters" with a capital letter.
+
+### BUG-44 · University page repeats the name, has an empty Overview and a wall of fees
+
+Severity: Medium · Batch 2 · Status: Open
+
+- Seen: The name and city show twice. Overview is blank with only the Save button. Costs lists 12 fees in one paragraph with no programme names.
+- Cause: The page heading and the details block both print the name. Catalogue universities have no overview text and the tab has no message for that. The server joins every different fee into one line.
+- Fix: Name once. In Overview show programme count, fee range, levels and intakes from the catalogue. In Costs show the range first, with the fee of each programme beside its name.
+
+### BUG-47 · Some universities are closed or renamed
+
+Severity: Medium · Batch 1 · Status: Open
+
+- Seen: Brescia University College and Ryerson University are offered as normal choices, and the test application was marked as submitted to Brescia.
+- Cause: The imported lists are old. Brescia joined Western University in May 2024. Ryerson has been Toronto Metropolitan University since 2022. There may be more.
+- Fix: Fly Masters confirms the list. We correct names and hide closed ones, keeping past applications readable. Imports should show the date of the source list.
+
 ## Home and applications
 
 ### BUG-26 · Home says the journey is finished while a new application is active
@@ -102,6 +135,30 @@ Severity: Medium · Batch 1 · Status: Open
 - Cause: Nothing checks for a course before the status changes.
 - Fix: Require course and intake before "Submitted to university". Show the status once.
 
+### BUG-39 · Three boxes at the bottom of Home are broken on phones
+
+Severity: High · Batch 2 · Status: Open
+
+- Seen: Saved universities, Documents and Applications are squeezed. Letters run down the page one by one, 100% breaks into three lines, and application names run off the screen.
+- Cause: A phone style rule for links turns any link without a layout class into a single row. These three boxes are links, so the icon, number and text are forced side by side.
+- Fix: Stack the icon, number and label. Show only the count, because application names have their own page. Check every other card that is also a link.
+
+### BUG-40 · The student's order is different in two places
+
+Severity: High · Batch 1 · Status: Open
+
+- Seen: Matches has "My preferences" with 6 universities. My list has 8 in another order. You moved Brighton above Brescia in Matches, and My list still shows Brescia first. My list says "Put your favourite first" but has no way to move anything.
+- Cause: They are two separate lists. The arrows only save the order of hearts. My list puts everything the student agreed to first, by date, then the hearts. Staff see only the heart order.
+- Fix: One list with one order, kept in My list with move buttons. Matches shows only a "My list (8)" link. The counselor sees exactly the same order.
+
+### BUG-41 · My list shows computer codes and unclear buttons
+
+Severity: Medium · Batch 2 · Status: Open
+
+- Seen: It says "offer_accepted" and "submitted_to_university". "Your pick, accepted" looks like a university offer but only means the student agreed. A university already in the list has a button called Add.
+- Cause: The page prints the stored value. The clear wording already exists and is used on My Applications.
+- Fix: Use the same wording as My Applications. "Add" becomes "Allow counselor to apply", and "accepted" becomes "You allowed your counselor to apply".
+
 ## Account
 
 ### BUG-28 · Your branch: Not available
@@ -111,6 +168,14 @@ Severity: Medium · Batch 2 · Status: Open
 - Seen: Edit profile shows "Your branch: Not available".
 - Cause: This student has no branch yet. It is an older record from before branch routing.
 - Fix: The founder marks Head Office, then the branch fill-in runs after a backup and your yes. Until then show "We are assigning your branch".
+
+### BUG-46 · "Check your email for offer letters" leads nowhere
+
+Severity: Medium · Batch 2 · Status: Open
+
+- Seen: The Home card opens a page that says email verification is unavailable and to contact the counselor.
+- Cause: Email codes are switched off for now, as you decided, but the card always shows.
+- Fix: Hide the card and page while email codes are off. Bring them back with the email service in January.
 
 ### BUG-29 · Sign-in looks like phone only
 
@@ -129,6 +194,14 @@ Severity: Low · Batch 2 · Status: Open
 - Seen: "Press Enter to send, Shift + Enter for new line" also shows on mobile. The bubbles use the old bright gradient.
 - Cause: The hint has no screen check, and the chat kept its colours from before the redesign.
 - Fix: Show the hint only on computers. Use the new design colours.
+
+### BUG-42 · Keyboard opens by itself and covers the chat
+
+Severity: Medium · Batch 2 · Status: Open
+
+- Seen: Opening Chat on the phone brings up the keyboard at once. Only one or two messages can be seen, because the header, typing box, hint and tab bar take the remaining space.
+- Cause: The page puts the cursor in the typing box as soon as it opens, and again after every reply. The tab bar stays above the keyboard.
+- Fix: On phones, open the keyboard only when the student taps the box. Hide the tab bar and hint while typing, and keep the newest message in view.
 
 ## Search
 
@@ -149,6 +222,16 @@ Severity: Low · Batch 2 · Status: Open
 - Seen: One Replace button is orange and the next is white. Dates show as 12/23/2026.
 - Cause: A design rule makes only the first button on a page orange. Dates follow the browser's US setting.
 - Fix: Make Replace a secondary button everywhere. Show dates as 23 Dec 2026, 5:51 PM across the whole app.
+
+## Look and feel
+
+### BUG-45 · Load more turns unreadable, and the phone's top bar is purple
+
+Severity: Low · Batch 2 · Status: Open
+
+- Seen: After a tap, Load more becomes dark blue text on a blue button. The phone's status bar is purple, a colour the app does not use.
+- Cause: The button keeps an old hover colour, which stays on after a tap. The purple is the colour from before the redesign.
+- Fix: Keep readable colours when pressed. Set the status bar and web app colour to the brand navy. This one needs a new APK.
 
 ## Staff screens
 
