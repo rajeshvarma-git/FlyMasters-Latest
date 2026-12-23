@@ -1,5 +1,7 @@
 # FlyMasters student journey
 
+23 Dec · [FINAL-LAUNCH](delivery/evidence.md#final-launch) · Check recovery with both, either and neither method configured. Verify matching programme labels and country isolation. Live acceptance pending.
+
 23 Dec 2026 · 5fdf1de · Student signup city and dual recovery passed simulated browser checks. Admin status unchanged. Integrated verification pending.
 
 22 Dec 2026 · 791a539 · Student branch picker and read-only assignment passed local browser checks. Server integration and client approval pending. Admin permissions unchanged.
