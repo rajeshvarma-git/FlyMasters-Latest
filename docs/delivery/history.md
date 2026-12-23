@@ -1,6 +1,6 @@
 # Change history
 
-Through [2827f99](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/2827f99654a4c4bbef3241fda33beae6bb306bab) · compared with [main 77180ec](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/77180ecc8b1dfc88c9d9adae9cbb114d76de71be) · 566 commits · 61 distinct PR numbers in commit titles.
+Through [94a52b9](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/94a52b9ab532087531c35f51561263ff0128f564) · compared with [main 77180ec](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/77180ecc8b1dfc88c9d9adae9cbb114d76de71be) · 567 commits · 61 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 329 | 12 |
+| 2026-12 | 330 | 12 |
 
 ## Areas changed
 
@@ -23,7 +23,7 @@ Count of non-merge commits touching each directory after initial import. A singl
 |---|---:|
 | server | 260 |
 | tests | 217 |
-| docs | 148 |
+| docs | 149 |
 | src/portals/admin | 130 |
 | Other and shared files | 126 |
 | src/portals/student | 117 |
@@ -36,6 +36,7 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
+| 2026-12-23 | [94a52b9](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/94a52b9ab532087531c35f51561263ff0128f564) |  | dev | BUG-09 Record placement checks and signed Android CI evidence |
 | 2026-12-23 | [2827f99](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/2827f99654a4c4bbef3241fda33beae6bb306bab) |  | dev | BUG-09 Reuse Head Office flag, route onboarding city and provision Android SDK tools |
 | 2026-12-23 | [9dc9b85](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/9dc9b85bc1cbbcdf6640889fc17b5932ba68b89c) |  | dev | Record BUG-09 workflow, picker handoff and isolated QA results |
 | 2026-12-23 | [2e203b2](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/2e203b26ede88f80222ed2aba16a3ba8a3318161) |  | dev | BUG-09 Route signup and referrals, review Head Office defaults and audit branch moves |
