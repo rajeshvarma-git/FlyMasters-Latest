@@ -63,14 +63,6 @@ export const ACADEMIC_STEPS: ChatStep[] = [
       `Budget noted: ${value}.\n\nWhat is your WhatsApp number?`,
   },
   {
-    key: 'branch',
-    question: 'Which branch is easiest for you to visit?',
-    reply: (value) =>
-      `${value === 'skipped'
-        ? 'No problem. We will start you with Head Office. You can change this later.'
-        : `${value} it is. Your counselor will be from there.`}\n\nLast step: what is your WhatsApp number? We need it to continue.`,
-  },
-  {
     key: 'whatsapp',
     question: 'What is your WhatsApp number?',
     reply: (value) => `WhatsApp number noted: ${value}.`,

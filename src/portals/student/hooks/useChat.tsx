@@ -187,7 +187,7 @@ export const useChat = () => {
 
     const context = buildChatContext(user, userProfile);
     dataRef.current = context;
-    activeStepsRef.current = getActiveSteps(context).filter(step=>step.key!=='branch');
+    activeStepsRef.current = getActiveSteps(context);
 
     try {
       const textSessionId = `chat_${sessionUuid.slice(0, 8)}`;
