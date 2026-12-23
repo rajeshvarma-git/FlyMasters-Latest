@@ -1,4 +1,4 @@
-// The student's first chat: academic questions, then the optional branch, then the required WhatsApp number.
+// The student's first chat: academic questions, then the required WhatsApp number.
 
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -7,9 +7,9 @@ import { validateChatStep } from "../src/portals/student/lib/chatValidation.ts";
 
 const keys = (steps) => steps.map((s) => s.key);
 
-test("a brand-new student is asked everything, branch second to last and WhatsApp last", () => {
+test("a brand-new student is asked academic questions and WhatsApp without a second branch choice", () => {
   const steps = getActiveSteps({});
-  assert.deepEqual(keys(steps), ["country", "qualification", "streamOrProgram", "academicScore", "budget", "branch", "whatsapp"]);
+  assert.deepEqual(keys(steps), ["country", "qualification", "streamOrProgram", "academicScore", "budget", "whatsapp"]);
   assert.ok(steps.at(-1).finalReply, "the last question should hand over to the university results");
 });
 
@@ -21,19 +21,18 @@ test("a returning student who already answered is not asked again", () => {
   assert.deepEqual(keys(getActiveSteps(ctx)), []);
 });
 
-test("someone who answered the academic questions but not branch or WhatsApp is asked only those two", () => {
+test("someone who answered the academic questions is asked only for WhatsApp", () => {
   const ctx = buildChatContext({ email: "a@x.test" }, {
     interested_countries: ["UK"], highest_qualification: "BTech", degree_level: "Masters", course_preferences: "Nursing", bachelors_score: "80%", study_budget: "20 lakhs",
   });
-  assert.deepEqual(keys(getActiveSteps(ctx)), ["branch", "whatsapp"]);
+  assert.deepEqual(keys(getActiveSteps(ctx)), ["whatsapp"]);
 });
 
-test("the budget answer leads into the branch question, and the branch answer into WhatsApp", () => {
-  const byKey = Object.fromEntries(ACADEMIC_STEPS.map((s) => [s.key, s]));
-  assert.match(byKey.budget.reply("20 lakhs"), /branch/i);
-  assert.match(byKey.branch.reply("Ameerpet"), /Ameerpet/);
-  assert.match(byKey.branch.reply("Ameerpet"), /WhatsApp/);
-  assert.match(byKey.branch.reply("skipped"), /Head Office/);
+test("budget leads directly to WhatsApp without inviting a branch change", () => {
+  assert.equal(ACADEMIC_STEPS.some(step=>step.key==='branch'),false);
+  const reply=ACADEMIC_STEPS.find(step=>step.key==='budget').reply("20 lakhs");
+  assert.match(reply,/WhatsApp/);
+  assert.doesNotMatch(reply,/branch/i);
 });
 
 test("the WhatsApp number is required and must be a real 10-digit mobile number", () => {

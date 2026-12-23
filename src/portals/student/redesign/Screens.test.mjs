@@ -93,7 +93,7 @@ screen('ResetPassword','Auth',{},'Forgot password','reset-email');
 screen('UniversityDetails','UniversityInfoView',{universityId:'u1'},'Costs &amp; intake','All programmes');
 screen('ConsentList','UniversityShortlists',{},'Review consent');
 screen('CallRequested','CallReceipt',{},'Your call request');
-screen('BranchPicker','BranchChange',{},'Change branch','transfer');
+screen('BranchPicker','BranchChange',{},'Your branch','Ask your counselor to change it');
 screen('SearchAll','StudentNavigation',{unread:0,chats:0},'Search everything','Updates');
 test('Release 1 screen map',async()=>{
   const names=await readdir(new URL('../../../../docs/design/student-redesign/',import.meta.url));

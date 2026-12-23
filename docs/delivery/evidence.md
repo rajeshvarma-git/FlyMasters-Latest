@@ -989,6 +989,34 @@ Next verify delivery on a phone, dismissal on a second device, Admin navigation 
 
 Clean npm ci with UPDATE_SENTRY_CAPACITOR unset, Node 20.20.2 and isolated PostgreSQL 16. First run passed 1,142/1,144. Explicit worker routing failed the public-route inventory and a simulated partner session expired during a 35-minute fixture. Moved worker cache control to existing static middleware. All 14 focused route and worker checks passed. With expiry unchanged, full rerun passed 1,144/1,144, zero skipped. Typecheck, web build and student build passed. No deployment or live testing.
 
+## Student QA December 22
+
+22 Dec 2026 · fix/student-qa · clean base origin/main 77180ec. Student only. No deployment or real deletion.
+
+- BUG-07 4b208af · Search wording and optional matched_program under the school. Server c44ad23 filters by programme but omits its name. Confirm the field and retest a programme-only match and a university-only result together before acceptance.
+- BUG-14 91d3ce5 · Earlier versions oldest first. Each file uses uploaded_at, then the timestamp from its generated path, then created_at. Review time comes from that file. A legacy file without any distinct upload timestamp cannot be dated more precisely.
+- BUG-04/03 f84c626 · English test, year and city from saved profile or lead preferences.
+- BUG-05 ef360b3 · The summary hides the internal key list. Edit still sends the expected field.
+- BUG-08 45c5ab7 · Explicit AI suggestions and neutral favourites have separate labels.
+- BUG-18 d864f59 · Confirm DELETE through the form, receive a simulated 202 and check Request received after sign-out.
+
+Clean npm ci, Node 20 isolated PostgreSQL with redesign tests 1237/1237, typecheck, web and native web assets passed. Browser-check passed 47 cases at each of 360, 390 and 1280 px using intercepted responses including post-onboarding data. Live API and physical device acceptance pending.
+
+## Student branch picker
+
+22 Dec 2026 · fix/student-qa · 791a539 after 3ee16c4, base 77180ec. Student UI only.
+
+Phone → optional home city for matching → nearest branch or Not sure → signup → WhatsApp verification. A unique city match is preselected. Multiple matches move first. Lists over eight support search. Explicit choices use top-level branch_id. Not sure and unavailable lists omit the field. Me and Profile show the assigned branch read-only and direct changes to the counselor.
+
+Clean npm ci, Node 20 isolated PostgreSQL including redesign tests 1,237/1,237, typecheck, web and student-native builds passed. Browser-check passed 49 cases per width at 360, 390 and 1280 with synthetic data. The initial 503 case exposed a global error notice. The optional lookup now handles failure locally. The rerun checked omission, exact 400 feedback, search, selection, city matching and read-only display. No deployment or real signup.
+
+GET /api/public/branches is absent from origin/main 77180ec. After server integration rebase and repeat with local API data, including verification of persisted assignments.
+
+## Student recovery
+
+23 Dec 2026 · fix/student-qa from c70ea8e · 7b20692 and 5fdf1de. Student UI only. Signup sends home_city and only explicitly selected branch_id. No branch write from chat. Assignment stays read-only. Forgot password offers both methods and handles unavailable responses on submission without probing accounts. Both unavailable leads to WhatsApp support.
+
+Clean npm ci, Node 20, typecheck and web and student-native builds passed. Initial 1,236/1,237 included an obsolete test expecting the branch question. Removed the step at source and verified the direct transition to WhatsApp. Fresh isolated PostgreSQL suite including redesign passed 1,237/1,237. Playwright passed 159 checks across 360/390/1280, including synthetic wrong code, rate limit, reset success, 404, 503 and fallback. Contract reference 9dc9b85. Provider delivery and integrated server verification pending. No production actions.
 ## QA smoke fixes
 
 22 Dec 2026 · fix/qa-bugs from clean 77180ec. Local Node 20 and loopback PostgreSQL, simulated message providers. No student redesign or student dashboard edits. No production access or execution of repair scripts.

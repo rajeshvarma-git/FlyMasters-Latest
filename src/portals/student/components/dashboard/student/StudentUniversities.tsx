@@ -23,6 +23,7 @@ import { matchesAnyCountry, normalizeCountry } from '@student/lib/universityReco
 import { rankedIds, saveRanking } from '@student/lib/shortlistDecisions';
 
 interface University {
+  matched_program?: string | null;
   id: string;
   name: string;
   country: string;
@@ -300,7 +301,7 @@ export function StudentUniversities() {
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
                 <Input
-                  aria-label="Search universities" placeholder="Search universities or countries..."
+                  aria-label="Search universities or programmes" placeholder="Search universities or programmes"
                   value={searchTerm}
                   onChange={(e) => {resetPage();setSearchTerm(e.target.value);}}
                   className="pl-10"
@@ -389,6 +390,7 @@ export function StudentUniversities() {
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
                       {bandFor(university)!=='Unrated' && <span className="fm-chip">{bandFor(university)}</span>}<CardTitle className="text-lg line-clamp-2">{university.name}</CardTitle>
+                      {university.matched_program?.trim() && <p className="text-sm break-words">Matched programme: {university.matched_program}</p>}
                       <CardDescription className="flex items-center gap-1 mt-1">
                         <MapPin className="w-3 h-3" />
                         {university.city ? `${university.city}, ` : ''}{university.country}

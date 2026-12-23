@@ -1,5 +1,10 @@
 # FlyMasters student journey
 
+23 Dec 2026 · 5fdf1de · Student signup city and dual recovery passed simulated browser checks. Admin status unchanged. Integrated verification pending.
+
+22 Dec 2026 · 791a539 · Student branch picker and read-only assignment passed local browser checks. Server integration and client approval pending. Admin permissions unchanged.
+
+22 Dec 2026 · [UI-1 student QA](delivery/evidence.md#student-qa-december-22) · d864f59 · 1237 tests and 141 local browser checks passed. Programme match text awaits the server field.
 23 Dec 2026 · BUG-09 development · Signup location is optional. A unique onboarding city match moves only an unconfirmed default. Conversion preserves placement. Verify the UI-1 picker and removal of post-signup changes in browser QA. [Evidence](delivery/evidence.md#bug-09-routing).
 
 22 Dec 2026 · [UI-2 Services mobile performance · 4d2c74e](delivery/evidence.md#ui-2-services-mobile-performance). Public Services mobile Lighthouse median 72. Public page layouts and synthetic interactions passed locally. Content review pending.

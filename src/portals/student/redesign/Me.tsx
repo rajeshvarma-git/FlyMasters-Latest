@@ -1,3 +1,4 @@
+import {BranchChange} from './BranchChange';
 import React from 'react';
 import { Link } from 'react-router-dom';
 import {useAuth} from '@student/hooks/useAuth';
@@ -21,7 +22,7 @@ export function Me(){
       {['My list','Documents','Applications','Updates'].map((label,i)=>
         <Link key={label} className="flex justify-between items-center min-h-14 font-bold" to={'/student/'+['shortlists','documents','applications','notifications'][i]}>{label}<span aria-hidden>›</span></Link>)}
       <Link className="flex items-center min-h-14 font-bold" to="/student?journey=open">My journey</Link>
-      <Link className="flex items-center min-h-14 font-bold" to="/student/profile?section=branch">Change branch</Link>
+      <BranchChange/>
       <Link className="flex items-center min-h-14 text-red-700" to="/student/profile?section=delete">Delete my account</Link>
     </nav>
     <div className="flex flex-wrap gap-x-5 text-[var(--link)]">

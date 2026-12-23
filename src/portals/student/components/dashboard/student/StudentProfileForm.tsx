@@ -2,6 +2,7 @@ import {sendWhatsAppOtp,verifyWhatsAppOtp} from '@student/lib/whatsappApi';
 import {DeleteAccount} from "../../StoreInfo";
 import { futureIntake, intakeError } from "@shared/intakeMonth.mjs";
 import { format, parseISO } from 'date-fns';
+import {BranchChange,type Assignment} from '../../../redesign/BranchChange';
 import { apiUrl } from '@student/lib/apiBase';
 import { useState, useEffect } from 'react';
 import { useAuth } from '@student/hooks/useAuth';
@@ -103,6 +104,8 @@ export function StudentProfileForm() {
     }
   }, [user]);
 
+  const [assignment,setAssignment]=useState<Assignment>();
+  const [intakeAnswers,setIntakeAnswers] = useState({english:'',year:'',city:''});
   const fetchProfile = async () => {
     setLoading(true);
     setVersion(undefined);
@@ -124,6 +127,12 @@ export function StudentProfileForm() {
       const noteBudget = [...String(lead?.notes || rawNotes).matchAll(/Study budget \(AI chat\):\s*(.+)/g)].pop()?.[1]?.trim() || '';
       const cleanNotes = rawNotes.replace(/^\s*Study budget \(AI chat\):.*$/gm, '').replace(/\n{2,}/g, '\n').trim();
 
+      setAssignment((lead || profile || {}) as Assignment);
+      setIntakeAnswers({
+        english: profileExtras?.english_test || extras.english_test || '',
+        year: profileExtras?.completion_year || extras.completion_year || '',
+        city: profileExtras?.home_city || extras.home_city || '',
+      });
       setFormData({
         first_name: profile?.first_name || lead?.first_name || '',
         last_name: profile?.last_name || lead?.last_name || '',
@@ -291,6 +300,7 @@ export function StudentProfileForm() {
       const panel=(event.target as HTMLElement).closest('details');
       if(panel)panel.open=true;
     }}>
+      {assignment && <BranchChange assignment={assignment}/>}
       {/* Personal Information */}
       <Card className="rounded-2xl shadow-none">
         <CardHeader>
@@ -419,6 +429,10 @@ export function StudentProfileForm() {
           </div>
 
           <div>
+            <dl className="mb-4 grid gap-2 sm:grid-cols-3">
+              {[['English test',intakeAnswers.english],['Completion year',intakeAnswers.year],['Home city',intakeAnswers.city]].map(([label,value])=>
+                value && <div key={label}><dt className="text-sm font-medium">{label}</dt><dd className="break-words">{value}</dd></div>)}
+            </dl>
             <Label htmlFor="highest_qualification">Highest completed qualification</Label>
             <Input id="highest_qualification" value={formData.highest_qualification} onChange={(e) => setFormData({ ...formData, highest_qualification: e.target.value })} placeholder="For example BTech" />
             <Label htmlFor="preferred_intake">Preferred intake</Label>

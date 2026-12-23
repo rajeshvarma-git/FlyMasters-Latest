@@ -291,6 +291,12 @@ Communication, templates, chat oversight and automation. See [conversation and e
 
 ## Status tracker
 
+23 Dec 2026 · 5fdf1de · Student signup city and dual recovery passed simulated browser checks. Admin status unchanged. Integrated verification pending.
+
+22 Dec 2026 · 791a539 · Student branch picker and read-only assignment passed local browser checks. Server integration and client approval pending. Admin permissions unchanged.
+
+22 Dec 2026 · [UI-1 student QA](evidence.md#student-qa-december-22) · d864f59 · 1237 tests and 141 local browser checks passed. Programme match text awaits the server field. Admin status unchanged.
+
 22 Dec 2026 · [UI-2 Services mobile performance · 4d2c74e](evidence.md#ui-2-services-mobile-performance). Public Services mobile Lighthouse median 72. Public page layouts and synthetic interactions passed locally. Content review pending. Admin permissions unchanged.
 22 Dec 2026 · [UI-1 student launch QA · ed131d0](evidence.md#ui-1-student-launch-qa). Student filters omit loaded counts. Documents V2, 48 px mobile controls and the QA build passed local checks. Physical device review pending. Admin permissions unchanged.
 22 Dec · LAUNCH-B Admin loading and alert delivery tested locally. Browser confirmation pending.

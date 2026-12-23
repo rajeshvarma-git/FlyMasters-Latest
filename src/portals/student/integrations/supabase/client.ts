@@ -542,7 +542,7 @@ export const supabase = {
     }: {
       email: string;
       password: string;
-      options?: { data?: Record<string, any>; emailRedirectTo?: string; referralCode?: string };
+      options?: { data?: Record<string, any>; emailRedirectTo?: string; referralCode?: string; branchId?: string; homeCity?: string };
     }) {
       try {
         const payload = await fetchJson(apiUrl("/__auth"), {
@@ -550,6 +550,8 @@ export const supabase = {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             action: "signup",
+            ...(options?.homeCity ? {home_city:options.homeCity} : {}),
+            ...(options?.branchId ? {branch_id:options.branchId} : {}),
             referral_code: options?.referralCode || undefined,
             email: String(email || "").trim(),
             password,
