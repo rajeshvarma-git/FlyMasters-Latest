@@ -1,4 +1,5 @@
 import '../redesign/student.css';
+import {Recovery} from '../redesign/Recovery';
 import {BranchPicker} from '../redesign/BranchChange';
 import { normalizePhone } from "@shared/identity.mjs";
 import { strongPassword } from "@shared/identity.mjs";
@@ -43,7 +44,7 @@ const Auth = () => {
   const [referralCode, setReferralCode] = useState(() => readReferral());
   const [referrerName, setReferrerName] = useState<string | null>(null);
   const [referralBad, setReferralBad] = useState(false);
-  const { signIn, signUp, resetPassword, updatePassword, user, userRole, roleLoading, completeMfa, resendMfa } = useAuth();
+  const { signIn, signUp, updatePassword, user, userRole, roleLoading, completeMfa, resendMfa } = useAuth();
   const [challenge, setChallenge] = useState<WhatsAppChallenge | null>(null);
 
   // Check if this is a password recovery or email confirmation callback
@@ -178,7 +179,7 @@ const Auth = () => {
     setBranchError('');
     const branchId=String(formData.get('branch_id')||'')||undefined;
     signingUp.current = true;
-    const { error } = await signUp(email, password, firstName, lastName, referralCode,number,branchId);
+    const { error } = await signUp(email, password, firstName, lastName, referralCode,number,branchId,String(formData.get('home_city')||'').trim()||undefined);
 
     if (error) {
       signingUp.current = false;
@@ -189,25 +190,6 @@ const Auth = () => {
     } else {
       clearReferral();
       setSuccess('Account created successfully!');
-    }
-    setIsLoading(false);
-  };
-
-  const handleResetPassword = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    setIsLoading(true);
-    setError(null);
-    setSuccess(null);
-
-    const formData = new FormData(e.currentTarget);
-    const email = formData.get('email') as string;
-
-    const { error } = await resetPassword(email);
-    
-    if (error) {
-      setError(error.message);
-    } else {
-      setSuccess('If that email has an account, a reset link is on its way. It works once and expires in 30 minutes — check spam too.');
     }
     setIsLoading(false);
   };
@@ -379,7 +361,7 @@ const Auth = () => {
         <Link to="/" aria-label="Fly Masters home"><span className="fm-logo">FM</span></Link>
         {receipt && <DeletionReceipt receipt={receipt}/>}
         <h1>{tab==='signup'?'Create account':tab==='reset'?'Forgot password?':'Sign in'}</h1>
-        <p className="text-muted-foreground">{tab==='signup'?'Verify your WhatsApp number once after creating your account.':tab==='reset'?'Use your registered email to reset your password.':'Use your WhatsApp number or email and password.'}</p>
+        <p className="text-muted-foreground">{tab==='signup'?'Verify your WhatsApp number once after creating your account.':tab==='reset'?'Choose how to reset your password.':'Use your WhatsApp number or email and password.'}</p>
             <Tabs value={tab} onValueChange={value=>{setTab(value);setError(null);}} className="w-full">
               <TabsList className="grid h-auto w-full grid-cols-[1fr_1fr_auto]">
                 <TabsTrigger value="signin">Sign In</TabsTrigger>
@@ -549,46 +531,7 @@ const Auth = () => {
               </TabsContent>
 
               <TabsContent value="reset" className="space-y-4">
-                <form onSubmit={handleResetPassword} className="space-y-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="reset-email">Email</Label>
-                    <div className="relative">
-                      <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="reset-email"
-                        name="email"
-                        type="email"
-                        placeholder="Enter your email"
-                        className="pl-10"
-                        required
-                      />
-                    </div>
-                    <p className="text-sm text-muted-foreground">
-                      We'll send you a password reset link to your email.
-                    </p>
-                  </div>
-
-                  {error && (
-                    <Alert variant="destructive">
-                      <AlertDescription>{error}</AlertDescription>
-                    </Alert>
-                  )}
-
-                  {success && (
-                    <Alert>
-                      <AlertDescription>{success}</AlertDescription>
-                    </Alert>
-                  )}
-
-                  <Button 
-                    type="submit" 
-                    className="w-full" 
-                    variant="hero"
-                    disabled={isLoading}
-                  >
-                    {isLoading ? 'Sending Reset Link...' : 'Send Reset Link'}
-                  </Button>
-                </form>
+                <Recovery/>
               </TabsContent>
             </Tabs>
         <p className="text-center text-sm text-muted-foreground mt-6">

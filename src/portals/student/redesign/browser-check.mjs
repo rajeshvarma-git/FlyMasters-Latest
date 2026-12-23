@@ -28,7 +28,8 @@ try{
   const page=await browser.newPage({serviceWorkers:'block'});
   page.setDefaultTimeout(30000);
   const errors=[];
-  let branchFailure=false;
+  let branchFailure=false,unavailable=false;
+  const resetActions=[];
   const branches=[{id:'viz',city:'Vizag',name:'Beach Road'},{id:'hyd',city:'Hyderabad',name:'Ameerpet'},
     {id:'hyd2',city:'Hyderabad',name:'Kukatpally'},...Array.from({length:6},(_,i)=>({id:'qa'+i,city:'Test City',name:'Office '+i}))];
   let field='confirm';
@@ -58,6 +59,21 @@ try{
     if(['fonts.googleapis.com','fonts.gstatic.com'].includes(url.hostname))return route.abort();
     if(url.origin!==origin)return route.abort();
     const reply=json=>route.fulfill({json});
+    if(url.pathname==='/__branch_choice')throw Error('Unexpected branch change');
+    if(url.pathname==='/__auth' && route.request().method()==='POST'){
+      const data=route.request().postDataJSON();
+      if(['reset_request','whatsapp_reset_request','whatsapp_reset_confirm'].includes(data.action)){
+        resetActions.push(data.action);
+        const fail=status=>route.fulfill({status,json:{error:'PRIVATE SERVER MESSAGE'}});
+        if(unavailable)return fail(data.action==='reset_request'?503:404);
+        if(data.action==='reset_request')return reply({ok:true});
+        assert.equal(data.phone,'+919876543210');
+        if(data.action==='whatsapp_reset_request')return reply({challengeId:'mock'});
+        assert.equal(data.challengeId,'mock');
+        assert.equal(data.password,'SampleOnly!2026');
+        return data.code==='000000'?fail(400):data.code==='111111'?fail(429):reply({ok:true});
+      }
+    }
     if(url.pathname==='/api/public/branches')return branchFailure?route.fulfill({status:503,json:{}}):reply(branches);
     if(url.pathname==='/__auth' && route.request().method()==='POST' && route.request().postDataJSON()?.action==='signup'){
       return route.fulfill({status:400,json:{error:route.request().postDataJSON().branch_id?'Choose a branch from the list.':'QA signup intercepted'}});
@@ -162,10 +178,15 @@ try{
           const pending=page.waitForRequest(req=>req.url().endsWith('/__auth') && req.method()==='POST' && req.postDataJSON()?.action==='signup');
           await page.locator('form:has(#signup-password) button[type=submit]').click();
           const data=(await pending).postDataJSON();
+          assert.equal(data.home_city,(await city.count())?(await city.inputValue()).trim()||undefined:undefined);
           assert.equal(data.branch_id,expected);
           assert.equal(Object.hasOwn(data,'branch_id'),!!expected);
           await page.getByText(expected?'Choose a branch from the list.':'QA signup intercepted',{exact:true}).waitFor();
         }
+        await city.fill('Vizag');
+        await submitSignup(undefined);
+        await city.fill('Hyderabad');
+        await picker.selectOption('hyd');
         await submitSignup('hyd');
         assert.equal(await picker.getAttribute('aria-describedby'),'branch-error');
         await shot('branch-error-'+width);
@@ -186,6 +207,43 @@ try{
         await page.locator('#signin-email').fill('');
       }
       await shot(name+'-'+width);
+      if(name==='recovery'){
+        resetActions.length=0;
+        const button=name=>page.getByRole('button',{name,exact:true});
+        const email=async()=>{
+          await page.locator('#reset-email').fill('qa@example.test');
+          await button('Send reset link').click();
+        };
+        const mobile=async()=>{
+          await page.getByLabel('WhatsApp number',{exact:true}).fill('9876543210');
+          await button('Send WhatsApp code').click();
+        };
+        await email();
+        await page.getByText(/^If that email has an account/).waitFor();
+        await button('WhatsApp code').click();
+        await mobile();
+        await page.getByLabel('New password',{exact:true}).fill('SampleOnly!2026');
+        for(const [code,result] of [['000000',/^Wrong or expired/],['111111',/^Too many attempts/],['222222',/^Password changed/]]){
+          await page.getByLabel('Six-digit code').fill(code);
+          await button('Reset password').click();
+          await page.getByText(result).waitFor();
+          assert.doesNotMatch(await page.locator('body').innerText(),/PRIVATE SERVER MESSAGE/);
+          await shot('recovery-'+code[0]+'-'+width);
+        }
+        assert.equal(resetActions.length,5);
+        await page.getByRole('tab',{name:'Sign In'}).click();
+        await page.getByRole('tab',{name:'Forgot password'}).click();
+        unavailable=true;
+        await button('WhatsApp code').click();
+        await mobile();
+        await page.locator('#reset-email').waitFor();
+        assert.equal(await button('WhatsApp code').count(),0);
+        await email();
+        await page.getByRole('link',{name:'WhatsApp us',exact:true}).waitFor();
+        assert.equal(await button('Email reset link').count(),0);
+        await shot('recovery-fallback-'+width);
+        unavailable=false;
+      }
     }
     await page.getByRole('tab',{name:'Sign In'}).click();
     delayed.clear();

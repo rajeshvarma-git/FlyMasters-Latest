@@ -52,11 +52,11 @@ export function BranchPicker({error,clear}:{error:string;clear:()=>void}){
   const style='block w-full min-w-0 min-h-12 rounded-md border bg-background px-3';
   return <div className="space-y-2 min-w-0">
     <label htmlFor="branch-city">Home city (optional, for branch matching)</label>
-    <input id="branch-city" className={style} autoComplete="address-level2" value={city}
+    <input id="branch-city" name="home_city" className={style} autoComplete="address-level2" value={city}
       onChange={e=>{setCity(e.target.value);setPicked(undefined);setQuery('');clear();}}/>
     <label className="block" htmlFor="signup-branch">Nearest Fly Masters branch</label>
     {rows.length>8 && <input className={style} aria-label="Search branches" placeholder="Search by city or branch" value={query} onChange={e=>setQuery(e.target.value)}/>}
-    <select id="signup-branch" className={style} name="branch_id" value={selected}
+    <select id="signup-branch" className={style} name={picked?"branch_id":undefined} value={selected}
       aria-invalid={!!error} aria-describedby={error?'branch-error':undefined}
       onChange={e=>{setPicked(e.target.value);clear();}}>
       <option value="">Not sure — we'll pick for you</option>

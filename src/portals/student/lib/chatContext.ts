@@ -60,7 +60,7 @@ export const ACADEMIC_STEPS: ChatStep[] = [
     key: 'budget',
     question: 'What is your study budget?',
     reply: (value) =>
-      `Budget noted: ${value}.\n\nWhich branch is easiest for you to visit? Tap one below, or skip.`,
+      `Budget noted: ${value}.\n\nWhat is your WhatsApp number?`,
   },
   {
     key: 'branch',
