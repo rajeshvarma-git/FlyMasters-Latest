@@ -2,7 +2,7 @@
 
 ## Branch routing · 23 Dec 2026 · development
 
-Super Admin opens **Branches** and chooses **Mark as Head Office** on one active branch. To change it, mark the replacement first.
+The existing Head Office stays selected. If none is marked or the office changes, Super Admin opens **Branches** and chooses **Mark as Head Office** on one active branch. To change it, mark the replacement first.
 
 ```mermaid
 flowchart TD
@@ -15,6 +15,7 @@ flowchart TD
   E[Partner referral] -->|Active partner branch| Q
   E -->|No active branch| H
   H --> R[Branches · To route]
+  R -->|Unconfirmed and onboarding city uniquely matches| Q
   R -->|Keep in Head Office| Q
   R -->|Move with reason| Q
   Q --> S[Conversion keeps placement]

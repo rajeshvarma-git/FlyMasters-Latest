@@ -2,9 +2,11 @@
 
 ## BUG-09 routing · 23 Dec 2026
 
-Migration 028 adds an active, unique default without creating or selecting a branch. Historical is_head_office does not designate the routing default. Placement and confirmation live on the student_leads app record and synchronize to the SQL mirror. Existing provenance is inferred where older records lack it.
+Migration 028 constrains the existing branches.is_head_office flag from migration 004 to at most one active branch. It preserves the current designation and creates no branch. Before migrating, check for multiple marked branches or an inactive marked branch. Either condition must be reviewed before the constraints can be installed. The original review version of 028 was never deployed to main. Rebuild disposable databases that ran that draft before retesting. Placement and confirmation live on the student_leads app record and synchronize to the SQL mirror. Existing provenance is inferred where older records lack it.
 
 UI-1 uses GET /api/public/branches (id, name, city, 60-second HTTP cache, 300 requests per IP per 15 minutes). Send branch_id at signup or omit it and send home_city. Invalid choices return 400. Legacy /__branch_choice refuses changes. Use POST /api/branches/:id/head-office for designation, GET /api/branch-routing for scoped review and POST /api/leads/:id/branch with either keep=true or branchId and reason for a move. Overdue checks run on Super Admin alert feed reads.
+
+The onboarding city answer is saved under the same row lock as the placement check. Only an unconfirmed default can become city_match. A unique active match updates the lead and SQL mirror, closes the overdue reminder and writes lead.branch in the same transaction. Subsequent city edits preserve the placement. Explicit branch choices, staff placements, partner placements and confirmed defaults never move through this path.
 
 scripts/student-branch-preview.mjs prints counts and record IDs without names. Apply requires a marked office, --apply, --backup-id ID and --confirm-production. It fills only missing placements. The backup identifier is an operator assertion, not an external backup verification. Never run as part of deployment.
 

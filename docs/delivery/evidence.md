@@ -1,5 +1,13 @@
 # Dated development and verification log
 
+## BUG-09 review
+
+23 Dec 2026 · Development commit 2827f99. Migration 028 protects the existing active Head Office designation from migration 004. Check for duplicate or inactive designations before rollout. No production migration or backfill ran.
+
+- referralAttribution.db.test.mjs verifies jsonUpsert, signup and partner fallback agree. Onboarding audits one unique city match for an unconfirmed default and preserves confirmed and explicit placements.
+- Clean npm ci, Node 20.20.2 and isolated PostgreSQL. Focused tests passed 73/73. Full suite passed 1,154/1,154 with zero skipped. Typecheck, web and student builds passed.
+- [Android CI](https://github.com/rajeshvarma-git/FlyMasters-Latest/actions/runs/51217141131) passed on fix/qa-bugs with pinned SDK tooling. Signed [APK](https://github.com/rajeshvarma-git/FlyMasters-Latest/actions/runs/51217141131/artifacts/17613239553) and [AAB](https://github.com/rajeshvarma-git/FlyMasters-Latest/actions/runs/51217141131/artifacts/17614892386) verified. UI-1 browser acceptance and a release rebuild from merged main remain separate.
+
 ## BUG-09 routing
 
 23 Dec 2026 · fix/qa-bugs from 3fc1d2c · [implementation 2e203b2](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/2e203b26ede88f80222ed2aba16a3ba8a3318161). Supersedes dbe52ac. Review pending. No deployment or production operation.

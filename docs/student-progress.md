@@ -1,6 +1,6 @@
 # FlyMasters student journey
 
-23 Dec 2026 · BUG-09 development · Signup location is optional. Conversion preserves placement. Verify the UI-1 picker and removal of post-signup changes in browser QA. [Evidence](delivery/evidence.md#bug-09-routing).
+23 Dec 2026 · BUG-09 development · Signup location is optional. A unique onboarding city match moves only an unconfirmed default. Conversion preserves placement. Verify the UI-1 picker and removal of post-signup changes in browser QA. [Evidence](delivery/evidence.md#bug-09-routing).
 
 22 Dec 2026 · [UI-2 Services mobile performance · 4d2c74e](delivery/evidence.md#ui-2-services-mobile-performance). Public Services mobile Lighthouse median 72. Public page layouts and synthetic interactions passed locally. Content review pending.
 22 Dec 2026 · [UI-1 student launch QA · ed131d0](delivery/evidence.md#ui-1-student-launch-qa). Student filters omit loaded counts. Documents V2, 48 px mobile controls and the QA build passed local checks. Physical device review pending.
