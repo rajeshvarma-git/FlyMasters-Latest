@@ -11,6 +11,7 @@ Tested live at 8ad3760. Causes confirmed in code. Screenshots are kept outside t
 - **Shortlist:** Student choices and counselor picks stay separate, and consent comes before applying.
 - **Leads and calls:** Assignment, transfer and conversion keep the full history and the owner.
 - **Branches:** Staff see only their branches, and unplaced students appear in To route.
+- **Side menu:** The left menu stays visible on every staff page, including student and lead profiles.
 - **Sign-in:** Phone, email, WhatsApp code and Forgot password all work.
 - **Matches:** Search, country, level and intake work together across the whole catalogue.
 - **Android app:** Every change above also works in the installed app.
@@ -141,6 +142,16 @@ Severity: Low · Batch 2 · Status: Open
 - Cause: A design rule makes only the first button on a page orange. Dates follow the browser's US setting.
 - Fix: Make Replace a secondary button everywhere. Show dates as 23 Dec 2026, 5:51 PM across the whole app.
 
+## Staff screens
+
+### BUG-35 · Student profile hides the left menu
+
+Severity: High · Batch 1 · Status: Open
+
+- Seen: In the Counselor portal, My Students, View profile covers the whole screen. The left menu disappears and the only way out is the X.
+- Cause: The profile is a white layer placed over the page, not a page of its own. It is the only staff screen built this way. It also shows the destination, subject and score twice.
+- Fix: Make it a normal page inside the portal, with the left menu, a Back link and its own address. Show each detail once.
+
 ## Web design
 
 ### BUG-33 · The website is the phone app stretched wide
@@ -149,7 +160,7 @@ Severity: High · Batch 3 · Status: Open
 
 - Seen: On a computer there is a phone tab bar at the bottom, a narrow column, very wide buttons and empty sides.
 - Cause: The approved designs were for phone screens. No computer layout was designed, so Codex reused the phone one.
-- Fix: Design the computer layout first: side or top menu, two columns, normal button widths. You approve it, then Codex builds it.
+- Fix: Design the computer layout first: left side menu, two columns, normal button widths. You approve it, then Codex builds it.
 
 ### BUG-34 · Arrows and ticks look unprofessional
 
