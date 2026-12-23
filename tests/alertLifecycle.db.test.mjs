@@ -39,8 +39,9 @@ test("staff alert ownership, read, snooze, conversion and later counselor assign
     const stale = await add("caller","hot_lead_update");
     await call(":id/snooze","caller",stale);
     const unrelated = await add("caller","document_rejected");
-    const lead = {id:"lead-a",assigned_telecaller_id:"caller",phone:"9876543210",preferences:{target_degree:"Masters"}, preferred_countries:["UK"],field_of_interest:"Math"};
-    await pool.query("INSERT INTO app_records(id,table_name,data) VALUES ('lead-a','student_leads',$1)",[lead]);
+    const {rows:[{branch_id}]}=await pool.query("SELECT id AS branch_id FROM branches WHERE code='HO'");
+    const lead = {id:"lead-a",branch_id,assigned_telecaller_id:"caller",phone:"9876543210",preferences:{target_degree:"Masters"}, preferred_countries:["UK"],field_of_interest:"Math"};
+    await pool.query("INSERT INTO app_records(id,table_name,data,branch_id) VALUES ('lead-a','student_leads',$1,$2)",[lead,branch_id]);
     const {refreshReminders} = await import("../server/lib/alerts.mjs");
     const refresh = () => refreshReminders({id:"caller",role:"telecaller"},{allBranches:true,branchIds:[]},["caller"]);
     await pool.query("UPDATE app_records SET created_at=now()-interval '3 hours' WHERE id='lead-a'");

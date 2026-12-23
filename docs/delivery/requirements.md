@@ -1,5 +1,7 @@
 # Scope and acceptance register
 
+23 Dec 2026 · BUG-09 supersedes automatic caller-branch placement on conversion. Signup accepts an optional active branch. Unique home city, staff membership and partner attribution determine placement for their respective paths. Unconfirmed defaults enter To route. See [workflow](client-guide.md#branch-routing--23-dec-2026--development).
+
 **Admin rollout · LAUNCH-A.** Admin access defaults to assigned branches. Super Admin stays global. Before deploying to an environment with global Admin access, set `ADMIN_ALL_BRANCHES=true` on the application service to preserve that access temporarily. Leave it off in already scoped environments. In Super Admin → Users → Admin branch coverage, review every account, assign explicit memberships and confirm zero missing with the owner. After approval remove the override, restart and verify both branches. An unassigned scoped Admin can lose access. The former enforcement setting has no effect.
 
 

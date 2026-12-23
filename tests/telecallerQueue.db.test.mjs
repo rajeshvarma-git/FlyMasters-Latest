@@ -33,6 +33,7 @@ if (!skip) {
   ({ pool } = await import("../server/lib/db.mjs"));
   const { migrate } = await import("../server/lib/migrate.mjs");
   await migrate();
+  await pool.query("UPDATE branches SET is_head_office=false WHERE is_head_office");
   const core = (await import("../server/routes/core.mjs")).default;
   const finalHandler = (path, method) => core.stack.find((l) => l.route?.path === path && l.route.methods[method]).route.stack.at(-1).handle;
   handlers = {
@@ -186,6 +187,23 @@ const REFUSED_SITUATIONS = {
 
 for (const [action, act] of Object.entries(ACTIONS)) {
   for (const [situation, makeLead] of Object.entries(REFUSED_SITUATIONS)) {
+    if(action==='convert' && situation==='a lead with no branch'){
+      test('BUG-09 unbranched lead needs its assigned caller and a valid qualification and stays in To route',{skip},async()=>{
+        const id=await makeLead();
+        assert.equal((await ACTIONS.convert(id,asT(T2,scopeOf(B1)))).code,403);
+        assert.equal((await ACTIONS.convert(id,asT(T1,scopeOf(B1)))).code,400);
+        await pool.query("UPDATE app_records SET data=data||$2::jsonb WHERE id=$1",[id,{
+          first_name:'QA Conversion',preferences:{target_degree:'Masters'},phone:'9000012345',
+          field_of_interest:'Math',preferred_countries:['UK']}]);
+        const result=await withNoOutbound(()=>ACTIONS.convert(id,asT(T1,scopeOf(B1))));
+        assert.equal(result.code,200,JSON.stringify(result.body));
+        const saved=(await pool.query('SELECT branch_id,data FROM app_records WHERE id=$1',[id])).rows[0];
+        assert.equal(saved.branch_id,null);
+        assert.equal(saved.data.branch_source,"default");
+        assert.equal(saved.data.entity_type,'student');
+      });
+      continue;
+    }
     test(`${action}: refused for ${situation}; the database is unchanged and nothing is sent`, { skip }, async () => {
       const leadId = await makeLead();
       const before = await fingerprint();

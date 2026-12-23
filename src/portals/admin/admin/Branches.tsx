@@ -23,6 +23,7 @@ import { Input, Label } from "@admin/components/ui/Field";
 const titleCase = (value?: string | null) =>
   (value || "").trim().replace(/\s+/g, " ").replace(/\b\p{L}/gu, (c) => c.toUpperCase());
 
+import { RoutingPanel } from "../components/BranchRouting";
 export default function Branches() {
   const { user } = useAuth();
   const [branches, setBranches] = useState<Branch[]>([]);
@@ -115,6 +116,7 @@ export default function Branches() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6">
+      <RoutingPanel key={branches.find(b=>b.is_head_office)?.id || "unset"} />
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-navy-900">
@@ -247,6 +249,13 @@ export default function Branches() {
                     </td>
                     {canManage && (
                       <td className="px-5 py-3.5 text-right">
+                        {user?.role==="super_admin" && branch.is_active && !branch.is_head_office &&
+                          <Button size="sm" variant="secondary" disabled={!!togglingId} onClick={async()=>{
+                            setTogglingId(branch.id);
+                            try {await api("/branches/"+branch.id+"/head-office",{method:"POST",body:{}});await load()}
+                            catch(e){setListError(e instanceof Error?e.message:"Could not change Head Office")}
+                            finally{setTogglingId(null)}
+                          }}>Mark as Head Office</Button>}
                         {branch.is_head_office ? (
                           <span className="text-xs text-slate-400">Always active</span>
                         ) : confirmingId === branch.id ? (

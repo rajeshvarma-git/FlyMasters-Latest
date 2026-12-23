@@ -1,5 +1,7 @@
 # FlyMasters cross-portal delivery checklist
 
+23 Dec 2026 · BUG-09 development · Check that signup, partner fallback and generic writes use the same Head Office. Verify city placement on onboarding, Head Office selection, default review, branch moves, owner removal, receiving alerts and same-branch counselor assignment in both branches. Browser acceptance pending. [Evidence](evidence.md#bug-09-routing).
+
 22 Dec 2026 · [UI-2 Services mobile performance · 4d2c74e](evidence.md#ui-2-services-mobile-performance). Public Services mobile Lighthouse median 72. Public page layouts and synthetic interactions passed locally. Content review pending.
 22 Dec 2026 · [UI-1 student launch QA · ed131d0](evidence.md#ui-1-student-launch-qa). Student filters omit loaded counts. Documents V2, 48 px mobile controls and the QA build passed local checks. Physical device review pending.
 
@@ -215,3 +217,5 @@ Use it **before a batch** to compare the branch, baseline, evidence and affected
 
 22 Dec 2026 · UI-2 at 3b94551. Local Services mobile median 71 over five runs. [Metrics and request sizes](evidence.md#ui-2-services-mobile-verification--22-dec-2026).
 22 Dec · LAUNCH-B. Verify one popup per alert across devices, unread count until read, Admin loading and Retry, phone change audit and sign-in without worker registration. [Tests](evidence.md#launch-b).
+
+22 Dec 2026 · [QA smoke fixes](evidence.md#qa-smoke-fixes). Recheck staff sign-in alongside a student, post-conversion navigation, mobile menus, caller attribution and live staff replies in browser.

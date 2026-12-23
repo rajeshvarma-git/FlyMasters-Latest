@@ -148,7 +148,7 @@ test("a Super Admin places a branch-less signup, and the move is audited with bo
   const id = await lead({ branchId: null });
   assert.equal(await branchOf(id), null, "the fixture already has a branch");
 
-  const r = await call(h.branch, { actor: SUPER, params: { id }, body: { branchId: A } });
+  const r = await call(h.branch, { actor: SUPER, params: { id }, body: { reason:"QA route",branchId: A } });
 
   assert.equal(r.code, 200, JSON.stringify(r.body));
   assert.equal(await branchOf(id), String(A));
@@ -162,7 +162,7 @@ test("a Super Admin places a branch-less signup, and the move is audited with bo
 
 test("a Super Admin moves a record from one branch to another", { skip }, async () => {
   const id = await lead({ branchId: A });
-  const r = await call(h.branch, { actor: SUPER, params: { id }, body: { branchId: B } });
+  const r = await call(h.branch, { actor: SUPER, params: { id }, body: { reason:"QA route",branchId: B } });
   assert.equal(r.code, 200, JSON.stringify(r.body));
   assert.equal(await branchOf(id), String(B));
   const details = detailsOf((await auditRows("lead.branch", id))[0]);
@@ -170,10 +170,10 @@ test("a Super Admin moves a record from one branch to another", { skip }, async 
   assert.equal(details.to, String(B));
 });
 
-test("a branch Admin cannot move a record, not even inside their own branch", { skip }, async () => {
+test("a branch Admin must give a reason and choose another branch", { skip }, async () => {
   const id = await lead({ branchId: A });
   const r = await call(h.branch, { actor: adminOf(A), params: { id }, body: { branchId: A } });
-  assert.equal(r.code, 403, `a branch Admin was allowed to set a branch: ${r.code} ${JSON.stringify(r.body)}`);
+  assert.equal(r.code, 400, `a branch Admin was allowed to set a branch: ${r.code} ${JSON.stringify(r.body)}`);
   assert.equal(await branchOf(id), String(A), "the record moved anyway");
 });
 
@@ -275,16 +275,14 @@ test("a branch Admin cannot touch a lead that is not in their branch", { skip },
   assert.equal(await telecallerOf(id), null);
 });
 
-test("a Super Admin can put a telecaller from another branch on a lead, and the lead follows them there", { skip }, async () => {
-  // The Super Admin is the owner and is not limited by branch (client rule, 26 Nov 2026). The lead moves into
-  // the telecaller's branch so it does not vanish from every queue.
-  const outsider = await staff("telecaller", B);
-  const id = await lead({ branchId: A });
-
-  const r = await call(h.patch, { actor: SUPER, params: { id }, body: { assigned_telecaller_id: outsider } });
-
-  assert.equal(r.code, 200, JSON.stringify(r.body));
-  assert.equal(await telecallerOf(id), String(outsider));
+test("Super Admin moves the lead explicitly before assigning a different branch caller", { skip }, async () => {
+  const outsider=await staff("telecaller",B);
+  const id=await lead({branchId:A});
+  const assign=()=>call(h.patch,{actor:SUPER,params:{id},body:{assigned_telecaller_id:outsider}});
+  assert.equal((await assign()).code,403);
+  assert.equal((await call(h.branch,{actor:SUPER,params:{id},body:{branchId:B,reason:"QA relocation"}})).code,200);
+  assert.equal((await assign()).code,200);
+  assert.equal(await telecallerOf(id),String(outsider));
 });
 
 test("a Super Admin reassigns freely within the lead's own branch", { skip }, async () => {

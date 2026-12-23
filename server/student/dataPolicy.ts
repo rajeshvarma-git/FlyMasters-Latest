@@ -488,6 +488,22 @@ type Mutation = { action: string; table: string; rows?: any[]; payload?: any; fi
  * existing rows the mutation's filters select (for update/delete/upsert).
  * Returns an error message, or null when allowed.
  */
+// Apply only after ownership checks, so a caller outside the branch learns nothing.
+export function routingMutationError(viewer: Viewer | null, mutation: Mutation, matching: any[]){
+  if(mutation.table!=="student_leads") return null;
+  const changes = mutation.action === "update" ? [mutation.payload || {}] : mutation.rows || [];
+    if(viewer?.admin || (viewer && isBranchAdmin(viewer))){
+      for(const row of changes){
+        const prior=mutation.action==="update"?matching:matching.filter(m=>String(m.id)===String(row.id));
+        if(["branch_source","branch_confirmed_by","branch_confirmed_at"].some(k=>k in row)
+          || ("branch_id" in row && prior.some(m=>m.branch_id!==row.branch_id)))
+          return "Use Change branch and provide a reason.";
+        if(row.assigned_counselor_id && (!prior.length || prior.some(m=>m.assigned_counselor_id!==row.assigned_counselor_id)))
+          return "Use the counselor assignment action.";
+      }
+    }
+  return null;
+}
 export async function checkMutation(viewer: Viewer | null, mutation: Mutation, matching: any[]): Promise<string | null> {
   const table = String(mutation.table || "");
   if (table === "student_leads") {
@@ -633,6 +649,7 @@ export function studentFieldError(mutation: Mutation, matching: any[]): string |
   for (const row of incoming) {
     const existing = mutation.action === "update" ? matching : matching.filter((m) => String(m.id) === String(row.id));
     if (["profiles","student_leads"].includes(mutation.table)) {
+      for (const field of ["branch_id","branch_source","branch_confirmed_at","branch_confirmed_by"]) delete row[field];
       for (const key of ["phone","whatsapp_number"]) {
         if (!(key in row)) continue;
         if (existing.length && existing.every(old => (old[key] || "") === (row[key] || ""))) continue;

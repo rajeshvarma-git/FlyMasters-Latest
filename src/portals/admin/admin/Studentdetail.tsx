@@ -1,3 +1,4 @@
+import { ChangeBranch } from "../components/BranchRouting";
 import { LeadTimeline } from "@shared/LeadTimeline";
 import { useAuth as useAcademicRole } from "@admin/context/AuthContext";
 import { AcademicDetails } from "@shared/AcademicDetails";
@@ -2286,6 +2287,7 @@ export default function StudentDetail() {
         </div>
       </Card>
 
+      <ChangeBranch record={student} />
       <HandoffActions key={student.id} lead={student} />
       <Card className={`mt-4 p-5 ${counselor ? "" : "border-rose-200 bg-rose-50"}`}>
         <div className="min-w-0">

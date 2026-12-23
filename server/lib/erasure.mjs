@@ -83,8 +83,13 @@ export async function checkDelivery(to,db){
 }
 
 export async function pendingRequests(db){
-  return (await db.query(`SELECT id,requested_at,due_at,due_at<now() overdue
-    FROM student_erasure WHERE user_id IS NOT NULL ORDER BY due_at`)).rows;
+  return (await db.query(`SELECT e.id,e.requested_at,e.due_at,e.due_at<now() overdue,u.email,
+      coalesce(nullif(trim(p.data->>'full_name'),''),nullif(trim(concat_ws(' ',p.data->>'first_name',p.data->>'last_name')),''),
+        nullif(trim(concat_ws(' ',u.user_metadata->>'first_name',u.user_metadata->>'last_name')),'')) AS name
+    FROM student_erasure e LEFT JOIN auth_users u ON u.id=e.user_id
+    LEFT JOIN LATERAL (SELECT data FROM app_records WHERE table_name='profiles'
+      AND data->>'user_id'=e.user_id ORDER BY updated_at DESC,id LIMIT 1) p ON true
+    WHERE e.user_id IS NOT NULL ORDER BY e.due_at`)).rows;
 }
 
 // Explicit ownership edges only. Never follow a university, counselor or shared catalogue ID.

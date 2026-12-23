@@ -46,3 +46,14 @@ test("missing next degree blocks both ordinary and direct conversions without wr
     assert.equal(client.writes.length,0);
   }
 });
+
+test('BUG-09 unbranched conversion stays unplaced until reviewed',async()=>{
+ const unassigned={...lead,branch_id:null};
+ const client=db(unassigned);
+ const query=client.query;
+ client.query=async(sql,args)=>sql.includes('user_branches')?{rows:[{branch_id:'QA-HYD'}]}:query.call(client,sql,args);
+ const result=await convertOwnedLead(client,unassigned);
+ assert.equal(result.updated.branch_id,null);
+ assert.equal(client.writes[0].at(-1),null);
+ assert.equal(client.writes[1][2],null);
+});

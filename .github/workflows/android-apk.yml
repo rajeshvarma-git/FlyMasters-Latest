@@ -34,7 +34,11 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - run: sdkmanager "platforms;android-36"
+      - name: Install Android command-line tools and SDK 36
+        uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3
+        with:
+          packages: 'platform-tools platforms;android-36 build-tools;35.0.0'
+      - run: command -v sdkmanager
       - run: npm ci
       - name: Build the web app for the phone
         run: npm run build:student
@@ -50,7 +54,7 @@ jobs:
         run: |
           set -eu
           trap 'find dist-student -type f -name "*.map" -delete' EXIT
-          if [[ -n "$SENTRY_AUTH_TOKEN" && "$GITHUB_EVENT_NAME" != "pull_request" ]]; then
+          if [[ -n "$SENTRY_AUTH_TOKEN" && "$GITHUB_REF" == "refs/heads/main" ]]; then
             npx --yes @sentry/cli@2.58.4 sourcemaps upload --release "$GITHUB_SHA" --url-prefix '~/' dist-student
           fi
       - run: npx cap sync android

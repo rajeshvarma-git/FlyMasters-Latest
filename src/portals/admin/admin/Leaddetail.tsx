@@ -25,7 +25,7 @@ import { Select } from "@admin/components/ui/Field";
 import { api } from "@admin/lib/api";
 import { refreshStore } from "@admin/lib/store";
 import { useAuth } from "@admin/context/AuthContext";
-import type { Branch } from "@admin/lib/types";
+import { ChangeBranch } from "../components/BranchRouting";
 
 type Tab = "timeline" | "overview" | "telecaller" | "whatsapp";
 
@@ -79,6 +79,12 @@ export default function LeadDetail() {
     setSearchParams(next, { replace: true });
   };
 
+  // The existing converted-student Navigate below runs against the refreshed row.
+  useEffect(()=>{
+    const refresh=()=>void refreshStore();
+    window.addEventListener('fm:lead-changed',refresh);
+    return ()=>window.removeEventListener('fm:lead-changed',refresh);
+  },[]);
   const lead = caseById(store.leads, id);
 
   const telecallerMessages = useMemo(() => {
@@ -98,17 +104,9 @@ export default function LeadDetail() {
     [lead?.id, store.whatsappConversations],
   );
 
-  // Branches are not in the store, so fetch them once; the Super Admin picker needs their names.
-  const [branches, setBranches] = useState<Branch[]>([]);
   const [saving, setSaving] = useState("");
   // Shown on the page instead of a browser pop-up, which blocks the screen and cannot be read by testers.
   const [saveError, setSaveError] = useState<{ where: "telecaller" | "branch"; text: string } | null>(null);
-  useEffect(() => {
-    void api<{ branches: Branch[] }>("/branches")
-      .then((data) => setBranches((data.branches || []).filter((b) => b.is_active !== false)))
-      .catch(() => setBranches([]));
-  }, []);
-
   /** Hands the lead to another telecaller. The server refuses anyone outside the caller's branches. */
   const [transferReason, setTransferReason] = useState("Assignment changed");
   const assignTelecaller = async (telecallerId: string) => {
@@ -121,21 +119,6 @@ export default function LeadDetail() {
       await refreshStore();
     } catch (error) {
       setSaveError({ where: "telecaller", text: error instanceof Error ? error.message : "Could not reassign this lead" });
-    } finally {
-      setSaving("");
-    }
-  };
-
-  /** Moves the record to another branch. Super Admin only, enforced on the server. */
-  const assignBranch = async (branchId: string) => {
-    if (!lead || !branchId) return;
-    setSaving("branch");
-    setSaveError(null);
-    try {
-      await api(`/leads/${lead.id}/branch`, { method: "POST", body: { branchId } });
-      await refreshStore();
-    } catch (error) {
-      setSaveError({ where: "branch", text: error instanceof Error ? error.message : "Could not move this record" });
     } finally {
       setSaving("");
     }
@@ -266,38 +249,7 @@ export default function LeadDetail() {
           </dd>
           <dt className="text-slate-500">Branch</dt>
           <dd className="font-medium">
-            {/* Super Admin only. Moving a record between branches changes who can see it, so it is
-                not a branch Admin's decision - the server refuses them whatever this screen shows. */}
-            {isSuperAdmin ? (
-              <div className="flex flex-wrap items-center gap-2">
-                <Select
-                  className="w-56"
-                  value={lead.branch_id || ""}
-                  disabled={saving !== "" || !!lead.pending_counselor}
-                  onChange={(e) => void assignBranch(e.target.value)}
-                >
-                  <option value="">No branch yet</option>
-                  {branches.map((branch) => (
-                    <option key={branch.id} value={branch.id}>{branch.name}</option>
-                  ))}
-                </Select>
-                {!lead.branch_id && (
-                  <span className="text-xs text-amber-700">
-                    Nobody but a Super Admin can see this record until it has a branch.
-                  </span>
-                )}
-                {saving === "branch" && <span className="text-xs text-slate-500">Saving…</span>}
-                {saveError?.where === "branch" && (
-                  <p role="alert" className="basis-full text-xs font-medium text-red-700">{saveError.text}</p>
-                )}
-              </div>
-            ) : (
-              <>
-                {branches.find((b) => b.id === lead.branch_id)?.name
-                  || (lead.branch_id ? "Another branch" : "No branch yet")}
-                <span className="ml-2 text-xs text-slate-500">Only a Super Admin can change this.</span>
-              </>
-            )}
+            <ChangeBranch record={lead} />
           </dd>
           <dt className="text-slate-500">Counselor</dt>
           <dd className="font-medium">{counselorLabel(store.counselors, lead.assigned_counselor_id)}</dd>

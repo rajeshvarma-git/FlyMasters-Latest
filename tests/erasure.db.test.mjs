@@ -56,7 +56,7 @@ test("Deletion by profile and public verified phone, revocation, Super Admin app
     const branch=(await q("INSERT INTO branches(name,code) VALUES($1,$2) RETURNING id",index?"Vizag":"Hyderabad",index?"VIZ":"HYD")).rows[0].id;
     await q("INSERT INTO auth_sessions(token,user_id,expires_at) VALUES ($1,$2,now()+interval '1 day'),($3,$2,now()+interval '1 day')",uid,uid,"tab"+uid);
     await q("INSERT INTO auth_refresh_tokens(id,token_hash,user_id,family_id,expires_at) VALUES($1,$1,$1,$1,now()+interval '1 day')",uid);
-    await add("p"+uid,"profiles",{user_id:uid,whatsapp_verified:true,whatsapp_number:phone});
+    await add("p"+uid,"profiles",{user_id:uid,first_name:"QA",last_name:"Student",whatsapp_verified:true,whatsapp_number:phone});
     await add(lead,"student_leads",{user_id:uid,first_name:"Private",branch_id:branch});
     await q("UPDATE app_records SET branch_id=$1 WHERE id=$2",branch,lead);
     await add("setup"+uid,"document_checklists",{student_ids:[uid,lead],is_active:true});
@@ -86,6 +86,8 @@ test("Deletion by profile and public verified phone, revocation, Super Admin app
     assert.equal((await q("INSERT INTO notifications(user_id) VALUES ($1)",uid)).rowCount,0);
     await assert.rejects(q("UPDATE user_roles SET is_active=true WHERE user_id=$1",uid),/pending student deletion/);
     const list=await call(queue,boss);
+    assert.equal(list[0].name,'QA Student');
+    assert.equal(list[0].email,person.email);
     assert.equal(list.length,1);
     const [{id,due_at,requested_at}]=list;
     assert.equal(Date.parse(due_at)-Date.parse(requested_at),30*86400000);

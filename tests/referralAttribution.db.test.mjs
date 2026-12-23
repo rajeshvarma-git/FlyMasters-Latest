@@ -91,6 +91,7 @@ test("a sign-up with a good code is attributed, and the lead moves to the partne
   assert.equal(String(lead.referred_by_partner_id), String(partnerId));
   assert.equal(lead.referral_code_entered, "REFGOOD1");
   assert.equal(String(lead.branch_id), String(B1));
+  assert.equal(lead.data.branch_source,"partner");
   const events = await eventsFor(lead.id);
   assert.equal(events.length, 1, JSON.stringify(events));
   assert.equal(events[0].outcome, "captured");
@@ -204,5 +205,63 @@ test("if the captured event cannot be written, the attribution does not stand", 
     );
   } finally {
     await pool.query("ALTER TABLE referral_events DROP CONSTRAINT ref_block_captured");
+  }
+});
+
+test("BUG-09 signup validates the picker and persists city, chosen and default sources",{skip},async()=>{
+  await pool.query("UPDATE branches SET city='QA Hyderabad' WHERE id=$1",[B1]);
+  const base={password:"secret12",user_metadata:{first_name:"QA",last_name:"Route"}};
+  const bad=await signUpUser({...base,email:"qa-invalid@x.test",branch_id:"invalid"});
+  assert.equal(bad.status,400);
+  assert.equal(bad.error,"Choose a branch from the list.");
+  assert.equal(await leadFor("qa-invalid@x.test"),undefined);
+  for(const [source,fields] of [["chosen",{branch_id:B1}],["city_match",{home_city:"qa HYDER ABAD"}],["default",{}]]){
+    const email="qa-"+source+"@x.test";
+    const signup=await signUpUser({...base,email,...fields});
+    assert.ok(signup.session,signup.error);
+    const row=await leadFor(email);
+    assert.equal(row.data.branch_source,source);
+    assert.equal(row.branch_id,source==="default"?(await pool.query("SELECT id FROM branches WHERE is_head_office")).rows[0].id:B1);
+  }
+});
+
+test("BUG-09 onboarding routes only a unique unconfirmed default and audits once",{skip},async()=>{
+  const {saveAnswer}=await import("../server/routes/cases.mjs");
+  const {rows:[office]}=await pool.query("SELECT id FROM branches WHERE is_head_office");
+  await pool.query("UPDATE branches SET city='QA Hyderabad' WHERE id=$1",[B1]);
+  for(const [i,source,confirmed] of [[0,'default',false],[1,'default',true],[2,'staff',false],[3,'partner',false],[4,'chosen',false],[5,'city_match',false]]){
+    const id='QA-city-'+i,user='QA-user-'+i;
+    const row={id,user_id:user,first_name:'QA City',branch_source:source,branch_confirmed_at:confirmed?new Date().toISOString():null};
+    await pool.query("INSERT INTO app_records(id,table_name,branch_id,data) VALUES($1,'student_leads',$2,$3)",[id,office.id,row]);
+    await saveAnswer(user,row,"home_city","Not sure",{});
+    await saveAnswer(user,row,"home_city","QA hyder abad",{});
+    await saveAnswer(user,row,"home_city","QA Hyderabad",{});
+    const {rows:[saved]}=await pool.query('SELECT branch_id,data FROM app_records WHERE id=$1',[id]);
+    assert.equal(saved.branch_id,i===0?B1:office.id);
+    assert.equal(saved.data.branch_source,i===0?'city_match':source);
+    assert.equal(saved.data.home_city,"QA Hyderabad");
+    assert.equal((await pool.query("SELECT id FROM audit_log WHERE entity_id=$1 AND action='lead.branch'",[id])).rowCount,i===0?1:0);
+  }
+});
+
+test("BUG-09 jsonUpsert, signup and partner fallback share the designated office",{skip},async()=>{
+  const {jsonUpsert}=await import("../server/lib/db.mjs");
+  const {markOffice}=await import("../server/lib/branchMoves.mjs");
+  const db=await pool.connect();
+  try{
+    await db.query("BEGIN");
+    await markOffice(db,{user:{id:"QA-founder",role:"super_admin"},headers:{},params:{id:B1}});
+    await db.query("COMMIT");
+  }finally{db.release()}
+  const row=await jsonUpsert("student_leads",{first_name:"QA direct"});
+  assert.equal(row.branch_id,B1);
+  await addPartner({code:"QAOFFICE",branchId:null});
+  for(const [email,ref] of [["qa-direct@example.test",undefined],["qa-ref@example.test","QAOFFICE"]]){
+    const result=await signUpUser({email,password:"secret12",user_metadata:{first_name:"QA",last_name:"Office"},referral_code:ref});
+    assert.ok(result.session,result.error);
+    const lead=await leadFor(email);
+    if(ref) assert.ok(lead.referred_by_partner_id);
+    assert.equal(lead.branch_id,B1);
+    assert.equal(lead.data.branch_source,"default");
   }
 });

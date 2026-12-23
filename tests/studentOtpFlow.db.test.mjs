@@ -95,6 +95,10 @@ test(
       const n = Number(process.env.FM_OTP_BENCH || 0);
       const logins = [], ids = [], staff = [];
       const partners = [];
+      if(!n){
+            const { rows: branches } = await pool.query("INSERT INTO branches(name,code) VALUES ('QA Hyderabad','HYD'),('QA Vizag','VIZ') RETURNING id");
+            ids.push(...branches.map(b => b.id));
+      }
       if (!n) {
         const { createAccount } = await import("../server/lib/accountWrites.mjs");
         const { hashPassword } = await import("../server/lib/password.mjs");
@@ -102,14 +106,19 @@ test(
           const id = randomUUID(), email = ref.toLowerCase() + "@example.test", password = "local-test-password";
           await createAccount(pool, { id, email, passwordHash: hashPassword(password), role: "partner" });
           await pool.query("INSERT INTO partners(id,user_id,full_name,referral_code,is_active,login_enabled) VALUES ($1,$3,'Agent',$2,true,true)", [id, ref, id]);
+          if (!partners.length) {
+            const denied=await call('/__auth',{action:'signin',email,password},403);
+            assert.match(denied.error,/staff/i,'BUG-12 staff credentials must never create a student session');
+          }
           partners.push({ id, token: (await call("/api/auth/signin", { email, password })).token });
         }
       }
       for (let i = 0; i < (n ? 13 : 6); i++) {
         testIp=i+1;
         const referred = !n && (i === 2 || i === 3);
+        if(referred) await pool.query("UPDATE partners SET branch_id=$1 WHERE id=$2",[ids[i%2],partners[0].id]);
         const { session } = await call("/__auth", {
-          action: "signup",
+          action: "signup", branch_id: !n && !referred ? ids[i%2] : undefined,
           referral_code: referred ? " abc123 " : undefined,
           email: "otp" + i + "@example.test",
           password: "local-test-password",
@@ -233,8 +242,6 @@ test(
           if (!i) {
             const { createAccount } = await import("../server/lib/accountWrites.mjs");
             const { hashPassword } = await import("../server/lib/password.mjs");
-            const { rows: branches } = await pool.query("INSERT INTO branches(name,code) VALUES ('Hyderabad','HYD'),('Vizag','VIZ') RETURNING id");
-            ids.push(...branches.map(b => b.id));
             const password = "local-test-password";
             const passwordHash = hashPassword(password);
             for (const [index, branchIds] of [[ids[0]], [ids[1]], ids, [], [ids[1]], [ids[0]]].entries()) {
@@ -283,9 +290,9 @@ test(
             });
             assert.equal(response.status, status, await response.text());
           };
-          await check(3, true); // A real signup awaiting branch choice survives the global read.
+          await check(3, true); // Signup placement survives the global read.
           token = studentToken;
-          await call("/__branch_choice", { branchId: ids[home] });
+          await call("/__branch_choice", { branchId: ids[away] },403);
           await check(away, false);
           await check(away, false);
           await check(4 + home, false);

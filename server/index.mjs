@@ -32,7 +32,6 @@ import { existsSync } from "fs";
 import { ROOT, PORT, IS_PRODUCTION, assertBootConfig } from "./lib/env.mjs";
 import { migrate } from "./lib/migrate.mjs";
 import { preflight } from "./lib/preflight.mjs";
-import { alignAssignedLeadBranches } from "./lib/branches.mjs";
 import { pool } from "./lib/db.mjs";
 import {adminCoverage} from "./lib/adminCoverage.mjs";
 import { counselorHrEnabled, hrEnabled, telecallerHrEnabled } from "./lib/hrSwitch.mjs";
@@ -199,12 +198,7 @@ async function start() {
     appLog.error("Preflight failed:", error.message || error);
   }
 
-  try {
-    const moved = await alignAssignedLeadBranches();
-    if (moved) appLog.log(`Moved ${moved} assigned lead(s) into their telecaller's branch`);
-  } catch (error) {
-    appLog.error("Lead branch repair failed:", error.message || error);
-  }
+  // Branch changes require an explicit, audited routing decision.
 
   try {
     await sweepVerifiedMerges();
