@@ -47,6 +47,25 @@ test(
       server = app.listen(0, "127.0.0.1");
       await once(server, "listening");
       const origin = "http://127.0.0.1:" + server.address().port;
+      const {refreshSwitches}=await import("../server/lib/switches.mjs");
+      const configKeys=["GMAIL_USER","SMTP_USER","RESEND_API_KEY"];
+      const saved=configKeys.map(k=>process.env[k]);
+      try {
+        process.env.GMAIL_USER=process.env.SMTP_USER="";
+        for(const whatsapp of [true,false]){
+          await refreshSwitches({query:async()=>({rows:[{data:{key:"student_whatsapp_reset",value:whatsapp}}]})});
+          for(const email of [false,true]){
+            process.env.RESEND_API_KEY=email?"QA-test-only":"";
+            const response=await realFetch(origin+"/__auth/recovery-options");
+            assert.equal(response.status,200);
+            assert.equal(response.headers.get("cache-control"),"public, max-age=60");
+            assert.deepEqual(await response.json(),{whatsapp,email});
+          }
+        }
+      } finally {
+        configKeys.forEach((k,i)=>{if(saved[i]===undefined)delete process.env[k];else process.env[k]=saved[i];});
+        await refreshSwitches(pool);
+      }
       let token,
         code,
         sends = 0,

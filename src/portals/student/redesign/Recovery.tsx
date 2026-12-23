@@ -1,4 +1,4 @@
-import {useState,type FormEvent} from 'react';
+import {useEffect,useState,type FormEvent} from 'react';
 import {normalizePhone,strongPassword} from '@shared/identity.mjs';
 import {apiUrl} from '../lib/apiBase';
 import {whatsappLink} from '../lib/contact';
@@ -9,6 +9,28 @@ type Method=typeof methods[number];
 export function Recovery(){
   const [method,setMethod]=useState<Method>(methods[1]);
   const [disabled,disable]=useState<Method[]>([]);
+  const [loading,setLoading]=useState(true);
+  useEffect(()=>{
+    const controller=new AbortController();
+    const timer=setTimeout(()=>controller.abort(),10000);
+    let mounted=true;
+    async function load(){
+      try {
+        const res=await fetch(apiUrl('/__auth/recovery-options'),{signal:controller.signal});
+        const data=res.ok ? await res.json() : {};
+        if(!mounted)return;
+        disable(methods.filter((_,i)=>(i===0?data.whatsapp:data.email)!==true));
+        setMethod(data.email===true?methods[1]:methods[0]);
+      } catch {
+        if(mounted)disable([...methods]);
+      } finally {
+        clearTimeout(timer);
+        if(mounted)setLoading(false);
+      }
+    }
+    void load();
+    return ()=>{mounted=false;clearTimeout(timer);controller.abort();};
+  },[]);
   const [challenge,setChallenge]=useState('');
   const [phone,setPhone]=useState('');
   const [message,setMessage]=useState('');
@@ -69,6 +91,7 @@ export function Recovery(){
       setMessage('Could not connect. Please try again.');
     }finally{setBusy(false);}
   }
+  if(loading)return <p role="status">Checking reset options…</p>;
   if(done)return <p role="status">Password changed. Sign in with your new password.</p>;
   if(!options.length)return <section className="space-y-3">
     <p>Both reset methods are unavailable right now.</p>

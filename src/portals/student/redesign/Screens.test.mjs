@@ -52,6 +52,7 @@ function screen(name,component,props,...expected){
   covered.push(name);
   test(name,()=>{
     const html=renderToStaticMarkup(React.createElement(StaticRouter,{location:name==='SignUp'?'/auth?mode=signup':name==='ResetPassword'?'/auth?mode=reset':'/student'},React.createElement(mod.exports[component],props)));
+    if(name==='ResetPassword')assert.doesNotMatch(html,/reset-email|WhatsApp code|Email reset link/);
     if(component==='UniversityInfoView')assert.doesNotMatch(html,/Tuition:/);
     for(const text of expected)assert.ok(html.includes(text),name+' missing '+text);
   });
@@ -89,7 +90,7 @@ screen('Offline','Connectivity',{initiallyOffline:true},'Reconnect');
 screen('VerifyEmail','EmailDetails',{email:'student@example.test'},'student@example.test','verification by code is unavailable');
 screen('ReferralLanding','ReferralLanding',{},'Checking your link');
 screen('SignUp','Auth',{},'Create account','signup-password','WhatsApp number');
-screen('ResetPassword','Auth',{},'Forgot password','reset-email');
+screen('ResetPassword','Auth',{},'Forgot password','Checking reset options');
 screen('UniversityDetails','UniversityInfoView',{universityId:'u1'},'Costs &amp; intake','All programmes');
 screen('ConsentList','UniversityShortlists',{},'Review consent');
 screen('CallRequested','CallReceipt',{},'Your call request');

@@ -28,6 +28,7 @@ try{
   const page=await browser.newPage({serviceWorkers:'block'});
   page.setDefaultTimeout(30000);
   const errors=[];
+  let availability={whatsapp:true,email:true};
   let branchFailure=false,unavailable=false;
   const resetActions=[];
   const branches=[{id:'viz',city:'Vizag',name:'Beach Road'},{id:'hyd',city:'Hyderabad',name:'Ameerpet'},
@@ -59,6 +60,7 @@ try{
     if(['fonts.googleapis.com','fonts.gstatic.com'].includes(url.hostname))return route.abort();
     if(url.origin!==origin)return route.abort();
     const reply=json=>route.fulfill({json});
+    if(url.pathname==='/__auth/recovery-options')return reply(availability);
     if(url.pathname==='/__branch_choice')throw Error('Unexpected branch change');
     if(url.pathname==='/__auth' && route.request().method()==='POST'){
       const data=route.request().postDataJSON();
@@ -243,6 +245,18 @@ try{
         assert.equal(await button('Email reset link').count(),0);
         await shot('recovery-fallback-'+width);
         unavailable=false;
+        for(const [whatsapp,emailEnabled] of [[true,false],[false,true],[false,false]]){
+          availability={whatsapp,email:emailEnabled};
+          await page.getByRole('tab',{name:'Sign In'}).click();
+          await page.getByRole('tab',{name:'Forgot password'}).click();
+          if(whatsapp)await button('WhatsApp code').waitFor();
+          else if(emailEnabled)await page.locator('#reset-email').waitFor();
+          else await page.getByRole('link',{name:'WhatsApp us',exact:true}).waitFor();
+          assert.equal(await button('WhatsApp code').count(),Number(whatsapp));
+          assert.equal(await button('Email reset link').count(),Number(emailEnabled));
+          if(!whatsapp&&!emailEnabled)assert.equal(await page.locator('#reset-email').count(),0);
+        }
+        availability={whatsapp:true,email:true};
       }
     }
     await page.getByRole('tab',{name:'Sign In'}).click();

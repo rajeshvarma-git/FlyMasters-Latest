@@ -1,5 +1,31 @@
 # Dated development and verification log
 
+## FINAL-LAUNCH
+
+23 Dec 2026 · Release baseline fcbfbcd, confirmed against GitHub main. Deployment reported by release lead. Earlier entries are historical snapshots.
+
+| Merged work | PR and main commit |
+|---|---|
+| JOURNEY-2 and CSP | #58 73ef452 |
+| LAUNCH-A | #62 e271cd6 |
+| Documents V2 | #61 ca09284 |
+| Student redesign and launch | #64 b530270 and #67 70d8d9a |
+| Super Admin switches | #63 9301b93 |
+| LAUNCH-B and cleanup guards | #65 4b78a8a and #66 bab8a97 |
+| Public redesign | #68 77180ec |
+| Staff fixes and branch routing | #70 18b2a84 |
+| Student fixes, branch picker and password recovery | #71 fcbfbcd |
+
+[Release CI](https://github.com/rajeshvarma-git/FlyMasters-Latest/actions/runs/51244852128) produced signed APK and AAB 1.0.2 (3) from fcbfbcd. Both signatures verified locally against the existing certificate. This build predates the two fixes below. Public checks returned HTTP 200 for health, readiness, branches, privacy, terms and deletion. Three branches exposed only id, name and city. Privacy returned report-only CSP. Review Sentry CSP reports and server logs for a week after launch before enforcement.
+
+Development on fix/final-launch from fcbfbcd, no migration or production change.
+
+- 07045d5 adds a rate-limited public GET /__auth/recovery-options with 60-second HTTP cache lifetime. The student form waits for usable methods and offers WhatsApp support if neither is available. Existing 404 and 503 handling remains.
+- 3573920 includes the alphabetically first matching active programme name, one row per university. Search still checks name, course and specialisation. University-only matches do not display a programme.
+- Node 20.20.2 clean npm ci, typecheck, web build and student build passed. Isolated loopback PostgreSQL first run 1,153/1,154. The unauthorized counselor call returned 500 instead of 403 during parallel builds. Cause unconfirmed. The file passed 5/5 alone and the entire repeat passed 1,154/1,154 with zero skipped. No counselor logic or assertions changed.
+- The separate redesign suite initially passed 91/92. Its static reset test required email before availability was known. f4b04ac asserts the loading state and absence of both choices. Repeat 92/92. Combined 1,246/1,246 across the two suites. Synthetic Chrome walkthrough passed 159 checkpoints including both, either and neither recovery option and 404/503 fallback. Actual provider delivery remains untested.
+- [Open decisions and verification owners](GO-NO-GO.md). No live reset, provider configuration, cleanup or document repair performed.
+
 ## BUG-09 review
 
 23 Dec 2026 · Development commit 2827f99. Migration 028 protects the existing active Head Office designation from migration 004. Check for duplicate or inactive designations before rollout. No production migration or backfill ran.

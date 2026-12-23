@@ -43,7 +43,7 @@ import { checkLoginCode, resendLoginCode } from "../lib/loginMfa.mjs";
 import { rowMatches } from "./postgres";
 import { branchAdminFolders, canUseFile, checkMutation, routingMutationError, isBranchAdmin, rowsForFilters, viewerFromRequest, visibleRows, visibleStorageListing } from "./dataPolicy";
 
-const API_PATHS = new Set(["/__local_db", "/__db_health", "/__auth", "/__session", "/__storage", "/__public_media", "/__branches", "/__branch_choice"]);
+const API_PATHS = new Set(["/__local_db", "/__db_health", "/__auth", "/__auth/recovery-options", "/__session", "/__storage", "/__public_media", "/__branches", "/__branch_choice"]);
 const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
 
 export function isApiPath(pathname: string) {
@@ -227,6 +227,13 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
       return;
     }
 
+    if (url === "/__auth/recovery-options") {
+      if (req.method !== "GET") return sendJson(res, 405, {error:"Method not allowed"});
+      if (!await allowedAttempt(getPool(), "recovery-options-ip", clientIp(req), 300))
+        return sendJson(res, 429, {error:"Too many requests. Please try again later."});
+      res.setHeader("Cache-Control", "public, max-age=60");
+      return sendJson(res, 200, {whatsapp:whatsappResetEnabled(), email:isEmailConfigured()});
+    }
     if(url==="/__auth" && parsed.searchParams.has("token")){
       sendJson(res,400,{error:"Use the Authorization header."});return;
     }
