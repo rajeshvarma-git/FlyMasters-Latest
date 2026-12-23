@@ -9,7 +9,7 @@ Tested live at 8ad3760. Causes confirmed in code. Screenshots are kept outside t
 - **Documents:** Accepted files stay locked, rejected files show the reason and Re-upload.
 - **Applications:** Only the counselor changes status, and the student gets one matching update each time.
 - **Shortlist:** Student choices and counselor picks stay separate, and consent comes before applying.
-- **Leads and calls:** Assignment, transfer and conversion keep the full history and the owner.
+- **Leads and calls:** Staff can add a lead by hand. Assignment, transfer and conversion keep the full history and the owner.
 - **Branches:** Staff see only their branches, and unplaced students appear in To route.
 - **Side menu:** The left menu stays visible on every staff page, including student and lead profiles.
 - **Sign-in:** Phone, email, WhatsApp code and Forgot password all work.
@@ -151,6 +151,14 @@ Severity: High · Batch 1 · Status: Open
 - Seen: In the Counselor portal, My Students, View profile covers the whole screen. The left menu disappears and the only way out is the X.
 - Cause: The profile is a white layer placed over the page, not a page of its own. It is the only staff screen built this way. It also shows the destination, subject and score twice.
 - Fix: Make it a normal page inside the portal, with the left menu, a Back link and its own address. Show each detail once.
+
+### BUG-36 · Admins cannot add a lead by hand
+
+Severity: High · Batch 1 · Status: Open
+
+- Seen: There is no Add lead button on the Admin or Super Admin Leads page, so walk-in and phone enquiries cannot be entered.
+- Cause: The server can already save a lead for Admins, but the old form was switched off in the code when the portals were joined in September and never replaced. Telecallers do have the button, in My queue. Counselors were blocked on purpose on 28 September. The telecaller form also insists on an email, which walk-in students may not have.
+- Fix: Add the button and form for Super Admin, Admin and Branch Head. Phone is required and email is optional, in both forms. Choose source, branch and telecaller. If the person already exists, show a link to that record.
 
 ## Web design
 
