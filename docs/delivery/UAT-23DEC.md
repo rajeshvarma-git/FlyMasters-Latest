@@ -4,7 +4,7 @@ Tested live at 8ad3760. Causes confirmed in code. Screenshots are kept outside t
 
 ## Must keep working
 
-- **Notifications:** Each type opens its own page for the right student, once per person, with popup and sound.
+- **Notifications:** Each type opens its own page for the right student, once per person, with popup and sound. Read notices stay read after a refresh.
 - **Chat:** Student, AI and counselor messages arrive in order, and the AI stays quiet when staff replied.
 - **Documents:** Accepted files stay locked, rejected files show the reason and Re-upload.
 - **Applications:** Only the counselor changes status, and the student gets one matching update each time.
@@ -41,6 +41,14 @@ Severity: High · Batch 1 · Status: Open
 - Seen: New documents and messages arrive silently. Sound used to work.
 - Cause: New documents and chat messages are only written to the bell list. They never reach the popup and sound queue. The chat sound was also removed on 19 Dec with old chat screens that were thought to be unused.
 - Fix: Staff: popup and sound for new documents and messages. Students: popup and sound for a new message, a document decision or an application change. Browsers only play sound after the person has clicked once on the page.
+
+### BUG-37 · Telecaller: Mark all read does not stick
+
+Severity: High · Batch 1 · Status: Open
+
+- Seen: The telecaller presses Mark all read. The two notifications clear, then come back as unread with the red count.
+- Cause: The page sends an empty request and the server expects the word "all". The server marks nothing but still replies OK, so the page shows them as read until its next refresh, within 30 seconds. The existing test sent the right request, so it never caught what the page really sends.
+- Fix: Send the correct request and make the server refuse an empty one. Opening a notification should also mark it read, as it does for Admin and Counselor.
 
 ## Matches
 
