@@ -1,0 +1,107 @@
+diff --git a/src/portals/student/components/dashboard/student/StudentApplications.tsx b/src/portals/student/components/dashboard/student/StudentApplications.tsx
+index e579d13..dd7ee8a 100644
+--- a/src/portals/student/components/dashboard/student/StudentApplications.tsx
++++ b/src/portals/student/components/dashboard/student/StudentApplications.tsx
+@@ -67,7 +67,7 @@ function JourneyBar({ status }: { status: string }) {
+   }
+   const rejected = status === 'rejected';
+   return (
+-    <ol className="grid grid-cols-4 gap-1" aria-label="Application progress">
++    <ol className="flex flex-wrap gap-1 [&>li]:min-w-min [&>li]:flex-1 [&>li]:basis-0" aria-label="Application progress">
+       {JOURNEY_STEPS.filter(step => step.id !== "enrolled").map((step, i) => {
+         const done = i < index || (i === index && status === 'offer_accepted');
+         const current = i === index && !done;
+diff --git a/src/portals/student/components/dashboard/student/StudentDashboard.tsx b/src/portals/student/components/dashboard/student/StudentDashboard.tsx
+index b4286ae..ce9cae5 100644
+--- a/src/portals/student/components/dashboard/student/StudentDashboard.tsx
++++ b/src/portals/student/components/dashboard/student/StudentDashboard.tsx
+@@ -231,8 +231,8 @@ export function StudentDashboard() {
+       )}
+       {/* 2. Recommended universities (same as the chat) */}
+       <section>
+-        <div className="mb-3 flex items-end justify-between gap-2">
+-          <div>
++        <div className="mb-3 flex flex-wrap items-end justify-between gap-2 sm:flex-nowrap">
++          <div className="w-full min-w-0 sm:w-auto">
+             <h2 className="text-lg font-semibold">Recommended for you</h2>
+             <p className="text-xs text-muted-foreground">Course matches use your destination, intended degree and subject. Country-only suggestions need course review. Confirm eligibility, fees and intake with your counselor.</p>
+           </div>
+@@ -278,17 +278,17 @@ export function StudentDashboard() {
+ 
+ 
+       {/* 4. Counters */}
+-      <div className="grid grid-cols-3 gap-3">
++      <div className="grid gap-3 sm:grid-cols-3">
+         {[
+           { icon: Heart, label: 'Saved universities', value: counts?.saved, to: '/student/universities' },
+           { icon: FileText, label: 'Documents', value: counts?.documents, to: '/student/documents' },
+           { icon: List, label: 'Applications', value: counts?.applications, to: '/student/applications' },
+         ].map((s) => (
+-          <Link key={s.label} to={s.to} className="rounded-xl border border-border/60 bg-card p-4 shadow-sm hover:bg-muted/40">
+-            <s.icon className="h-4 w-4 text-primary" />
+-            <p className="mt-2 text-2xl font-bold leading-none">{s.value ?? '—'}</p>
+-            <p className="mt-1 text-xs text-muted-foreground">{s.label}</p>
+-            {s.label === 'Applications' && applicationLabels.map((label, i) => <p key={i} className="mt-1 break-words text-xs">{label}</p>)}
++          <Link key={s.label} to={s.to} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border/60 bg-card p-4 shadow-sm hover:bg-muted/40">
++            <s.icon className="h-4 w-4 shrink-0 text-primary" />
++            <p className="text-2xl font-bold leading-none">{s.value ?? '—'}</p>
++            <p className="text-sm text-muted-foreground">{s.label}</p>
++            {s.label === 'Applications' && applicationLabels.map((label, i) => <p key={i} className="w-full min-w-0 break-words text-xs">{label}</p>)}
+           </Link>
+         ))}
+       </div>
+diff --git a/src/portals/student/components/dashboard/student/StudentUniversities.tsx b/src/portals/student/components/dashboard/student/StudentUniversities.tsx
+index 7e0e8b9..664e302 100644
+--- a/src/portals/student/components/dashboard/student/StudentUniversities.tsx
++++ b/src/portals/student/components/dashboard/student/StudentUniversities.tsx
+@@ -277,8 +277,8 @@ export function StudentUniversities() {
+           <ol className="space-y-2" aria-live="polite">
+             {[...favoriteIds].map((id, i) => {
+               const name = names[id] || 'Unavailable university';
+-              return <li key={id} className="flex items-center gap-2">
+-                <span className="flex-1">{i + 1}. {name}</span>
++              return <li key={id} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
++                <span className="w-full min-w-0 sm:w-auto sm:flex-1">{i + 1}. {name}</span>
+                 {[-1, 1].map(delta => (
+                   <Button key={delta} size="sm" variant="outline"
+                     aria-label={`Move ${name} ${delta < 0 ? 'up' : 'down'}`}
+diff --git a/src/portals/student/redesign/Journey.tsx b/src/portals/student/redesign/Journey.tsx
+index 85babed..f96891f 100644
+--- a/src/portals/student/redesign/Journey.tsx
++++ b/src/portals/student/redesign/Journey.tsx
+@@ -35,9 +35,9 @@ export function Journey({statuses,expanded=false}:{statuses:string[];expanded?:b
+   return <details open={expanded} className="fm-panel">
+     <summary className="cursor-pointer list-none">
+       <span className="flex justify-between font-bold">Your journey <span className="text-sm text-blue-700">Step {stage+1} of 5 ›</span></span>
+-      <span className="grid grid-cols-5 gap-1 text-center text-xs mt-4">
++      <span className="flex flex-wrap gap-x-1 gap-y-2 text-center text-xs mt-4">
+         {stages.map(([label],i)=><span key={label} aria-current={i===stage?'step':undefined}
+-          className={i===stage?'font-bold text-blue-700':''}>
++          className={'min-w-min flex-1 basis-0 '+(i===stage?'font-bold text-blue-700':'')}>
+           <span className={'block h-1.5 rounded-full mb-2 '+(i<stage||accepted&&i===3?'bg-emerald-600':i===stage?'bg-blue-600':'bg-slate-200')}/>
+           {label}{i<stage||accepted&&i===3?' ✓':''}
+           {i===4&&<small className="block">Coming soon</small>}
+diff --git a/src/portals/student/redesign/student.css b/src/portals/student/redesign/student.css
+index efc9969..ae85eb3 100644
+--- a/src/portals/student/redesign/student.css
++++ b/src/portals/student/redesign/student.css
+@@ -13,8 +13,9 @@
+   --foreground:216 50% 12%; --muted-foreground:217 18% 40%; --background:216 38% 97%;
+   font-family:var(--font);
+   color:var(--ink);background:var(--paper);min-height:100dvh;
+-  font-size:15px;line-height:1.55;overflow-wrap:anywhere;
++  font-size:15px;line-height:1.55;overflow-wrap:break-word;
+ }
++.fm main :is(p,h1,h2,h3,dd,li){overflow-wrap:break-word}
+ .fm :is(button,select,input:not([type=checkbox],[type=radio],[type=hidden],[type=file]),[role=tab]) {min-height:var(--target)}
+ .fm :is(button,a):focus-visible {outline:3px solid var(--link);outline-offset:3px}
+ .fm :is(button,input,select,textarea){border-radius:var(--radius)}
+@@ -105,7 +106,7 @@ body:has(.fm-shell .fm-tabs) #fm-error-ref {
+     min-height: var(--target);
+     min-width: var(--target);
+   }
+-  :is(.fm-shell,.fm-access,.fm-entry,.fm-sheet) a[href]:not(.flex,.grid,.block,.inline-flex,.fm-tabs a) {
++  :is(.fm-shell,.fm-access,.fm-entry,.fm-sheet) a[href]:not(.flex,.grid,.block,.inline-flex,.fm-tabs a,:has(> :is(p,div,section,article,h1,h2,h3))) {
+     display:inline-flex;
+     align-items:center;
+   }

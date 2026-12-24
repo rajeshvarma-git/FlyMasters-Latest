@@ -1061,3 +1061,13 @@ Clean npm ci, Node 20, typecheck and web and student-native builds passed. Initi
 Initial suite reported 1,151 passes and four failures including the file-level failure. A signup connection timeout passed on retry. The alert fixture lacked a branch and the queue fixture expected unconditional rejection of unbranched conversions. Updated both to exercise the new branch rule, preserving rejected wrong callers and incomplete qualification. Focused reruns passed.
 
 Final verification with clean npm ci, Node 20.20.2 and NODE_ENV=test passed 1,154/1,154 with zero skips. Typecheck, build and build:student passed. The original failed file no longer counted separately.
+
+## Resolution plan and monitoring check
+
+24 Dec 2026 · docs/uat-23dec · documentation only, no product code. Baseline `8ad3760`. Merged the QA register (BUG-01 to BUG-95) with new findings in [resolution/](resolution/README.md).
+
+- Local copy with a stand-in Sentry receiver: an unreadable table behind a silent catch answered 200 with no event in 3 of 3 tries. Handled 500s sent `api_failure` without a cause.
+- Live: one public search crash was accepted by the web Sentry project (HTTP 200). The Sentry project was not opened, so alert delivery is unproved.
+- `phone-layout.patch` applies to `8ad3760`. 92/92 student redesign tests and typecheck pass. Not checked on a phone.
+
+Next pass condition: step 0 and step 1 merged with approval and retested live.

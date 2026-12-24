@@ -69,6 +69,7 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 
 | Batch | What | Status | Commit / PR | Live-verified |
 |---|---|---|---|---|
+| RESOLUTION (24 Dec) | One plan for all open bugs, by feature: [resolution/README.md](resolution/README.md) | Planned, no code yet | docs/uat-23dec | No |
 | R4, AUTH, Tabs/mobile | Speed, layouts, identity rules, per-tab sessions | Merged | #48–#50 | Partly |
 | FIX-C1–C5 + CAT1–6 | Counselor 500 (Node 20), catalogue v2 | Merged | #51 `5134ed3` | Yes (counselor state 200) |
 | CAT7 + HIST1–11 | Catalogue reads, history/transfer/conversion credit | Merged | #52 `6cceccd` | Not yet (HIST visible recheck pending) |

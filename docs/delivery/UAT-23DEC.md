@@ -1,5 +1,7 @@
 # UAT issue log, 23 December 2026
 
+> **Superseded 24 Dec.** Use [resolution/BUGS.md](resolution/BUGS.md). The BUG numbers and batches below clash with the main list and are retired. Only "Must keep working" still applies.
+
 Tested live at 8ad3760. Causes confirmed in code. Screenshots are kept outside this public repository.
 
 ## Must keep working
