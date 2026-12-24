@@ -1,5 +1,22 @@
 # Dated development and verification log
 
+## Step 0 monitoring
+
+24 Dec 2026 · 06c85b8 on fix/step-0-monitoring from main 8ad3760 (#72). Development only. No schema changes, dependencies, deployment, live sends or settings changes.
+
+| Issue | Local evidence | Remaining acceptance |
+|---|---|---|
+| BUG-117 | scripts/monitoring-browser.mjs forced one error at each of five portal paths using the shared boundary and real browser SDK. Loopback receiver checked one event per path, matching reference and redaction. | Verify actual production projects and Android. |
+| BUG-118 | tests/monitoring.test.mjs checks matching response and header references, cause retention and safe responses. Existing operations tests cover SDK scrubbing. | Check an approved test error in Sentry. |
+| BUG-119 | tests/integrity.db.test.mjs made three tables unavailable separately. Two non-office branches got failed Admin state reads. Restoring tables and reloading returned only the expected branch lead. | QA checks the displayed error and Retry. |
+| BUG-120 | Synthetic send, failed check and late scheduler tick tests. No provider contact. | Confirm routing to on-call and external missed-job monitoring. |
+| BUG-121 | Three ten-second samples on one route crossed the five-minute threshold despite unrelated fast traffic. Expired samples excluded. | Review route alerts on representative traffic. |
+| BUG-122 | All ten aggregate rules fired on isolated PostgreSQL with missing fields, duplicate names and misplaced work. An unchanged repeat emitted no further alerts. | Review baseline counts with client. No records repaired. |
+
+Initial signal and handler checks failed before implementation. The first suite found a UUID lookup relying on a swallowed exception and policy units relying on failed database reads. Corrected the lookup and supplied explicit empty policy fixtures. The first local browser receiver also needed a newline parser correction. Node 20.20.2 with isolated PostgreSQL passed 1,165/1,165 on the complete rerun, zero skips. Separate student suite 92/92. Typecheck, web and student builds passed. Five local browser crash probes passed.
+
+The 23 Dec UAT preservation list was reviewed. The suite does not replace live workflow QA or client acceptance. [Monitoring inventory](observability.md#step-0-coverage).
+
 ## FINAL-LAUNCH
 
 23 Dec 2026 · Release baseline fcbfbcd, confirmed against GitHub main. Deployment reported by release lead. Earlier entries are historical snapshots.
