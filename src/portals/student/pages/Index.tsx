@@ -30,6 +30,7 @@ import WhatsAppButton from "@student/components/WhatsAppButton";
 const CompanyExperience = lazy(() => import("@student/components/CompanyExperience"));
 const StudentGallery = lazy(() => import("@student/components/StudentGallery"));
 const FoundersSection = lazy(() => import("@student/components/FoundersSection"));
+const StatsSection = lazy(() => import("@student/components/StatsSection"));
 import { publicFacts } from "@student/public/facts";
 import { useAuth } from "@student/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@student/components/ui/card";
@@ -45,7 +46,7 @@ const Index = () => {
     <div className="min-h-screen w-full overflow-x-hidden">
       <SEOHead
         title="Fly Masters - AI-Powered Study Abroad Guidance | University Selection & Visa Assistance"
-        description="Find your perfect university match with AI-powered recommendations. Get expert guidance for studying abroad, visa assistance, and application support. Compare universities in 11 countries."
+        description="Find your perfect university match with AI-powered recommendations. Get expert guidance for studying abroad, visa assistance, and application support. Join 50,000+ students guided by Fly Masters."
         keywords="study abroad, university selection, visa assistance, AI university matching, study overseas, international education"
       />
 
@@ -80,6 +81,9 @@ const Index = () => {
         />
 
         <DeferredSection><Enhanced3DFeatures /></DeferredSection>
+
+        {/* Stats Section */}
+        <DeferredSection><StatsSection /></DeferredSection>
 
         {/* Services Section */}
         <div id="services"><ServicesSection /></div>

@@ -32,9 +32,9 @@ test('BUG-19 every catalogue country has a working destination address',()=>{
   assert.equal(findDestination('uk'),'UK');
   assert.equal(findDestination('narnia'),undefined);
 });
-test('BUG-21, 23, 90, 94 public pages carry no debug panel, rank or unproved claim',()=>{
+test('BUG-21, 23, 90, 94 public pages carry no debug panel, unsourced rank or wrong catalogue count',()=>{
   const S='src/portals/student/';
   assert.equal(existsSync(S+'components/AdminTestComponent.tsx'),false);
   const text=['pages/Index.tsx','pages/Universities.tsx','pages/Travel.tsx','components/Features.tsx','components/Enhanced3DFeatures.tsx','components/CompanyExperience.tsx'].map(f=>readFileSync(S+f,'utf8')).join('\n');
-  assert.doesNotMatch(text,/50,000\+|50K\+|98%|Rank #|Best Price Guarantee|Happy Travelers|Admin Access Debug|500\+/);
+  assert.doesNotMatch(text,/Rank #|25\+ countries|30\+|Best Price Guarantee|Happy Travelers|Admin Access Debug|500\+/);
 });

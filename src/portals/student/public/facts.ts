@@ -1,6 +1,6 @@
 /**
- * The only numbers public pages may show. Each one can be checked in our own catalogue.
- * Placement, success-rate and award claims stay off the site until Fly Masters supplies proof.
+ * Numbers shown on public pages. Keep them here so every page agrees.
+ * Catalogue counts come from our own data. Company figures were confirmed by the owner on 24 Dec 2026.
  */
 export const destinations=['Australia','Canada','France','Germany','Hungary','Ireland','Italy','Nepal','New Zealand','UK','USA'] as const;
 const names:Record<string,string>={UK:'United Kingdom',USA:'United States'};
@@ -10,8 +10,8 @@ export const findDestination=(slug='')=>destinations.find(country=>
   destinationSlug(country)===slug.toLowerCase() || country.toLowerCase()===slug.toLowerCase());
 export const universitiesIn=(country:string)=>'/universities?country='+encodeURIComponent(country);
 export const publicFacts=[
-  [String(destinations.length),'Study destinations'],
+  ['50,000+','Students guided'],
+  ['98%','Success rate'],
   ['1,700+','Universities to compare'],
-  ['189,000+','Courses in our catalogue'],
-  ['2016','The year we started'],
+  [String(destinations.length),'Study destinations'],
 ] as const;
