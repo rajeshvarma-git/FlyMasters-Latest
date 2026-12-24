@@ -111,7 +111,7 @@ export function TransferWorkPanel({
       }
       const res = await api<Result>(`/transfer-work/${encodeURIComponent(personId)}`, {
         method: "POST",
-        body: { toUserId: receiver.id, kind, leadIds: [...picked], reason: reason.trim() },
+        body: { toUserId: receiver.id, destination: receiver.destination, kind, leadIds: [...picked], reason: reason.trim() },
       });
       // Shared data first, so no page still shows the old owner once "Moved" appears.
       await refreshStore();
@@ -152,7 +152,7 @@ export function TransferWorkPanel({
               </option>
             ))}
             {approvalReceivers.length > 0 && (
-              <optgroup label="Another branch · Super Admin approval required">
+              <optgroup label="Another branch">
                 {approvalReceivers.map((r) => (
                   <option key={optionKey(r)} value={optionKey(r)}>{r.branchName} · {r.name} · {r.role === "counselor" ? "Counselor" : "Telecaller"}</option>
                 ))}
@@ -176,7 +176,7 @@ export function TransferWorkPanel({
         ) : (
           <div role="group" aria-label="Confirm transfer" className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 px-3 py-2">
             <span className="text-sm text-navy-900">
-              Move <b>{picked.size} {word}{picked.size === 1 ? "" : "s"}</b> from <b>{personName}</b> to <b>{receiver?.name}</b>{receiver?.destination && ` in ${receiver.branchName} after Super Admin approval`}?
+              Move <b>{picked.size} {word}{picked.size === 1 ? "" : "s"}</b> from <b>{personName}</b> to <b>{receiver?.name}</b>{receiver?.destination && ` in ${receiver.branchName}${receiver.needsApproval ? " after approval by the receiving Branch Head or Super Admin" : " immediately"}`}?
             </span>
             <Button size="sm" disabled={busy} onClick={() => void submit()}>{busy ? "Sending…" : receiver?.needsApproval ? "Yes, ask the owner" : "Yes, transfer"}</Button>
             <Button size="sm" variant="secondary" disabled={busy} onClick={() => setConfirming(false)}>Cancel</Button>

@@ -56,8 +56,15 @@ function report(id:string|null) {
   timer=window.setTimeout(()=>box?.remove(),10000);
   if(!id && config.dsn) sdk.captureMessage('Network failure',{tags:{ref,portal}});
 }
+// A browser may reject pending requests just before pagehide, even with TypeError.
+// Invalidate old requests across back/forward cache restores as well as unloads.
+let pageGeneration=0;
+let leaving=false;
+window.addEventListener('pagehide',()=>{leaving=true;pageGeneration++});
+window.addEventListener('pageshow',()=>{leaving=false});
 const original=window.fetch.bind(window);
 window.fetch=async (...args)=>{
+  const generation=pageGeneration;
   const input=args[0];
   const api=/^\/(api\/|__)/.test(new URL(input instanceof Request ? input.url : String(input),location.href).pathname);
   try {
@@ -65,7 +72,12 @@ window.fetch=async (...args)=>{
     if(api && showReference(response.status)) report(response.headers.get('X-Request-Id'));
     return response;
   } catch(error) {
-    if(api && showReference(null,(error as Error)?.name)) report(null);
+    const signal=args[1]?.signal ?? (input instanceof Request ? input.signal : undefined);
+    if(api && !signal?.aborted && showReference(null,(error as Error)?.name)){
+      window.setTimeout(()=>{
+        if(!leaving && generation===pageGeneration) report(null);
+      },250);
+    }
     throw error;
   }
 };

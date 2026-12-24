@@ -1067,7 +1067,7 @@ router.get("/api/student/checklists", anySession, async (req, res) => {
         ORDER BY created_at DESC LIMIT 1`,
       [String(req.user.id), String(req.user.email || "")],
     );
-    const lead = found[0] ? { id: found[0].id, ...found[0].data } : null;
+    const lead = found[0] ? { ...found[0].data, id: found[0].id, branch_id:found[0].branch_id } : null;
 
     if (!lead) {
       // Not yet a CRM record — a brand new signup. Say so plainly rather than

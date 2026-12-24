@@ -19,7 +19,7 @@ export async function requirements(db, lead, lock = false) {
       JOIN pinned_checklist_items i ON i.student_checklist_id=c.id
       WHERE c.student_id=$1 AND c.is_active ORDER BY c.activated_at,i.id` +
       (lock ? " FOR SHARE OF c" : ""), [lead.id]),
-    db.query(`SELECT r.id,r.data,m.master_id,m.conflict FROM app_records r
+    db.query(`SELECT r.id,r.data,r.branch_id,m.master_id,m.conflict FROM app_records r
       LEFT JOIN document_setup_map m ON m.setup_id=r.id WHERE r.table_name='document_checklists'`),
     db.query(`SELECT r.id,r.table_name,r.data,r.created_at,
       EXISTS(SELECT 1 FROM app_storage a WHERE a.path=r.data->>'file_path' AND length(a.data_url)>0) AS stored
@@ -28,7 +28,7 @@ export async function requirements(db, lead, lock = false) {
           (r.data->>'student_id'=ANY($1) OR r.data->>'lead_id'=ANY($1)))
       ORDER BY r.updated_at DESC`, [ids]),
   ]);
-  const types = setup.rows.map(r=>({...r.data,id:r.id,master:r.master_id,conflict:r.conflict}));
+  const types = setup.rows.map(r=>({...r.data,branch_id:r.branch_id,id:r.id,master:r.master_id,conflict:r.conflict}));
   const hidden = staffOnlyDocumentTypes(types,target);
   const enabled = records.rows.some(r=>r.table_name==="student_country_document_approvals" && r.data.enabled);
   const authorization = records.rows.find(r=>r.table_name==="student_document_upload_authorizations")?.data;

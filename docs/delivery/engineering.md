@@ -1,5 +1,13 @@
 # Architecture and developer handoff
 
+## Step 1 branch ownership and dates · proposed for review
+
+Migration 029 resolves student work by case or account identifier and messages through their conversation. Unplaced work stays unplaced with its case until routing. An exact case ID takes precedence. Multiple cases for one account can supply a branch only by agreement. Otherwise preserve the supplied branch or null and count the conflicting account in the integrity check. Ordinary saves take a key-share lock so same-branch reassignment can proceed. A branch change takes an exclusive row lock and updates dependent records in the transaction. An unassigned private thread can keep its history with a null counselor.
+
+Initial placement of an unassigned or unconfirmed default case uses the existing routing permissions, independently of the transfer switch. For confirmed cases, Change branch and Transfer work share transfer_requests. Super Admin moves commit the accepted request, audit trail, work and notifications in one transaction. Admin and Branch Head requests wait for a Super Admin or receiving Branch Head to decide under a row lock. A competing decision returns 409. Pending and declined transfers preserve ownership. The student read path uses the stored branch and creation time. A missing date stays unknown.
+
+Run `node scripts/branch-work-preview.mjs` with an authorized read-only DATABASE_URL for a consistent inventory. It rolls back and has no apply mode. Keep identifiers private. See [test evidence](evidence.md#step-1-branches-and-dates).
+
 ## BUG-09 routing · 23 Dec 2026
 
 Migration 028 constrains the existing branches.is_head_office flag from migration 004 to at most one active branch. It preserves the current designation and creates no branch. Before migrating, check for multiple marked branches or an inactive marked branch. Either condition must be reviewed before the constraints can be installed. The original review version of 028 was never deployed to main. Rebuild disposable databases that ran that draft before retesting. Placement and confirmation live on the student_leads app record and synchronize to the SQL mirror. Existing provenance is inferred where older records lack it.

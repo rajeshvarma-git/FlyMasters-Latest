@@ -950,18 +950,24 @@ router.get("/api/counselor/me/features", counselorAuth, (_req, res) => {
   res.json({ hr: counselorHrEnabled() });
 });
 
+import {staffHomeBranch} from "../lib/staffHomeBranch.mjs";
+
 router.post("/api/counselor/leave", counselorAuth, async (req, res) => {
   if (!counselorHrEnabled()) return hrOff(res);
+  const branch = await staffHomeBranch(req.user.id);
+  if (!branch) return res.status(409).json({error:"Ask your Admin to assign a branch first."});
   await pool.query(
-    `INSERT INTO counselor_leave_requests (counselor_id, leave_type, start_date, end_date, reason, total_days, status)
-     VALUES ($1,$2,$3,$4,$5,$6,'pending')`,
-    [sqlCounselorKey(req.user.id), req.body.leave_type, req.body.start_date, req.body.end_date, req.body.reason, req.body.total_days],
+    `INSERT INTO counselor_leave_requests (counselor_id, leave_type, start_date, end_date, reason, total_days, status, branch_id)
+     VALUES ($1,$2,$3,$4,$5,$6,'pending',$7)`,
+    [sqlCounselorKey(req.user.id), req.body.leave_type, req.body.start_date, req.body.end_date, req.body.reason, req.body.total_days, branch],
   );
   res.json({ ok: true });
 });
 
 router.post("/api/counselor/attendance", counselorAuth, async (req, res) => {
   if (!counselorHrEnabled()) return hrOff(res);
+  const branch = await staffHomeBranch(req.user.id);
+  if (!branch) return res.status(409).json({error:"Ask your Admin to assign a branch first."});
   const date = String(req.body.date || "").slice(0, 10);
   const clockIn = String(req.body.clock_in || "").slice(0, 8);
   const existing = await pool.query(
@@ -972,10 +978,10 @@ router.post("/api/counselor/attendance", counselorAuth, async (req, res) => {
   // No ON CONFLICT: the table has no unique (counselor_id, date) index on every database,
   // and an unmatched ON CONFLICT is a hard error that took the whole API down.
   await pool.query(
-    `INSERT INTO counselor_attendance (counselor_id, date, clock_in, status)
-     SELECT $1, $2, $3, 'present'
+    `INSERT INTO counselor_attendance (counselor_id, date, clock_in, status, branch_id)
+     SELECT $1, $2, $3, 'present', $4
       WHERE NOT EXISTS (SELECT 1 FROM counselor_attendance WHERE counselor_id = $1 AND date = $2)`,
-    [sqlCounselorKey(req.user.id), date, clockIn],
+    [sqlCounselorKey(req.user.id), date, clockIn, branch],
   );
   res.json({ ok: true });
 });

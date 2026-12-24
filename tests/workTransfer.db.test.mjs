@@ -133,7 +133,7 @@ test("a branch admin moves a leaver's leads to a colleague in the same branch, w
   assert.equal((await audits("staff.transfer_work")).length >= 1, true);
 });
 
-test("a branch Admin cannot move work to another branch; the Super Admin can, through the new or the old screen", { skip }, async () => {
+test("owner handover records a decision while legacy reassignment remains local", { skip }, async () => {
   const leaver = await makeStaff("telecaller", B1);
   const elsewhere = await makeStaff("telecaller", B2);
   await lead("X-1", { assigned_telecaller_id: leaver.id, branch_id: String(B1) });
@@ -150,17 +150,14 @@ test("a branch Admin cannot move work to another branch; the Super Admin can, th
     actor: SUPER, params: { id: leaver.id },
     body: { toUserId: elsewhere.id, kind: "telecalling", leadIds: ["X-1"], reason: "Moving" },
   });
-  assert.equal(viaNew.code, 200, JSON.stringify(viaNew.body));
-  assert.deepEqual(viaNew.body.movedIds, ["X-1"]);
-  const x1 = await leadRow("X-1");
-  assert.equal(x1.assigned_telecaller_id, elsewhere.id);
-  assert.equal(String(x1.branch_id), String(B2), "the lead should follow its new owner into their branch");
-
+  assert.equal(viaNew.code,200,JSON.stringify(viaNew.body));
+  assert.equal(viaNew.body.pending,false);
+  assert.deepEqual(viaNew.body.movedIds,["X-1"]);
+  assert.equal((await leadRow("X-1")).assigned_telecaller_id, elsewhere.id);
+  assert.equal(String((await leadRow("X-1")).branch_id),String(B2));
   const viaOld = await run(h.oldTelecallerTransfer, { actor: SUPER, params: { id: leaver.id }, body: { targetTelecallerId: elsewhere.id } });
-  assert.equal(viaOld.code, 200, JSON.stringify(viaOld.body));
-  const x2 = await leadRow("X-2");
-  assert.equal(x2.assigned_telecaller_id, elsewhere.id);
-  assert.equal(String(x2.branch_id), String(B2));
+  assert.equal(viaOld.code,403);
+  assert.equal((await leadRow("X-2")).assigned_telecaller_id, leaver.id);
 });
 
 test("a branch admin cannot open another branch's people", { skip }, async () => {
@@ -195,17 +192,17 @@ test("a counselor's students go only to another counselor in the branch", { skip
   assert.ok([next.id, next.counselorId].includes(moved), `student went to ${moved}`);
 });
 
-test("the Super Admin's transfer takes every record, including ones from other branches or with none", { skip }, async () => {
+test("mixed work keeps other branches pending a separate request", { skip }, async () => {
   const leaver = await makeStaff("telecaller", B1);
   const colleague = await makeStaff("telecaller", B1);
   await lead("Y-1", { assigned_telecaller_id: leaver.id, branch_id: String(B1) });
   await lead("Y-2", { assigned_telecaller_id: leaver.id, branch_id: String(B2) });
   const r = await run(h.transfer, { actor: SUPER, params: { id: leaver.id }, body: { toUserId: colleague.id, kind: "telecalling", reason: "Rebalance" } });
   assert.equal(r.code, 200, JSON.stringify(r.body));
-  assert.deepEqual([...r.body.movedIds].sort(), ["Y-1", "Y-2"]);
-  assert.deepEqual(r.body.skipped, []);
-  assert.equal((await leadRow("Y-2")).assigned_telecaller_id, colleague.id);
-  assert.equal(String((await leadRow("Y-2")).branch_id), String(B1), "the record should land in the receiver's branch");
+  assert.deepEqual(r.body.movedIds, ["Y-1"]);
+  assert.equal(r.body.skipped[0].reason,"other_branch");
+  assert.equal((await leadRow("Y-2")).assigned_telecaller_id, leaver.id);
+  assert.equal(String((await leadRow("Y-2")).branch_id), String(B2));
   assert.equal(String((await leadRow("Y-1")).branch_id), String(B1));
 });
 
@@ -228,8 +225,8 @@ test("the page's receiver list offers only active colleagues from the same branc
   assert.ok(!ids.includes(leaver.id), "the person was offered their own work");
 
   const owner = await run(h.receivers, { actor: SUPER, params: { id: leaver.id }, query: { kind: "counseling" } });
-  assert.ok(owner.body.receivers.map((r) => r.id).includes(elsewhere.id), "the Super Admin should be offered a counselor in another branch");
-  assert.equal(owner.body.allowCrossBranch, true);
+  assert.ok(owner.body.approvalReceivers.map((r) => r.id).includes(elsewhere.id), "the Super Admin should be offered a counselor in another branch");
+  assert.equal(owner.body.allowCrossBranch, false);
 
   const leads = await run(h.receivers, { actor: branchAdmin(), params: { id: leaver.id }, query: { kind: "telecalling" } });
   const leadIds = leads.body.receivers.map((r) => r.id);
@@ -239,12 +236,12 @@ test("the page's receiver list offers only active colleagues from the same branc
 
 test("the Super Admin can undo a whole transfer; records changed since are left alone", { skip }, async () => {
   const leaver = await makeStaff("telecaller", B1);
-  const colleague = await makeStaff("telecaller", B2);
+  const colleague = await makeStaff("telecaller", B1);
   await lead("U-1", { assigned_telecaller_id: leaver.id, branch_id: String(B1) });
   await lead("U-2", { assigned_telecaller_id: leaver.id, branch_id: String(B1) });
   const moved = await run(h.transfer, { actor: SUPER, params: { id: leaver.id }, body: { toUserId: colleague.id, kind: "telecalling", reason: "Test undo" } });
   assert.equal(moved.code, 200, JSON.stringify(moved.body));
-  assert.equal(String((await leadRow("U-1")).branch_id), String(B2));
+  assert.equal((await leadRow("U-1")).assigned_telecaller_id, colleague.id);
 
   // U-2 is reassigned by someone else afterwards; undo must not trample that.
   await db.jsonUpsert("student_leads", { ...(await leadRow("U-2")), assigned_telecaller_id: "someone-else" });
@@ -259,7 +256,7 @@ test("the Super Admin can undo a whole transfer; records changed since are left 
   assert.equal(undone.body.restored, 1);
   assert.equal(undone.body.leftAlone, 1);
   assert.equal((await leadRow("U-1")).assigned_telecaller_id, leaver.id);
-  assert.equal(String((await leadRow("U-1")).branch_id), String(B1), "the branch went back too");
+  assert.equal(String((await leadRow("U-1")).branch_id), String(B1), "same-branch undo preserves the branch");
   assert.equal((await leadRow("U-2")).assigned_telecaller_id, "someone-else");
 
   const again = await run(h.undo, { actor: SUPER, params: { id: row.id } });

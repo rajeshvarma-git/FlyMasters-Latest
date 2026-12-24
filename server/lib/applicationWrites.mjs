@@ -151,10 +151,10 @@ async function persist(client, application, event, opts, studentKeys) {
 // checklist cannot prove eligibility. Never infer a country from another case.
 async function requireApprovedDocuments(client, app) {
   const leads = await client.query(
-    "SELECT id,data FROM app_records WHERE table_name='student_leads' AND (id=$1 OR data->>'user_id'=$1)", [app.user_id]);
+    "SELECT id,data,branch_id FROM app_records WHERE table_name='student_leads' AND (id=$1 OR data->>'user_id'=$1)", [app.user_id]);
   if (leads.rowCount !== 1 || !app.country) refuse(409, "Confirm the student and application country before submission.");
   const lead = leads.rows[0];
-  const { lists } = await requirements(client,{...lead.data,id:lead.id},true);
+  const { lists } = await requirements(client,{...lead.data,id:lead.id,branch_id:lead.branch_id},true);
   const applicable = lists.filter(l => sameCountry(l.country,app.country) || l.country.toLowerCase()==="all");
   if (!applicable.some(l=>l.version)) refuse(409, "Activate the " + app.country + " document checklist before submission.");
   const missing = applicable.flatMap(l=>l.items).filter(item=>item.requirement==="mandatory" &&

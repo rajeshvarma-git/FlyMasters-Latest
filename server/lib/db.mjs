@@ -72,6 +72,10 @@ export const BRANCH_OWNED_TABLES = new Set([
   "student_leads",
   "documents",
   "applications",
+  "document_requests",
+  "user_favorites",
+  "document_versions",
+  "document_notifications",
   "university_shortlists",
   "private_conversations",
   "private_messages",
@@ -169,7 +173,7 @@ export async function jsonUpsert(tableName, data, { branchId = null, client = po
            branch_id = CASE WHEN $6 THEN app_records.branch_id ELSE COALESCE(EXCLUDED.branch_id, app_records.branch_id) END,
            updated_at = now()
      RETURNING id, data, branch_id, created_at`,
-    [id, tableName, JSON.stringify(payload), branchId || data.branch_id || null, isBranchOwned(tableName) && tableName !== "student_leads", preserveBranch || (tableName === "student_leads" && !branchId && !data.branch_id)],
+    [id, tableName, JSON.stringify(payload), branchId || data.branch_id || null, tableName === "counselors", preserveBranch || (tableName === "student_leads" && !branchId && !data.branch_id)],
   );
   const row = result.rows[0];
   return { id: row.id, ...row.data, branch_id: row.branch_id, created_at: row.created_at };

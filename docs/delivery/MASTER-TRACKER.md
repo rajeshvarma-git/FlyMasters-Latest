@@ -12,8 +12,8 @@ Read this file first. Detailed history stays in [README.md](README.md) (changelo
 | Item | Value |
 |---|---|
 | Production URL | https://flymasters-latest-production.up.railway.app |
-| Production (main) | 8ad3760 · #72 deployed per release lead. See [evidence](evidence.md#final-launch). |
-| Development | fix/step-0-monitoring · [Step 0 evidence](evidence.md#step-0-monitoring) · awaiting review |
+| Production (main) | 11fe259 · #73 deployed and tested per release lead. |
+| Development | fix/step-1-branches-dates · [Step 1 evidence](evidence.md#step-1-branches-and-dates) · [PR #74](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/74) awaiting re-review |
 | Student and public redesign | Merged in #64, #67, #68 and #71 |
 | Launch | **HOLD** · prior target 25 Dec 2026, 10:00 IST — web portals + signed Android APK download link |
 | Not in this launch | Google Play / App Store listing, iOS app (January) |
@@ -85,7 +85,8 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | Public redesign | Public website | Done | #68 77180ec | Client content approval pending |
 | QA and BUG-09 | Head Office, routing, catalogue search and sessions | Done | #70 18b2a84 | Branch API checked |
 | Student QA | Signup picker, city and recovery | Done | #71 fcbfbcd | Delivery pending |
-| Step 0 | Monitoring BUG-117 through BUG-122 | Local checks, live acceptance pending | 06c85b8, 82cf39e | PR #73 re-review, then verify delivery and alert recipients |
+| Step 0 | Monitoring BUG-117 through BUG-122 | Live QA reported | #73 · 11fe259 | Operations to confirm alert recipients |
+| Step 1 | Branches and dates · BUG-39, 43, 44, 64, 96, 105, 40 and 134 | Local 1,290/1,290 · both builds | bd5cbea, bf775ac, 9ad0fd7 | PR #74 re-review, read-only production inventory and live QA pending |
 | FINAL-LAUNCH | Recovery availability and matched programme | Local 1,246/1,246 across two suites, 159 browser checkpoints | Merged #72 · 8ad3760 | [Evidence](evidence.md#final-launch) |
 | OPS-B and JOURNEY-9 | Restore, rollback, regression and client acceptance | Open | [Launch gates](GO-NO-GO.md) | Hold |
 
@@ -93,7 +94,7 @@ Earlier test counts and failures remain in [dated evidence](evidence.md). Dated 
 
 ## 6. Pending — by owner
 
-24 Dec · Main Dev stops after the Step 0 PR. Release lead reviews, Shiva approves, QA verifies after deployment. Operations confirms a test alert actually reaches the designated recipient. Branches and dates follow only after acceptance.
+24 Dec · PR #74 review supersedes the separate-review rule for Super Admin moves. Initial placement is immediate. Confirmed Admin and Branch Head moves still require approval. Step 1 includes BUG-134 for network alerts on navigation. BUG-42 stays deferred until the final step. Stop after the Step 1 PR for review, approval and hosted QA. Do not repair old rows as part of this release step.
 
 [GO-NO-GO](GO-NO-GO.md) tracks launch decisions and human checks. Verify backups first. Confirm the catalogue, public claims, FAQ contacts, fees visibility, legacy data scope and checklist ownership with Rajesh. Store accounts and iOS remain deferred.
 

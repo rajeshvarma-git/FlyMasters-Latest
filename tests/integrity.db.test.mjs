@@ -19,10 +19,15 @@ test('122 two non-office branches, counts rise once and failed checks report onc
   assert.equal(events.some(e=>e.signal==='job_failed'),false);
   events.length=0;
   const {rows}=await pool.query("INSERT INTO branches(name,code) VALUES ('QA A','QAA'),('QA B','QAB') RETURNING id");
+  // Simulate legacy mismatches from before automatic ownership existed.
+  await pool.query('ALTER TABLE app_records DISABLE TRIGGER fm_assign_work');
   for(const [i,b] of rows.entries()){
     await pool.query("INSERT INTO app_records(id,table_name,data,branch_id) VALUES ($1,'student_leads',$2,$3),($4,'applications',$5,$6)",
       ['QA'+i,{name:'QA',phone:''},b.id,'QAapp'+i,{lead_id:'QA'+i,status:'submitted_to_university'},rows[1-i].id]);
   }
+  await pool.query('ALTER TABLE app_records ENABLE TRIGGER fm_assign_work');
+  await pool.query(`UPDATE app_records SET data=data||'{"user_id":"QA-linked"}'::jsonb WHERE id IN ('QA0','QA1')`);
+  assert.equal(Number((await pool.query(rules.ambiguous_branch)).rows[0].count),1);
   await pool.query(`
     INSERT INTO catalog_universities(id,country_code,country,name,normalized,slug,priority)
       VALUES ('QA','QA','QA country','"QA"','qa','qa',1);
