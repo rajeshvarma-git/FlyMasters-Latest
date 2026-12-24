@@ -104,7 +104,7 @@ export function RecommendedUniversityCard({
               {status && !applied ? (
                 <Badge variant="outline" className="capitalize">{consented ? 'Consent given' : declined ? 'Not interested' : 'Recommended'}</Badge>
               ) : null}
-              {applied ? <Badge className="bg-purple-600 text-white">{statusInfo(applicationStatus).label}</Badge> : null}
+              {applied ? <span className="fm-chip">{statusInfo(applicationStatus).label}</span> : null}
               {priority ? (
                 <Badge variant="outline" className={PRIORITY_STYLE[priority] || ''}>
                   <span className="capitalize">{priority}</span>&nbsp;priority
@@ -173,9 +173,9 @@ export function RecommendedUniversityCard({
         </section>
 
         {applied ? (
-          <div className="rounded-lg bg-purple-50 p-3 text-sm" data-testid="application-state">
-            <p className="font-medium text-purple-900">{statusInfo(applicationStatus).label}</p>
-            <p className="text-purple-900/80">{statusInfo(applicationStatus).summary}</p>
+          <div className="rounded-lg bg-[var(--blue-tint)] p-3 text-sm" data-testid="application-state">
+            <p className="font-medium text-[var(--link-dark)]">{statusInfo(applicationStatus).label}</p>
+            <p className="text-[var(--ink)]">{statusInfo(applicationStatus).summary}</p>
             <Link className="mt-1 inline-block font-medium text-primary underline" to={`/student/applications${application ? `#${encodeURIComponent(application.id)}` : ''}`} data-testid="go-to-applications">
               View in My Applications
             </Link>

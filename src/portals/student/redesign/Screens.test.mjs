@@ -60,7 +60,7 @@ function screen(name,component,props,...expected){
 screen('SignIn','Auth',{},'Sign In','signin-password','Phone, email or student login');
 screen('Otp','Code',{otpMode:true,phoneNumber:'***1234',isLoading:false},'1234','one-time-code','grid-cols-6','Verify code');
 screen('Notifications','StudentNotifications',{},'Updates','No notifications yet');
-screen('Applications','StudentApplications',{},'My Applications','Example College','Your counselor applies for you. You see every step here.');
+screen('Applications','StudentApplications',{},'My applications','Example College','Your counselor applies for you. You see every step here.');
 screen('Application','StudentApplications',{},'Application progress','Engineering');
 screen('Offer','StudentApplications',{},'You have an offer','Coming soon');
 screen('Main','StudentDashboard',{},'Anika','Do this next','bg-[#0F1B2D]','text-white','fm-action','Recommended for you');

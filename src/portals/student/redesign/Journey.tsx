@@ -1,4 +1,5 @@
 import React from 'react';
+import {ArrowRight,Check,ChevronRight} from 'lucide-react';
 import type {fetchAssignedChecklists} from '../lib/crmApi';
 export type Step = { title: string; detail: string; action: string; to: string };
 
@@ -34,12 +35,12 @@ export function Journey({statuses,expanded=false}:{statuses:string[];expanded?:b
   const stage=accepted||statuses.includes('offer_received')?3:statuses.some(s=>!['draft','withdrawn','rejected'].includes(s))?2:1;
   return <details open={expanded} className="fm-panel">
     <summary className="cursor-pointer list-none">
-      <span className="flex justify-between font-bold">Your journey <span className="text-sm text-blue-700">Step {stage+1} of 5 ›</span></span>
-      <span className="grid grid-cols-5 gap-1 text-center text-xs mt-4">
+      <span className="flex justify-between font-bold">Your journey <span className="inline-flex items-center gap-0.5 text-sm text-blue-700">Step {stage+1} of 5<ChevronRight aria-hidden size={16}/></span></span>
+      <span className="flex flex-wrap gap-x-1 gap-y-2 text-center text-xs mt-4">
         {stages.map(([label],i)=><span key={label} aria-current={i===stage?'step':undefined}
-          className={i===stage?'font-bold text-blue-700':''}>
+          className={'min-w-min flex-1 basis-0 '+(i===stage?'font-bold text-blue-700':'')}>
           <span className={'block h-1.5 rounded-full mb-2 '+(i<stage||accepted&&i===3?'bg-emerald-600':i===stage?'bg-blue-600':'bg-slate-200')}/>
-          {label}{i<stage||accepted&&i===3?' ✓':''}
+          {label}{(i<stage||accepted&&i===3) && <Check aria-label="done" className="mx-auto mt-0.5 text-emerald-700" size={14}/>}
           {i===4&&<small className="block">Coming soon</small>}
         </span>)}
       </span>
@@ -55,6 +56,6 @@ export function ActionCard({step}:{step:Step}){
     <div className="text-sm font-bold">Do this next</div>
     <h2 className="text-xl mt-2">{step.title}</h2>
     <p className="my-3">{step.detail}</p>
-    <span className="fm-action">{step.action} →</span>
+    <span className="fm-action">{step.action}<ArrowRight aria-hidden size={18}/></span>
   </div>;
 }

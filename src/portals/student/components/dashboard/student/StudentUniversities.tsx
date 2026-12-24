@@ -12,13 +12,7 @@ import { Badge } from '@student/components/ui/badge';
 import { useToast } from '@student/hooks/use-toast';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@student/components/ui/dialog';
 import { UniversityInfoView } from './UniversityInfoView';
-import { 
-  GraduationCap, 
-  Search,
-  MapPin,
-  Heart,
-  ExternalLink
-} from 'lucide-react';
+import { GraduationCap, Search, MapPin, Heart, ExternalLink, ArrowLeft, ArrowRight, ArrowUp, ArrowDown } from 'lucide-react';
 import { matchesAnyCountry, normalizeCountry } from '@student/lib/universityRecommendations';
 import { rankedIds, saveRanking } from '@student/lib/shortlistDecisions';
 
@@ -244,16 +238,16 @@ export function StudentUniversities() {
   }
 
   if(viewing)return <article className="fm-panel space-y-4" data-testid="university-panel">
-    <button className="text-blue-700 font-bold" onClick={()=>setParams({}, {replace:true})}>← Matches</button>
+    <button className="text-blue-700 font-bold" onClick={()=>setParams({}, {replace:true})}><ArrowLeft aria-hidden className="mr-1 inline" size={18}/>Matches</button>
     <h1 className="fm-title">{viewing.name}</h1>
     <p>{[viewing.city,viewing.country].filter(Boolean).join(', ')}</p>
     <UniversityInfoView key={viewing.id} universityId={viewing.id}/>
     {viewing.website_url && /^https?:\/\//i.test(viewing.website_url) &&
-      <a className="block py-3 text-blue-700" onClick={universityLink} href={viewing.website_url} target="_blank" rel="noopener noreferrer">University website ↗</a>}
+      <a className="block py-3 text-blue-700" onClick={universityLink} href={viewing.website_url} target="_blank" rel="noopener noreferrer">University website<ExternalLink aria-hidden className="ml-1 inline" size={16}/></a>}
     <button className="fm-action" disabled={ranking||!!savingId} onClick={()=>void toggleFavorite(viewing.id)}>
       {favoriteIds.has(viewing.id)?'Remove from My list':'Save to My list'}
     </button>
-    <Link className="block py-3 text-blue-700" to="/student/shortlists">My list →</Link>
+    <Link className="block py-3 text-blue-700" to="/student/shortlists">My list<ArrowRight aria-hidden className="ml-1 inline" size={16}/></Link>
   </article>;
 
   return (
@@ -261,7 +255,7 @@ export function StudentUniversities() {
       <header>
           <div className="flex items-center justify-between gap-3">
             <h1 className="text-3xl font-bold">Matches</h1>
-            <Link className="inline-flex items-center min-h-12 font-bold text-blue-700" to="/student/shortlists">My list →</Link>
+            <Link className="inline-flex items-center min-h-12 font-bold text-blue-700" to="/student/shortlists">My list<ArrowRight aria-hidden className="ml-1 inline" size={16}/></Link>
           </div>
           <p className="text-muted-foreground">
             {preferredCountries.length > 0
@@ -277,13 +271,13 @@ export function StudentUniversities() {
           <ol className="space-y-2" aria-live="polite">
             {[...favoriteIds].map((id, i) => {
               const name = names[id] || 'Unavailable university';
-              return <li key={id} className="flex items-center gap-2">
-                <span className="flex-1">{i + 1}. {name}</span>
+              return <li key={id} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+                <span className="w-full min-w-0 sm:w-auto sm:flex-1">{i + 1}. {name}</span>
                 {[-1, 1].map(delta => (
                   <Button key={delta} size="sm" variant="outline"
                     aria-label={`Move ${name} ${delta < 0 ? 'up' : 'down'}`}
                     disabled={ranking || !!savingId || i + delta < 0 || i + delta >= favoriteIds.size}
-                    onClick={() => void move(i, delta)}>{delta < 0 ? '↑' : '↓'}</Button>
+                    onClick={() => void move(i, delta)}>{delta < 0 ? <ArrowUp aria-hidden size={18}/> : <ArrowDown aria-hidden size={18}/>}</Button>
                 ))}
                 <Button size="sm" variant="ghost" disabled={ranking || !!savingId}
                   aria-label={`Remove ${name}`} onClick={() => void toggleFavorite(id)}>Remove</Button>

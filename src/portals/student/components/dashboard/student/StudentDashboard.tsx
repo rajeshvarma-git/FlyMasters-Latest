@@ -188,7 +188,7 @@ export function StudentDashboard() {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-2xl md:text-3xl font-bold">
-            {greeting()}{name ? ', '+name : ''} 👋
+            {greeting()}{name ? ', '+name : ''}
           </h1>
           {plan.length > 0 ? (
             <div className="mt-2 flex flex-wrap items-center gap-1.5">
@@ -216,8 +216,8 @@ export function StudentDashboard() {
 
       {counts && <Journey statuses={counts.statuses} expanded={search==="?journey=open"}/>}
       {step && <Link className="block" to={step.to}><ActionCard step={step}/></Link>}
-      {user?.email && <Link className="block rounded-xl bg-blue-50 p-4 text-blue-900" to="/student/profile?section=email">Check your email for offer letters →</Link>}
-      {contact && <Link className="block fm-panel" to="/student/messages"><p className="fm-help">Your counselor</p><strong>{contact} · Chat →</strong></Link>}
+      {user?.email && <Link className="block rounded-xl bg-blue-50 p-4 text-blue-900" to="/student/profile?section=email">Check your email for offer letters <ArrowRight aria-hidden className="inline" size={16}/></Link>}
+      {contact && <Link className="block fm-panel" to="/student/messages"><p className="fm-help">Your counselor</p><strong className="flex items-center justify-between gap-2">{contact}<span className="inline-flex items-center gap-1 text-[var(--link-dark)]">Chat<ArrowRight aria-hidden size={16}/></span></strong></Link>}
       {!!updates.length && <Link className="block fm-panel" to="/student/notifications"><h2 className="fm-section">This week</h2>
         {updates.map((title,index)=><p className="mt-2" key={index}>{title}</p>)}</Link>}
       {unis.some(uni=>/\d/.test(uni.tuitionFee || "")) && (
@@ -231,13 +231,13 @@ export function StudentDashboard() {
       )}
       {/* 2. Recommended universities (same as the chat) */}
       <section>
-        <div className="mb-3 flex items-end justify-between gap-2">
-          <div>
+        <div className="mb-3 flex flex-wrap items-end justify-between gap-2 sm:flex-nowrap">
+          <div className="w-full min-w-0 sm:w-auto">
             <h2 className="text-lg font-semibold">Recommended for you</h2>
             <p className="text-xs text-muted-foreground">Course matches use your destination, intended degree and subject. Country-only suggestions need course review. Confirm eligibility, fees and intake with your counselor.</p>
           </div>
-          <Link to="/student/universities" className="shrink-0 text-sm font-medium text-primary hover:underline">
-            All universities →
+          <Link to="/student/universities" className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-[var(--link-dark)] hover:underline">
+            All universities<ArrowRight aria-hidden size={16}/>
           </Link>
         </div>
         {!rec && !recError && (
@@ -278,17 +278,17 @@ export function StudentDashboard() {
 
 
       {/* 4. Counters */}
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid gap-3 sm:grid-cols-3">
         {[
           { icon: Heart, label: 'Saved universities', value: counts?.saved, to: '/student/universities' },
           { icon: FileText, label: 'Documents', value: counts?.documents, to: '/student/documents' },
           { icon: List, label: 'Applications', value: counts?.applications, to: '/student/applications' },
         ].map((s) => (
-          <Link key={s.label} to={s.to} className="rounded-xl border border-border/60 bg-card p-4 shadow-sm hover:bg-muted/40">
-            <s.icon className="h-4 w-4 text-primary" />
-            <p className="mt-2 text-2xl font-bold leading-none">{s.value ?? '—'}</p>
-            <p className="mt-1 text-xs text-muted-foreground">{s.label}</p>
-            {s.label === 'Applications' && applicationLabels.map((label, i) => <p key={i} className="mt-1 break-words text-xs">{label}</p>)}
+          <Link key={s.label} to={s.to} className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-border/60 bg-card p-4 shadow-sm hover:bg-muted/40">
+            <s.icon className="h-4 w-4 shrink-0 text-primary" />
+            <p className="text-2xl font-bold leading-none">{s.value ?? '—'}</p>
+            <p className="text-sm text-muted-foreground">{s.label}</p>
+            {s.label === 'Applications' && applicationLabels.map((label, i) => <p key={i} className="w-full min-w-0 break-words text-xs">{label}</p>)}
           </Link>
         ))}
       </div>

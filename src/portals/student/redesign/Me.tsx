@@ -1,6 +1,7 @@
 import {BranchChange} from './BranchChange';
 import React from 'react';
 import { Link } from 'react-router-dom';
+import {ArrowRight,ChevronRight} from 'lucide-react';
 import {useAuth} from '@student/hooks/useAuth';
 import {whatsappLink} from '@student/lib/contact';
 
@@ -16,12 +17,12 @@ export function Me(){
     <section className="fm-panel space-y-4">
       <h2 className="text-xl">My profile</h2>
       <p>Keep your qualifications, study goals and contact details up to date.</p>
-      <Link className="fm-action" to="/student/profile">Edit profile →</Link>
+      <Link className="fm-action" to="/student/profile">Edit profile<ArrowRight aria-hidden size={18}/></Link>
     </section>
     <nav className="fm-panel divide-y" aria-label="My account">
       {['My list','Documents','Applications','Updates'].map((label,i)=>
-        <Link key={label} className="flex justify-between items-center min-h-14 font-bold" to={'/student/'+['shortlists','documents','applications','notifications'][i]}>{label}<span aria-hidden>›</span></Link>)}
-      <Link className="flex items-center min-h-14 font-bold" to="/student?journey=open">My journey</Link>
+        <Link key={label} className="flex justify-between items-center min-h-14 font-bold" to={'/student/'+['shortlists','documents','applications','notifications'][i]}>{label}<ChevronRight aria-hidden size={18} className="text-[var(--muted-ink)]"/></Link>)}
+      <Link className="flex justify-between items-center min-h-14 font-bold" to="/student?journey=open">My journey<ChevronRight aria-hidden size={18} className="text-[var(--muted-ink)]"/></Link>
       <BranchChange/>
       <Link className="flex items-center min-h-14 text-red-700" to="/student/profile?section=delete">Delete my account</Link>
     </nav>

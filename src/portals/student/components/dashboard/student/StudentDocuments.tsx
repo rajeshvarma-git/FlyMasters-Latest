@@ -615,7 +615,7 @@ export function StudentDocuments() {
                     </div>
 
                     {item.already_available && (
-                      <div className="mt-2 flex items-start gap-2 rounded-md bg-violet-50 p-2 text-xs text-violet-800">
+                      <div className="mt-2 flex items-start gap-2 rounded-md bg-[var(--blue-tint)] p-2 text-xs text-[var(--link-dark)]">
                         <CheckCircle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                         <span>Already uploaded for another country — you don't need to send this again.</span>
                       </div>

@@ -13,8 +13,9 @@
   --foreground:216 50% 12%; --muted-foreground:217 18% 40%; --background:216 38% 97%;
   font-family:var(--font);
   color:var(--ink);background:var(--paper);min-height:100dvh;
-  font-size:15px;line-height:1.55;overflow-wrap:anywhere;
+  font-size:15px;line-height:1.55;overflow-wrap:break-word;
 }
+.fm main :is(p,h1,h2,h3,dd,li){overflow-wrap:break-word}
 .fm :is(button,select,input:not([type=checkbox],[type=radio],[type=hidden],[type=file]),[role=tab]) {min-height:var(--target)}
 .fm :is(button,a):focus-visible {outline:3px solid var(--link);outline-offset:3px}
 .fm :is(button,input,select,textarea){border-radius:var(--radius)}
@@ -105,7 +106,7 @@ body:has(.fm-shell .fm-tabs) #fm-error-ref {
     min-height: var(--target);
     min-width: var(--target);
   }
-  :is(.fm-shell,.fm-access,.fm-entry,.fm-sheet) a[href]:not(.flex,.grid,.block,.inline-flex,.fm-tabs a) {
+  :is(.fm-shell,.fm-access,.fm-entry,.fm-sheet) a[href]:not(.flex,.grid,.block,.inline-flex,.fm-tabs a,:has(> :is(p,div,section,article,h1,h2,h3))) {
     display:inline-flex;
     align-items:center;
   }
@@ -114,3 +115,11 @@ body:has(.fm-shell .fm-tabs) #fm-error-ref {
     min-height:48px;
   }
 }
+
+/* One type scale and one card style on every student screen. */
+.fm-shell main h1{font:var(--title);letter-spacing:-.03em}
+.fm-shell main h2{font:var(--section);letter-spacing:-.02em}
+.fm-shell main h3{font:700 17px/1.35 var(--font);letter-spacing:-.015em}
+.fm-shell main .text-xs{font-size:13px;line-height:1.45}
+.fm-shell main :is(.bg-card,.glass-card,.fm-panel){border:1px solid var(--line);border-radius:var(--radius);box-shadow:none}
+.fm-shell main .text-muted-foreground{color:var(--muted-ink)}

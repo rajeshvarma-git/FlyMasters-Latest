@@ -56,7 +56,8 @@ function useAssistiveShortcuts(): ShortcutItem[] {
       ];
     }
 
-    if (pathname.startsWith('/student') || (pathname.startsWith('/dashboard') && !pathname.includes('/admin'))) {
+    // A signed-in student keeps student shortcuts on public pages too.
+    if (userRole === 'student' || pathname.startsWith('/student') || (pathname.startsWith('/dashboard') && !pathname.includes('/admin'))) {
       return [
         { id: 'notifications', label: 'Notifications', icon: Bell, path: '/student/notifications', slot: 'top' },
         { id: 'universities', label: 'Universities', icon: BookOpen, path: '/student/universities', slot: 'top-left' },

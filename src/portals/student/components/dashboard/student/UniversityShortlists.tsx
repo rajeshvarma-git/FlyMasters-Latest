@@ -248,7 +248,7 @@ export function UniversityShortlists() {
   const title = (item: Item) => item.kind === 'saved' ? item.uni.name : (item.row.university_name || 'University');
   const subtitle = (item: Item) => item.kind === 'saved'
     ? [item.uni.city, item.uni.country].filter(Boolean).join(', ')
-    : [item.row.course_name, item.row.location].filter(Boolean).join(' • ');
+    : [item.row.course_name, item.row.location].filter(Boolean).join(' · ');
   const sourceLabel = (item: Item) => {
     // Legacy favourites don't record whether a student or the advisor added them.
     if (item.kind === 'saved') return 'In your list';

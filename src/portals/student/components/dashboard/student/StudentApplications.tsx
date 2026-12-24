@@ -5,7 +5,6 @@ import { useAuth } from '@student/hooks/useAuth';
 import { supabase } from '@student/integrations/supabase/client';
 import { Card, CardContent } from '@student/components/ui/card';
 import { Button } from '@student/components/ui/button';
-import { Badge } from '@student/components/ui/badge';
 import { BookOpen, Calendar, CheckCircle2, Circle, GraduationCap, MapPin } from 'lucide-react';
 import { format } from 'date-fns';
 import {
@@ -67,7 +66,7 @@ function JourneyBar({ status }: { status: string }) {
   }
   const rejected = status === 'rejected';
   return (
-    <ol className="grid grid-cols-4 gap-1" aria-label="Application progress">
+    <ol className="flex flex-wrap gap-1 [&>li]:min-w-min [&>li]:flex-1 [&>li]:basis-0" aria-label="Application progress">
       {JOURNEY_STEPS.filter(step => step.id !== "enrolled").map((step, i) => {
         const done = i < index || (i === index && status === 'offer_accepted');
         const current = i === index && !done;
@@ -166,7 +165,7 @@ export function StudentApplications() {
                 {safeDate(app.application_deadline) ? ` · Deadline ${safeDate(app.application_deadline)}` : ''}
               </p>
             </div>
-            <Badge className={app.status === 'rejected' ? 'bg-rose-600 text-white' : app.status === 'withdrawn' ? 'bg-slate-500 text-white' : 'bg-purple-600 text-white'}>{info.label}</Badge>
+            <span className="fm-chip" data-tone={app.status === 'rejected' ? 'danger' : app.status === 'withdrawn' ? 'neutral' : ['offer_received','offer_accepted','enrolled'].includes(app.status) ? 'success' : undefined}>{info.label}</span>
           </div>
 
           <JourneyBar status={app.status} />
@@ -220,7 +219,7 @@ export function StudentApplications() {
   return (
     <div className="space-y-6">
       <header>
-        <h1 className="text-3xl font-bold">My Applications</h1>
+        <h1 className="text-3xl font-bold">My applications</h1>
         <p className="mt-1 text-muted-foreground">Your counselor applies for you. You see every step here.</p>
       </header>
 
