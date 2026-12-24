@@ -515,8 +515,8 @@ async function markVerified(client: PoolClient, user: PublicUser, phone: string,
     if (initial.length===1 && draft.data.lead_source==="student_site" && !draft.data.whatsapp_verified) {
       const match = await personMatch(client,{phone:"+"+phone},draft.id);
       // WhatsApp-only rows already have a conversation-aware merge after commit.
-      if (match?.ambiguous || (match?.data.user_id && match.data.user_id!==match.id)) {
-        if (match.ambiguous || match.data.entity_type==="student" || draft.data.entity_type!=="lead" ||
+      if (match?.ambiguous || match?.data.entity_type==="student" || (match?.data.user_id && match.data.user_id!==match.id)) {
+        if (match.ambiguous || draft.data.entity_type!=="lead" ||
             draft.data.assigned_telecaller_id || draft.data.assigned_counselor_id || draft.data.referral_code_submitted ||
             (match.data.email && match.data.email.trim().toLowerCase()!==user.email.trim().toLowerCase()))
           throw Object.assign(new Error("This number matches an existing case. Ask staff to review it."),{status:409});
@@ -531,7 +531,7 @@ async function markVerified(client: PoolClient, user: PublicUser, phone: string,
   if (pending) {
     const linked = await client.query(`UPDATE app_records SET data=data||jsonb_build_object('user_id',$1::text)
       || CASE WHEN $4::text<>'' AND coalesce(data->>'referral_code_submitted','')='' THEN jsonb_build_object('referral_code_submitted',$4::text) ELSE '{}'::jsonb END
-      WHERE id=$2 AND table_name='student_leads' AND coalesce(data->>'merged_into','')='' AND coalesce(data->>'entity_type','lead')='lead'
+      WHERE id=$2 AND table_name='student_leads' AND coalesce(data->>'merged_into','')='' AND coalesce(data->>'entity_type','lead') IN ('lead','student')
       AND fm_mobile(coalesce(nullif(data->>'whatsapp_number',''),data->>'phone'))=$3
       AND NOT EXISTS(SELECT 1 FROM auth_users WHERE id=app_records.data->>'user_id')`,[user.id,pending,"+"+phone,account.user_metadata.pending_referral || ""]);
     if (!linked.rowCount) throw Object.assign(new Error("Contact changed. Ask staff to review the match."),{status:409});

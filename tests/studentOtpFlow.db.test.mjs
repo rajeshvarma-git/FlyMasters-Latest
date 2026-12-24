@@ -556,6 +556,25 @@ test(
         const password = "local-test-password";
         for (const email of ["a@b","bad email@test.in"])
           await call("/__auth",{action:"signup",email,password},400);
+        for(const [i,branch] of ids.slice(0,2).entries()){
+          const id=randomUUID(),email='qa-converted-'+i+'@example.test',phone='+91991122334'+i;
+          const signup=(mobile)=>call("/__auth",{action:"signup",email,password,user_metadata:{phone:mobile}},mobile===phone?200:409);
+          await pool.query("INSERT INTO app_records(id,table_name,data,branch_id) VALUES($1,'student_leads',$2,$3)",[id,{id,email,phone,entity_type:'student',lead_status:'converted',assigned_counselor_id:'QA-counselor'},branch]);
+          await signup('+919900001122');
+          const made=await signup(phone);
+          token=made.session.access_token;
+          const read=async()=>(await pool.query("SELECT branch_id,data FROM app_records WHERE id=$1",[id])).rows[0];
+          assert.ok(!(await read()).data.user_id);
+          await call(wa+"send-otp",{phone_number:'+919900001122',change_number:true},400);
+          await call(wa+"send-otp",{phone_number:phone});
+          await call(wa+"verify-otp",{phone_number:phone,code});
+          const saved=await read();
+          assert.equal(saved.data.user_id,made.session.user.id);
+          assert.equal(saved.branch_id,branch);
+          assert.equal(saved.data.assigned_counselor_id,'QA-counselor');
+          assert.equal((await pool.query("SELECT 1 FROM app_records WHERE table_name='student_leads' AND data->>'user_id'=$1",[made.session.user.id])).rowCount,1);
+          await call("/__auth",{action:"signup",email,password,user_metadata:{phone}},409);
+        }
         const email = "existing-contact@example.test";
         const id = randomUUID();
         const phone_number = "+919900009991";

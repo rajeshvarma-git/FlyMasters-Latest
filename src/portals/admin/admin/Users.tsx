@@ -235,16 +235,20 @@ export default function UsersPage() {
     }
   };
 
-  const resetPassword = async (id: string) => {
-    const password = window.prompt("New password (min 8 characters, not just digits or your email)");
+  const [resetId,setResetId]=useState<string | null>(null);
+  const [resetting,setResetting]=useState(false);
+  const resetPassword = async (id: string, password: string) => {
+    if (resetting) return;
     if (!password) return;
     if (!strongPassword(password,store.users.find(u => u.id===id)?.email)) return window.alert(passwordMessage);
     try {
+      setResetting(true);
       await api(`/users/${id}/password`, { method: "PUT", body: { password } });
+      setResetId(null);
       window.alert("Password updated.");
     } catch (error) {
       window.alert(error instanceof Error ? error.message : "Could not update password");
-    }
+    } finally { setResetting(false); }
   };
 
   return (
@@ -271,11 +275,11 @@ export default function UsersPage() {
         <p className="mt-1 text-sm text-slate-500">
           Choose the login role and its branches. Counselor accounts also need a specialization.
         </p>
-        <form className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" onSubmit={(e) => void createUser(e)}>
+        <form autoComplete="off" className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" onSubmit={(e) => void createUser(e)}>
           <div><Label>First name</Label><Input name="firstName" required /></div>
           <div><Label>Last name</Label><Input name="lastName" required /></div>
-          <div><Label>Email</Label><Input name="email" type="email" required /></div>
-          <div><Label>Password</Label><Input name="password" type="password" minLength={8} required /></div>
+          <div><Label>Email</Label><Input name="email" type="email" autoComplete="off" required /></div>
+          <div><Label>Password</Label><Input name="password" type="password" autoComplete="new-password" minLength={8} required /></div>
           <div><Label>Phone</Label><Input name="phone" /></div>
           <div>
             <Label>Role</Label>
@@ -414,7 +418,17 @@ export default function UsersPage() {
                   {editableRoles.map((role) => <option key={role} value={role}>{label(role)}</option>)}
                 </Select>
               )}
-              {canManage && (isSuperAdmin || ordinary(user.role)) && <Button size="sm" variant="secondary" onClick={() => void resetPassword(user.id)}>Reset password</Button>}
+              {canManage && (isSuperAdmin || ordinary(user.role)) && <Button size="sm" variant="secondary" disabled={resetting} onClick={() => setResetId(user.id)}>Reset password</Button>}
+              {canManage && resetId===user.id && (isSuperAdmin || ordinary(user.role)) && (
+                <form key={user.id} autoComplete="off" className="flex flex-wrap items-center gap-2" onSubmit={e=>{
+                  e.preventDefault();
+                  void resetPassword(user.id,String(new FormData(e.currentTarget).get("newPassword")||""));
+                }}>
+                  <Input aria-label="New password" placeholder="New password (8+ characters)" type="password" name="newPassword" autoComplete="new-password" minLength={8} required />
+                  <Button type="submit" disabled={resetting}>Save password</Button>
+                  <Button type="button" disabled={resetting} variant="secondary" onClick={()=>setResetId(null)}>Cancel</Button>
+                </form>
+              )}
               {String(user.role) !== "partner" && user.id !== currentUser?.id && (
                 <DeleteButton
                   kind={user.role === "student" ? "student" : "staff"}

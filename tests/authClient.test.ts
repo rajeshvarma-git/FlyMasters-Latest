@@ -231,3 +231,14 @@ test("web tabs seed from latest login once and retain separate identities and re
   assert.equal(await auth.getRefreshToken(),"caller-r");
   assert.equal(shared.getItem("fm_token"),null);
 });
+
+test("QA transient refresh failure preserves the operation for reload",async()=>{
+  signedIn();
+  stubFetch(()=>reply(503,{}));
+  assert.equal(await auth.refreshAccessToken(),null);
+  const first=JSON.parse(String(calls[0].init.body));
+  assert.ok(first.retryId);
+  stubFetch(()=>reply(200,{token:"QA-new",refreshToken:"QA-next"}));
+  assert.equal(await auth.refreshAccessToken(),"QA-new");
+  assert.deepEqual(JSON.parse(String(calls[0].init.body)),first);
+});

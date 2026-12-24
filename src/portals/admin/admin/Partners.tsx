@@ -315,9 +315,9 @@ export default function Partners() {
             <p className="mb-4 text-xs text-slate-600">
               This lets an external person sign in. They will see only the students they referred.
             </p>
-            <form onSubmit={activate} className="space-y-3">
-              <div><Label>Email</Label><Input name="email" type="email" defaultValue={activating.email || ""} required /></div>
-              <div><Label>Password</Label><Input name="password" type="password" minLength={8} required /></div>
+            <form key={activating.id} autoComplete="off" onSubmit={activate} className="space-y-3">
+              <div><Label>Email</Label><Input name="email" type="email" autoComplete="off" required /></div>
+              <div><Label>Password</Label><Input name="password" type="password" autoComplete="new-password" minLength={8} required /></div>
               <label className="flex items-center gap-2 text-sm text-slate-700">
                 <input type="checkbox" name="canViewStatus" className="h-4 w-4" />
                 Show overall stage alongside each student name
