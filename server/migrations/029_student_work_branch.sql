@@ -21,6 +21,8 @@ CREATE FUNCTION fm_work_owner() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE
  ref text;
  owner_id uuid;
+ candidate record;
+ matched boolean := false;
  parent_kind text;
 BEGIN
  IF TG_TABLE_NAME='app_records' THEN
@@ -41,21 +43,32 @@ BEGIN
  END IF;
  END IF;
  IF ref IS NULL THEN RETURN NEW; END IF;
- -- A lock on the case serializes a save against a move. Ambiguous user links fail closed.
- BEGIN
-   SELECT branch_id INTO STRICT owner_id FROM app_records
-     WHERE table_name='student_leads' AND (id=ref OR data->>'user_id'=ref)
-       AND coalesce(data->>'merged_into','')='' FOR KEY SHARE;
- EXCEPTION WHEN no_data_found THEN
-   BEGIN
-     SELECT branch_id INTO STRICT owner_id FROM student_leads WHERE id::text=ref OR user_id::text=ref FOR KEY SHARE;
-   EXCEPTION WHEN no_data_found THEN
-     RETURN NEW;
-   END;
-
- WHEN too_many_rows THEN
-   RAISE EXCEPTION 'Resolve multiple student records before saving work';
- END;
+ -- A case identifier takes precedence over a shared account identifier.
+ SELECT branch_id INTO owner_id FROM app_records
+   WHERE table_name='student_leads' AND id=ref AND coalesce(data->>'merged_into','')='' FOR KEY SHARE;
+ IF NOT FOUND THEN
+   SELECT branch_id INTO owner_id FROM student_leads WHERE id::text=ref FOR KEY SHARE;
+ END IF;
+ IF NOT FOUND THEN
+   -- Lock every matching case. A disagreeing set has no single owner.
+   -- Keep the supplied value (including NULL) until staff resolve the records.
+   FOR candidate IN
+     WITH current_cases AS (
+       SELECT branch_id FROM app_records WHERE table_name='student_leads'
+         AND data->>'user_id'=ref AND coalesce(data->>'merged_into','')='' FOR KEY SHARE
+     ), legacy_cases AS (
+       SELECT s.branch_id FROM student_leads s WHERE s.user_id::text=ref
+         AND NOT EXISTS (SELECT 1 FROM app_records a WHERE a.id=s.id::text AND a.table_name='student_leads')
+         FOR KEY SHARE OF s
+     )
+     SELECT * FROM current_cases UNION ALL SELECT * FROM legacy_cases
+   LOOP
+     IF matched AND owner_id IS DISTINCT FROM candidate.branch_id THEN RETURN NEW; END IF;
+     owner_id:=candidate.branch_id;
+     matched:=true;
+   END LOOP;
+   IF NOT matched THEN RETURN NEW; END IF;
+ END IF;
  -- Unplaced work stays unplaced until its case leaves To route.
  NEW.branch_id:=owner_id;
  IF TG_TABLE_NAME='app_records' THEN NEW.data:=NEW.data-'branch_id'; END IF;

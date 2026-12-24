@@ -41,7 +41,7 @@ function Actions({record,branches,done,review=false}:{record:Item;branches:Branc
           <option value="">Choose branch</option>{ordered.map(b=><option key={b.id} value={b.id}>{b.name} · {b.city}{b.is_head_office?" (Head Office)":""}</option>)}
         </select>
         <input required name="reason" aria-label="Reason" placeholder="Reason for move" className="min-w-0 rounded border p-2"/>
-        <button disabled={busy} className="rounded bg-sky-700 px-3 py-2 text-white">Request transfer</button>
+        <button disabled={busy} className="rounded bg-sky-700 px-3 py-2 text-white">{review || !record.branch_id ? "Place in branch" : "Change branch"}</button>
       </form></details>}
     {error && <p role="alert" className="text-red-700">{error}</p>}
   </div>

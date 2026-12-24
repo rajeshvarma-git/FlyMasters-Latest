@@ -18,7 +18,7 @@ type Kind = "telecalling" | "counseling";
 interface BranchRow { id: string; name: string; code?: string; is_active?: boolean }
 interface Person { id: string; name: string; role: "telecaller" | "counselor"; isActive: boolean; telecalling: number; counseling: number }
 interface Item { id: string; name: string; status: string; branchId: string | null; stage: string }
-interface Receiver { destination?:string; branchName?:string; id: string; name: string; role: "telecaller" | "counselor"; load: number; branchIds: string[]; isActive?: boolean }
+interface Receiver { needsApproval?:boolean; destination?:string; branchName?:string; id: string; name: string; role: "telecaller" | "counselor"; load: number; branchIds: string[]; isActive?: boolean }
 interface Result { moved: number; skipped: { id: string; reason: string; label: string }[] }
 
 const roleLabel = (p: Person) => (p.role === "counselor" ? "Counselor" : "Telecaller");
@@ -127,7 +127,7 @@ export default function TransferWork() {
     try {
       setSent("");
       setResult(null);
-      if (to.destination) {
+      if (to.needsApproval) {
         const sent = await api<{count:number}>("/transfer-requests",{method:"POST",body:{
           fromId:from.id,toUserId:to.id,destination:to.destination,kind,leadIds:[...picked],reason:reason.trim()
         }});
@@ -137,7 +137,7 @@ export default function TransferWork() {
       }
       const res = await api<Result>(`/transfer-work/${encodeURIComponent(from.id)}`, {
         method: "POST",
-        body: { toUserId: to.id, kind, leadIds: [...picked], reason: reason.trim() },
+        body: { toUserId: to.id, destination: to.destination, kind, leadIds: [...picked], reason: reason.trim() },
       });
       // Reload the shared data BEFORE saying it worked: every page (Leads, Students, Dashboard) reads it,
       // so by the time "Moved" shows, none of them can still show the old owner.
@@ -270,7 +270,7 @@ export default function TransferWork() {
               <option value="">{allowCross ? "Choose anyone, in any branch" : "Choose a colleague in this branch"}</option>
               {receivers.map((p) => (
                 <option key={keyOf(p)} value={keyOf(p)}>
-                  {p.destination && `${p.branchName} · Approval required · `}{p.name} · {p.role === "counselor" ? "Counselor" : "Telecaller"}{allowCross && branchLabel(p.branchIds) ? ` · ${branchLabel(p.branchIds)}` : ""}{p.isActive === false ? " · access suspended" : ""}{!p.destination && ` · ${p.load} ${word}s now`}
+                  {p.destination && `${p.branchName} · ${p.needsApproval ? "Approval required · " : ""}`}{p.name} · {p.role === "counselor" ? "Counselor" : "Telecaller"}{allowCross && branchLabel(p.branchIds) ? ` · ${branchLabel(p.branchIds)}` : ""}{p.isActive === false ? " · access suspended" : ""}{!p.destination && ` · ${p.load} ${word}s now`}
                 </option>
               ))}
             </Select>
@@ -290,9 +290,9 @@ export default function TransferWork() {
             ) : (
               <div role="group" aria-label="Confirm transfer" className="flex flex-wrap items-center gap-3 rounded-xl bg-slate-50 px-4 py-3">
                 <span className="text-sm text-navy-900">
-                  Move <b>{picked.size} {word}{picked.size === 1 ? "" : "s"}</b> from <b>{from.name}</b> to <b>{to?.name}</b>{to?.destination && ` in ${to.branchName} after approval by the receiving Branch Head or Super Admin`}?
+                  Move <b>{picked.size} {word}{picked.size === 1 ? "" : "s"}</b> from <b>{from.name}</b> to <b>{to?.name}</b>{to?.destination && ` in ${to.branchName}${to.needsApproval ? " after approval by the receiving Branch Head or Super Admin" : " immediately"}`}?
                 </span>
-                <Button disabled={busy} onClick={() => void submit()}>{busy ? "Submitting…" : to?.destination ? "Request approval" : "Yes, transfer"}</Button>
+                <Button disabled={busy} onClick={() => void submit()}>{busy ? "Submitting…" : to?.needsApproval ? "Request approval" : "Yes, transfer"}</Button>
                 <Button variant="secondary" disabled={busy} onClick={() => setReviewing(false)}>Cancel</Button>
               </div>
             )}

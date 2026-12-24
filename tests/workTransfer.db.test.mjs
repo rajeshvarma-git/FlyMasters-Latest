@@ -133,7 +133,7 @@ test("a branch admin moves a leaver's leads to a colleague in the same branch, w
   assert.equal((await audits("staff.transfer_work")).length >= 1, true);
 });
 
-test("direct handovers stay within the branch on both screens", { skip }, async () => {
+test("owner handover records a decision while legacy reassignment remains local", { skip }, async () => {
   const leaver = await makeStaff("telecaller", B1);
   const elsewhere = await makeStaff("telecaller", B2);
   await lead("X-1", { assigned_telecaller_id: leaver.id, branch_id: String(B1) });
@@ -150,8 +150,11 @@ test("direct handovers stay within the branch on both screens", { skip }, async 
     actor: SUPER, params: { id: leaver.id },
     body: { toUserId: elsewhere.id, kind: "telecalling", leadIds: ["X-1"], reason: "Moving" },
   });
-  assert.equal(viaNew.code,403);
-  assert.equal((await leadRow("X-1")).assigned_telecaller_id, leaver.id);
+  assert.equal(viaNew.code,200,JSON.stringify(viaNew.body));
+  assert.equal(viaNew.body.pending,false);
+  assert.deepEqual(viaNew.body.movedIds,["X-1"]);
+  assert.equal((await leadRow("X-1")).assigned_telecaller_id, elsewhere.id);
+  assert.equal(String((await leadRow("X-1")).branch_id),String(B2));
   const viaOld = await run(h.oldTelecallerTransfer, { actor: SUPER, params: { id: leaver.id }, body: { targetTelecallerId: elsewhere.id } });
   assert.equal(viaOld.code,403);
   assert.equal((await leadRow("X-2")).assigned_telecaller_id, leaver.id);

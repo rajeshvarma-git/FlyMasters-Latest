@@ -46,6 +46,7 @@ type SetupResponse = {
   countries_from_profile: boolean;
   students: Student[];
   role: string;
+  limitedAudience?: boolean;
 };
 
 async function request<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
@@ -421,7 +422,7 @@ export default function DocumentSetup({ title = "Documents setup", backSlot }: {
                 </label>
                 <label className="flex items-center gap-2">
                   <input type="radio" checked={everyone} onChange={() => { setEveryone(true); setPicked([]); }} />
-                  {data?.role === "branch_head" ? "All students in my assigned branches" : isAdmin ? "All students" : "All my students"}
+                  {data?.role === "counselor" ? "All my students" : data?.limitedAudience ? "All students in my assigned branches" : "All students"}
                 </label>
               </div>
               {!everyone ? (
@@ -433,7 +434,7 @@ export default function DocumentSetup({ title = "Documents setup", backSlot }: {
                 />
               ) : (
                 <p className="mt-2 text-xs text-amber-700">
-                  Every {isAdmin ? "student" : "one of your students"}{!singleCountry && !allCountries ? " in the chosen countries" : ""} will be asked for this document.
+                  Every {data?.role === "counselor" ? "one of your students" : data?.limitedAudience ? "student in your assigned branches" : "student"}{!singleCountry && !allCountries ? " in the chosen countries" : ""} will be asked for this document.
                 </p>
               )}
             </div>

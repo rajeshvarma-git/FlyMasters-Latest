@@ -92,7 +92,8 @@ test('QA branch and time contracts',{skip:!process.env.TEST_DATABASE_URL?.includ
    const b=teams[1-i];
    await t.test('pending, declined, competing decisions and handover '+i,async()=>{
     const path='leads/'+a.studentLead+'/branch';
-    const ask=()=>request(a,path,{branchId:b.branch,reason:'QA move'},'super_admin');
+    await pool.query("INSERT INTO user_branches(user_id,branch_id) VALUES($1,$2)",[a.admin,b.branch]);
+    const ask=()=>request(a,path,{branchId:b.branch,reason:'QA move'},'admin');
     const decide=id=>'super/transfer-requests/'+id+'/decide';
     const branch=async()=> (await pool.query('SELECT branch_id FROM app_records WHERE id=$1',[a.studentLead])).rows[0].branch_id;
     await pool.query('INSERT INTO private_conversations(counselor_id,student_id) VALUES (gen_random_uuid(),$1)',[a.student]);

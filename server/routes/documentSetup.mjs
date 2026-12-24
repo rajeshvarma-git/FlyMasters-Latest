@@ -42,6 +42,8 @@ const docAuth = [session, requireRole(DOC_ROLES, "Staff"), branchScope];
 const DEFAULT_COUNTRIES = ["USA", "UK", "Canada", "Australia", "Germany", "Ireland", "New Zealand", "France", "Netherlands", "UAE"];
 
 const isAdmin = (req) => ADMIN_ROLES.includes(req.user?.role);
+const audienceBranches = req => req.user.role === ROLES.SUPER_ADMIN || req.scope?.allBranches
+  ? null : req.scope?.branchIds || [];
 const isCounselor = (req) => req.user?.role === ROLES.COUNSELOR;
 
 const asList = (value) => (Array.isArray(value) ? value : String(value || "").split(","))
@@ -219,7 +221,7 @@ function describe(row, studentsById) {
   const studentsLabel = targets.length
     ? [...named.map((s) => s.name), ...(others ? ["other students"] : [])].join(", ")
     : isStudentAudience(row) ? "No students selected"
-      : asList(row.counselor_scope_ids).length ? "All students of the counsellor who added it" : "All students";
+      : asList(row.counselor_scope_ids).length ? "All students of the counsellor who added it" : Array.isArray(row.audience_branch_ids) ? "All students in selected branches" : "All students";
   return {
     ...row,
     library: unaskedLibraryItem(row),
@@ -354,6 +356,7 @@ router.get(["/api/document-setup", "/api/counselor/document-setup"], docAuth, as
       countries_from_profile: countryInfo.fromProfile,
       students,
       role: req.user.role,
+      limitedAudience: audienceBranches(req) !== null,
     });
   } catch (error) { fail(res, error, 500); }
 });
@@ -410,7 +413,7 @@ router.post(["/api/document-setup", "/api/counselor/document-setup"], docAuth, a
       // A named student is stored by their portal user id (and lead id), so
       // the student portal's own id finds it.
       student_ids: studentIdPairs(targeted),
-      ...(allStudents && req.user.role === ROLES.BRANCH_HEAD && {audience_branch_ids: req.scope?.branchIds || []}),
+      ...(allStudents && {audience_branch_ids: audienceBranches(req)}),
       audience: allStudents ? "all" : "students",
       // "All my students" from a counsellor stays with that counsellor's students.
       counselor_scope_ids: isCounselor(req) && allStudents ? [...aliases] : [],
@@ -481,7 +484,10 @@ router.patch(["/api/document-setup/:id", "/api/counselor/document-setup/:id"], d
     }
     if (unaskedLibraryItem(found) && patch.is_active === true) {
       patch.audience = "all";
-      if (req.user.role === ROLES.BRANCH_HEAD) patch.audience_branch_ids = req.scope?.branchIds || [];
+    }
+    if (patch.is_active === true && (found.is_active === false || unaskedLibraryItem(found))
+        && !asList(found.student_ids).length && !isStudentAudience(found)) {
+      patch.audience_branch_ids = audienceBranches(req);
     }
     const next = { ...found, ...patch, id: found.id, updated_at: new Date().toISOString() };
     await withTransaction(async client => {

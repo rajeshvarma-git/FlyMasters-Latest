@@ -1,5 +1,14 @@
 // One aggregate per rule. No record leaves the database.
 export const rules={
+  ambiguous_branch: `SELECT count(*) FROM (
+    SELECT uid FROM (
+      SELECT data->>'user_id' uid,branch_id FROM app_records WHERE table_name='student_leads'
+        AND coalesce(data->>'merged_into','')=''
+      UNION ALL SELECT s.user_id::text,s.branch_id FROM student_leads s
+        WHERE NOT EXISTS (SELECT 1 FROM app_records a WHERE a.id=s.id::text AND a.table_name='student_leads')
+    ) cases WHERE nullif(uid,'') IS NOT NULL GROUP BY uid
+    HAVING count(DISTINCT coalesce(branch_id::text,''))>1
+  ) conflicts`,
   work_branch: `SELECT count(*) FROM app_records w JOIN (
       SELECT id identity_key,branch_id,table_name FROM app_records WHERE table_name='student_leads'
       UNION SELECT data->>'user_id',branch_id,table_name FROM app_records WHERE table_name='student_leads'

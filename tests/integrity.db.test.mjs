@@ -26,6 +26,8 @@ test('122 two non-office branches, counts rise once and failed checks report onc
       ['QA'+i,{name:'QA',phone:''},b.id,'QAapp'+i,{lead_id:'QA'+i,status:'submitted_to_university'},rows[1-i].id]);
   }
   await pool.query('ALTER TABLE app_records ENABLE TRIGGER fm_assign_work');
+  await pool.query(`UPDATE app_records SET data=data||'{"user_id":"QA-linked"}'::jsonb WHERE id IN ('QA0','QA1')`);
+  assert.equal(Number((await pool.query(rules.ambiguous_branch)).rows[0].count),1);
   await pool.query(`
     INSERT INTO catalog_universities(id,country_code,country,name,normalized,slug,priority)
       VALUES ('QA','QA','QA country','"QA"','qa','qa',1);

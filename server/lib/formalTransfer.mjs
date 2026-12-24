@@ -20,6 +20,15 @@ export async function checkedStaff(db,id,roles,branch) {
   return r.role;
 }
 
+export async function recordDecision(db,req,row,accept,note="") {
+  const status=accept?"accepted":"declined";
+  const outcome={status,decided_by:req.user.id,decided_at:new Date().toISOString(),decision_note:note,moved:accept?row.count:0};
+  await jsonUpsert("transfer_requests",{id:row.id,...outcome},{client:db});
+  await auditOn(db,req,"transfer.decision","transfer_requests",row.id,{...outcome,decision:status,from:row.from_id,to:row.to_id,source:row.source,destination:row.destination});
+  await transferNotice(db,row,status);
+  return outcome.moved;
+}
+
 export async function transferNotice(db,row,status) {
   const pending=status==="pending", approved=status==="accepted" || status==="reversed";
   if (!pending) await db.query(`UPDATE app_records SET data=data || '{"is_read":true}'::jsonb
@@ -102,7 +111,7 @@ export async function moveFormal(db,req,row,from) {
       && !lead.merged_into && student===(lead.entity_type==="student" || lead.lead_status==="converted")
       && (from.id===lead[field] || from.keys.includes(lead[field])) && (!sql?.user_id || sql.user_id===lead.user_id));
     const now=new Date().toISOString();
-    const patch={last_branch_transfer:row.reverse?null:row.id,assigned_counselor_id:student?row.to_id:null,assigned_telecaller_id:student?null:row.to_id,
+    const patch={branch_confirmed_by:req.user.id,branch_confirmed_at:now,last_branch_transfer:row.reverse?null:row.id,assigned_counselor_id:student?row.to_id:null,assigned_telecaller_id:student?null:row.to_id,
       assigned_counselor_at:student?now:null,assigned_telecaller_at:student?null:now,status:"assigned",updated_at:now};
     if(sql) await db.query(`UPDATE student_leads SET branch_id=$2,assigned_counselor_id=$3,assigned_telecaller_id=$4,
       assigned_counselor_at=$5,assigned_telecaller_at=$6,status='assigned' WHERE id=$1`,

@@ -4,7 +4,7 @@ import {staffBranches} from './studentConversion.mjs';
 import {auditOn} from './auth.mjs';
 import {activityActor,jsonUpsert} from './db.mjs';
 import {randomUUID} from 'node:crypto';
-import {linked,notifyMovedStudent,transferNotice,requireTransfer} from './formalTransfer.mjs';
+import {linked,recordDecision,notifyMovedStudent,transferNotice,requireTransfer} from './formalTransfer.mjs';
 import {switchOn} from './switches.mjs';
 
 export async function markOffice(db,req){
@@ -66,7 +66,9 @@ export async function moveRecord(db,req,approved=null){
   }else if(!canMove(role,req.scope,from,target)) return denied;
   if(keep && (role==='branch_head'||row.data.branch_source!=='default'||row.data.branch_confirmed_at)) return denied;
   if(!reason || (!keep && from===to)) return {status:400,error:'Choose another branch and provide a reason.'};
-  if(!approved && (!keep || from!==to)){
+  const placementOnly=!from || (row.data.branch_source==='default' && !row.data.branch_confirmed_at);
+  let immediate=null;
+  if(!approved && !placementOnly){
     if(!await switchOn(db,'transfer_needs_approval')) return {status:403,error:'Branch transfers are switched off.'};
     const pending=await db.query("SELECT 1 FROM app_records WHERE table_name='transfer_requests' AND data->>'status'='pending' AND data->'lead_ids' ? $1",[id]);
     if(pending.rowCount) return {status:409,error:'A request is already pending.'};
@@ -77,8 +79,11 @@ export async function moveRecord(db,req,approved=null){
       lead_ids:[id],count:1,reason,requested_by:actor,requester_role:role,requested_by_name:role};
     await jsonUpsert('transfer_requests',transfer,{client:db});
     await auditOn(db,req,'transfer.request','transfer_requests',requestId,transfer);
-    await transferNotice(db,transfer,'pending');
-    return {ok:true,pending:true,requestId};
+    if(role!=='super_admin'){
+      await transferNotice(db,transfer,'pending');
+      return {ok:true,pending:true,requestId};
+    }
+    immediate=transfer;
   }
   await activityActor(db,req);
   const patch={branch_id:to,branch_source:keep?'default':'staff',branch_confirmed_by:actor,branch_confirmed_at:new Date().toISOString()};
@@ -102,15 +107,26 @@ export async function moveRecord(db,req,approved=null){
     assigned_telecaller_id=CASE WHEN $4 THEN NULL ELSE assigned_telecaller_id END,
     assigned_telecaller_at=CASE WHEN $4 THEN NULL ELSE assigned_telecaller_at END WHERE id::text=$1`,
     [id,to,patch.assigned_counselor_id===null,patch.assigned_telecaller_id===null]);
-  if(approved){
+  const handover=approved || immediate;
+  if(handover || from!==to){
     const lead={...row.data,...patch,id};
     const student=lead.entity_type==='student'||lead.lead_status==='converted';
     const owner=(student?lead.assigned_counselor_id:lead.assigned_telecaller_id)||null;
-    await linked(db,lead,{...approved,to_id:owner},student);
+    await linked(db,lead,{...handover,destination:to,to_id:owner},student);
     await db.query("UPDATE case_access SET state=CASE WHEN state='approved' THEN 'revoked' ELSE 'denied' END WHERE lead=$1 AND state IN ('pending','approved')",[id]);
-    if(student) await notifyMovedStudent(db,lead,approved);
+    if(student && handover) await notifyMovedStudent(db,lead,handover);
+  }
+  if(immediate) await recordDecision(db,req,immediate,true);
+  if(placementOnly && !approved){
+    const {rows}=await db.query(`SELECT DISTINCT u.user_id FROM user_roles u
+      LEFT JOIN user_branches b ON b.user_id=u.user_id
+      WHERE u.is_active AND u.role='branch_head' AND coalesce(b.branch_id,u.branch_id)=$1`,[to]);
+    for(const {user_id} of rows) await jsonUpsert('notifications',{
+      id:randomUUID(),user_id,lead_id:id,title:'Branch placement',message:'A case was routed to '+target.name+'.',
+      is_read:false,type:'info',action_url:'/admin'
+    },{client:db,branchId:to});
   }
   await auditOn(db,req,'lead.branch','student_leads',id,{from,to,reason,wasUnplaced:!from,keep});
   await db.query("UPDATE alert_queue SET read_at=now() WHERE alert_type='routing_overdue' AND entity_id=$1 AND read_at IS NULL",[id]);
-  return {ok:true,from,to};
+  return {ok:true,from,to,pending:false,...(immediate && {requestId:immediate.id})};
 }

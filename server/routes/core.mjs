@@ -10,7 +10,7 @@ import { reviewDocument } from "../lib/documentReview.mjs";
 import { checkDocumentName } from "../lib/documentName.mjs";
 import { staffRequirements } from "../lib/studentRequirements.mjs";
 import { registerCoverage, coverScope } from "../lib/branchCoverage.mjs";
-import { checkedStaff, moveFormal, requireTransfer, transferNotice } from "../lib/formalTransfer.mjs";
+import { checkedStaff, recordDecision, moveFormal, requireTransfer, transferNotice } from "../lib/formalTransfer.mjs";
 import { registerCaseAccess } from "../lib/caseAccess.mjs";
 import { callingHistory, recordCallingEvent, transferCategory } from "../lib/callingHistory.mjs";
 import { callOutcomes } from "../../src/shared/callOutcomes.mjs";
@@ -4002,7 +4002,7 @@ router.get("/api/transfer-work/:id/receivers", staffMoveAuth, async (req, res) =
   // moves until the Super Admin accepts.
   const approvalReceivers = (await switchOn(pool, "transfer_needs_approval"))
     ? shape(allUsers).flatMap(r=>branches.filter(b=>r.branchIds.includes(b.id) && [...theirBranches].some(id=>id!==b.id))
-        .map(b=>({...r,needsApproval:true,destination:b.id,branchName:b.name})))
+        .map(b=>({...r,needsApproval:req.user.role!==ROLES.SUPER_ADMIN,destination:b.id,branchName:b.name})))
     : [];
   res.json({ person: { id: person.id, name: person.name, branchIds: person.branchIds }, kind, receivers, approvalReceivers, allowCrossBranch: false });
 });
@@ -4141,6 +4141,9 @@ router.post("/api/transfer-work/:id", staffMoveAuth, async (req, res) => {
     if (toUserId && !(await allow(res, checkStaffInScope(pool, req.scope, toUserId)))) return;
     const from = await transferPerson(req.params.id);
     const to = toUserId ? await transferPerson(toUserId) : null;
+    if (superAdmin && to && from && (req.body.destination || !to.branchIds.some(b=>from.branchIds.includes(b)))) {
+      return submitTransfer(req,res,from.id);
+    }
     const leads = (await loadWorkLeads()).filter((l) => !l.branch_id || branchInScope(req.scope, l.branch_id));
     const plan = planWorkTransfer({
       kind: req.body.kind,
@@ -4166,18 +4169,17 @@ router.post("/api/transfer-work/:id", staffMoveAuth, async (req, res) => {
   }
 });
 
-/**
- * Cross-branch transfers by an Admin wait for the Super Admin (CRM 3.2). The Admin names the work and the
- * receiver; nothing moves. The owner gets an alert and accepts or declines from Controls -> Approvals.
- */
-router.post("/api/transfer-requests", staffMoveAuth, async (req, res) => {
+// Both staff screens use the same transactional cross-branch path.
+router.post("/api/transfer-requests", staffMoveAuth, (req,res)=>submitTransfer(req,res,req.body.fromId));
+
+async function submitTransfer(req,res,sourceId) {
   try {
     if (!ADMIN_ROLES.includes(req.user.role)) return res.status(403).json({error:"Admin request required."});
     if (!(await switchOn(pool, "transfer_needs_approval"))) {
       return res.status(403).json({ error: "Moving work to another branch is switched off. Ask the owner." });
     }
-    if (!(await allow(res, checkStaffInScope(pool, req.scope, String(req.body.fromId || ""))))) return;
-    const from = await transferPerson(String(req.body.fromId || ""));
+    if (!(await allow(res, checkStaffInScope(pool, req.scope, String(sourceId || ""))))) return;
+    const from = await transferPerson(String(sourceId || ""));
     const to = await transferPerson(String(req.body.toUserId || ""));
     const leads = (await loadWorkLeads()).filter((l) => !l.branch_id || branchInScope(req.scope, l.branch_id));
     const plan = planWorkTransfer({
@@ -4213,11 +4215,17 @@ router.post("/api/transfer-requests", staffMoveAuth, async (req, res) => {
         lead_ids,count:lead_ids.length,reason:plan.reason,requested_by:req.user.id,requested_by_name:req.user.email};
       await jsonUpsert("transfer_requests",row,{client:db});
       await auditOn(db,req,"transfer.request","transfer_requests",id,row);
-      await transferNotice(db,row,"pending");
+      if(req.user.role===ROLES.SUPER_ADMIN){
+        await checkedStaff(db,from.id,[from.role],source);
+        await moveFormal(db,req,row,from);
+        await recordDecision(db,req,row,true);
+      }else await transferNotice(db,row,"pending");
     });
-    res.json({ok:true,requestId:id,count:lead_ids.length});
+    const accepted=req.user.role===ROLES.SUPER_ADMIN;
+    res.json({ok:true,requestId:id,count:lead_ids.length,pending:!accepted,
+      ...(accepted && {moved:lead_ids.length,movedIds:lead_ids,skipped:[]})});
   } catch(error) { res.status(error.status || 400).json({error:error.status?error.message:"Could not send the transfer request."}); }
-});
+}
 
 import {adminCoverage} from "../lib/adminCoverage.mjs";
 
@@ -4248,7 +4256,7 @@ router.post("/api/super/transfer-requests/:id/decide", decisionAuth, async (req,
       const row=record?.data;
       if(!mayReview(req,row)) throw Object.assign(new Error("Request unavailable."),{status:403});
       requireTransfer(row?.status==="pending","Request already decided or unavailable.");
-      requireTransfer(row.requested_by!==req.user.id,"Another authorized reviewer must decide this request.");
+      requireTransfer(row.requested_by!==req.user.id || (accept && req.user.role===ROLES.SUPER_ADMIN),"Another authorized reviewer must decide this request.");
       if(accept && row.branch_only){
         requireTransfer(await switchOn(db,"transfer_needs_approval"),"Cross-branch requests are disabled.");
         const result=await moveRecord(db,{user:req.user,headers:req.headers,ip:req.ip,scope:req.scope,params:{id:row.lead_ids[0]},body:{branchId:row.destination,reason:row.reason}},
@@ -4264,12 +4272,7 @@ router.post("/api/super/transfer-requests/:id/decide", decisionAuth, async (req,
         requireTransfer(from?.branchIds.includes(row.source),"Original owner changed branch.");
         await moveFormal(db,req,row,from);
       }
-      const status=accept?"accepted":"declined";
-      const outcome={status,decided_by:req.user.id,decided_at:new Date().toISOString(),decision_note:note,moved:accept?row.count:0};
-      await jsonUpsert("transfer_requests",{id:row.id,...outcome},{client:db});
-      await auditOn(db,req,"transfer.decision","transfer_requests",row.id,{...outcome,decision:status,from:row.from_id,to:row.to_id,source:row.source,destination:row.destination});
-      await transferNotice(db,row,status);
-      return outcome.moved;
+      return recordDecision(db,req,row,accept,note);
     });
     res.json({ok:true,moved});
   } catch(error) { res.status(error.status || 400).json({error:error.status?error.message:"Transfer failed. Nothing was moved."}); }
