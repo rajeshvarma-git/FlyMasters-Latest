@@ -131,7 +131,7 @@ export default function TransferWork() {
         const sent = await api<{count:number}>("/transfer-requests",{method:"POST",body:{
           fromId:from.id,toUserId:to.id,destination:to.destination,kind,leadIds:[...picked],reason:reason.trim()
         }});
-        setSent(`Super Admin approval requested for ${sent.count} case(s) to ${to.name} in ${to.branchName}. Ownership is unchanged.`);
+        setSent(`Approval requested for ${sent.count} case(s) to ${to.name} in ${to.branchName}. Ownership is unchanged.`);
         setReviewing(false); setReason(""); setToId(""); setPicked(new Set());
         return;
       }
@@ -161,7 +161,7 @@ export default function TransferWork() {
           <ArrowRightLeft className="h-6 w-6" /> Transfer work
         </h1>
         <p className="mt-1 max-w-2xl text-sm text-slate-600">
-          Transfer leads or students to a colleague. Admin requests to change branches require Super Admin approval.
+          Transfer leads or students to a colleague. Admin requests to change branches require approval by the receiving Branch Head or Super Admin.
         </p>
       </div>
 
@@ -290,7 +290,7 @@ export default function TransferWork() {
             ) : (
               <div role="group" aria-label="Confirm transfer" className="flex flex-wrap items-center gap-3 rounded-xl bg-slate-50 px-4 py-3">
                 <span className="text-sm text-navy-900">
-                  Move <b>{picked.size} {word}{picked.size === 1 ? "" : "s"}</b> from <b>{from.name}</b> to <b>{to?.name}</b>{to?.destination && ` in ${to.branchName} after Super Admin approval`}?
+                  Move <b>{picked.size} {word}{picked.size === 1 ? "" : "s"}</b> from <b>{from.name}</b> to <b>{to?.name}</b>{to?.destination && ` in ${to.branchName} after approval by the receiving Branch Head or Super Admin`}?
                 </span>
                 <Button disabled={busy} onClick={() => void submit()}>{busy ? "Submitting…" : to?.destination ? "Request approval" : "Yes, transfer"}</Button>
                 <Button variant="secondary" disabled={busy} onClick={() => setReviewing(false)}>Cancel</Button>

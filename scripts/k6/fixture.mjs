@@ -71,7 +71,7 @@ export async function fixture(work,large=false){
     app.use((await import('../../server/lib/releaseGate.mjs')).releaseGate);
     app.use((await import('../../server/lib/identityInput.mjs')).identityInput);
     app.use('/api/catalog',(await import('../../server/routes/catalog.mjs')).default);
-    for(const name of ['student','cases','core','partner','config','finance','counselor'])
+    for(const name of ['student','cases','core','partner','config','finance','counselor','documentSetup'])
       app.use((await import('../../server/routes/'+name+'.mjs')).default);
     server=app.listen(0,'127.0.0.1');
     await once(server,'listening');

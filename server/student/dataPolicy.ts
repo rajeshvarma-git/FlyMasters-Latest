@@ -313,6 +313,7 @@ async function staffNameRows(rows: any[]) {
  * at named students is only for them, a counsellor's "all my students" row
  * only for that counsellor's students, and a staff-only row for nobody here.
  */
+import {matchesAudienceBranch} from "../lib/documentTargeting.mjs";
 async function documentChecklistRows(viewer: Viewer | null, rows: any[]) {
   const list = (value: any) => (Array.isArray(value) ? value : []).map((v) => String(v)).filter(Boolean);
   let counselorIds: Set<string> | null = null;
@@ -332,7 +333,7 @@ async function documentChecklistRows(viewer: Viewer | null, rows: any[]) {
   const lead = viewer ? await studentLead(viewer) : null;
   const enabled = lead ? await countryDocumentsEnabled(lead) : false;
   for (const row of rows) {
-    if (row?.staff_only || unaskedLibraryItem(row)) continue;
+    if (!matchesAudienceBranch(row, lead?.branch_id) || row?.staff_only || unaskedLibraryItem(row)) continue;
     if (lead && !enabled && commonCountryDocumentsFor(lead, [row]).length) continue;
     const targets = list(row?.student_ids);
     if (targets.length) {
@@ -356,7 +357,7 @@ async function studentLead(viewer: Viewer) {
   let rows: any[] = [];
   try {
     rows = (await getPool().query(
-      "SELECT id, data FROM app_records WHERE table_name = 'student_leads' AND (data->>'user_id' = $1 OR id = ANY($2::text[])) LIMIT 1",
+      "SELECT id, data, branch_id FROM app_records WHERE table_name = 'student_leads' AND (data->>'user_id' = $1 OR id = ANY($2::text[])) LIMIT 1",
       [viewer.userId, [...viewer.keys]],
     )).rows;
   } catch {
@@ -365,13 +366,13 @@ async function studentLead(viewer: Viewer) {
     rows = [];
   }
   const row = rows[0];
-  return row ? { ...(row.data || {}), id: String(row.id) } : { id: viewer.userId, user_id: viewer.userId };
+  return row ? { ...(row.data || {}), branch_id:row.branch_id, id: String(row.id) } : { id: viewer.userId, user_id: viewer.userId };
 }
 
 async function countryChecklistItems() {
   try {
-    return (await getPool().query("SELECT data FROM app_records WHERE table_name = 'document_checklists'"))
-      .rows.map((row) => row.data || {});
+    return (await getPool().query("SELECT data,branch_id FROM app_records WHERE table_name = 'document_checklists'"))
+      .rows.map((row) => ({...row.data, branch_id:row.branch_id}));
   } catch {
     return [];
   }

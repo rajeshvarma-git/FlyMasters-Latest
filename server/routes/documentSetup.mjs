@@ -410,6 +410,7 @@ router.post(["/api/document-setup", "/api/counselor/document-setup"], docAuth, a
       // A named student is stored by their portal user id (and lead id), so
       // the student portal's own id finds it.
       student_ids: studentIdPairs(targeted),
+      ...(allStudents && req.user.role === ROLES.BRANCH_HEAD && {audience_branch_ids: req.scope?.branchIds || []}),
       audience: allStudents ? "all" : "students",
       // "All my students" from a counsellor stays with that counsellor's students.
       counselor_scope_ids: isCounselor(req) && allStudents ? [...aliases] : [],
@@ -480,6 +481,7 @@ router.patch(["/api/document-setup/:id", "/api/counselor/document-setup/:id"], d
     }
     if (unaskedLibraryItem(found) && patch.is_active === true) {
       patch.audience = "all";
+      if (req.user.role === ROLES.BRANCH_HEAD) patch.audience_branch_ids = req.scope?.branchIds || [];
     }
     const next = { ...found, ...patch, id: found.id, updated_at: new Date().toISOString() };
     await withTransaction(async client => {

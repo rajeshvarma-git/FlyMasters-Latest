@@ -13,10 +13,14 @@ const server=createServer(async(req,res)=>{
     for(const line of data.split('\n')){
       if(line.startsWith('{')){
         const event=JSON.parse(line);
-        if(event.exception)events.push(event);
+        if(event.exception || event.message==='Network failure')events.push(event);
       }
     }
     return res.end('{}');
+  }
+  if(req.url==='/api/qa-pending') return;
+  if(req.url==='/api/qa-failure'){
+    return setTimeout(()=>req.socket.destroy(),80);
   }
   if(req.url==='/app.js'){
     res.setHeader('Content-Type','application/javascript');
@@ -37,7 +41,7 @@ try{
     import {PortalBoundary} from './src/shared/errorReporting';
     import {createRoot} from 'react-dom/client';
     function Crash(){throw Error('QA crash qa@example.invalid')}
-    createRoot(document.getElementById('root')).render(<PortalBoundary><Crash/></PortalBoundary>);
+    if(location.pathname!=='/network') createRoot(document.getElementById('root')).render(<PortalBoundary><Crash/></PortalBoundary>);
   `}});
   bundle=result.outputFiles[0].contents;
   browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome'});
@@ -62,4 +66,27 @@ try{
     assert.ok(!JSON.stringify(event).includes('qa@example.invalid'));
     console.log('PASS',portal);
   }
+  const net=await browser.newPage();
+  const url='http://'+host+'/network';
+  await net.goto(url);
+  const failures=()=>events.filter(e=>e.message==='Network failure').length;
+  const pending=net.waitForRequest(r=>r.url().endsWith('/api/qa-pending'));
+  await net.evaluate(()=>{void fetch('/api/qa-pending').catch(()=>{})});
+  await pending;
+  await net.reload();
+  await net.waitForTimeout(400);
+  assert.equal(failures(),0);
+  // Force the race where the lifecycle event precedes the fetch rejection.
+  await net.evaluate(async()=>{
+    const request=fetch('/api/qa-failure').catch(()=>{});
+    window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true}));
+    await request;
+    window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+  });
+  await net.waitForTimeout(400);
+  assert.equal(failures(),0,'a cancelled navigation request raised a network alert');
+  await net.evaluate(()=>fetch('/api/qa-failure').catch(()=>{}));
+  await net.waitForTimeout(750);
+  assert.equal(failures(),1,'lost genuine network error after restoring the page');
+  console.log('PASS navigation cancellation and genuine network error');
 }finally{await browser?.close();server.close();}

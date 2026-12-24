@@ -20,13 +20,19 @@ function Actions({record,branches,done,review=false}:{record:Item;branches:Branc
   const [error,setError]=useState("");
   const ordered=branches.filter(b=>b.id!==record.branch_id).sort((a,b)=>
     Number(key(b.city)===key(record.home_city))-Number(key(a.city)===key(record.home_city)));
+  const [sent,setSent]=useState(false);
   const save=async(body:object)=>{
     if(busy)return;
     setBusy(true);setError("");
-    try{await api("/leads/"+record.id+"/branch",{method:"POST",body});await done()}
+    try{
+      const result=await api<{pending?:boolean}>("/leads/"+record.id+"/branch",{method:"POST",body});
+      setSent(Boolean(result.pending));
+      await done();
+    }
     catch(e){setError(e instanceof Error?e.message:"Could not change branch.")}
     finally{setBusy(false)}
   };
+  if(sent)return <p role="status">Transfer requested. The current branch stays in place until approval.</p>;
   return <div className="space-y-2 text-sm">
     {review && branches.some(b=>b.is_head_office) && <button type="button" className="text-sky-700" disabled={busy} onClick={()=>void save({keep:true})}>Keep in Head Office</button>}
     {ordered.length>0 && <details><summary className="cursor-pointer text-sky-700">{review?"Move to branch":"Change branch"}</summary>
@@ -35,7 +41,7 @@ function Actions({record,branches,done,review=false}:{record:Item;branches:Branc
           <option value="">Choose branch</option>{ordered.map(b=><option key={b.id} value={b.id}>{b.name} · {b.city}{b.is_head_office?" (Head Office)":""}</option>)}
         </select>
         <input required name="reason" aria-label="Reason" placeholder="Reason for move" className="min-w-0 rounded border p-2"/>
-        <button disabled={busy} className="rounded bg-sky-700 px-3 py-2 text-white">Move to branch</button>
+        <button disabled={busy} className="rounded bg-sky-700 px-3 py-2 text-white">Request transfer</button>
       </form></details>}
     {error && <p role="alert" className="text-red-700">{error}</p>}
   </div>
@@ -48,6 +54,10 @@ export function ChangeBranch({record}:{record:Item}){
 }
 export function RoutingPanel({bannerOnly=false}:{bannerOnly?:boolean}){
   const {state,error,user,load}=useRouting(bannerOnly);
+  if(bannerOnly && (user?.role==="branch_head" || user?.role==="super_admin"))return <>
+    {user.role==="super_admin" && state && !state.branches.some(b=>b.is_head_office) && <a href="/admin/branches">Choose your Head Office branch</a>}
+    <Handovers review={user.role==="branch_head"}/>
+  </>;
   if(!state?.review)return error?<p role="alert">{error}</p>:null;
   return <>
     {user?.role==="super_admin" && !state.branches.some(b=>b.is_head_office) && <a href="/admin/branches" className="mb-3 block rounded bg-amber-100 p-3">Choose your Head Office branch</a>}
@@ -59,4 +69,41 @@ export function RoutingPanel({bannerOnly=false}:{bannerOnly?:boolean}){
       </article>)}
     </details>}
   </>
+}
+
+type Move={id:string;source_name:string;destination_name:string;count:number;reason:string;status:string;decided_at?:string};
+function Handovers({review}:{review:boolean}){
+  const [items,setItems]=useState<Move[]>([]);
+  const [busy,setBusy]=useState(false);
+  const [error,setError]=useState("");
+  const load=async()=>{
+    try{
+      const {items}=await api<{items:Move[]}>("/super/transfer-requests?status=all");
+      setItems(items);
+    }catch{setError("Could not load handovers.")}
+  };
+  useEffect(()=>{void load()},[]);
+  const decide=async(id:string,accept:boolean)=>{
+    if(busy)return;
+    setBusy(true);setError("");
+    try{
+      await api("/super/transfer-requests/"+encodeURIComponent(id)+"/decide",{method:"POST",body:{accept}});
+      await refreshStore();
+    }catch(e){setError(e instanceof Error?e.message:"Could not save decision.")}
+    finally{await load();setBusy(false)}
+  };
+  const pending=items.filter(r=>r.status==="pending");
+  const recent=items.filter(r=>r.status==="accepted").sort((a,b)=>String(b.decided_at).localeCompare(String(a.decided_at))).slice(0,10);
+  if(!items.length && !error)return null;
+  return <details className="my-3 rounded border bg-white p-4 text-sm">
+    <summary className="cursor-pointer font-semibold">Recent handovers · {pending.length} pending</summary>
+    {error && <p role="alert">{error}</p>}
+    {!review && pending.length>0 && <a className="underline" href="/admin/controls?tab=approvals">Review requests</a>}
+    {[...(review?pending:[]),...recent].map(item=><article key={item.id} className="border-t py-2">
+      {item.source_name} → {item.destination_name} · {item.count} · {item.status}
+      {item.status==="pending" && <><p>{item.reason}</p>
+        <button disabled={busy} className="p-3 text-green-800" onClick={()=>void decide(item.id,true)}>Approve</button>
+        <button disabled={busy} className="p-3 text-red-800" onClick={()=>void decide(item.id,false)}>Decline</button></>}
+    </article>)}
+  </details>
 }

@@ -77,7 +77,15 @@ export function unaskedLibraryItem(item) {
  * @param student  { ids: Iterable<string> (user id + lead ids), countries: string[], degree?: string, counselorIds?: Iterable<string> }
  * @param options  { includeStaffOnly }  staff-facing lists pass true
  */
+export function matchesAudienceBranch(item, branchId) {
+  if (Array.isArray(item?.audience_branch_ids)) return item.audience_branch_ids.includes(branchId);
+  if (item?.created_by_role === "branch_head" && item.audience === "all")
+    return Boolean(branchId && item.branch_id === branchId);
+  return true;
+}
+
 export function documentAppliesToStudent(item, student, { includeStaffOnly = false } = {}) {
+  if (!matchesAudienceBranch(item, student?.branch_id)) return false;
   if (!item || item.is_active === false || unaskedLibraryItem(item)) return false;
   if (item.staff_only && !includeStaffOnly) return false;
 
@@ -142,6 +150,7 @@ export function studentForTargeting(lead, extraIds = []) {
     ? list(lead.preferred_countries)
     : list(prefs.interested_countries);
   return {
+    branch_id: lead?.branch_id,
     ids: [lead?.id, lead?.user_id, ...extraIds].filter(Boolean).map(String),
     countries,
     degree: typeof prefs.target_degree === "string" && prefs.target_degree !== "Not sure" ? prefs.target_degree.trim() : "",

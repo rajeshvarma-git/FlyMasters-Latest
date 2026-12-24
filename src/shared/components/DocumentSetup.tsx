@@ -421,7 +421,7 @@ export default function DocumentSetup({ title = "Documents setup", backSlot }: {
                 </label>
                 <label className="flex items-center gap-2">
                   <input type="radio" checked={everyone} onChange={() => { setEveryone(true); setPicked([]); }} />
-                  {isAdmin ? "All students" : "All my students"}
+                  {data?.role === "branch_head" ? "All students in my assigned branches" : isAdmin ? "All students" : "All my students"}
                 </label>
               </div>
               {!everyone ? (

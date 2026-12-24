@@ -75,12 +75,15 @@ test('BUG-09 HYD and VZG routing, roles, review, alerts and guarded backfill',
  const change={branchId:b.branch,reason};
  for(const role of ['admin','telecaller','counselor','branch_head']) await request(role,move(a.studentLead),change,403);
  await request(boss,move(a.studentLead),{branchId:b.branch},400);
- await request(boss,move('QA-null'),change);
+ const approve=async(actor,result)=>request(actor,'super/transfer-requests/'+result.requestId+'/decide',{accept:true});
+ const pending=await request(boss,move('QA-null'),change);
+ const accepted=await call(b.tokens.branch_head,'/api/super/transfer-requests/'+pending.requestId+'/decide','POST',{accept:true});
+ assert.equal(accepted.status,200);
  assert.ok(!(await queue()).includes('QA-null'));
  await pool.query('INSERT INTO user_branches(user_id,branch_id) VALUES($1,$2)',[a.admin,b.branch]);
- await request('admin',move(a.studentLead),change);
+ await approve(boss,await request('admin',move(a.studentLead),change));
  assert.equal((await pool.query("SELECT data FROM app_records WHERE id=$1",[a.studentLead])).rows[0].data.assigned_counselor_id,null);
- assert.equal((await pool.query("SELECT * FROM alert_queue WHERE entity_id=$1 AND alert_type='branch_received'",[a.studentLead])).rowCount,1);
+ assert.equal((await pool.query("SELECT * FROM app_records WHERE table_name='notifications' AND data->>'title'='Transfer accepted' AND data->>'user_id'=$1",[b.branch_head])).rowCount,2);
  const blocked=await request(boss,'leads/bulk-assign',{ids:[a.studentLead],counselorId:a.counselor},409);
  assert.equal(blocked.skipped[0].reason,'counselor_other_branch');
  await request(boss,'leads/'+a.studentLead,{assigned_counselor_id:a.counselor},403,'PATCH');

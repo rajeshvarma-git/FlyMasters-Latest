@@ -1036,18 +1036,7 @@ async function transferTelecallerThreads(fromTelecallerId, toTelecallerId) {
   }
 }
 
-/**
- * Super Admin moves across branches: the record follows its new owner into the owner's branch, so it does
- * not vanish from every queue. Empty list (everyone else, or same branch) changes nothing.
- */
-function rebranchPatch(lead, receiverBranchIds) {
-  const ids = (receiverBranchIds || []).map(String);
-  if (!ids.length) return {};
-  if (lead.branch_id && ids.includes(String(lead.branch_id))) return {};
-  return { branch_id: ids[0] };
-}
-
-async function transferTelecallerLeads(fromTelecallerId, toTelecallerId, { req, rebranchTo = [] } = {}) {
+async function transferTelecallerLeads(fromTelecallerId, toTelecallerId, { req } = {}) {
   const users = await loadUsers();
   const from = users.find((row) => row.id === fromTelecallerId && row.role === "telecaller");
   const to = users.find((row) => row.id === toTelecallerId && row.role === "telecaller");
@@ -1057,14 +1046,14 @@ async function transferTelecallerLeads(fromTelecallerId, toTelecallerId, { req, 
   if (to.is_active === false) throw new Error("Target telecaller is not active.");
 
   const leads = await jsonTable("student_leads");
+  const owned = leads.filter(lead=>isOpenLeadRecord(lead) && leadOwnedByTelecaller(lead,from.id));
+  if (owned.some(lead=>!to.branch_ids?.includes(lead.branch_id))) throw new Error("Request a branch transfer first.");
   let count = 0;
-  for (const lead of leads) {
-    if (!isOpenLeadRecord(lead) || !leadOwnedByTelecaller(lead, from.id)) continue;
+  for (const lead of owned) {
     const before = { ...lead };
     const updated = await saveCheckedAssignment(req, lead, {
       assigned_telecaller_id: to.id,
       status: "assigned",
-      ...rebranchPatch(lead, rebranchTo),
     });
     if (!updated) throw new Error("Assignment changed or pending Super Admin selection. Refresh and review.");
     await syncOwnershipOnAssignment(before, updated, { req, batch: true });
@@ -1107,7 +1096,7 @@ async function deactivateTelecaller(telecallerId) {
   return telecaller;
 }
 
-async function transferCounselorStudents(fromCounselorId, toCounselorId, { req, rebranchTo = [] } = {}) {
+async function transferCounselorStudents(fromCounselorId, toCounselorId, { req } = {}) {
   const counselors = await loadCounselors();
   const from = counselors.find((row) => row.id === fromCounselorId || row.auth_user_id === fromCounselorId);
   const to = counselors.find((row) => row.id === toCounselorId || row.auth_user_id === toCounselorId);
@@ -1418,9 +1407,9 @@ async function loadStateUncached(scope = null, view = 'full') {
     compact ? [] : jsonTable("private_messages", { scope }),
     caller ? none : scopedRows("counselor_leave_requests", "applied_on DESC", scope),
     caller ? none : pool.query(
-      `SELECT id, counselor_id, date::text AS date, clock_in::text AS clock_in, clock_out::text AS clock_out, total_hours, status
-       FROM counselor_attendance ORDER BY date DESC`,
-    ).catch(readOr("counselor_attendance")),
+      `SELECT id,counselor_id,date::text AS date,clock_in::text AS clock_in,clock_out::text AS clock_out,total_hours,status
+       FROM counselor_attendance WHERE $1 OR branch_id=ANY($2::uuid[]) ORDER BY date DESC`,
+      [Boolean(scope?.allBranches),scope?.branchIds || []]).catch(readOr("counselor_attendance")),
     compact ? none : scopedRows("counselor_salary_records", "year DESC, month DESC", scope),
     // Not branch-scoped: a notification belongs to a person (the callers keep
     // only the signed-in user's). Most are written without a branch, so a
@@ -1508,6 +1497,8 @@ async function loadStateUncached(scope = null, view = 'full') {
   }
 
   const visibleStudents = new Set(leads.map(l => String(l.user_id || "")).filter(Boolean));
+  const hrIds = new Map(users.map(user => [staffSqlKey(user.id), user.id]));
+  const hrPerson = row => ({...row,counselor_id:hrIds.get(row.counselor_id) || row.counselor_id});
   const visibleAppIds = new Set(jsonApps.map((app) => String(app.id)));
   return {
     users: limited ? users.filter(u => u.role !== "student" || visibleStudents.has(String(u.id))) : users,
@@ -1551,9 +1542,9 @@ async function loadStateUncached(scope = null, view = 'full') {
       message: row.message || "",
       is_read: Boolean(row.is_read),
     })),
-    leave: hrEnabled() ? sqlLeave.rows : [],
+    leave: hrEnabled() ? sqlLeave.rows.map(hrPerson) : [],
     attendance: (hrEnabled() ? sqlAtt.rows : []).map((row) => ({
-      ...row,
+      ...hrPerson(row),
       clock_in: row.clock_in ? String(row.clock_in).slice(0, 8) : null,
       clock_out: row.clock_out ? String(row.clock_out).slice(0, 8) : null,
       date: String(row.date || "").slice(0, 10),
@@ -2555,15 +2546,7 @@ function indiaNow() {
   return { date, time };
 }
 
-/** The branch to file a staff member's HR rows under, so their branch head can see them. */
-async function staffHomeBranch(userId) {
-  const home = await pool.query("SELECT branch_id FROM user_roles WHERE user_id = $1", [String(userId)]).catch(() => ({ rows: [] }));
-  if (home.rows[0]?.branch_id) return String(home.rows[0].branch_id);
-  const member = await pool
-    .query("SELECT branch_id FROM user_branches WHERE user_id = $1 ORDER BY created_at ASC LIMIT 1", [String(userId)])
-    .catch(() => ({ rows: [] }));
-  return member.rows[0]?.branch_id ? String(member.rows[0].branch_id) : null;
-}
+import { staffHomeBranch } from "../lib/staffHomeBranch.mjs";
 
 /** Where a person's leave / salary notification should open, by role. */
 async function hrLinkFor(userId, page) {
@@ -3974,7 +3957,7 @@ router.get("/api/transfer-work/:id/items", staffMoveAuth, async (req, res) => {
   const items = (kind === "counseling" ? studentsCounseledBy : leadsCalledBy)(await loadWorkLeads(), keys)
     .filter((l) => !l.branch_id || branchInScope(req.scope, l.branch_id))
     .map(leadLabel);
-  res.json({ person: { id: person.id, name: person.name, role: person.role, isActive: person.isActive, branchIds: person.branchIds }, kind, items, allowCrossBranch: req.user.role===ROLES.SUPER_ADMIN });
+  res.json({ person: { id: person.id, name: person.name, role: person.role, isActive: person.isActive, branchIds: person.branchIds }, kind, items, allowCrossBranch: false });
 });
 
 // Who can receive this person's work: active colleagues who share a branch with them, inside the
@@ -4012,16 +3995,16 @@ router.get("/api/transfer-work/:id/receivers", staffMoveAuth, async (req, res) =
     })
     .sort((a, b) => a.load - b.load || a.name.localeCompare(b.name));
   const allUsers = await loadUsers();
-  const inReach = u => superAdmin || (u.branch_ids || []).some(b=>theirBranches.has(b) && branchInScope(req.scope,b));
+  const inReach = u => (u.branch_ids || []).some(b=>theirBranches.has(b) && branchInScope(req.scope,b));
   const branches = (await pool.query("SELECT id,name FROM branches WHERE is_active")).rows;
   const receivers = shape(allUsers.filter(inReach));
   // An Admin may also ask the owner to move work to another branch: those people are listed apart, and nothing
   // moves until the Super Admin accepts.
-  const approvalReceivers = !superAdmin && (await switchOn(pool, "transfer_needs_approval"))
+  const approvalReceivers = (await switchOn(pool, "transfer_needs_approval"))
     ? shape(allUsers).flatMap(r=>branches.filter(b=>r.branchIds.includes(b.id) && [...theirBranches].some(id=>id!==b.id))
         .map(b=>({...r,needsApproval:true,destination:b.id,branchName:b.name})))
     : [];
-  res.json({ person: { id: person.id, name: person.name, branchIds: person.branchIds }, kind, receivers, approvalReceivers, allowCrossBranch: Boolean(superAdmin) });
+  res.json({ person: { id: person.id, name: person.name, branchIds: person.branchIds }, kind, receivers, approvalReceivers, allowCrossBranch: false });
 });
 
 /**
@@ -4166,7 +4149,7 @@ router.post("/api/transfer-work/:id", staffMoveAuth, async (req, res) => {
       leads,
       leadIds: Array.isArray(req.body.leadIds) ? req.body.leadIds : null,
       reason: req.body.reason,
-      allowCrossBranch: Boolean(superAdmin),
+      allowCrossBranch: false,
       allowInactiveTarget: req.user?.role === ROLES.SUPER_ADMIN,
     });
     if (!plan.ok) return res.status(plan.status).json({ error: plan.error, code: plan.code });
@@ -4189,7 +4172,7 @@ router.post("/api/transfer-work/:id", staffMoveAuth, async (req, res) => {
  */
 router.post("/api/transfer-requests", staffMoveAuth, async (req, res) => {
   try {
-    if (req.user.role!==ROLES.ADMIN) return res.status(403).json({error:"Admin request required."});
+    if (!ADMIN_ROLES.includes(req.user.role)) return res.status(403).json({error:"Admin request required."});
     if (!(await switchOn(pool, "transfer_needs_approval"))) {
       return res.status(403).json({ error: "Moving work to another branch is switched off. Ask the owner." });
     }
@@ -4244,14 +4227,18 @@ router.get("/api/super/admin-coverage", superAdminAuth, async (_req,res)=>{
   catch { res.status(503).json({error:"Cannot check branch coverage. Please retry."}); }
 });
 
-router.get("/api/super/transfer-requests", superAdminAuth, async (req, res) => {
+const decisionAuth = [session,requireRole(["super_admin","branch_head"],"Transfer review"),branchScope];
+const mayReview = (req,row) => req.user.role==="super_admin" ||
+  (req.user.role==="branch_head" && req.scope.branchIds.includes(row?.destination));
+
+router.get("/api/super/transfer-requests", decisionAuth, async (req, res) => {
   const status = String(req.query.status || "pending");
-  const rows = (await jsonTable("transfer_requests")).filter((r) => status === "all" || r.status === status)
+  const rows = (await jsonTable("transfer_requests")).filter((r) => mayReview(req,r) && (status === "all" || r.status === status))
     .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 100);
   res.json({ items: rows });
 });
 
-router.post("/api/super/transfer-requests/:id/decide", superAdminAuth, async (req, res) => {
+router.post("/api/super/transfer-requests/:id/decide", decisionAuth, async (req, res) => {
   try {
     if(typeof req.body.accept!=="boolean") return res.status(400).json({error:"Choose approve or decline."});
     const accept=req.body.accept;
@@ -4259,14 +4246,20 @@ router.post("/api/super/transfer-requests/:id/decide", superAdminAuth, async (re
     const moved=await withTransaction(async db=>{
       const {rows:[record]}=await db.query("SELECT data FROM app_records WHERE table_name='transfer_requests' AND id=$1 FOR UPDATE",[req.params.id]);
       const row=record?.data;
+      if(!mayReview(req,row)) throw Object.assign(new Error("Request unavailable."),{status:403});
       requireTransfer(row?.status==="pending","Request already decided or unavailable.");
-      requireTransfer(row.requested_by!==req.user.id,"Another Super Admin must decide this request.");
-      if(accept) {
+      requireTransfer(row.requested_by!==req.user.id,"Another authorized reviewer must decide this request.");
+      if(accept && row.branch_only){
+        requireTransfer(await switchOn(db,"transfer_needs_approval"),"Cross-branch requests are disabled.");
+        const result=await moveRecord(db,{user:req.user,headers:req.headers,ip:req.ip,scope:req.scope,params:{id:row.lead_ids[0]},body:{branchId:row.destination,reason:row.reason}},
+          {...row,globalAdmin:row.requester_role==="admin"&&!adminScopeEnforced()});
+        requireTransfer(result.ok);
+      } else if(accept) {
         requireTransfer(row.source && row.destination,"Decline this legacy request and request again with explicit branches.");
         requireTransfer(await switchOn(db,"transfer_needs_approval"),"Cross-branch requests are disabled.");
         const requester=(await db.query("SELECT * FROM user_roles WHERE user_id=$1 FOR SHARE",[row.requested_by])).rows[0];
-        requireTransfer(requester?.role==="admin" && requester.is_active,"Requester no longer has Admin access.");
-        if(adminScopeEnforced()) await checkedStaff(db,row.requested_by,["admin"],row.source);
+        requireTransfer(ADMIN_ROLES.includes(requester?.role) && requester.is_active,"Requester no longer has Admin access.");
+        if(requester.role==="admin" && adminScopeEnforced()) await checkedStaff(db,row.requested_by,["admin"],row.source);
         const from=await transferPerson(row.from_id);
         requireTransfer(from?.branchIds.includes(row.source),"Original owner changed branch.");
         await moveFormal(db,req,row,from);
@@ -4282,19 +4275,7 @@ router.post("/api/super/transfer-requests/:id/decide", superAdminAuth, async (re
   } catch(error) { res.status(error.status || 400).json({error:error.status?error.message:"Transfer failed. Nothing was moved."}); }
 });
 
-/** Older one-click transfers: refuse when the two people do not share a branch, except for the Super Admin. */
-async function receiverBranchesForSuperAdmin(req, toId) {
-  if (req.user.role!==ROLES.SUPER_ADMIN || !toId) return [];
-  const users = await loadUsers();
-  const counselors = await loadCounselors();
-  const c = counselors.find((row) => String(row.id) === String(toId) || String(row.auth_user_id || "") === String(toId));
-  const login = c?.auth_user_id ? String(c.auth_user_id) : String(toId);
-  return (users.find((u) => String(u.id) === login)?.branch_ids || []).map(String);
-}
-
 async function refuseCrossBranchTransfer(res, fromId, toId, req) {
-  // The Super Admin is the owner: no branch limit. (Everyone else stays inside one branch.)
-  if (req.user.role===ROLES.SUPER_ADMIN) return false;
   const users = await loadUsers();
   const branchesOf = (id) => (users.find((u) => String(u.id) === String(id))?.branch_ids || []).map(String);
   const counselors = await loadCounselors();
@@ -4323,7 +4304,7 @@ router.post("/api/counselors/:id/transfer", staffMoveAuth, async (req, res) => {
     if (!(await allow(res, checkStaffInScope(pool, req.scope, req.params.id)))) return;
     if (!(await allow(res, checkStaffInScope(pool, req.scope, targetCounselorId)))) return;
     if (await refuseCrossBranchTransfer(res, req.params.id, targetCounselorId, req)) return;
-    const count = await transferCounselorStudents(req.params.id, targetCounselorId, { req, rebranchTo: await receiverBranchesForSuperAdmin(req, targetCounselorId) });
+    const count = await transferCounselorStudents(req.params.id, targetCounselorId, { req });
     if (count > 0) {
       await notify(
         await resolveCounselorId(targetCounselorId),
@@ -4348,7 +4329,7 @@ router.post("/api/telecallers/:id/transfer", staffMoveAuth, async (req, res) => 
     if (!(await allow(res, checkStaffInScope(pool, req.scope, req.params.id)))) return;
     if (!(await allow(res, checkStaffInScope(pool, req.scope, targetTelecallerId)))) return;
     if (await refuseCrossBranchTransfer(res, req.params.id, targetTelecallerId, req)) return;
-    const count = await transferTelecallerLeads(req.params.id, targetTelecallerId, { req, rebranchTo: await receiverBranchesForSuperAdmin(req, targetTelecallerId) });
+    const count = await transferTelecallerLeads(req.params.id, targetTelecallerId, { req });
     if (count > 0) {
       await notify(
         targetTelecallerId,
@@ -4385,7 +4366,7 @@ router.post("/api/telecallers/:id/remove", staffMoveAuth, async (req, res) => {
 
     let transferred = 0;
     if (targetTelecallerId && assigned.length > 0) {
-      transferred = await transferTelecallerLeads(req.params.id, targetTelecallerId, { req, rebranchTo: await receiverBranchesForSuperAdmin(req, targetTelecallerId) });
+      transferred = await transferTelecallerLeads(req.params.id, targetTelecallerId, { req });
       if (transferred > 0) {
         await notify(
           targetTelecallerId,
@@ -4494,7 +4475,7 @@ router.post("/api/counselors/:id/remove", staffMoveAuth, async (req, res) => {
 
     let transferred = 0;
     if (targetCounselorId && assigned.length > 0) {
-      transferred = await transferCounselorStudents(req.params.id, targetCounselorId, { req, rebranchTo: await receiverBranchesForSuperAdmin(req, targetCounselorId) });
+      transferred = await transferCounselorStudents(req.params.id, targetCounselorId, { req });
       if (transferred > 0) {
         await notify(
           targetCounselorId,

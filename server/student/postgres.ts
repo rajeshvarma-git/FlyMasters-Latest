@@ -184,8 +184,8 @@ export async function readAppState(options?: { includeStorage?: boolean; table?:
     pool.query("SELECT id, email, password, user_metadata FROM auth_users ORDER BY created_at"),
     table
       ? pool.query(table === "universities" ? "SELECT id,table_name,data FROM catalog_records WHERE table_name=$1" :
-          "SELECT id, table_name, data FROM app_records WHERE table_name = $1", [table])
-      : pool.query("SELECT id, table_name, data FROM app_records"),
+          "SELECT id, table_name, data, created_at, branch_id FROM app_records WHERE table_name = $1", [table])
+      : pool.query("SELECT id, table_name, data, created_at, branch_id FROM app_records"),
     includeStorage
       ? pool.query("SELECT path, data_url FROM app_storage")
       : Promise.resolve({ rows: [] as { path: string; data_url: string }[] }),
@@ -194,7 +194,10 @@ export async function readAppState(options?: { includeStorage?: boolean; table?:
   const tables: Record<string, any[]> = {};
   for (const row of records.rows) {
     if (!tables[row.table_name]) tables[row.table_name] = [];
-    tables[row.table_name].push(parseRecord(row.id, row.data));
+    const record = parseRecord(row.id, row.data);
+    if ("created_at" in row) record.created_at = asIso(row.created_at);
+    if ("branch_id" in row) record.branch_id = row.branch_id;
+    tables[row.table_name].push(record);
   }
 
   if (!table || table === "university_shortlists" || table === "student_leads") {
@@ -232,10 +235,10 @@ function parseRecord(id: string, data: any) {
 }
 
 function asIso(value: any) {
-  if (!value) return new Date().toISOString();
+  if (!value) return null;
   if (value instanceof Date) return value.toISOString();
   const text = String(value);
-  return text || new Date().toISOString();
+  return text || null;
 }
 
 function personName(row: any) {

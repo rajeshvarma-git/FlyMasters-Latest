@@ -23,21 +23,31 @@ export async function checkedStaff(db,id,roles,branch) {
 export async function transferNotice(db,row,status) {
   const pending=status==="pending", approved=status==="accepted" || status==="reversed";
   if (!pending) await db.query(`UPDATE app_records SET data=data || '{"is_read":true}'::jsonb
-    WHERE table_name='notifications' AND data->>'transfer_id'=$1 AND data->>'is_read'='false'`,[row.id]);
-  const {rows}=await db.query(`SELECT DISTINCT u.user_id FROM user_roles u
+    WHERE table_name='notifications' AND data->>'transfer_id'=$1 AND data->>'title'='Transfer needs your approval' AND data->>'is_read'='false'`,[row.id]);
+  const {rows}=await db.query(`SELECT DISTINCT u.user_id,u.role FROM user_roles u
     LEFT JOIN user_branches b ON b.user_id=u.user_id WHERE u.is_active AND
-    (u.role='super_admin' OR u.user_id=ANY($1) OR ($2 AND u.role IN ('admin','branch_head')
+    (u.role='super_admin' OR (u.role='branch_head' AND coalesce(b.branch_id,u.branch_id)=$4)
+    OR u.user_id=ANY($1) OR ($2 AND u.role IN ('admin','branch_head')
     AND (b.branch_id=ANY($3::uuid[]) OR u.branch_id=ANY($3::uuid[]))))`,
-    [pending?[]:approved?[row.requested_by,row.from_id,row.to_id]:[row.requested_by],approved,[row.source,row.destination]]);
-  for (const {user_id} of rows) {
+    [pending?[]:approved?[row.requested_by,row.from_id,row.to_id]:[row.requested_by],approved,[row.source,row.destination],row.destination]);
+  for (const {user_id,role} of rows) {
     await jsonUpsert("notifications",{id:randomUUID(),user_id,transfer_id:row.id,is_read:false,
       title:pending?"Transfer needs your approval":"Transfer "+status,
       message:row.source_name+" → "+row.destination_name+" · "+row.count+(row.kind==="counseling"?" student(s)":" lead(s)")+" · "+row.from_name+" → "+row.to_name,
-      ...(pending && {action_url:"/controls?tab=approvals"})},{client:db,branchId:user_id===row.to_id?row.destination:row.source});
+      ...(pending && {action_url:role==="branch_head"?"/admin":"/controls?tab=approvals"})},{client:db,branchId:user_id===row.to_id || role==="branch_head"?row.destination:row.source});
   }
 }
 
-async function linked(db,lead,row,student) {
+export async function notifyMovedStudent(db,lead,row) {
+  if(!lead.user_id) return;
+  await jsonUpsert("notifications",{
+    id:"handover:"+row.id+":"+lead.id,user_id:lead.user_id,lead_id:lead.id,transfer_id:row.id,
+    title:"Your branch has changed",message:"Your case is now with "+row.destination_name+".",
+    type:"info",action_url:"/student/profile",is_read:false
+  },{client:db,branchId:row.destination});
+}
+
+export async function linked(db,lead,row,student) {
   const keys=[lead.id,lead.user_id].filter(Boolean);
   const dest=row.destination, owner=row.to_id, sqlOwner=staffSqlKey(owner);
   // User-keyed threads and documents cannot be safely split across sibling cases.
@@ -101,6 +111,7 @@ export async function moveFormal(db,req,row,from) {
     await jsonUpsert("student_leads",{...lead,...patch},{client:db,branchId:row.destination});
     if(sql?.referred_by_partner_id) await db.query("UPDATE app_records SET referred_by_partner_id=COALESCE(referred_by_partner_id,$2) WHERE id=$1",[id,sql.referred_by_partner_id]);
     await linked(db,lead,row,student);
+    if(student) await notifyMovedStudent(db,lead,row);
     if(!student) await recordCallingEvent(db,lead,row.from_id,"Transferred",{reason:"Branch transfer",receiver:row.to_name});
     await closeLeadNotices(db,id,row.from_id);
     await db.query("UPDATE alert_queue SET read_at=now() WHERE entity_type='student_leads' AND entity_id=$1 AND read_at IS NULL AND user_id=$2",[id,row.from_id]);

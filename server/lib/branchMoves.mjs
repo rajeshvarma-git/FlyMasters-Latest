@@ -2,7 +2,10 @@ import {activeBranches,canMove,placement} from './branchRouting.mjs';
 import {staffAuthId} from './scopeGuards.mjs';
 import {staffBranches} from './studentConversion.mjs';
 import {auditOn} from './auth.mjs';
-import {activityActor} from './db.mjs';
+import {activityActor,jsonUpsert} from './db.mjs';
+import {randomUUID} from 'node:crypto';
+import {linked,notifyMovedStudent,transferNotice,requireTransfer} from './formalTransfer.mjs';
+import {switchOn} from './switches.mjs';
 
 export async function markOffice(db,req){
   await db.query('LOCK TABLE branches IN SHARE ROW EXCLUSIVE MODE');
@@ -37,13 +40,14 @@ export async function routingInfo(db,req){
   })};
 }
 
-export async function moveRecord(db,req){
+export async function moveRecord(db,req,approved=null){
   const {id}=req.params;
   const {role,id:actor}=req.user;
   const keep=req.body.keep===true;
   const reason=keep?'Keep in Head Office':typeof req.body.reason==='string'?req.body.reason.trim():'';
   const denied={status:403,error:'You cannot move this record between these branches.'};
   if(!['super_admin','admin','branch_head'].includes(role)) return denied;
+  if(!approved) await db.query("SELECT pg_advisory_xact_lock(hashtext($1))",["transfer:"+id]);
   await db.query("LOCK TABLE branches IN SHARE MODE");
   const branches=await activeBranches(db);
   const target=branches.find(b=>keep?b.is_head_office:b.id===req.body.branchId);
@@ -53,9 +57,29 @@ export async function moveRecord(db,req){
   const {rows:[row]}=await db.query("SELECT branch_id,data FROM app_records WHERE table_name='student_leads' AND id=$1 FOR UPDATE",[id]);
   if(!row) return {status:404,error:'Record not found.'};
   const from=row.branch_id, to=target.id;
-  if(!canMove(role,req.scope,from,target)) return denied;
+  if(approved){
+    requireTransfer(approved.source===from && approved.destination===to && !row.data.merged_into);
+    const {rows:[requester]}=await db.query("SELECT role FROM user_roles WHERE user_id=$1 AND is_active FOR SHARE",[approved.requested_by]);
+    requireTransfer(requester?.role===approved.requester_role);
+    const branchIds=await staffBranches(db,approved.requested_by);
+    requireTransfer(canMove(requester.role,{branchIds,allBranches:approved.globalAdmin},from,target));
+  }else if(!canMove(role,req.scope,from,target)) return denied;
   if(keep && (role==='branch_head'||row.data.branch_source!=='default'||row.data.branch_confirmed_at)) return denied;
   if(!reason || (!keep && from===to)) return {status:400,error:'Choose another branch and provide a reason.'};
+  if(!approved && (!keep || from!==to)){
+    if(!await switchOn(db,'transfer_needs_approval')) return {status:403,error:'Branch transfers are switched off.'};
+    const pending=await db.query("SELECT 1 FROM app_records WHERE table_name='transfer_requests' AND data->>'status'='pending' AND data->'lead_ids' ? $1",[id]);
+    if(pending.rowCount) return {status:409,error:'A request is already pending.'};
+    const requestId='treq:'+randomUUID();
+    const transfer={id:requestId,status:'pending',branch_only:true,source:from,destination:to,
+      source_name:branches.find(b=>b.id===from)?.name || 'Unplaced',destination_name:target.name,
+      from_name:'Current team',to_name:target.name,kind:row.data.entity_type==='student'?'counseling':'telecalling',
+      lead_ids:[id],count:1,reason,requested_by:actor,requester_role:role,requested_by_name:role};
+    await jsonUpsert('transfer_requests',transfer,{client:db});
+    await auditOn(db,req,'transfer.request','transfer_requests',requestId,transfer);
+    await transferNotice(db,transfer,'pending');
+    return {ok:true,pending:true,requestId};
+  }
   await activityActor(db,req);
   const patch={branch_id:to,branch_source:keep?'default':'staff',branch_confirmed_by:actor,branch_confirmed_at:new Date().toISOString()};
   if(from!==to){
@@ -78,13 +102,15 @@ export async function moveRecord(db,req){
     assigned_telecaller_id=CASE WHEN $4 THEN NULL ELSE assigned_telecaller_id END,
     assigned_telecaller_at=CASE WHEN $4 THEN NULL ELSE assigned_telecaller_at END WHERE id::text=$1`,
     [id,to,patch.assigned_counselor_id===null,patch.assigned_telecaller_id===null]);
+  if(approved){
+    const lead={...row.data,...patch,id};
+    const student=lead.entity_type==='student'||lead.lead_status==='converted';
+    const owner=(student?lead.assigned_counselor_id:lead.assigned_telecaller_id)||null;
+    await linked(db,lead,{...approved,to_id:owner},student);
+    await db.query("UPDATE case_access SET state=CASE WHEN state='approved' THEN 'revoked' ELSE 'denied' END WHERE lead=$1 AND state IN ('pending','approved')",[id]);
+    if(student) await notifyMovedStudent(db,lead,approved);
+  }
   await auditOn(db,req,'lead.branch','student_leads',id,{from,to,reason,wasUnplaced:!from,keep});
   await db.query("UPDATE alert_queue SET read_at=now() WHERE alert_type='routing_overdue' AND entity_id=$1 AND read_at IS NULL",[id]);
-  if(from!==to) await db.query(`INSERT INTO alert_queue(user_id,branch_id,alert_type,title,link,entity_type,entity_id)
-    SELECT DISTINCT r.user_id,$1::uuid,'branch_received','Record moved to your branch',$2,'student_leads',$3
-    FROM user_roles r WHERE role='branch_head' AND is_active AND
-    (EXISTS(SELECT FROM user_branches b WHERE b.user_id=r.user_id AND b.branch_id=$1)
-     OR (branch_id=$1 AND NOT EXISTS(SELECT FROM user_branches b WHERE b.user_id=r.user_id)))`,
-    [to,(row.data.entity_type==='student'?'/students/':'/leads/')+id,id]);
   return {ok:true,from,to};
 }
