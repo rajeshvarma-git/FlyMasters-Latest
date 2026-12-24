@@ -1,3 +1,4 @@
+import { readOr } from "../lib/operations.mjs";
 import { normalizePhone } from "../../src/shared/identity.mjs";
 /**
  * Who may read and write what through the student portal's generic data API
@@ -107,7 +108,7 @@ export async function viewerFromRequest(req: { headers?: Record<string, any>; ur
     pool.query(
       "SELECT id FROM app_records WHERE table_name = 'student_leads' AND data->>'user_id' = $1 AND coalesce(data->>'merged_into','')=''",
       [userId],
-    ).catch(() => ({ rows: [] as any[] })),
+    ).catch(readOr("app_records")),
   ]);
   const role: string = access.identity.role;
   (req as any).opsActor = {id:userId,role,branch_id:access.identity.branch_id};
@@ -266,7 +267,7 @@ async function branchAdminPaths(viewer: Viewer & { branchIds: string[] }, paths:
     const { rows } = await getPool().query(
       "SELECT data FROM app_records WHERE table_name IN ('documents','document_versions','travel_document_uploads') AND data->>'file_path' = ANY($1::text[])",
       [rest],
-    ).catch(() => ({ rows: [] as any[] }));
+    ).catch(readOr("app_records"));
     for (const r of rows) if (rowInBranchScope(keys, r.data, "documents")) allowed.add(String(r.data?.file_path));
   }
   return allowed;
@@ -299,7 +300,7 @@ async function staffNameRows(rows: any[]) {
   const { rows: staff } = await getPool().query(
     `SELECT user_id FROM user_roles WHERE user_id = ANY($1::text[]) AND role <> 'student'`,
     [ids],
-  ).catch(() => ({ rows: [] as any[] }));
+  ).catch(readOr("user_roles"));
   const staffIds = new Set(staff.map((s) => String(s.user_id)));
   return rows
     .filter((r) => staffIds.has(String(r.user_id)))
@@ -322,7 +323,7 @@ async function documentChecklistRows(viewer: Viewer | null, rows: any[]) {
       const { rows: leads } = await getPool().query(
         "SELECT data->>'assigned_counselor_id' AS c FROM app_records WHERE table_name = 'student_leads' AND id = ANY($1::text[])",
         [[...viewer.keys]],
-      ).catch(() => ({ rows: [] as any[] }));
+      ).catch(readOr("app_records"));
       leads.forEach((l) => { if (l.c) counselorIds!.add(String(l.c)); });
     }
     return counselorIds;
@@ -406,7 +407,7 @@ async function hiddenDocumentIds(hidden: Set<string>): Promise<Set<string>> {
   const { rows } = await getPool().query(
     "SELECT id FROM app_records WHERE table_name = 'documents' AND lower(btrim(data->>'document_type')) = ANY($1::text[])",
     [[...hidden]],
-  ).catch(() => ({ rows: [] as any[] }));
+  ).catch(readOr("app_records"));
   return new Set(rows.map((r) => String(r.id)));
 }
 
@@ -432,7 +433,7 @@ async function staffOnlyFilePaths(viewer: Viewer, paths: string[]): Promise<Set<
   const { rows } = await getPool().query(
     "SELECT data FROM app_records WHERE table_name IN ('documents','document_versions','travel_document_uploads') AND data->>'file_path' = ANY($1::text[])",
     [paths],
-  ).catch(() => ({ rows: [] as any[] }));
+  ).catch(readOr("app_records"));
   return new Set(rows.filter((r) => isHiddenRow(r.data, hidden, hiddenIds)).map((r) => String(r.data?.file_path)));
 }
 
@@ -689,7 +690,7 @@ async function areStaff(ids: string[]) {
     `SELECT user_id FROM user_roles WHERE user_id = ANY($1::text[]) AND role <> 'student'
      UNION SELECT id::text FROM counselor_users WHERE id::text = ANY($1::text[])`,
     [unique],
-  ).catch(() => ({ rows: [] as any[] }));
+  ).catch(readOr("counselor_users"));
   const found = new Set(rows.map((r) => String(r.user_id)));
   return unique.every((id) => found.has(id));
 }
@@ -718,7 +719,7 @@ export async function canUseFile(viewer: Viewer | null, path: string, mode: "rea
   const { rows } = await getPool().query(
     "SELECT data FROM app_records WHERE table_name IN ('documents','document_versions','travel_document_uploads') AND data->>'file_path' = $1",
     [path],
-  ).catch(() => ({ rows: [] as any[] }));
+  ).catch(readOr("app_records"));
   const owned = rows.map((r) => r.data).filter((row) => ownsRow(viewer, row));
   if (!owned.length) return false;
   const lead = await studentLead(viewer);

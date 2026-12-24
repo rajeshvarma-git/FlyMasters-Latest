@@ -4,7 +4,8 @@ import { options, restrictedTransport, withoutSessions, showReference } from './
 
 declare const __FM_MONITOR__: {dsn:string,release:string,environment:string,native:boolean};
 const config = __FM_MONITOR__;
-const portal = location.pathname.match(/^\/(admin|counselor|telecaller|partner|staff)(?:\/|$)/)?.[1] || 'student';
+const currentPortal = () => location.pathname.match(/^\/(admin|counselor|telecaller|partner|staff)(?:\/|$)/)?.[1] || 'student';
+const portal=currentPortal();
 if (config.dsn) {
   const settings = {...options(config.dsn,config.release,config.environment) as any,
     initialScope:{tags:{portal}},
@@ -18,8 +19,23 @@ if (config.dsn) {
 }
 
 export function PortalBoundary({children}:{children:ReactNode}) {
-  return <sdk.ErrorBoundary key={portal} beforeCapture={scope=>scope.setTag('portal',portal)}
-    fallback={<div role="alert">Something went wrong. <button onClick={()=>location.reload()}>Reload</button></div>}>
+  const ref='FM-'+Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+  return <sdk.ErrorBoundary key={portal} beforeCapture={scope=>{
+    scope.setTags({portal:currentPortal(),signal:'portal_crash',ref});
+  }}
+    fallback={
+      <div style={{position:'fixed',inset:0,overflow:'auto',display:'grid',placeItems:'center',padding:16,background:'#f1f5f9'}}>
+        <section role="alert" style={{width:'100%',maxWidth:420,minWidth:0,boxSizing:'border-box',padding:24,
+          borderRadius:16,background:'white',color:'#172033',textAlign:'center',font:'16px/1.5 system-ui',
+          boxShadow:'0 6px 24px #0f172a14'}}>
+          <h1 style={{fontSize:22,margin:0}}>Something went wrong</h1>
+          <p>Reload this page to try again. If it happens again, share this reference with support.</p>
+          <code style={{display:'block',overflowWrap:'anywhere',fontSize:14}}>Ref {ref}</code>
+          <button type="button" onClick={()=>location.reload()} style={{marginTop:20,padding:'12px 28px',
+            border:0,borderRadius:8,background:'#1d4ed8',color:'white',font:'inherit',cursor:'pointer'}}>Reload</button>
+        </section>
+      </div>
+    }>
     {children}
   </sdk.ErrorBoundary>;
 }

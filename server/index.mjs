@@ -1,6 +1,7 @@
 import { refreshSwitches } from "./lib/switches.mjs";
 import { appLog } from "./lib/log.mjs";
-import { installOperations } from "./lib/operations.mjs";
+import { integrityCheck } from "./lib/integrity.mjs";
+import { installOperations, reportFailure, scheduled } from "./lib/operations.mjs";
 import { verifyDatabase } from "./lib/opsSafety.mjs";
 import { JWT_SECRET } from "./lib/env.mjs";
 import { protectHttp } from "./lib/httpProtection.mjs";
@@ -179,8 +180,9 @@ async function start() {
     const applied = await migrate();
     const coverage = await adminCoverage(pool);
     appLog.log("Admin branch coverage " + JSON.stringify(coverage.summary));
+    setInterval(scheduled("integrity",900000,integrityCheck(pool,reportFailure)),900000).unref();
     void checkDeadlines();
-    setInterval(checkDeadlines,86400000).unref();
+    setInterval(scheduled("deletion_deadlines",86400000,checkDeadlines),86400000).unref();
     void drainQueue();
     appLog.log(applied > 0 ? `Database migrated (${applied} new)` : "Database schema up to date");
   } catch (error) {
@@ -190,7 +192,7 @@ async function start() {
 
   try {
     const {sweepCoverage}=await import("./lib/branchCoverage.mjs");
-    const sweep=()=>sweepCoverage().catch(error=>appLog.error("Coverage sweep failed",error.message));
+    const sweep=()=>sweepCoverage().catch(error=>reportFailure("job_failed",{job:"coverage"},error));
     setInterval(sweep,60000).unref();
     await sweep();
     await preflight();

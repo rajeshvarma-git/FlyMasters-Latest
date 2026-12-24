@@ -1,3 +1,4 @@
+import { fail as failRequest, readOr } from "../lib/operations.mjs";
 import {staffEngaged} from "../lib/staffEngaged.mjs";
 import { databaseBusy, busyResponse } from "../lib/dbCapacity.mjs";
 import { appLog } from "../lib/log.mjs";
@@ -262,7 +263,7 @@ async function leadForStudent(userId) {
   // leadForStudent (e.g. posting a case notification) even though the
   // portal itself can see their shortlist/lead just fine.
   if (!leads.length) {
-    const { rows } = await pool.query("SELECT email FROM auth_users WHERE id::text = $1", [String(userId)]).catch(() => ({ rows: [] }));
+    const { rows } = await pool.query("SELECT email FROM auth_users WHERE id::text = $1", [String(userId)]).catch(readOr("auth_users"));
     const mailbox = sameMailbox(rows[0]?.email);
     if (mailbox) {
       const { rows: leadRows } = await pool.query(
@@ -294,11 +295,11 @@ async function personName(userId, fallback) {
     profile?.full_name?.trim() ||
     [profile?.first_name, profile?.last_name].filter(Boolean).join(" ").trim();
   if (name) return name;
-  const counselor = (await rowsWhere("counselors", "auth_user_id", userId).catch(() => []))[0]
-    || (await rowsWhere("counselors", "id", userId).catch(() => []))[0];
+  const counselor = (await rowsWhere("counselors", "auth_user_id", userId).catch(readOr("counselors")))[0]
+    || (await rowsWhere("counselors", "id", userId).catch(readOr("counselors")))[0];
   const cName = counselor && (counselor.name || [counselor.first_name, counselor.last_name].filter(Boolean).join(" "));
   if (cName) return cName;
-  const { rows } = await pool.query("SELECT email FROM auth_users WHERE id::text = $1", [String(userId)]).catch(() => ({ rows: [] }));
+  const { rows } = await pool.query("SELECT email FROM auth_users WHERE id::text = $1", [String(userId)]).catch(readOr("auth_users"));
   return rows[0]?.email ? String(rows[0].email).split("@")[0] : fallback;
 }
 
@@ -1590,11 +1591,11 @@ export async function announceCaseOwner(leadId) {
 
 async function counselorAliases(user) {
   const ids = new Set([String(user.id)]);
-  const byAuth = await rowsWhere("counselors", "auth_user_id", user.id).catch(() => []);
+  const byAuth = await rowsWhere("counselors", "auth_user_id", user.id).catch(readOr("counselors"));
   byAuth.forEach((c) => ids.add(String(c.id)));
   if (user.email) {
     const email = String(user.email).toLowerCase();
-    const { rows } = await pool.query("SELECT id FROM counselor_users WHERE lower(email) = $1", [email]).catch(() => ({ rows: [] }));
+    const { rows } = await pool.query("SELECT id FROM counselor_users WHERE lower(email) = $1", [email]).catch(readOr("counselor_users"));
     rows.forEach((r) => ids.add(String(r.id)));
   }
   return ids;
@@ -1726,7 +1727,7 @@ router.post("/api/case/me/profile", anySession, requireStudent, async (req, res)
     res.json({ ok: true, updated_at });
   } catch (error) {
     if ([400, 409].includes(error.status)) return res.status(error.status).json({ error: error.message });
-    res.status(500).json({ error: "Profile could not be saved. Refresh and try again." });
+    failRequest(res, 500, "save", error);
   }
 });
 
@@ -1768,7 +1769,7 @@ router.get("/api/case/me", anySession, requireStudent, advisorTurn(async (req, r
     });
   } catch (error) {
     appLog.error("[case] load failed:", error);
-    res.status(500).json({ error: "Could not load your conversation." });
+    failRequest(res, 500, "load", error);
   }
 }));
 
@@ -1782,7 +1783,7 @@ router.get("/api/case/me/recommendations", anySession, requireStudent, async (re
     const [profile, lead, favorites, conv] = await Promise.all([
       jsonFind("profiles", "user_id", req.user.id).catch(() => null),
       leadForStudent(req.user.id),
-      rowsWhere("user_favorites", "user_id", req.user.id).catch(() => []),
+      rowsWhere("user_favorites", "user_id", req.user.id).catch(readOr("user_favorites")),
       rowsWhere("case_conversations", "student_user_id", req.user.id).then((r) => r[0] || null),
     ]);
     const known = knownProfile(profile, lead);
@@ -1800,7 +1801,7 @@ router.get("/api/case/me/recommendations", anySession, requireStudent, async (re
     });
   } catch (error) {
     appLog.error("[case] recommendations failed:", error);
-    res.status(500).json({ error: "Could not load your recommendations." });
+    failRequest(res, 500, "load", error);
   }
 });
 
@@ -2070,7 +2071,7 @@ router.post("/api/case/me/notifications", anySession, requireStudent, async (req
     res.json({ ok: true, queued_for_admin: queuedForAdmin });
   } catch (error) {
     appLog.error("[case] event notification failed:", error);
-    res.status(500).json({ error: "Could not notify the assigned staff." });
+    failRequest(res, 500, "save", error);
   }
 });
 
@@ -2080,8 +2081,8 @@ router.post("/api/case/me/preferences/rank", anySession, requireStudent, async (
       rankFavorites(client, req.user.id, req.body?.before, req.body?.after));
     if (!ok) return res.status(409).json({ error: "Preferences changed. Review the latest order and retry." });
     res.json({ ok: true });
-  } catch {
-    res.status(500).json({ error: "Unable to save the order. Please retry." });
+  } catch (error) {
+    failRequest(res, 500, "save", error);
   }
 });
 
@@ -2094,7 +2095,7 @@ router.post("/api/case/me/preferences/rank", anySession, requireStudent, async (
 // the counsellor portal.
 
 async function studentEmailFor(userId) {
-  const { rows } = await pool.query("SELECT email FROM auth_users WHERE id::text = $1", [String(userId)]).catch(() => ({ rows: [] }));
+  const { rows } = await pool.query("SELECT email FROM auth_users WHERE id::text = $1", [String(userId)]).catch(readOr("auth_users"));
   return String(rows[0]?.email || "").trim().toLowerCase();
 }
 
@@ -2180,7 +2181,7 @@ router.post("/api/case/me/shortlists/:id/decision", anySession, requireStudent, 
     res.json({ ok: true, shortlist: next });
   } catch (error) {
     appLog.error("[shortlist] decision failed:", error);
-    res.status(500).json({ error: "Could not save your choice." });
+    failRequest(res, 500, "save", error);
   }
 });
 
@@ -2214,7 +2215,7 @@ router.post("/api/case/me/shortlists/:id/request-application", anySession, requi
     res.json({ ok: true, shortlist: next });
   } catch (error) {
     appLog.error("[shortlist] application request failed:", error);
-    res.status(500).json({ error: "Could not send your request." });
+    failRequest(res, 500, "save", error);
   }
 });
 
@@ -2293,7 +2294,7 @@ router.get("/api/case/me/shortlist-details", anySession, requireStudent, async (
     res.json({ details });
   } catch (error) {
     appLog.error("[shortlist] details failed:", error);
-    res.status(500).json({ error: "Could not load the university details." });
+    failRequest(res, 500, "load", error);
   }
 });
 
@@ -2350,7 +2351,7 @@ router.post("/api/case/me/shortlists", anySession, requireStudent, async (req, r
     res.json({ ok: true, shortlist: next });
   } catch (error) {
     appLog.error("[shortlist] student pick failed:", error);
-    res.status(500).json({ error: "Could not add it to your shortlist." });
+    failRequest(res, 500, "save", error);
   }
 });
 
@@ -2396,7 +2397,7 @@ router.post("/api/case/me/messages", anySession, requireStudent, advisorTurn(asy
     res.json({ owner, ...studentIntakeState(conversation), messages: created });
   } catch (error) {
     appLog.error("[case] send failed:", error);
-    res.status(500).json({ error: "Could not send your message." });
+    failRequest(res, 500, "save", error);
   }
 }));
 
@@ -2479,7 +2480,7 @@ router.get("/api/case/inbox", anySession, requireStaff, branchScope, async (req,
   } catch (error) {
     if (databaseBusy(error)) return busyResponse(res);
     appLog.error("[case] inbox failed:", error);
-    res.status(500).json({ error: "Could not load conversations." });
+    failRequest(res, 500, "load", error);
   }
 });
 
@@ -2547,7 +2548,8 @@ async function staffAcademics(req,res,save) {
     });
     res.json(result);
   } catch(error) {
-    res.status(error.status || 500).json({error:error.status ? error.message : "Could not access academic details."});
+    if(!error.status || error.status>=500) return failRequest(res,500,"request",error);
+    res.status(error.status).json({error:error.status ? error.message : "Could not access academic details."});
   }
 }
 router.get("/api/case/lead/:leadId/academics", anySession, requireStaff, branchScope, (req,res)=>staffAcademics(req,res,false));
@@ -2565,8 +2567,8 @@ router.get("/api/case/lead/:leadId/preferences", anySession, requireStaff, branc
     }
     res.set("Cache-Control", "private, no-store");
     res.json({ linked: Boolean(lead.user_id), choices: await readRankedChoices(pool, lead.user_id) });
-  } catch {
-    res.status(500).json({ error: "Could not load preferences." });
+  } catch (error) {
+    failRequest(res, 500, "load", error);
   }
 });
 
@@ -2612,7 +2614,7 @@ router.get("/api/case/lead/:leadId", anySession, requireStaff, branchScope, asyn
     });
   } catch (error) {
     appLog.error("[case] staff load failed:", error);
-    res.status(500).json({ error: "Could not load the conversation." });
+    failRequest(res, 500, "load", error);
   }
 });
 
@@ -2659,7 +2661,7 @@ router.post("/api/case/lead/:leadId/messages", anySession, requireStaff, branchS
     res.json({ message: publicMessage(message, { staff: true }) });
   } catch (error) {
     appLog.error("[case] staff send failed:", error);
-    res.status(500).json({ error: "Could not send the message." });
+    failRequest(res, 500, "save", error);
   }
 });
 
@@ -2698,7 +2700,7 @@ router.post("/api/case/lead/:leadId/messages/:messageId/review", anySession, req
     res.json({ message: publicMessage(saved, { staff: true }) });
   } catch (error) {
     appLog.error("[case] review failed:", error);
-    res.status(500).json({ error: "Could not save the review." });
+    failRequest(res, 500, "save", error);
   }
 });
 

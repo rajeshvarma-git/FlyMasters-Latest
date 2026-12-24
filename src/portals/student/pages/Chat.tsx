@@ -3,7 +3,6 @@ import React from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, GraduationCap, LayoutDashboard } from 'lucide-react';
 import { StudentCaseChat } from '@student/components/dashboard/student/StudentCaseChat';
-import ErrorBoundary from '@student/components/ErrorBoundary';
 import { useAuth } from '@student/hooks/useAuth';
 import { CHAT_PATH, getAuthRedirectPath } from '@student/lib/auth-utils';
 
@@ -37,9 +36,7 @@ const Chat: React.FC = () => {
       <div className="pub-panel space-y-4">
         <div className="pub-links"><Link to="/">Home</Link><Link to="/student">My Dashboard</Link></div>
         <p>Get personalized university recommendations and expert guidance for your study abroad journey</p>
-        <ErrorBoundary>
           <StudentCaseChat />
-        </ErrorBoundary>
       </div>
     </section>
   );

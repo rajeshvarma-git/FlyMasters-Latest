@@ -1,3 +1,4 @@
+import { isServerFault, fail as failRequest, readOr } from "../lib/operations.mjs";
 import { checkDocumentName } from "../lib/documentName.mjs";
 /**
  * One place to set up the documents students must upload — shared by the
@@ -48,12 +49,13 @@ const asList = (value) => (Array.isArray(value) ? value : String(value || "").sp
   .filter(Boolean);
 
 function fail(res, error, status = 400) {
+  if(isServerFault(error) || (error?.status || status)>=500) return failRequest(res,500,"request",error);
   return res.status(error?.status || status).json({ error: error?.message || "Request failed" });
 }
 
 /** Every country the platform knows about (document_countries + the defaults). */
 async function knownCountries() {
-  const rows = await jsonTable("document_countries").catch(() => []);
+  const rows = await jsonTable("document_countries").catch(readOr("document_countries"));
   const names = rows
     .filter((row) => row.is_active !== false && String(row.name || "").toLowerCase() !== "all")
     .map((row) => normalizeCountry(row.name));
@@ -69,8 +71,8 @@ async function counselorCountries(userId) {
       `SELECT specializations FROM counselor_users
         WHERE id::text = $1 OR lower(email) = (SELECT lower(email) FROM auth_users WHERE id::text = $1 LIMIT 1)`,
       [String(userId)],
-    ).catch(() => ({ rows: [] })),
-    jsonTable("counselors").catch(() => []),
+    ).catch(readOr("auth_users")),
+    jsonTable("counselors").catch(readOr("counselors")),
   ]);
   const raw = [
     ...sql.rows.flatMap((row) => asList(row.specializations)),
@@ -119,7 +121,7 @@ const indexStudents = students => new Map(students.flatMap(s=>[s.id,...s.lead_id
  * changes for any student until someone turns it on.
  */
 async function absorbMasterOnlyDocuments(rows) {
-  const { rows: master } = await pool.query("SELECT * FROM document_master").catch(() => ({ rows: [] }));
+  const { rows: master } = await pool.query("SELECT * FROM document_master").catch(readOr("document_master"));
   const known = new Set(rows.map((row) => String(row.document_type || "").trim().toLowerCase()));
   const added = [];
   for (const doc of master) {

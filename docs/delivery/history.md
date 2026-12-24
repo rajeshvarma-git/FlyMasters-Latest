@@ -1,6 +1,6 @@
 # Change history
 
-Through [f4b04ac](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/f4b04ac1aa0779b6c6cc76b647555ca633fe00cf) · compared with [main fcbfbcd](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fcbfbcd4bfe1c9ed6e199fb4719c3cd27076ac93) · 587 commits · 63 distinct PR numbers in commit titles.
+Through [82cf39e](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/82cf39ee46bde7357618fe49d07a89442266844f) · compared with [main 8ad3760](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/8ad376074f7d6a1dee9295c33b064ef1d1f996f6) · 592 commits · 64 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 350 | 12 |
+| 2026-12 | 355 | 13 |
 
 ## Areas changed
 
@@ -21,24 +21,29 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 262 |
-| tests | 220 |
-| docs | 154 |
-| src/portals/admin | 130 |
-| src/portals/student | 128 |
-| Other and shared files | 126 |
-| src/portals/counselor | 64 |
-| scripts | 53 |
-| src/portals/telecaller | 39 |
+| server | 264 |
+| tests | 222 |
+| docs | 156 |
+| src/portals/admin | 131 |
+| src/portals/student | 129 |
+| Other and shared files | 128 |
+| src/portals/counselor | 65 |
+| scripts | 55 |
+| src/portals/telecaller | 40 |
 | src/portals/partner | 14 |
 
 ## 2026-12
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
-| 2026-12-23 | [f4b04ac](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/f4b04ac1aa0779b6c6cc76b647555ca633fe00cf) |  | dev | FINAL-LAUNCH Verify the first reset render exposes neither option |
-| 2026-12-23 | [3573920](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3573920a4c9d0839f2cb9cdf828b370b2abfbdf3) |  | dev | FINAL-LAUNCH 2 Return the first active programme matching a university search |
-| 2026-12-23 | [07045d5](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/07045d5184ae6333bbb4da2eeac3e2260242c4f1) |  | dev | FINAL-LAUNCH 1 Check recovery availability before offering a reset |
+| 2026-12-24 | [82cf39e](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/82cf39ee46bde7357618fe49d07a89442266844f) |  | dev | Step 0 Preserve legacy message edits, check stored dates and report scrubbed failure causes |
+| 2026-12-24 | [a8da124](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a8da12465338c775f8990ab011616ecf1bdfb36c) |  | dev | Step 0 Record monitoring evidence, review gates and remaining inventory |
+| 2026-12-24 | [06c85b8](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/06c85b87e13fb6779e82452d95af0996ed41654f) |  | dev | Step 0 Report portal crashes, failed reads, jobs, route delays and integrity counts |
+| 2026-12-23 | [8ad3760](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/8ad376074f7d6a1dee9295c33b064ef1d1f996f6) | [#72](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/72) | shared | Merge FINAL-LAUNCH: recovery options, matched programme, launch checklist (#72) |
+| 2026-12-23 | [01acc5e](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/01acc5eb309d5405385c5c4e2f5ba2e388f67b7e) |  | shared | FINAL-LAUNCH Reconcile merged work and document release gates and evidence |
+| 2026-12-23 | [f4b04ac](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/f4b04ac1aa0779b6c6cc76b647555ca633fe00cf) |  | shared | FINAL-LAUNCH Verify the first reset render exposes neither option |
+| 2026-12-23 | [3573920](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3573920a4c9d0839f2cb9cdf828b370b2abfbdf3) |  | shared | FINAL-LAUNCH 2 Return the first active programme matching a university search |
+| 2026-12-23 | [07045d5](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/07045d5184ae6333bbb4da2eeac3e2260242c4f1) |  | shared | FINAL-LAUNCH 1 Check recovery availability before offering a reset |
 | 2026-12-23 | [fcbfbcd](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fcbfbcd4bfe1c9ed6e199fb4719c3cd27076ac93) | [#71](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/71) | shared | Merge Student QA fixes, sign-up branch picker, password recovery (#71) |
 | 2026-12-23 | [b72be38](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b72be38a41ce1e76454345a6d938a8fd03c13e05) |  | shared | docs: regenerate delivery history |
 | 2026-12-23 | [4fa37be](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/4fa37be680c86142a5f33211eb0eeb83489d0a0e) |  | shared | Merge main into fix/student-qa |

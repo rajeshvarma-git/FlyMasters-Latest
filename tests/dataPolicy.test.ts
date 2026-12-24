@@ -1,6 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { checkMutation, studentFieldError, visibleRows } from '../server/student/dataPolicy.ts';
+import {pool} from '../server/lib/db.mjs';
+// These policy units use an explicit empty setup, independent of any developer DB.
+test.before(()=>test.mock.method(pool,'query',async(sql:string)=>{
+ assert.match(sql,/^\s*SELECT .*FROM app_records/s);
+ return {rows:[]};
+}));
+test.after(()=>test.mock.restoreAll());
 const viewer={userId:'s1',email:'s1@example.com',role:'student',admin:false,keys:new Set(['s1'])};
 test('students cannot assign counselors, convert leads or approve documents',()=>{
  for(const [table,payload] of [['student_leads',{assigned_counselor_id:'c1'}],['student_leads',{entity_type:'student'}],['documents',{status:'approved'}],['applications',{status:'submitted'}]] as const)

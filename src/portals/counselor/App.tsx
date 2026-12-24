@@ -1,5 +1,5 @@
 import { lazy } from "react";
-import { Component, useEffect, useState, type ReactElement, type ReactNode } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 import RedirectToStaffSignIn from "@shared/RedirectToStaffSignIn";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { askServerAboutHr, type HrState } from "@counselor/lib/hr";
@@ -26,33 +26,7 @@ import {
 } from "@counselor/counselor/AccountPages";
 const StudentChecklist = lazy(() => import("@counselor/counselor/StudentChecklist"));
 
-class ErrorBoundary extends Component<{ children: ReactNode }, { error: string }> {
-  state = { error: "" };
 
-  static getDerivedStateFromError(error: Error) {
-    return { error: error.message || "Something went wrong" };
-  }
-
-  render() {
-    if (this.state.error) {
-      return (
-        <div className="flex min-h-screen items-center justify-center bg-navy-950 p-6 text-white">
-          <div className="max-w-md text-center">
-            <h1 className="text-2xl font-bold">The page failed to load</h1>
-            <p className="mt-2 text-sm text-slate-300">{this.state.error}</p>
-            <button
-              className="mt-4 rounded-xl bg-sky-500 px-4 py-2 text-sm font-medium text-navy-950"
-              onClick={() => window.location.reload()}
-            >
-              Reload
-            </button>
-          </div>
-        </div>
-      );
-    }
-    return this.props.children;
-  }
-}
 
 /**
  * Opens an HR page only when the server says HR is on - the same single answer the sidebar uses, so a
@@ -79,7 +53,6 @@ function HrRoute({ children }: { children: ReactElement }) {
 
 export default function App() {
   return (
-    <ErrorBoundary>
     <AuthProvider>
       <>
         <Routes>
@@ -119,6 +92,5 @@ export default function App() {
         </Routes>
       </>
     </AuthProvider>
-    </ErrorBoundary>
   );
 }

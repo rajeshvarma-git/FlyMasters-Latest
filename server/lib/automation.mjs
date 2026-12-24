@@ -1,3 +1,4 @@
+import {reportFailure} from "../lib/operations.mjs";
 import { appLog } from "./log.mjs";
 import { studentUpdatesEnabled } from "../lib/studentUpdates.mjs";
 /**
@@ -214,6 +215,7 @@ export async function deliver({ channel, template, context, recipient, rule = nu
     }
     return logCommunication({ ...base, status: "sent" });
   } catch (error) {
+    reportFailure("message_failed",{kind:channel},error);
     if (rule) await pauseRule(rule.id, `Delivery failed: ${error.message || error}`.slice(0, 200));
     return logCommunication({ ...base, status: "failed", error: String(error.message || error).slice(0, 400) });
   }
@@ -286,7 +288,7 @@ export async function runEvent(event, payload = {}, deps = {}) {
       results.push({ rule: rule.id, status: sent.status, id: sent.id });
     }
   } catch (error) {
-    appLog.error(`automation event ${event} failed:`, error.message || error);
+    reportFailure("job_failed",{job:"automation"},error);
   }
   return results;
 }
@@ -332,6 +334,7 @@ export async function flushScheduled(deps = {}, { limit = 50 } = {}) {
       await pool.query("UPDATE communication_log SET status = 'sent', sent_at = now() WHERE id = $1", [entry.id]);
       sent += 1;
     } catch (error) {
+      reportFailure("message_failed",{kind:"queued"},error);
       await pool.query(
         "UPDATE communication_log SET status = 'failed', error = $2 WHERE id = $1",
         [entry.id, String(error.message || error).slice(0, 400)],

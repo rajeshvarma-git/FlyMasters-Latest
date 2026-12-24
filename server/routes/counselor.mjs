@@ -1,3 +1,4 @@
+import { fail as failRequest, readOr } from "../lib/operations.mjs";
 import {databaseBusy,busyResponse} from "../lib/dbCapacity.mjs";
 import { appLog } from "../lib/log.mjs";
 import {catalogReads} from "../lib/catalog/reads.mjs";
@@ -293,14 +294,14 @@ export async function resolveCounselorAliases(portalCounselorId) {
   // row was minted with an unrelated id — see resolveCounselorId in
   // core.mjs), which left this whole alias set — and therefore their leads
   // — invisible to them.
-  const authRow = await pool.query("SELECT email FROM auth_users WHERE id = $1", [portalCounselorId]).catch(() => ({ rows: [] }));
+  const authRow = await pool.query("SELECT email FROM auth_users WHERE id = $1", [portalCounselorId]).catch(readOr("auth_users"));
   let email = String(authRow.rows[0]?.email || "").trim().toLowerCase();
   if (!email) {
-    const found = await pool.query("SELECT email FROM counselor_users WHERE id = $1", [portalCounselorId]).catch(() => ({ rows: [] }));
+    const found = await pool.query("SELECT email FROM counselor_users WHERE id::text = $1", [portalCounselorId]).catch(readOr("counselor_users"));
     email = String(found.rows[0]?.email || "").trim().toLowerCase();
   }
   if (email) {
-    const auth = await pool.query("SELECT id, email FROM auth_users WHERE lower(email) = $1", [email]).catch(() => ({ rows: [] }));
+    const auth = await pool.query("SELECT id, email FROM auth_users WHERE lower(email) = $1", [email]).catch(readOr("auth_users"));
     for (const row of auth.rows) {
       if (row.id) {
         aliases.add(String(row.id));
@@ -309,7 +310,7 @@ export async function resolveCounselorAliases(portalCounselorId) {
     }
     // (This used to add every counselor's user id, which made every
     // counselor "own" every other counselor's students.)
-    const counselors = await jsonTable("counselors").catch(() => []);
+    const counselors = await jsonTable("counselors").catch(readOr("counselors"));
     for (const row of counselors) {
       const rowEmail = String(row.email || "").trim().toLowerCase();
       const rowUserId = String(row.user_id || "");
@@ -321,7 +322,7 @@ export async function resolveCounselorAliases(portalCounselorId) {
         if (row.auth_user_id) aliases.add(String(row.auth_user_id));
       }
     }
-    const sqlCounselors = await pool.query("SELECT id FROM counselor_users WHERE lower(email) = $1", [email]).catch(() => ({ rows: [] }));
+    const sqlCounselors = await pool.query("SELECT id FROM counselor_users WHERE lower(email) = $1", [email]).catch(readOr("counselor_users"));
     for (const row of sqlCounselors.rows) {
       if (row.id) aliases.add(String(row.id));
     }
@@ -556,7 +557,7 @@ async function publishShortlist(row, options = {}) {
   const stored = (await pool.query(
     "SELECT data FROM app_records WHERE table_name = 'university_shortlists' AND id = $1",
     [String(built.id)],
-  ).catch(() => ({ rows: [] }))).rows[0]?.data;
+  ).catch(readOr("app_records"))).rows[0]?.data;
   const payload = stored
     ? {
         ...built,
@@ -677,8 +678,8 @@ router.get("/api/counselor/me", counselorAuth, async (req, res) => {
   try {
     const row = await portalProfile(pool, req.user.id);
     res.json({ user: publicUser({ ...row, id: req.user.id, email: row?.email || req.user.email }) });
-  } catch {
-    res.status(500).json({ error: "Could not load profile" });
+  } catch (error) {
+    failRequest(res, 500, "load", error);
   }
 });
 
@@ -713,7 +714,7 @@ router.put("/api/counselor/profile", counselorAuth, async (req, res) => {
     if (!updated) return res.status(404).json({ error: "Account not found" });
     res.json({ user: publicUser({ ...updated, id: req.user.id }) });
   } catch (error) {
-    res.status(500).json({ error: "Could not save profile" });
+    failRequest(res, 500, "save", error);
   }
 });
 
@@ -724,7 +725,7 @@ router.get("/api/counselor/state", counselorAuth, (req, res) =>
     const code = typeof error?.code === "string" && /^[0-9A-Z]{5}$/.test(error.code) ? error.code : undefined;
     appLog.error("[counselor/state] load failed", { kind, code });
     if (databaseBusy(error)) return busyResponse(res);
-    return res.status(500).json({ error: "Could not load counselor state" });
+    return failRequest(res, 500, "load", error);
   }));
 
 async function counselorState(req, res) {
@@ -872,8 +873,8 @@ router.patch("/api/counselor/leads/:id", counselorAuth, async (req, res) => {
 
   const counselorAliases = await resolveCounselorAliases(req.user.id);
   const [sqlLeads, jsonLeads] = await Promise.all([
-    pool.query("SELECT * FROM student_leads WHERE id::text = $1", [req.params.id]).catch(() => ({ rows: [] })),
-    jsonTable("student_leads").catch(() => []),
+    pool.query("SELECT * FROM student_leads WHERE id::text = $1", [req.params.id]).catch(readOr("student_leads")),
+    jsonTable("student_leads").catch(readOr("student_leads")),
   ]);
   const current = jsonLeads.find((row) => String(row.id) === String(req.params.id)) || sqlLeads.rows[0];
   if (!current) return res.status(404).json({ error: "Lead not found." });
@@ -1037,7 +1038,7 @@ router.post("/api/counselor/shortlists", counselorAuth, async (req, res) => {
     }, { notify: true });
     res.json({ ok: true, shortlist: asShortlist(payload, req.user.id) });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not save shortlist" });
+    failRequest(res, 500, "save", error);
   }
 });
 
@@ -1046,7 +1047,7 @@ async function ownedDocument(counselorId, documentId, scope) {
   const docs = await jsonTable("documents");
   let found = docs.find((row) => String(row.id) === String(documentId));
   if (!found) {
-    const sql = await pool.query("SELECT * FROM documents WHERE id::text = $1", [String(documentId)]).catch(() => ({ rows: [] }));
+    const sql = await pool.query("SELECT * FROM documents WHERE id::text = $1", [String(documentId)]).catch(readOr("documents"));
     found = sql.rows[0] || null;
   }
   if (!found) return { found: null, allowed: false };
@@ -1143,7 +1144,7 @@ async function writeApplication(req, res, status = null) {
   } catch (error) {
     if (error.httpStatus) return res.status(error.httpStatus).json({ error: error.message });
     appLog.error("[application] save failed", error.code);
-    res.status(500).json({ error: "Could not save the application. Please retry." });
+    failRequest(res, 500, "save", error);
   }
 }
 
@@ -1165,8 +1166,8 @@ async function acknowledgeNotifications(req, res, id) {
   try {
     await markNotificationReadForUser(req.user.id, id);
     res.json({ ok: true });
-  } catch {
-    res.status(500).json({ error: "Could not mark notifications as read" });
+  } catch (error) {
+    failRequest(res, 500, "save", error);
   }
 }
 
@@ -1252,50 +1253,54 @@ router.post("/api/counselor/messages", counselorAuth, async (req, res) => {
 });
 
 router.patch("/api/counselor/messages/:id", counselorAuth, async (req, res) => {
-  const messageId = String(req.params.id);
-  const text = String(req.body.message || "").trim();
-  if (!text) {
-    return res.status(400).json({ error: "Message text is required." });
+  try {
+    const messageId = String(req.params.id);
+    const text = String(req.body.message || "").trim();
+    if (!text) {
+      return res.status(400).json({ error: "Message text is required." });
+    }
+
+    const jsonMessages = await jsonTable("private_messages");
+    const existing = jsonMessages.find((row) => String(row.id) === messageId);
+    const sqlResult = await pool
+      .query("SELECT * FROM private_messages WHERE id::text = $1", [messageId])
+      .catch(readOr("private_messages"));
+    const sqlRow = sqlResult.rows[0];
+
+    if (!existing && !sqlRow) {
+      return res.status(404).json({ error: "Message not found." });
+    }
+
+    const senderId = existing?.sender_id ?? sqlRow?.sender_id;
+    if (remapSharedCounselorId(senderId, req.user.id) !== req.user.id) {
+      return res.status(403).json({ error: "You can only edit your own messages." });
+    }
+    // Own message is not enough: the thread's student must still be theirs, in a branch they hold now.
+    const threadId = existing?.conversation_id ?? sqlRow?.conversation_id;
+    if (!(await counselorOwnsConversation(req.user.id, threadId, req.scope))) {
+      return res.status(403).json({ error: "That conversation is not one of your students in your branches." });
+    }
+
+    const now = new Date().toISOString();
+    let updated = null;
+
+    if (existing) {
+      updated = { ...existing, message: text, updated_at: now };
+      await jsonUpsert("private_messages", updated);
+    }
+
+    if (sqlRow) {
+      const sqlUpdated = await pool.query(
+        "UPDATE private_messages SET message = $1 WHERE id::text = $2 RETURNING *",
+        [text, messageId],
+      );
+      updated = updated ? { ...updated, ...sqlUpdated.rows[0] } : { ...sqlRow, message: text, updated_at: now };
+    }
+
+    return res.json(asMessage(updated, req.user.id));
+  } catch (error) {
+    return failRequest(res, 500, "request", error);
   }
-
-  const jsonMessages = await jsonTable("private_messages");
-  const existing = jsonMessages.find((row) => String(row.id) === messageId);
-  const sqlResult = await pool
-    .query("SELECT * FROM private_messages WHERE id = $1", [messageId])
-    .catch(() => ({ rows: [] }));
-  const sqlRow = sqlResult.rows[0];
-
-  if (!existing && !sqlRow) {
-    return res.status(404).json({ error: "Message not found." });
-  }
-
-  const senderId = existing?.sender_id ?? sqlRow?.sender_id;
-  if (remapSharedCounselorId(senderId, req.user.id) !== req.user.id) {
-    return res.status(403).json({ error: "You can only edit your own messages." });
-  }
-  // Own message is not enough: the thread's student must still be theirs, in a branch they hold now.
-  const threadId = existing?.conversation_id ?? sqlRow?.conversation_id;
-  if (!(await counselorOwnsConversation(req.user.id, threadId, req.scope))) {
-    return res.status(403).json({ error: "That conversation is not one of your students in your branches." });
-  }
-
-  const now = new Date().toISOString();
-  let updated = null;
-
-  if (existing) {
-    updated = { ...existing, message: text, updated_at: now };
-    await jsonUpsert("private_messages", updated);
-  }
-
-  if (sqlRow) {
-    const sqlUpdated = await pool.query(
-      "UPDATE private_messages SET message = $1 WHERE id = $2 RETURNING *",
-      [text, messageId],
-    );
-    updated = updated ? { ...updated, ...sqlUpdated.rows[0] } : { ...sqlRow, message: text, updated_at: now };
-  }
-
-  return res.json(asMessage(updated, req.user.id));
 });
 
 router.post("/api/counselor/conversations/:id/read", counselorAuth, async (req, res) => {
@@ -1303,7 +1308,7 @@ router.post("/api/counselor/conversations/:id/read", counselorAuth, async (req, 
     return res.status(403).json({ error: "That conversation is not one of your students in your branches." });
   }
   await pool.query(
-    "UPDATE private_messages SET is_read = true WHERE conversation_id = $1 AND receiver_id = $2",
+    "UPDATE private_messages SET is_read = true WHERE conversation_id::text = $1 AND receiver_id::text = $2",
     [req.params.id, req.user.id],
   ).catch(() => {});
   const messages = await jsonTable("private_messages");
@@ -1347,7 +1352,7 @@ async function counselorOwnsConversation(counselorId, conversationId, scope) {
   if (!studentId) {
     const sql = await pool
       .query("SELECT student_id FROM private_conversations WHERE id::text = $1", [id])
-      .catch(() => ({ rows: [] }));
+      .catch(readOr("private_conversations"));
     studentId = sql.rows[0]?.student_id;
   }
   if (!studentId) return false;
@@ -1358,7 +1363,7 @@ router.get("/api/counselor/university-catalog/countries", counselorAuth, async (
   try {
     res.json(await catalogCountries());
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load countries." });
+    failRequest(res, 500, "load", error);
   }
 });
 
@@ -1368,7 +1373,7 @@ router.get("/api/counselor/university-catalog/universities", counselorAuth, asyn
     if (!country) return res.status(400).json({ error: "Country is required." });
     res.json(await catalogUniversities(country));
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load universities." });
+    failRequest(res, 500, "load", error);
   }
 });
 
@@ -1381,7 +1386,7 @@ router.get("/api/counselor/university-catalog/degrees", counselorAuth, async (re
     }
     res.json(await catalogDegrees(country, university));
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load degree types." });
+    failRequest(res, 500, "load", error);
   }
 });
 
@@ -1398,7 +1403,7 @@ router.get("/api/counselor/university-programs", counselorAuth, async (req, res)
     });
     res.json(result);
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load university programs." });
+    failRequest(res, 500, "load", error);
   }
 });
 
@@ -1408,7 +1413,7 @@ router.get("/api/counselor/students/:id/checklist", counselorAuth, async (req, r
     if (!student) return res.status(403).json({ error: "This student is not assigned to you." });
     return res.json(await staffRequirements(pool,student));
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not build the checklist." });
+    failRequest(res, 500, "save", error);
   }
 });
 
@@ -1438,8 +1443,8 @@ router.post("/api/counselor/students/:id/document-requests", counselorAuth, asyn
     const studentUserId = String(student.user_id || student.id);
     const [checklistItems, existingRequests, sqlDocs, jsonDocs] = await Promise.all([
       jsonTable("document_checklists"),
-      jsonTable("document_requests").catch(() => []),
-      pool.query("SELECT * FROM documents").catch(() => ({ rows: [] })),
+      jsonTable("document_requests").catch(readOr("document_requests")),
+      pool.query("SELECT * FROM documents").catch(readOr("documents")),
       jsonTable("documents"),
     ]);
 
@@ -1560,7 +1565,7 @@ router.post("/api/counselor/students/:id/document-requests", counselorAuth, asyn
 
     res.json({ ok: true, requests: created, skipped });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not send document request." });
+    failRequest(res, 500, "save", error);
   }
 });
 
@@ -1570,7 +1575,7 @@ router.get("/api/counselor/checklists", counselorAuth, async (_req, res) => {
     items.sort((a, b) => Number(a.display_order || 99) - Number(b.display_order || 99));
     res.json(items);
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load document types." });
+    failRequest(res, 500, "load", error);
   }
 });
 
@@ -1620,7 +1625,7 @@ router.post("/api/counselor/checklists", counselorAuth, async (req, res) => {
     }
     res.json(payload);
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not add document type." });
+    failRequest(res, 500, "save", error);
   }
 });
 
@@ -1637,7 +1642,7 @@ router.patch("/api/counselor/checklists/:id", counselorAuth, async (req, res) =>
     await jsonUpsert("document_checklists", next);
     res.json(next);
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not update document type." });
+    failRequest(res, 500, "save", error);
   }
 });
 

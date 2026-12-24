@@ -19,9 +19,20 @@ export async function verifyDatabase(db, env) {
 export function windowStats() {
   let count = 0, errors = 0, slow = 0, denied = 0;
   let slowest;
+  const samples=new Map();
+  function threshold(key,limit,period,now,emit){
+    const recent=(samples.get(key)||[]).filter(t=>now-t<period);
+    recent.push(now);
+    if(recent.length===limit) emit();
+    samples.set(key,recent.slice(-limit));
+  }
   return {
     get slowest() { return slowest; },
-    add(status, duration, branchDenied, sample) {
+    add(status, duration, branchDenied, sample, emit=()=>{}, now=Date.now()) {
+      if(sample?.route && sample.route!=='unmatched' && duration>3000)
+        threshold('slow:'+sample.route,3,300000,now,()=>emit('slow_route'));
+      if(sample?.route && [401,403].includes(status))
+        threshold(status+':'+sample.route,30,3600000,now,()=>emit('refusal_spike'));
       if (sample && duration>3000 && (!slowest || duration>slowest.duration)) slowest={duration,...sample};
       count++;
       if (status >= 500) errors++;

@@ -1,5 +1,7 @@
 # FlyMasters cross-portal delivery checklist
 
+24 Dec · [Monitoring checks](evidence.md#step-0-monitoring) · Check the reference and Reload at 360 px, scoped access after reload, and editing older messages. Confirm normal dated saves trigger no missing-date alert. Live QA pending.
+
 23 Dec · [FINAL-LAUNCH](evidence.md#final-launch) · Check recovery with both, either and neither method configured. Verify matching programme labels and country isolation. Live acceptance pending.
 
 23 Dec 2026 · 5fdf1de · Student signup city and dual recovery passed simulated browser checks. Admin status unchanged. Integrated verification pending.

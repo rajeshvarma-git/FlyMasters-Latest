@@ -1,6 +1,6 @@
 # FlyMasters — Master Tracker (single source of truth)
 
-23 Dec 2026 · [Launch checks and owners](GO-NO-GO.md) · Update on each batch, merge, release or decision.
+24 Dec 2026 · [Launch checks and owners](GO-NO-GO.md) · Update on each batch, merge, release or decision.
 
 
 Read this file first. Detailed history stays in [README.md](README.md) (changelog) and [evidence.md](evidence.md) (test proof).
@@ -12,10 +12,10 @@ Read this file first. Detailed history stays in [README.md](README.md) (changelo
 | Item | Value |
 |---|---|
 | Production URL | https://flymasters-latest-production.up.railway.app |
-| Production (main) | fcbfbcd · #71 deployed per release lead. See [evidence](evidence.md#final-launch). |
-| Development | fix/final-launch · recovery availability and programme label, awaiting review |
+| Production (main) | 8ad3760 · #72 deployed per release lead. See [evidence](evidence.md#final-launch). |
+| Development | fix/step-0-monitoring · [Step 0 evidence](evidence.md#step-0-monitoring) · awaiting review |
 | Student and public redesign | Merged in #64, #67, #68 and #71 |
-| Launch | **25 Dec 2026, 10:00 IST** — web portals + signed Android APK download link |
+| Launch | **HOLD** · prior target 25 Dec 2026, 10:00 IST — web portals + signed Android APK download link |
 | Not in this launch | Google Play / App Store listing, iOS app (January) |
 | Catalogue in production | 11 countries · 2,475 universities · 189,899 programs |
 | Database | 3.5 GB of 4.7 GB volume (76%) — **action needed** |
@@ -85,12 +85,15 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | Public redesign | Public website | Done | #68 77180ec | Client content approval pending |
 | QA and BUG-09 | Head Office, routing, catalogue search and sessions | Done | #70 18b2a84 | Branch API checked |
 | Student QA | Signup picker, city and recovery | Done | #71 fcbfbcd | Delivery pending |
-| FINAL-LAUNCH | Recovery availability and matched programme | Local 1,246/1,246 across two suites, 159 browser checkpoints | fix/final-launch · 07045d5, 3573920, f4b04ac | [Evidence](evidence.md#final-launch) |
+| Step 0 | Monitoring BUG-117 through BUG-122 | Local checks, live acceptance pending | 06c85b8, 82cf39e | PR #73 re-review, then verify delivery and alert recipients |
+| FINAL-LAUNCH | Recovery availability and matched programme | Local 1,246/1,246 across two suites, 159 browser checkpoints | Merged #72 · 8ad3760 | [Evidence](evidence.md#final-launch) |
 | OPS-B and JOURNEY-9 | Restore, rollback, regression and client acceptance | Open | [Launch gates](GO-NO-GO.md) | Hold |
 
 Earlier test counts and failures remain in [dated evidence](evidence.md). Dated notes below describe their original revisions.
 
 ## 6. Pending — by owner
+
+24 Dec · Main Dev stops after the Step 0 PR. Release lead reviews, Shiva approves, QA verifies after deployment. Operations confirms a test alert actually reaches the designated recipient. Branches and dates follow only after acceptance.
 
 [GO-NO-GO](GO-NO-GO.md) tracks launch decisions and human checks. Verify backups first. Confirm the catalogue, public claims, FAQ contacts, fees visibility, legacy data scope and checklist ownership with Rajesh. Store accounts and iOS remain deferred.
 
@@ -112,6 +115,7 @@ Earlier test counts and failures remain in [dated evidence](evidence.md). Dated 
 | 21 Dec | Ops stack: Railway + Postgres + Sentry + Pino + uptime monitor. **No Redis, no Better Stack logs, no Slack, no new analytics** in Release 1 | One instance; Redis only helps with 2+ instances. Pages answer in 85–250 ms | Shiva/Claude |
 | 21 Dec | Rate limits stored in Postgres; per-IP limits generous (shared Wi-Fi/CGNAT), per-number/account strict | Branch offices and mobile carriers share IPs | Claude review |
 | 21 Dec | Original 24-hour CSP proposal superseded on 23 Dec | Keep reporting for launch | Shiva and operations |
+| 24 Dec | One feature per review. Use the resolution register on docs/uat-23dec. | Verify monitoring before workflow changes | Shiva and QA |
 | 23 Dec | Keep CSP report-only for launch. Review Sentry CSP reports and server logs for a week, then enforce after checking for breakage and obtaining approval. | Prevent blocked previews and public embeds | Operations |
 | 21 Dec | Availability target 99.5% (not 99.9%) | Single instance can't honestly promise more | Claude |
 | 21 Dec | Database safety = Railway backups + PITR + nightly encrypted dump off-site (R2) + separate staging DB. **No second live production DB** | A mirrored DB copies mistakes too | Claude |
@@ -142,6 +146,7 @@ Earlier test counts and failures remain in [dated evidence](evidence.md). Dated 
 | 21 Dec | LAUNCH-A review · student reads failed at the local connection limit | Staff pool 10 plus student pool 25 could exceed 20 connections | Limit the student pool to 5, bound connection waits and repeat the local test. Review Admin branch coverage before retiring the temporary global override. Final run still failed acquisition and latency thresholds. Profile dashboard query fan-out on representative hardware before merge. |
 | 21 Dec | LAUNCH-A default Admin scope changed | Old fixture assumed an unassigned global Admin | Assign a branch. ADMIN_ALL_BRANCHES defaults false. Check existing memberships before release. |
 | 21 Dec | PostgreSQL refused connections in concurrent QA. First k6 missed two error thresholds | Local connection capacity was implicit | Suite rerun at 160 connections. k6 rerun at 100. See evidence for limits. |
+| 24 Dec | Failed reads looked empty | Error fallbacks suppressed failures | Required reads fail explicitly and report once per name per five minutes |
 | 23 Dec | Recovery displayed disabled methods and search omitted matching names | UI learned availability after errors and query returned school data only | FINAL-LAUNCH checks options first and returns one programme per match |
 | 21 Dec | Database 76% full | Raw import files + base64 documents in Postgres | DB report + purge preview built; resize/purge decision pending |
 

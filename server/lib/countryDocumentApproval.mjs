@@ -1,3 +1,4 @@
+import {readOr} from "./operations.mjs";
 import crypto from "crypto";
 import { jsonTable, jsonUpsert } from "./db.mjs";
 import { documentAppliesToStudent, documentCountries, studentForTargeting } from "./documentTargeting.mjs";
@@ -20,12 +21,12 @@ function approvalFor(rows, student) {
 }
 
 export async function countryDocumentsEnabled(student) {
-  const rows = await jsonTable("student_country_document_approvals").catch(() => []);
+  const rows = await jsonTable("student_country_document_approvals").catch(readOr("student_country_document_approvals"));
   return Boolean(approvalFor(rows, student)?.enabled === true);
 }
 
 export async function countryDocumentApproval(student) {
-  const rows = await jsonTable("student_country_document_approvals").catch(() => []);
+  const rows = await jsonTable("student_country_document_approvals").catch(readOr("student_country_document_approvals"));
   return approvalFor(rows, student) || null;
 }
 

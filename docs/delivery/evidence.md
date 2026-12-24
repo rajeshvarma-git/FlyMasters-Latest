@@ -1,5 +1,39 @@
 # Dated development and verification log
 
+## Step 0 monitoring
+
+24 Dec 2026 · 06c85b8 on fix/step-0-monitoring from main 8ad3760 (#72). Development only. No schema changes, dependencies, deployment, live sends or settings changes.
+
+| Issue | Local evidence | Remaining acceptance |
+|---|---|---|
+| BUG-117 | scripts/monitoring-browser.mjs forced one error at each of five portal paths using the shared boundary and real browser SDK. Loopback receiver checked one event per path, matching reference and redaction. | Verify actual production projects and Android. |
+| BUG-118 | tests/monitoring.test.mjs checks matching response and header references, cause retention and safe responses. Existing operations tests cover SDK scrubbing. | Check an approved test error in Sentry. |
+| BUG-119 | tests/integrity.db.test.mjs made three tables unavailable separately. Two non-office branches got failed Admin state reads. Restoring tables and reloading returned only the expected branch lead. | QA checks the displayed error and Retry. |
+| BUG-120 | Synthetic send, failed check and late scheduler tick tests. No provider contact. | Confirm routing to on-call and external missed-job monitoring. |
+| BUG-121 | Three ten-second samples on one route crossed the five-minute threshold despite unrelated fast traffic. Expired samples excluded. | Review route alerts on representative traffic. |
+| BUG-122 | The review run checks nine aggregate alerts together and isolates the null timestamp case in a rolled-back transaction. An unchanged repeat emitted no further alerts. | Review baseline counts with client. No records repaired. |
+
+Initial signal and handler checks failed before implementation. The first suite found a UUID lookup relying on a swallowed exception and policy units relying on failed database reads. Corrected the lookup and supplied explicit empty policy fixtures. The first local browser receiver also needed a newline parser correction. Node 20.20.2 with isolated PostgreSQL passed 1,165/1,165 on the complete rerun, zero skips. Separate student suite 92/92. Typecheck, web and student builds passed. Five local browser crash probes passed.
+
+The 23 Dec UAT preservation list was reviewed. The suite does not replace live workflow QA or client acceptance. [Monitoring inventory](observability.md#step-0-coverage).
+
+### PR #73 review · 82cf39e
+
+The original PATCH test failed on a legacy ID. The missing-date query counted three dated rows. After correction, unknown msg-123 and 12345 return 404. An assigned counselor can edit the JSON-only message and read the change back. The other branch receives 403. A normal jsonUpsert gives zero missing dates and setting the column null gives one.
+
+Reviewed 60 readOr call sites, excluding the helper definition. This is a static review. The focused tests exercise representative cases.
+
+| Location | Reads | ID and follow-up checks |
+|---|---:|---|
+| counselor.mjs | 13 | Counselor aliases, app records, student leads, documents, requests, private conversations and messages. SQL lead write requires a matched SQL row. Message read and edit now compare id as text. The mark-read update compares thread and recipient as text. |
+| core.mjs | 12 | Accounts, roles, counselors, memberships, referrals, activity, state, assignment and lead lookups. Text account and JSON keys, scoped branch UUID arrays, or unfiltered reads. |
+| cases.mjs | 8 | Student email, counselor aliases and favorites. Text IDs, email or JSON lookups. |
+| documentSetup.mjs and four document helpers | 14 | Setup, master, countries, counselors, country approvals, upload authorization, checklists, requests and staff-only visibility. JSON keys or list reads. |
+| reminders.mjs and whatsappService.mjs | 4 | Document requests, files and leads. List reads. |
+| dataPolicy.ts and studentAuth.ts | 9 | Lead ownership, documents, file paths, roles, counselor IDs and registration settings. Text comparison or text arrays. |
+
+Node 20.20.2 passed 1,171/1,171 including the 17 focused checks, plus 92/92 student checks. Zero skips. Typecheck, web build and student build passed. The synthetic 360 by 740 Chrome probe checked centering, width, Reload target and matching scrubbed SDK reference for Admin, Counselor, Telecaller, Partner and Student. One event per portal went to the loopback receiver. The job and message tests exercise redaction and repeated reporting. Failed session and scope lookups each produce one cause, a safe response and no access. No hosted alert delivery was tested.
+
 ## FINAL-LAUNCH
 
 23 Dec 2026 · Release baseline fcbfbcd, confirmed against GitHub main. Deployment reported by release lead. Earlier entries are historical snapshots.

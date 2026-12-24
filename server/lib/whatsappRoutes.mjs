@@ -1,3 +1,4 @@
+import {fail as failRequest} from "../lib/operations.mjs";
 import { appLog } from "./log.mjs";
 import { getWhatsAppConfig, normalizePhone, parseIncomingWebhook, verifyWhatsAppCredentials } from "./whatsappUtil.mjs";
 import { deliveryStatusPatch } from "./waDelivery.mjs";
@@ -158,7 +159,7 @@ export function mountWhatsAppRoutes(app, {
       }
       res.json({ ok: true });
     } catch (error) {
-      res.status(500).json({ error: error.message || "Webhook failed" });
+      failRequest(res,500,"request",error);
     }
   });
 
@@ -166,7 +167,7 @@ export function mountWhatsAppRoutes(app, {
     try {
       res.json(await getVerificationStatus(pool, req.user.id));
     } catch (error) {
-      res.status(500).json({ error: error.message || "Could not load verification status" });
+      failRequest(res,500,"request",error);
     }
   });
 
@@ -176,7 +177,7 @@ export function mountWhatsAppRoutes(app, {
       if (result.error) return res.status(result.status || 400).json({ error: result.error, devHint: result.devHint });
       res.json(result);
     } catch (error) {
-      res.status(500).json({ error: error.message || "Could not send code" });
+      failRequest(res,500,"request",error);
     }
   });
 
@@ -188,7 +189,7 @@ export function mountWhatsAppRoutes(app, {
       if (lead) await syncConversationFromLead(pool, lead);
       res.json(result);
     } catch (error) {
-      res.status(500).json({ error: error.message || "Could not verify code" });
+      failRequest(res,500,"request",error);
     }
   });
 
@@ -235,7 +236,7 @@ export function mountWhatsAppRoutes(app, {
       }
       res.json({ conversations: enriched, meta });
     } catch (error) {
-      res.status(500).json({ error: error.message || "Could not load conversations" });
+      failRequest(res,500,"request",error);
     }
   });
 
@@ -251,7 +252,7 @@ export function mountWhatsAppRoutes(app, {
       ]);
       res.json({ messages, windowStatus });
     } catch (error) {
-      res.status(500).json({ error: error.message || "Could not load messages" });
+      failRequest(res,500,"request",error);
     }
   });
 
@@ -274,7 +275,7 @@ export function mountWhatsAppRoutes(app, {
       if (result.error) return res.status(result.status || 400).json({ error: result.error });
       res.json(result);
     } catch (error) {
-      res.status(500).json({ error: error.message || "Could not send message" });
+      failRequest(res,500,"request",error);
     }
   });
 
@@ -290,7 +291,7 @@ export function mountWhatsAppRoutes(app, {
       }
       res.json({ ok: true });
     } catch (error) {
-      res.status(500).json({ error: error.message || "Could not mark read" });
+      failRequest(res,500,"request",error);
     }
   });
 
@@ -322,7 +323,7 @@ export function mountWhatsAppRoutes(app, {
       }
       res.json({ message, conversation });
     } catch (error) {
-      res.status(500).json({ error: error.message || "Could not send message" });
+      failRequest(res,500,"request",error);
     }
   });
 
@@ -337,7 +338,7 @@ export function mountWhatsAppRoutes(app, {
       const messages = await listWhatsAppMessages(pool, conversation.id);
       res.json({ verified: true, conversation, messages });
     } catch (error) {
-      res.status(500).json({ error: error.message || "Could not load thread" });
+      failRequest(res,500,"request",error);
     }
   });
 }
