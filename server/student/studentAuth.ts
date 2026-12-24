@@ -1,3 +1,4 @@
+import {readOr} from "../lib/operations.mjs";
 import { appLog } from "../lib/log.mjs";
 import { strongPassword, passwordMessage } from "../../src/shared/identity.mjs";
 import { personMatch } from "../lib/personMatch.mjs";
@@ -241,7 +242,7 @@ export async function signUpUser(input: {
   // not only on the sign-up page.
   const setting = await getPool().query(
     "SELECT data->'value' AS value FROM app_records WHERE table_name = 'system_settings' AND data->>'key' = 'registration_enabled' LIMIT 1",
-  ).catch(() => ({ rows: [] as any[] }));
+  ).catch(readOr("system_settings"));
   const reg = setting.rows[0]?.value;
   if (reg && typeof reg === "object" && reg.enabled === false) {
     return { error: String(reg.message || "New registrations are on hold right now."), status: 403 };

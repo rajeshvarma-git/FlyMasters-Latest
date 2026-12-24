@@ -1,3 +1,4 @@
+import {fail as failRequest} from "../lib/operations.mjs";
 import { appLog } from "../lib/log.mjs";
 /**
  * Student portal API.
@@ -42,7 +43,7 @@ router.use((req, res, next) => {
   }
   handler(req, res).catch((error) => {
     appLog.error("Student API error:", error?.message || error);
-    if (!res.headersSent) res.status(500).json({ error: "Student API failed" });
+    if (!res.headersSent) failRequest(res,500,"request",error);
   });
 });
 

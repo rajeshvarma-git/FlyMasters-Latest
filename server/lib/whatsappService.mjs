@@ -1,3 +1,4 @@
+import {reportFailure,readOr} from "../lib/operations.mjs";
 import { appLog } from "./log.mjs";
 import {checkDelivery} from "../lib/erasure.mjs";
 import { requireStudentUpdates } from "../lib/studentUpdates.mjs";
@@ -47,7 +48,7 @@ export function createWhatsAppService(deps) {
   async function allLeads() {
     const jsonLeads = await jsonTable("student_leads");
     if (!pool) return jsonLeads;
-    const sql = await pool.query("SELECT * FROM student_leads").catch(() => ({ rows: [] }));
+    const sql = await pool.query("SELECT * FROM student_leads").catch(readOr("student_leads"));
     const byId = new Map(jsonLeads.map((row) => [String(row.id), row]));
     for (const row of sql.rows) {
       const id = String(row.id);
@@ -457,7 +458,15 @@ export function createWhatsAppService(deps) {
     return created;
   }
 
-  async function sendViaMeta({ to, text, templateName, templateParams }) {
+  async function sendViaMeta(input) {
+    try {return await deliverMeta(input);}
+    catch(error){
+      (deps.reportFailure || reportFailure)("message_failed",{kind:"whatsapp"},error);
+      throw error;
+    }
+  }
+
+  async function deliverMeta({ to, text, templateName, templateParams }) {
     const token = config.accessToken;
     await checkDelivery(to);
     const phoneNumberId = config.phoneNumberId;

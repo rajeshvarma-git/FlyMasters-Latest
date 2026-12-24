@@ -1,3 +1,4 @@
+import {isServerFault, fail as failRequest} from "../lib/operations.mjs";
 import { appLog } from "../lib/log.mjs";
 import { reconcileChecklistItems } from "../lib/checklistFiles.mjs";
 import {pendingRequests,approveErasure} from "../lib/erasure.mjs";
@@ -58,6 +59,7 @@ const counsellorOrAdmin = [
 ];
 
 const fail = (res, error) =>
+  isServerFault(error) ? failRequest(res,500,"request",error) :
   res.status(error?.status || 400).json({ error: error?.message || "Request failed" });
 
 const arrayOf = (value, fallback = []) => {
@@ -1376,7 +1378,7 @@ router.get("/api/me/capabilities", session, async (req, res) => {
 
 router.get("/api/config/deletion-requests",superOnly,async (req,res)=>{
   try {res.set("Cache-Control","no-store").json(await pendingRequests(pool));}
-  catch {res.status(500).json({error:"Could not load deletion requests."});}
+  catch (error) {failRequest(res,500,"request",error);}
 });
 router.post("/api/config/deletion-requests/:id/approve",superOnly,async (req,res)=>{
   if(req.body?.confirm!=="DELETE") return res.status(400).json({error:"Confirm permanent erasure."});
@@ -1386,7 +1388,7 @@ router.post("/api/config/deletion-requests/:id/approve",superOnly,async (req,res
     res.json(result);
   } catch(error) {
     appLog.error("Erasure failed",error.code);
-    res.status(500).json({error:"Could not complete erasure. Refresh the queue before retrying."});
+    failRequest(res,500,"request",error);
   }
 });
 

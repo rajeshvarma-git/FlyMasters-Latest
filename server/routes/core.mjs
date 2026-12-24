@@ -1,3 +1,4 @@
+import { fail as failRequest, readOr, reportFailure } from "../lib/operations.mjs";
 import { databaseBusy, busyResponse } from "../lib/dbCapacity.mjs";
 import { allowedAttempt, creditSuccess } from "../lib/authAttempts.mjs";
 import { appLog } from "../lib/log.mjs";
@@ -134,7 +135,7 @@ const ADMIN_ID = "local-admin-1";
 const safely = (handler) => (req, res, next) =>
   Promise.resolve(handler(req, res, next)).catch((error) => {
     appLog.error(`${req.method} ${req.route?.path || 'unknown'} failed:`, error);
-    if (!res.headersSent) res.status(500).json({ error: "Something went wrong. Nothing was saved. Try again." });
+    if (!res.headersSent) failRequest(res,500,"request",error);
   });
 
 function isUuid(value) {
@@ -547,7 +548,7 @@ async function loadCounselors(reads = {}) {
     jsonTable("counselors"),
     (reads.roles ??= loadRoleRows()),
     (reads.profiles ??= jsonTable("profiles")),
-    (reads.auth ??= pool.query("SELECT id, email, user_metadata, created_at FROM auth_users ORDER BY created_at DESC")).catch(() => ({ rows: [] })),
+    (reads.auth ??= pool.query("SELECT id, email, user_metadata, created_at FROM auth_users ORDER BY created_at DESC")).catch(readOr("auth_users")),
   ]);
 
   const counselorIds = new Set(
@@ -643,7 +644,7 @@ async function loadCounselors(reads = {}) {
 async function loadRoleRows() {
   const [jsonRoles, sqlRoles] = await Promise.all([
     jsonTable("user_roles"),
-    pool.query("SELECT user_id, role, branch_id, is_active FROM user_roles").catch(() => ({ rows: [] })),
+    pool.query("SELECT user_id, role, branch_id, is_active FROM user_roles").catch(readOr("user_roles")),
   ]);
   return [
     ...jsonRoles.filter((row) => !sqlRoles.rows.some((item) => String(item.user_id) === String(row.user_id))),
@@ -656,11 +657,11 @@ async function loadUsers(reads = {}) {
     (reads.auth ??= pool.query("SELECT id, email, user_metadata, created_at FROM auth_users ORDER BY created_at DESC")),
     (reads.roles ??= loadRoleRows()),
     (reads.profiles ??= jsonTable("profiles")),
-    pool.query("SELECT id, email, first_name, last_name, phone, created_at FROM counselor_users").catch(() => ({ rows: [] })),
+    pool.query("SELECT id, email, first_name, last_name, phone, created_at FROM counselor_users").catch(readOr("counselor_users")),
     // Which branches each person belongs to. Carried on the user object so
     // callers that are branch-scoped can filter the directory — without it an
     // accountant in one branch sees the names and emails of staff in the others.
-    pool.query("SELECT user_id, branch_id FROM user_branches").catch(() => ({ rows: [] })),
+    pool.query("SELECT user_id, branch_id FROM user_branches").catch(readOr("user_branches")),
   ]);
   const branchesByUser = new Map();
   for (const row of memberships.rows) {
@@ -1316,7 +1317,7 @@ async function scopedRows(table, orderBy, scope) {
   }
   return pool
     .query(`SELECT * FROM ${table}${where} ORDER BY ${orderBy}`, params)
-    .catch(() => ({ rows: [] }));
+    .catch(readOr(table));
 }
 
 /**
@@ -1331,7 +1332,7 @@ async function loadReferralMap() {
        FROM app_records r
        LEFT JOIN partners p ON p.id = r.referred_by_partner_id
       WHERE r.table_name = 'student_leads' AND r.referred_by_partner_id IS NOT NULL`,
-  ).catch(() => ({ rows: null }));
+  ).catch(readOr("referrals"));
   return rows && new Map(rows.map((row) => [String(row.id), row]));
 }
 
@@ -1411,22 +1412,22 @@ async function loadStateUncached(scope = null, view = 'full') {
     compact ? [] : jsonTable("application_status_updates"),
     compact && !scope?.allBranches ? none : scopedRows("university_shortlists", "created_at DESC", scope),
     compact && !scope?.allBranches ? [] : jsonTable("university_shortlists", { scope }),
-    compact ? none : pool.query("SELECT * FROM private_conversations ORDER BY last_message_at DESC NULLS LAST").catch(() => ({ rows: [] })),
+    compact ? none : pool.query("SELECT * FROM private_conversations ORDER BY last_message_at DESC NULLS LAST").catch(readOr("private_conversations")),
     compact ? [] : jsonTable("private_conversations", { scope }),
-    compact ? none : pool.query("SELECT * FROM private_messages ORDER BY created_at ASC").catch(() => ({ rows: [] })),
+    compact ? none : pool.query("SELECT * FROM private_messages ORDER BY created_at ASC").catch(readOr("private_messages")),
     compact ? [] : jsonTable("private_messages", { scope }),
     caller ? none : scopedRows("counselor_leave_requests", "applied_on DESC", scope),
     caller ? none : pool.query(
       `SELECT id, counselor_id, date::text AS date, clock_in::text AS clock_in, clock_out::text AS clock_out, total_hours, status
        FROM counselor_attendance ORDER BY date DESC`,
-    ).catch(() => ({ rows: [] })),
+    ).catch(readOr("counselor_attendance")),
     compact ? none : scopedRows("counselor_salary_records", "year DESC, month DESC", scope),
     // Not branch-scoped: a notification belongs to a person (the callers keep
     // only the signed-in user's). Most are written without a branch, so a
     // branch-scoped read hid them from branch staff, who then only ever saw
     // the SQL copy — which "mark read" never touched.
     jsonTable("notifications"),
-    pool.query("SELECT * FROM notifications ORDER BY created_at DESC").catch(() => ({ rows: [] })),
+    pool.query("SELECT * FROM notifications ORDER BY created_at DESC").catch(readOr("notifications")),
     compact ? [] : jsonTable("universities"),
     compact ? 0 : catalogProgramCount(),
     compact ? [] : jsonTable("document_checklists"),
@@ -2425,7 +2426,7 @@ router.get("/api/telecaller/state", telecallerAuth, async (req, res) => {
     });
   } catch (error) {
     if (databaseBusy(error)) return busyResponse(res);
-    res.status(500).json({ error: error.message || "Could not load your leads" });
+    failRequest(res, 500, "load", error);
   }
 });
 
@@ -2461,7 +2462,7 @@ router.get("/api/telecaller/whatsapp", telecallerAuth, async (req, res) => {
       messages: waMsg.filter((row) => ids.has(String(row.conversation_id))),
     });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load WhatsApp" });
+    failRequest(res, 500, "load", error);
   }
 });
 
@@ -2487,7 +2488,8 @@ router.post("/api/telecaller/whatsapp/messages", telecallerAuth, async (req, res
     });
     res.json(result);
   } catch (error) {
-    res.status(error.status || 500).json({ error: error.message || "Could not send WhatsApp message" });
+    if(!error.status || error.status>=500) return failRequest(res,500,"request",error);
+    res.status(error.status).json({ error: error.message || "Could not send WhatsApp message" });
   }
 });
 
@@ -2520,7 +2522,7 @@ async function markNotificationsRead(req, res) {
     }
     res.json({ ok: true, count });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not update notifications" });
+    failRequest(res, 500, "save", error);
   }
 }
 
@@ -2811,7 +2813,7 @@ router.post("/api/telecaller/leads", telecallerAuth, async (req, res) => {
     if (conflict) return res.status(409).json(conflict);
     res.json(payload);
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not create the lead" });
+    failRequest(res, 500, "save", error);
   }
 });
 
@@ -2823,7 +2825,7 @@ async function editCallingDetails(req, res) {
     res.json({ ok: true, fields });
   } catch (error) {
     if ([400, 409].includes(error.status)) return res.status(error.status).json({ error: error.message });
-    res.status(500).json({ error: "Could not save lead details." });
+    failRequest(res, 500, "save", error);
   }
 }
 router.patch("/api/telecaller/leads/:id/details", telecallerAuth, editCallingDetails);
@@ -2852,7 +2854,7 @@ router.patch("/api/telecaller/leads/:id", telecallerAuth, async (req, res) => {
     if(!lead)return res.status(409).json({error:"Assignment changed."});
     res.json({ ok: true, lead });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not save the lead" });
+    failRequest(res, 500, "save", error);
   }
 });
 
@@ -2897,7 +2899,7 @@ async function logCallHandler(req, res) {
     await notifyIfBecameHot(result.before, result.updated);
     res.json({ ok: true, lead: result.updated });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not log the call" });
+    failRequest(res, 500, "save", error);
   }
 }
 
@@ -2958,7 +2960,7 @@ async function finishLeadConversion(req, res, direct) {
 
     res.json({ ok: true, lead: updated });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not convert the lead" });
+    failRequest(res, 500, "save", error);
   }
 }
 
@@ -2987,7 +2989,7 @@ router.get("/api/students/:id/checklist", auth, coverScope, async (req, res) => 
 
     return res.json({ ...await staffRequirements(pool,student), student_id: student.id });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not build the checklist" });
+    failRequest(res, 500, "save", error);
   }
 });
 
@@ -3011,7 +3013,7 @@ router.post("/api/system/auto-assign", auth, async (req, res) => {
     const count = await autoAssignTelecallers(req);
     res.json({ ok: true, count });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not assign the leads" });
+    failRequest(res, 500, "save", error);
   }
 });
 
@@ -3078,7 +3080,7 @@ router.get("/api/state", auth, coverScope, async (req, res) => {
     res.json(state);
   } catch (error) {
     if (databaseBusy(error)) return busyResponse(res);
-    res.status(500).json({ error: error.message || "Could not load admin data" });
+    failRequest(res, 500, "load", error);
   }
 });
 
@@ -3257,7 +3259,7 @@ async function savePreselection(req, res) {
   res.json({ ok: true, lead: result.updated });
 }
 
-router.patch("/api/leads/:id", auth, coverScope, async (req, res) => {
+router.patch("/api/leads/:id", auth, coverScope, safely(async (req, res) => {
   if (req.body.pendingCounselorId !== undefined) return safely(savePreselection)(req, res);
   const allowed = [
     "lead_status", "lead_stage", "notes", "next_follow_up_date", "last_contact_date",
@@ -3358,7 +3360,7 @@ router.patch("/api/leads/:id", auth, coverScope, async (req, res) => {
   if (patch.assigned_telecaller_id && leadBranchId) {
     const membership = await pool
       .query("SELECT branch_id FROM user_branches WHERE user_id = $1", [patch.assigned_telecaller_id])
-      .catch(() => ({ rows: [] }));
+      .catch(readOr("user_branches"));
     const telecallerBranchIds = membership.rows.map((row) => String(row.branch_id));
     if (telecallerBranchIds.length && !telecallerBranchIds.includes(String(leadBranchId))) {
       return res.status(403).json({
@@ -3412,7 +3414,7 @@ router.patch("/api/leads/:id", auth, coverScope, async (req, res) => {
     );
   }
   res.json({ ok: true, lead: updated });
-});
+}));
 
 router.post("/api/leads/:id/convert", superAdminAuth, (req, res) => finishLeadConversion(req, res, true));
 
@@ -3553,7 +3555,7 @@ async function studentInScope(req, studentUserId) {
   const { rows } = await pool.query(
     "SELECT branch_id, data->>'branch_id' AS json_branch FROM app_records WHERE table_name = 'student_leads' AND (data->>'user_id' = $1 OR id = $1)",
     [String(studentUserId || "")],
-  ).catch(() => ({ rows: [] }));
+  ).catch(readOr("app_records"));
   return rows.some((r) => allowed.has(String(r.branch_id || r.json_branch || "")));
 }
 
@@ -5151,7 +5153,7 @@ export function startUnassignedWatcher() {
   const hours = Number(process.env.UNASSIGNED_ALERT_HOURS || 2);
   if (!(hours > 0) || COLD_AFTER_DAYS <= 0) return;
   const sweep = () => coolStaleLeads(new Date().toISOString()).catch(error =>
-    appLog.warn("[alerts] cold sweep failed:", error.message));
+    reportFailure("job_failed",{job:"cold_leads"}));
   setTimeout(sweep, 30000);
   setInterval(sweep, hours * 3600000);
 }

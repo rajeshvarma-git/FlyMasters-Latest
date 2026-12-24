@@ -1,6 +1,5 @@
 import { lazy } from "react";
 const BranchCoverage = lazy(() => import("@admin/admin/BranchCoverage"));
-import { Component, type ReactNode } from "react";
 import { RequireAuth } from "@admin/components/RequireAuth";
 const CaseInbox = lazy(() => import("@shared/components/CaseInbox"));
 import RedirectToStaffSignIn from "@shared/RedirectToStaffSignIn";
@@ -54,37 +53,10 @@ const Help = lazy(() => import("@admin/admin/Help"));
 import { HR_ENABLED } from "@shared/lib/features";
 const KnowledgeBase = lazy(() => import("@admin/admin/KnowledgeBase"));
 
-class ErrorBoundary extends Component<{ children: ReactNode }, { error: string }> {
-  state = { error: "" };
 
-  static getDerivedStateFromError(error: Error) {
-    return { error: error.message || "Something went wrong" };
-  }
-
-  render() {
-    if (this.state.error) {
-      return (
-        <div className="flex min-h-screen items-center justify-center bg-navy-950 p-6 text-white">
-          <div className="max-w-md text-center">
-            <h1 className="text-2xl font-bold">The page failed to load</h1>
-            <p className="mt-2 text-sm text-slate-300">{this.state.error}</p>
-            <button
-              className="mt-4 rounded-xl bg-sky-500 px-4 py-2 text-sm font-medium text-navy-950"
-              onClick={() => window.location.reload()}
-            >
-              Reload
-            </button>
-          </div>
-        </div>
-      );
-    }
-    return this.props.children;
-  }
-}
 
 export default function App() {
   return (
-    <ErrorBoundary>
       <AuthProvider>
         <>
           <Routes>
@@ -152,6 +124,5 @@ export default function App() {
           </Routes>
         </>
       </AuthProvider>
-    </ErrorBoundary>
   );
 }

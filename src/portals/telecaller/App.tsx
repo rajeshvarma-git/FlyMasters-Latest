@@ -1,7 +1,6 @@
 import { lazy } from "react";
 import { Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider } from "@telecaller/context/AuthContext";
-import { ErrorBoundary } from "@telecaller/components/ErrorBoundary";
 import { RequireTelecaller } from "@telecaller/components/RequireTelecaller";
 import RedirectToStaffSignIn from "@shared/RedirectToStaffSignIn";
 const SignUp = lazy(() => import("@telecaller/pages/SignUp"));
@@ -18,7 +17,6 @@ import {
 
 export default function App() {
   return (
-    <ErrorBoundary>
       <AuthProvider>
         <>
           <Routes>
@@ -48,6 +46,5 @@ export default function App() {
           </Routes>
         </>
       </AuthProvider>
-    </ErrorBoundary>
   );
 }

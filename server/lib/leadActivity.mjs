@@ -1,3 +1,4 @@
+import {fail} from "./operations.mjs";
 import {pool} from "./db.mjs";
 import {staffAuthId} from "./scopeGuards.mjs";
 
@@ -77,5 +78,5 @@ export async function timeline(req,res){
       stage:lead.lead_status,degree:lead.preferences?.target_degree,field:lead.field_of_interest,
       countries:Array.isArray(lead.preferred_countries)?lead.preferred_countries:[]
     }});
-  }catch{return res.status(500).json({error:"Unable to load timeline."});}
+  }catch(error){return fail(res,500,"load",error);}
 }

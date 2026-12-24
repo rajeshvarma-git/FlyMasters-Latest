@@ -1,6 +1,7 @@
 // Rebuild the envelope. Never forward SDK contexts, exception text, URLs, headers or breadcrumbs.
 export const signals = ['manual_test','api_failure','error_rate','slow_api','otp_failure','upload_failure',
-  'application_failure','branch_denials','overdue_deletion','deletion_monitor_failed','process_failure'];
+  'application_failure','branch_denials','overdue_deletion','deletion_monitor_failed','process_failure',
+  'portal_crash','read_failed','message_failed','job_failed','slow_route','data_integrity','refusal_spike'];
 
 export function scrub(value) {
   return String(value ?? '').slice(0,2048)
@@ -19,6 +20,8 @@ export function sanitize(event) {
   const tags=event.tags || {};
   const signal=signals.includes(tags.signal) ? tags.signal : 'runtime_error';
   const safe={signal};
+  for(const key of ['rule','job','read','kind']) if(/^[a-z][a-z0-9_]{0,55}$/.test(tags[key] || '')) safe[key]=tags[key];
+  if(/^\d{1,10}$/.test(String(tags.count))) safe.count=String(tags.count);
   for(const key of ['portal','role','branch']) if(/^[\w-]{1,64}$/.test(tags[key] || '')) safe[key]=tags[key];
   if(/^FM-[a-f0-9]{32}$/.test(tags.ref)) safe.ref=tags.ref;
   if(/^[1-5]\d\d$/.test(tags.status)) safe.status=String(tags.status);

@@ -1,3 +1,5 @@
+import {readOr} from "./operations.mjs";
+import {reportFailure,scheduled} from "../lib/operations.mjs";
 import { appLog } from "./log.mjs";
 /**
  * Automatic reminders that need no template or rule set-up — they go through the student's one chat,
@@ -140,9 +142,9 @@ export async function runDocumentReminders({ now = new Date(), settings = null, 
   if (!ignoreHours && !reminderHoursOpen(now, (settings || (await getReminderSettings())).whatsapp)) return { students: 0, reminders: 0, skipped: "outside sending hours" };
 
   const [requests, sqlDocs, jsonDocs] = await Promise.all([
-    jsonTable("document_requests").catch(() => []),
-    pool.query("SELECT user_id, document_type, status, archived FROM documents").catch(() => ({ rows: [] })),
-    jsonTable("documents").catch(() => []),
+    jsonTable("document_requests").catch(readOr("document_requests")),
+    pool.query("SELECT user_id, document_type, status, archived FROM documents").catch(readOr("documents")),
+    jsonTable("documents").catch(readOr("documents")),
   ]);
   const have = new Set();
   for (const doc of [...sqlDocs.rows, ...jsonDocs]) {
@@ -191,6 +193,7 @@ export async function runAllReminders({ ignoreHours = false } = {}) {
   try {
     result.documents = await runDocumentReminders({ settings, ignoreHours });
   } catch (error) {
+    reportFailure("job_failed",{job:"documents_reminders"});
     result.documents = { error: String(error?.message || error) };
     appLog.error("[reminders] documents failed:", error?.message || error);
   }
@@ -198,15 +201,16 @@ export async function runAllReminders({ ignoreHours = false } = {}) {
     const { nudgeStalledIntakes } = await import("../routes/cases.mjs");
     result.intake = { nudged: await nudgeStalledIntakes(new Date(), { settings, ignoreHours }) };
   } catch (error) {
+    reportFailure("job_failed",{job:"intake_reminders"});
     result.intake = { error: String(error?.message || error) };
     appLog.error("[reminders] intake failed:", error?.message || error);
   }
-  await stamp(result).catch(() => {});
+  await stamp(result).catch(() => reportFailure("job_failed",{job:"reminder_stamp"}));
   return result;
 }
 
 export function startReminderScheduler({ intervalMs = 60 * 60 * 1000 } = {}) {
-  const timer = setInterval(() => { runAllReminders().catch((e) => appLog.error("[reminders] run failed:", e?.message || e)); }, intervalMs);
+  const timer = setInterval(scheduled("reminders",intervalMs,runAllReminders), intervalMs);
   if (timer.unref) timer.unref();
   return timer;
 }

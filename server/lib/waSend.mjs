@@ -1,3 +1,4 @@
+import {reportFailure} from "./operations.mjs";
 import {checkDelivery} from "../lib/erasure.mjs";
 import { requireStudentUpdates } from "../lib/studentUpdates.mjs";
 /**
@@ -105,6 +106,7 @@ export async function sendWhatsAppOutreach(to, firstName, text) {
     return id;
   } catch (error) {
     logSend({ to: mask(to), ok: false, template: true, error: String(error.message).slice(0, 200) });
+    reportFailure("message_failed",{kind:"whatsapp"},error);
     throw error;
   }
 }
@@ -139,6 +141,7 @@ export async function sendWhatsAppText(to, text) {
     return messageId;
   } catch (error) {
     if (!error?.logged) logSend({ to: mask(to), ok: false, error: String(error?.message || error).slice(0, 200) });
+    reportFailure("message_failed",{kind:"whatsapp"},error);
     throw error;
   } finally {
     clearTimeout(timer);

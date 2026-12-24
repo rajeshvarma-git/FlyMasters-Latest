@@ -1,3 +1,4 @@
+import {readOr} from "./operations.mjs";
 import { jsonTable } from "./db.mjs";
 import { isStaffOnlyDocumentType, staffOnlyDocumentTypes, studentForTargeting } from "./documentTargeting.mjs";
 
@@ -12,7 +13,7 @@ export const typeKey = (value) => String(value || "").trim().toLowerCase();
 
 /** Lower-cased names of the document types that are staff-only for this student (a lead row). */
 export async function staffOnlyTypesForStudent(student, extraIds = []) {
-  const items = await jsonTable("document_checklists").catch(() => []);
+  const items = await jsonTable("document_checklists").catch(readOr("document_checklists"));
   if (!items.some((item) => item?.staff_only)) return new Set();
   return staffOnlyDocumentTypes(items, studentForTargeting(student, extraIds));
 }
@@ -25,8 +26,8 @@ export async function staffOnlyTypesForStudent(student, extraIds = []) {
 export async function staffOnlyForStudentRef(studentRef, documentType) {
   const ref = String(studentRef || "");
   const [items, leads] = await Promise.all([
-    jsonTable("document_checklists").catch(() => []),
-    jsonTable("student_leads").catch(() => []),
+    jsonTable("document_checklists").catch(readOr("document_checklists")),
+    jsonTable("student_leads").catch(readOr("student_leads")),
   ]);
   if (!items.some((item) => item?.staff_only)) return false;
   const lead = leads.find((row) => String(row.id) === ref || String(row.user_id) === ref) || { id: ref, user_id: ref };

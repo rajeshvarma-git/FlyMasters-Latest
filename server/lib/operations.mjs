@@ -4,10 +4,65 @@ import {readFileSync,readdirSync} from 'node:fs';
 import {environment,windowStats} from './opsSafety.mjs';
 import {sanitize,options,restrictedTransport,withoutSessions} from '../../src/shared/observability.mjs';
 
+let publish=()=>{};
+const sent=new WeakSet();
+export function reportFailure(signal,fields,error){
+  if(error instanceof Error){
+    if(sent.has(error))return;
+    sent.add(error);
+  }
+  publish(signal,undefined,undefined,fields);
+}
+
+export function isServerFault(error){
+  return Boolean(error?.readName || error?.status>=500 ||
+    /^[A-Z0-9]{5}$/.test(error?.code||'') || ['ECONNRESET','ECONNREFUSED','ETIMEDOUT'].includes(error?.code));
+}
+
+// Report a missed tick once, without overlapping a stalled job.
+export function scheduled(job,period,run,notify=reportFailure,now=Date.now){
+  let last=now(),running=false,warned=false;
+  return async ()=>{
+    const time=now();
+    if((running||time-last>period*1.5)&&!warned){
+      notify('job_failed',{job});
+      warned=true;
+    }
+    if(running)return;
+    last=time;
+    running=true;
+    try{await run();}
+    catch{if(!warned)notify('job_failed',{job});}
+    finally{running=false;warned=false;}
+  };
+}
+
+export function fail(res,status,code,error){
+  res.locals ??= {};
+  res.locals.opsError=error;
+  const requestId=res.getHeader?.('X-Request-Id');
+  const message=code==='load'||error?.readName ? 'Could not load records. Please retry.' : 'Something went wrong. Please retry.';
+  const body={error:message+(requestId?' Ref '+requestId:''),requestId};
+  if(res.json)return res.status(status).json(body);
+  res.statusCode=status;
+  res.setHeader('Content-Type','application/json');
+  res.end(JSON.stringify(body));
+}
+
+// Required reads fail closed. A failed database lookup must never authorize a write.
+export function readOr(name,query){
+  const reject=error=>{
+    const failure=new Error('Could not load records.',{cause:error});
+    failure.readName=name;
+    throw failure;
+  };
+  return query ? query.catch(reject) : reject;
+}
+
 const version = JSON.parse(readFileSync(new URL('../../package.json',import.meta.url))).version;
 const migrations = readdirSync(new URL('../migrations/',import.meta.url)).filter(f=>f.endsWith('.sql'));
 const roles = new Set(['student','admin','super_admin','branch_head','counselor','telecaller','partner','agent','freelancer','accountant']);
-const studentPaths = new Set(['/api/whatsapp/send-otp','/api/whatsapp/verify-otp','/api/whatsapp/app-message','/api/whatsapp/my-thread','/__auth','/__session','/__storage','/__local_db','/__branches','/__public_media','/__branch_choice','/__db_health']);
+const studentPaths = new Set(['/__auth/recovery-options','/api/whatsapp/send-otp','/api/whatsapp/verify-otp','/api/whatsapp/app-message','/api/whatsapp/my-thread','/__auth','/__session','/__storage','/__local_db','/__branches','/__public_media','/__branch_choice','/__db_health']);
 
 export function actorFields(actor,key) {
   const branch = actor?.branch_id ?? actor?.branchId;
@@ -27,6 +82,7 @@ export async function ready(db) {
 }
 
 export function observe({log,key,notify,stats}) {
+  const reported=new Map();
   return (req,res,next)=>{
     const requestId = 'FM-'+randomUUID().replaceAll('-','');
     const start = performance.now();
@@ -35,6 +91,8 @@ export function observe({log,key,notify,stats}) {
     const json = res.json.bind(res);
     let branchDenied = false;
     res.json = body=>{
+      if (res.statusCode >= 500 && !res.locals.manualTest && body?.requestId!==requestId)
+        return json({error:'Something went wrong. Please retry. Ref '+requestId,requestId});
       if (res.statusCode >= 400 && body && typeof body === 'object' && !Array.isArray(body)) {
         branchDenied = /branch/i.test(String(body.error || body.code || ''));
         return json({...body,requestId});
@@ -52,9 +110,18 @@ export function observe({log,key,notify,stats}) {
         (['super_admin','branch_head'].includes(actor.role)?'admin':actor.role);
       const fields={method:req.method,status:String(status),role:actor.role,portal,branch:actor.branchId || 'none'};
       res.locals.opsFinish?.({...fields,route,ref:requestId});
-      const report=signal=>notify(signal,requestId,route,{...fields,userHash:actor.userHash,error:res.locals.opsError});
+      const report=signal=>notify(signal,requestId,route,{...fields,userHash:actor.userHash,error:signal==='api_failure'||signal==='manual_test'?res.locals.opsError:undefined});
       log.info({requestId,route,status,durationMs,...actor});
-      if (!['/ready','/health','/api/health'].includes(route) && req.method !== 'OPTIONS') stats.add(status,durationMs,branchDenied,{route,requestId,fields});
+      if (!['/ready','/health','/api/health'].includes(route) && req.method !== 'OPTIONS') stats.add(status,durationMs,branchDenied,{route,requestId,fields},report);
+      const failed=res.locals.opsError;
+      if(status>=500 && failed?.readName){
+        const read=failed.readName;
+        if(!(reported.get(read)>Date.now())){
+          reported.set(read,Date.now()+300000);
+          notify('read_failed',requestId,route,{...fields,read,error:failed.cause});
+        }
+        return;
+      }
       if (status >= 500) report(res.locals.manualTest ? 'manual_test' : 'api_failure');
       if (status < 400 || req.method === 'GET') return;
       if (/otp.*(send|request)|(send|request).*otp/i.test(route)) report('otp_failure');
@@ -79,13 +146,14 @@ export async function installOperations(app,db,env,key) {
     integrations:withoutSessions,
     beforeSendTransaction:sanitizeTransaction,transport:restrictedTransport(sdk.makeNodeTransport)});
   const notify = (signal,ref,route,context={})=>{
-    log.warn({signal,ref,route});
+    log.warn({signal,ref,route,rule:context.rule,count:context.count,read:context.read,job:context.job,kind:context.kind});
     const {error,userHash,...fields}=context;
     const tags={signal,ref,route,...fields};
     const scope={tags,user:userHash ? {id:userHash} : undefined};
     if(error instanceof Error) sdk?.captureException(error,scope);
     else sdk?.captureMessage(signal,scope);
   };
+  publish=notify;
   const middleware = observe({log,key,notify,stats});
   app.use((req,res,next)=>{
     if (!/^\/(api(?:\/|$)|__|health$|ready$)/i.test(req.path)) return next();

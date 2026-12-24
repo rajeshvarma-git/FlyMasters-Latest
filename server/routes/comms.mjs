@@ -1,3 +1,4 @@
+import {reportFailure,scheduled} from "../lib/operations.mjs";
 import { appLog } from "../lib/log.mjs";
 /**
  * CRM section 2.7 — Communication and Automation Control.
@@ -1024,10 +1025,11 @@ export function startCommsScheduler({ intervalMs = 60000 } = {}) {
       const sent = await flushScheduled(deps, { limit: 50 });
       if (sent) appLog.log(`communications: sent ${sent} scheduled message(s)`);
     } catch (error) {
+      reportFailure("job_failed",{job:"communications"});
       appLog.error("communications scheduler failed:", error.message || error);
     }
   };
-  const timer = setInterval(tick, intervalMs);
+  const timer = setInterval(scheduled("communications",intervalMs,tick), intervalMs);
   if (timer.unref) timer.unref();
   return timer;
 }

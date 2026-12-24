@@ -4,7 +4,8 @@ import { options, restrictedTransport, withoutSessions, showReference } from './
 
 declare const __FM_MONITOR__: {dsn:string,release:string,environment:string,native:boolean};
 const config = __FM_MONITOR__;
-const portal = location.pathname.match(/^\/(admin|counselor|telecaller|partner|staff)(?:\/|$)/)?.[1] || 'student';
+const currentPortal = () => location.pathname.match(/^\/(admin|counselor|telecaller|partner|staff)(?:\/|$)/)?.[1] || 'student';
+const portal=currentPortal();
 if (config.dsn) {
   const settings = {...options(config.dsn,config.release,config.environment) as any,
     initialScope:{tags:{portal}},
@@ -18,8 +19,11 @@ if (config.dsn) {
 }
 
 export function PortalBoundary({children}:{children:ReactNode}) {
-  return <sdk.ErrorBoundary key={portal} beforeCapture={scope=>scope.setTag('portal',portal)}
-    fallback={<div role="alert">Something went wrong. <button onClick={()=>location.reload()}>Reload</button></div>}>
+  const ref='FM-'+Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+  return <sdk.ErrorBoundary key={portal} beforeCapture={scope=>{
+    scope.setTags({portal:currentPortal(),signal:'portal_crash',ref});
+  }}
+    fallback={<div role="alert">Something went wrong. Ref {ref} <button onClick={()=>location.reload()}>Reload</button></div>}>
     {children}
   </sdk.ErrorBoundary>;
 }

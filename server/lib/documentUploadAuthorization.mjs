@@ -1,3 +1,4 @@
+import {readOr} from "./operations.mjs";
 import crypto from "crypto";
 import { jsonTable, jsonUpsert } from "./db.mjs";
 import { isStaffOnlyDocumentType, studentForTargeting } from "./documentTargeting.mjs";
@@ -40,7 +41,7 @@ function rowFor(rows, student, extra) {
 }
 
 export async function documentUploadAuthorization(student, extraIds = []) {
-  const rows = await jsonTable(UPLOAD_AUTHORIZATION_TABLE).catch(() => []);
+  const rows = await jsonTable(UPLOAD_AUTHORIZATION_TABLE).catch(readOr(UPLOAD_AUTHORIZATION_TABLE));
   return rowFor(rows, student, extraIds);
 }
 
@@ -134,8 +135,8 @@ export function anyUploadAllowed({ authorization, ids, checklistItems = [], requ
 export async function canStudentUploadDocument(student, documentType, { extraIds = [] } = {}) {
   const [authorization, checklistItems, requests] = await Promise.all([
     documentUploadAuthorization(student, extraIds),
-    jsonTable("document_checklists").catch(() => []),
-    jsonTable("document_requests").catch(() => []),
+    jsonTable("document_checklists").catch(readOr("document_checklists")),
+    jsonTable("document_requests").catch(readOr("document_requests")),
   ]);
   return uploadDecision({
     authorization, ids: studentIds(student, extraIds), checklistItems, requests, documentType,
@@ -146,8 +147,8 @@ export async function canStudentUploadDocument(student, documentType, { extraIds
 export async function canStudentUploadAnything(student, extraIds = []) {
   const [authorization, checklistItems, requests] = await Promise.all([
     documentUploadAuthorization(student, extraIds),
-    jsonTable("document_checklists").catch(() => []),
-    jsonTable("document_requests").catch(() => []),
+    jsonTable("document_checklists").catch(readOr("document_checklists")),
+    jsonTable("document_requests").catch(readOr("document_requests")),
   ]);
   return anyUploadAllowed({ authorization, ids: studentIds(student, extraIds), checklistItems, requests });
 }
