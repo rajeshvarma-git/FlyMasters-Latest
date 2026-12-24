@@ -85,7 +85,7 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | Public redesign | Public website | Done | #68 77180ec | Client content approval pending |
 | QA and BUG-09 | Head Office, routing, catalogue search and sessions | Done | #70 18b2a84 | Branch API checked |
 | Student QA | Signup picker, city and recovery | Done | #71 fcbfbcd | Delivery pending |
-| Step 0 | Monitoring BUG-117 through BUG-122 | Local checks, live acceptance pending | 06c85b8 | Verify delivery and alert recipients |
+| Step 0 | Monitoring BUG-117 through BUG-122 | Local checks, live acceptance pending | 06c85b8, 82cf39e | PR #73 re-review, then verify delivery and alert recipients |
 | FINAL-LAUNCH | Recovery availability and matched programme | Local 1,246/1,246 across two suites, 159 browser checkpoints | Merged #72 · 8ad3760 | [Evidence](evidence.md#final-launch) |
 | OPS-B and JOURNEY-9 | Restore, rollback, regression and client acceptance | Open | [Launch gates](GO-NO-GO.md) | Hold |
 

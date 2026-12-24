@@ -293,9 +293,9 @@ No direct src references. See the policy above.
 The shared portal error screen reports portal_crash and displays the same reference. Converted failure paths keep the exception for the existing Sentry scrubber and show generic text. Required reads throw on database failure. read_failed replaces the generic event for those failures, limited to one event per read name per five minutes per process. Restarts clear the counters.
 
 - slow_route fires on the third request over three seconds per route in five minutes. refusal_spike uses a provisional threshold of 30 refusals per route and status in an hour. Review these thresholds with operations.
-- message_failed and job_failed use fixed categories. Scheduler wrappers detect overlapping or late ticks while the process runs. A stopped process still requires an external heartbeat. A backup failure and a missing backup require independent verification.
+- message_failed and job_failed use fixed categories and the shared exception scrubber. The warning includes a scrubbed cause. Repeated reporting of the same Error object is suppressed. An integrity query failure includes its rule name. Scheduler wrappers detect overlapping or late ticks while the process runs. A stopped process still requires an external heartbeat. A backup failure and a missing backup require independent verification.
 - data_integrity checks every 15 minutes in a read-only transaction with four seconds per query. Only increasing nonzero counts are emitted. A new process establishes a fresh baseline. No identifiers or record contents are sent by these checks.
-- Branch checks use linked student work. Missing-date checks inspect the student-facing JSON timestamp. Launch destinations are inferred from active catalogue countries. Course checks flag blank and explicit unknown values. Review aliases and destination scope with QA before treating counts as definitive. The checks do not alter data.
+- Branch checks use linked student work. Missing-date checks count null app_records.created_at columns. Student response mapping requires a separate check. Launch destinations are inferred from active catalogue countries. Course checks flag blank and explicit unknown values. Review aliases and destination scope with QA before treating counts as definitive. The checks do not alter data.
 
 ### Remaining audit inventory
 
@@ -305,7 +305,7 @@ A literal search for manual status(500) responses or same-line empty-array catch
 |---|---|
 | Core routes (auth, HR, messaging, reference data, staff, partner, finance) | 51 |
 | Case catalogue and FAQ fallbacks | 3 |
-| Auth, scope guards and partner helpers | 4, 1, 1 |
+| Auth, scope guards and partner helpers | 0, 0, 1 |
 | WhatsApp store | 4 |
 | Finance, knowledge and partner routes | 8, 5, 4 |
 | Super controls and university information | 3, 8 |

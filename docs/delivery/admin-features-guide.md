@@ -291,7 +291,7 @@ Communication, templates, chat oversight and automation. See [conversation and e
 
 ## Status tracker
 
-24 Dec · 06c85b8 · Monitoring only. [Local evidence](evidence.md#step-0-monitoring). No feature status or permission change. Client acceptance pending.
+24 Dec · 06c85b8 and 82cf39e · Monitoring and crash recovery. [Local evidence](evidence.md#step-0-monitoring). No feature status or permission change. Client acceptance pending.
 
 23 Dec 2026 · Reviewed fcbfbcd. [FINAL-LAUNCH](evidence.md#final-launch) consumes existing recovery controls. No Admin feature or switch changed. Production delivery and client acceptance remain open.
 

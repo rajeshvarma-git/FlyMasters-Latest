@@ -1,6 +1,6 @@
 # Change history
 
-Through [06c85b8](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/06c85b87e13fb6779e82452d95af0996ed41654f) · compared with [main 8ad3760](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/8ad376074f7d6a1dee9295c33b064ef1d1f996f6) · 590 commits · 64 distinct PR numbers in commit titles.
+Through [82cf39e](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/82cf39ee46bde7357618fe49d07a89442266844f) · compared with [main 8ad3760](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/8ad376074f7d6a1dee9295c33b064ef1d1f996f6) · 592 commits · 64 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 353 | 13 |
+| 2026-12 | 355 | 13 |
 
 ## Areas changed
 
@@ -21,14 +21,14 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 263 |
-| tests | 221 |
-| docs | 155 |
+| server | 264 |
+| tests | 222 |
+| docs | 156 |
 | src/portals/admin | 131 |
 | src/portals/student | 129 |
-| Other and shared files | 127 |
+| Other and shared files | 128 |
 | src/portals/counselor | 65 |
-| scripts | 54 |
+| scripts | 55 |
 | src/portals/telecaller | 40 |
 | src/portals/partner | 14 |
 
@@ -36,6 +36,8 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
+| 2026-12-24 | [82cf39e](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/82cf39ee46bde7357618fe49d07a89442266844f) |  | dev | Step 0 Preserve legacy message edits, check stored dates and report scrubbed failure causes |
+| 2026-12-24 | [a8da124](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a8da12465338c775f8990ab011616ecf1bdfb36c) |  | dev | Step 0 Record monitoring evidence, review gates and remaining inventory |
 | 2026-12-24 | [06c85b8](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/06c85b87e13fb6779e82452d95af0996ed41654f) |  | dev | Step 0 Report portal crashes, failed reads, jobs, route delays and integrity counts |
 | 2026-12-23 | [8ad3760](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/8ad376074f7d6a1dee9295c33b064ef1d1f996f6) | [#72](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/72) | shared | Merge FINAL-LAUNCH: recovery options, matched programme, launch checklist (#72) |
 | 2026-12-23 | [01acc5e](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/01acc5eb309d5405385c5c4e2f5ba2e388f67b7e) |  | shared | FINAL-LAUNCH Reconcile merged work and document release gates and evidence |
