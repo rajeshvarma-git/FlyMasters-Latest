@@ -66,7 +66,7 @@ export function callEnd(src, from, limit = src.length) {
 export function readRoutes() {
   const files = [...readdirSync("server/routes").filter((f) => f.endsWith(".mjs")).map((f) => `server/routes/${f}`), "server/index.mjs", "server/lib/operations.mjs"];
   const START = /\b(?:router|app)\.(get|post|put|patch|delete)\(\s*(\[[^\]]*\]|(["'`])[^"'`]+\3)\s*,/g;
-  const SCOPE_USE = /req\.scope|scopeClause|filterToScope|assertInScope|scopedRows|authorizeAccountAction|decideAccountAction/;
+  const SCOPE_USE = /req\.scope|\bmayReview\(req,|scopeClause|filterToScope|assertInScope|scopedRows|authorizeAccountAction|decideAccountAction/;
   const rows = [];
   for (const file of files) {
     const src = readFileSync(file, "utf8");

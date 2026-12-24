@@ -201,6 +201,9 @@ for (const [action, act] of Object.entries(ACTIONS)) {
         assert.equal(saved.branch_id,null);
         assert.equal(saved.data.branch_source,"default");
         assert.equal(saved.data.entity_type,'student');
+        const linked=await pool.query(`INSERT INTO app_records(id,table_name,data,branch_id)
+          VALUES ($1,'notifications',$2,$3) RETURNING branch_id`,['QA-unplaced-'+id,{lead_id:id},B1]);
+        assert.equal(linked.rows[0].branch_id,null);
       });
       continue;
     }

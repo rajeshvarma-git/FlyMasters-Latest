@@ -5,7 +5,7 @@
 // added alongside this file hide what a person may not do; the rules below are what actually stops
 // them, because a hidden control is not a permission.
 //
-//   branch assignment     Super Admin only. A branch Admin cannot move a record in or out.
+//   branch assignment     A different authorized reviewer must approve a change.
 //   telecaller reassign   Super Admin anywhere; a branch Admin only between their own telecallers;
 //                         nobody may put a telecaller on a lead from a branch they do not work in.
 //
@@ -144,6 +144,15 @@ const detailsOf = (entry) => (typeof entry.detail === "string" ? JSON.parse(entr
 
 // ---- branch assignment: Super Admin only -------------------------------------------------------
 
+async function approveMove(result) {
+  assert.ok(result.body.requestId);
+  await pool.query("INSERT INTO user_roles(user_id,role) VALUES($1,'super_admin') ON CONFLICT DO NOTHING",[SUPER.id]);
+  const decision = await call([lastFor("/api/super/transfer-requests/:id/decide", "post")], {
+    actor: {...SUPER, id:"QA-reviewer"}, params: {id:result.body.requestId}, body: {accept:true}
+  });
+  assert.equal(decision.code,200,JSON.stringify(decision.body));
+}
+
 test("a Super Admin places a branch-less signup, and the move is audited with both ends", { skip }, async () => {
   const id = await lead({ branchId: null });
   assert.equal(await branchOf(id), null, "the fixture already has a branch");
@@ -151,6 +160,8 @@ test("a Super Admin places a branch-less signup, and the move is audited with bo
   const r = await call(h.branch, { actor: SUPER, params: { id }, body: { reason:"QA route",branchId: A } });
 
   assert.equal(r.code, 200, JSON.stringify(r.body));
+  assert.equal(await branchOf(id), null);
+  await approveMove(r);
   assert.equal(await branchOf(id), String(A));
   const [entry] = await auditRows("lead.branch", id);
   assert.ok(entry, "moving a record between branches was not audited");
@@ -164,6 +175,8 @@ test("a Super Admin moves a record from one branch to another", { skip }, async 
   const id = await lead({ branchId: A });
   const r = await call(h.branch, { actor: SUPER, params: { id }, body: { reason:"QA route",branchId: B } });
   assert.equal(r.code, 200, JSON.stringify(r.body));
+  assert.equal(await branchOf(id), String(A));
+  await approveMove(r);
   assert.equal(await branchOf(id), String(B));
   const details = detailsOf((await auditRows("lead.branch", id))[0]);
   assert.equal(details.from, String(A));
@@ -280,7 +293,10 @@ test("Super Admin moves the lead explicitly before assigning a different branch 
   const id=await lead({branchId:A});
   const assign=()=>call(h.patch,{actor:SUPER,params:{id},body:{assigned_telecaller_id:outsider}});
   assert.equal((await assign()).code,403);
-  assert.equal((await call(h.branch,{actor:SUPER,params:{id},body:{branchId:B,reason:"QA relocation"}})).code,200);
+  const move=await call(h.branch,{actor:SUPER,params:{id},body:{branchId:B,reason:"QA relocation"}});
+  assert.equal(move.code,200);
+  assert.equal((await assign()).code,403);
+  await approveMove(move);
   assert.equal((await assign()).code,200);
   assert.equal(await telecallerOf(id),String(outsider));
 });

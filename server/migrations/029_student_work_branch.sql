@@ -56,7 +56,7 @@ BEGIN
  WHEN too_many_rows THEN
    RAISE EXCEPTION 'Resolve multiple student records before saving work';
  END;
- IF owner_id IS NULL THEN RAISE EXCEPTION 'Move this student to a branch first'; END IF;
+ -- Unplaced work stays unplaced until its case leaves To route.
  NEW.branch_id:=owner_id;
  IF TG_TABLE_NAME='app_records' THEN NEW.data:=NEW.data-'branch_id'; END IF;
  RETURN NEW;

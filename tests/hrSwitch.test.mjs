@@ -95,7 +95,7 @@ for (const [router, method, path] of HR_ROUTES) {
 test("the state payloads send no leave, attendance or salary rows while HR is off", () => {
   const coreSrc = readFileSync(new URL("../server/routes/core.mjs", import.meta.url), "utf8");
   const counselorSrc = readFileSync(new URL("../server/routes/counselor.mjs", import.meta.url), "utf8");
-  assert.match(coreSrc, /leave: hrEnabled\(\) \? sqlLeave\.rows : \[\]/);
+  assert.match(coreSrc, /leave: hrEnabled\(\) \? sqlLeave\.rows\.map\(hrPerson\) : \[\]/);
   assert.match(coreSrc, /attendance: \(hrEnabled\(\) \? sqlAtt\.rows : \[\]\)\.map/);
   assert.match(coreSrc, /salary: \[\]/);
   // The counselor routes read their own switch, which follows HR_ENABLED unless COUNSELOR_HR_ENABLED
