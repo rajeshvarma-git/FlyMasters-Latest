@@ -1,3 +1,4 @@
+import { fail } from "./operations.mjs";
 import {databaseBusy,busyResponse} from "./dbCapacity.mjs";
 import { appLog } from "./log.mjs";
 /**
@@ -139,7 +140,7 @@ export async function session(req, res, next) {
   } catch (error) {
     // A failed permission lookup is a service error, never a fallback to access.
     if (databaseBusy(error)) return busyResponse(res);
-    res.status(500).json({ error: error.message || "Could not verify session" });
+    fail(res, 500, "request", error);
   }
 }
 
@@ -182,7 +183,7 @@ export async function anySession(req, res, next) {
       if (result.status !== 401) return res.status(result.status).json({ error: result.error, code: result.code });
     } catch (error) {
       if (databaseBusy(error)) return busyResponse(res);
-      return res.status(500).json({ error: error.message || "Could not verify session" });
+      return fail(res, 500, "request", error);
     }
   }
 
@@ -218,7 +219,7 @@ export async function anySession(req, res, next) {
     return next();
   } catch (error) {
     if (databaseBusy(error)) return busyResponse(res);
-    return res.status(500).json({ error: error.message || "Could not verify session" });
+    return fail(res, 500, "request", error);
   }
 }
 
@@ -259,7 +260,7 @@ export async function partnerScope(req, res, next) {
     next();
   } catch (error) {
     if (databaseBusy(error)) return busyResponse(res);
-    res.status(500).json({ error: error.message || "Could not verify partner account" });
+    fail(res, 500, "request", error);
   }
 }
 

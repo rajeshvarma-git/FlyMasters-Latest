@@ -2,16 +2,16 @@ import pino from 'pino';
 import {createHmac, randomUUID} from 'node:crypto';
 import {readFileSync,readdirSync} from 'node:fs';
 import {environment,windowStats} from './opsSafety.mjs';
-import {sanitize,options,restrictedTransport,withoutSessions} from '../../src/shared/observability.mjs';
+import {scrub,sanitize,options,restrictedTransport,withoutSessions} from '../../src/shared/observability.mjs';
 
 let publish=()=>{};
 const sent=new WeakSet();
-export function reportFailure(signal,fields,error){
+export function reportFailure(signal,fields,error,send=publish){
   if(error instanceof Error){
     if(sent.has(error))return;
     sent.add(error);
   }
-  publish(signal,undefined,undefined,fields);
+  send(signal,undefined,undefined,{...fields,error});
 }
 
 export function isServerFault(error){
@@ -25,14 +25,14 @@ export function scheduled(job,period,run,notify=reportFailure,now=Date.now){
   return async ()=>{
     const time=now();
     if((running||time-last>period*1.5)&&!warned){
-      notify('job_failed',{job});
+      notify('job_failed',{job},new Error('Missed scheduled run'));
       warned=true;
     }
     if(running)return;
     last=time;
     running=true;
     try{await run();}
-    catch{if(!warned)notify('job_failed',{job});}
+    catch(error){notify('job_failed',{job},error);}
     finally{running=false;warned=false;}
   };
 }
@@ -136,6 +136,18 @@ export function sanitizeTransaction(event) {
   return sanitize({...event,tags:event.contexts?.trace?.data});
 }
 
+export function createNotifier(log,sdk){
+  return (signal,ref,route,context={})=>{
+    log.warn({signal,ref,route,rule:context.rule,count:context.count,read:context.read,job:context.job,kind:context.kind,
+      cause:context.error instanceof Error ? scrub(context.error.message) : undefined});
+    const {error,userHash,...fields}=context;
+    const tags={signal,ref,route,...fields};
+    const scope={tags,user:userHash ? {id:userHash} : undefined};
+    if(error instanceof Error) sdk?.captureException(error,scope);
+    else sdk?.captureMessage(signal,scope);
+  };
+}
+
 export async function installOperations(app,db,env,key) {
   const stage = environment(env);
   const commit = env.RAILWAY_GIT_COMMIT_SHA || env.GITHUB_SHA || 'local';
@@ -145,14 +157,7 @@ export async function installOperations(app,db,env,key) {
   if (sdk) sdk.init({...options(env.SENTRY_DSN_SERVER,commit,stage),includeLocalVariables:false,
     integrations:withoutSessions,
     beforeSendTransaction:sanitizeTransaction,transport:restrictedTransport(sdk.makeNodeTransport)});
-  const notify = (signal,ref,route,context={})=>{
-    log.warn({signal,ref,route,rule:context.rule,count:context.count,read:context.read,job:context.job,kind:context.kind});
-    const {error,userHash,...fields}=context;
-    const tags={signal,ref,route,...fields};
-    const scope={tags,user:userHash ? {id:userHash} : undefined};
-    if(error instanceof Error) sdk?.captureException(error,scope);
-    else sdk?.captureMessage(signal,scope);
-  };
+  const notify=createNotifier(log,sdk);
   publish=notify;
   const middleware = observe({log,key,notify,stats});
   app.use((req,res,next)=>{

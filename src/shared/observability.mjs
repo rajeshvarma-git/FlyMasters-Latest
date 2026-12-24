@@ -13,7 +13,7 @@ export function scrub(value) {
     .replace(/\+?\d(?:[ ().-]*\d){7,14}\b/g,'[phone]')
     .replace(/\b\d{4,6}\b/g,'[otp]')
     .replace(/\S+\.(?:pdf|jpg|jpeg|png|docx?|xlsx?)\b/gi,'[file]')
-    .replace(/\b(name|chat|body|document|filename|content)\s*[:=].*/gi,'$1=[redacted]')
+    .replace(/\b(name|chat|body|document|filename|content|message|text)["']?\s*[:=][\s\S]*/gi,'$1=[redacted]')
     .replace(/[\r\n]+/g,' ').slice(0,512);
 }
 export function sanitize(event) {

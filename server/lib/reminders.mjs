@@ -1,6 +1,5 @@
 import {readOr} from "./operations.mjs";
 import {reportFailure,scheduled} from "../lib/operations.mjs";
-import { appLog } from "./log.mjs";
 /**
  * Automatic reminders that need no template or rule set-up — they go through the student's one chat,
  * so they reach the web app and WhatsApp together (the approved follow-up template when the 24-hour
@@ -193,19 +192,17 @@ export async function runAllReminders({ ignoreHours = false } = {}) {
   try {
     result.documents = await runDocumentReminders({ settings, ignoreHours });
   } catch (error) {
-    reportFailure("job_failed",{job:"documents_reminders"});
+    reportFailure("job_failed",{job:"documents_reminders"},error);
     result.documents = { error: String(error?.message || error) };
-    appLog.error("[reminders] documents failed:", error?.message || error);
   }
   try {
     const { nudgeStalledIntakes } = await import("../routes/cases.mjs");
     result.intake = { nudged: await nudgeStalledIntakes(new Date(), { settings, ignoreHours }) };
   } catch (error) {
-    reportFailure("job_failed",{job:"intake_reminders"});
+    reportFailure("job_failed",{job:"intake_reminders"},error);
     result.intake = { error: String(error?.message || error) };
-    appLog.error("[reminders] intake failed:", error?.message || error);
   }
-  await stamp(result).catch(() => reportFailure("job_failed",{job:"reminder_stamp"}));
+  await stamp(result).catch(error => reportFailure("job_failed",{job:"reminder_stamp"},error));
   return result;
 }
 

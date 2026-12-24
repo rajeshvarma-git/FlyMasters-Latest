@@ -42,10 +42,15 @@ try{
   bundle=result.outputFiles[0].contents;
   browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome'});
   for(const portal of ['admin','counselor','telecaller','partner','student']){
-    const page=await browser.newPage();
+    const page=await browser.newPage({viewport:{width:360,height:740}});
     const delivered=page.waitForResponse(r=>r.request().method()==='POST'&&r.url().includes('/envelope/'));
     await page.goto('http://'+host+'/'+portal);
     const text=await page.getByRole('alert').innerText();
+    const card=await page.getByRole('alert').boundingBox();
+    assert.ok(Math.abs(card.x+card.width/2-180)<1 && Math.abs(card.y+card.height/2-370)<1);
+    assert.ok(await page.getByRole('alert').evaluate(el=>el.scrollWidth<=el.clientWidth));
+    const reload=await page.getByRole('button',{name:'Reload'}).boundingBox();
+    assert.ok(reload.height>=40 && reload.y+reload.height<=740);
     await delivered;
     await page.close();
     const matches=events.filter(e=>e.tags.portal===portal);

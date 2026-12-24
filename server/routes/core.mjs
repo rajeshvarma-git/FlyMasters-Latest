@@ -5153,7 +5153,7 @@ export function startUnassignedWatcher() {
   const hours = Number(process.env.UNASSIGNED_ALERT_HOURS || 2);
   if (!(hours > 0) || COLD_AFTER_DAYS <= 0) return;
   const sweep = () => coolStaleLeads(new Date().toISOString()).catch(error =>
-    reportFailure("job_failed",{job:"cold_leads"}));
+    reportFailure("job_failed",{job:"cold_leads"},error));
   setTimeout(sweep, 30000);
   setInterval(sweep, hours * 3600000);
 }

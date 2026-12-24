@@ -288,8 +288,7 @@ export async function runEvent(event, payload = {}, deps = {}) {
       results.push({ rule: rule.id, status: sent.status, id: sent.id });
     }
   } catch (error) {
-    reportFailure("job_failed",{job:"automation"});
-    appLog.error(`automation event ${event} failed:`, error.message || error);
+    reportFailure("job_failed",{job:"automation"},error);
   }
   return results;
 }

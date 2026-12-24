@@ -1253,50 +1253,54 @@ router.post("/api/counselor/messages", counselorAuth, async (req, res) => {
 });
 
 router.patch("/api/counselor/messages/:id", counselorAuth, async (req, res) => {
-  const messageId = String(req.params.id);
-  const text = String(req.body.message || "").trim();
-  if (!text) {
-    return res.status(400).json({ error: "Message text is required." });
+  try {
+    const messageId = String(req.params.id);
+    const text = String(req.body.message || "").trim();
+    if (!text) {
+      return res.status(400).json({ error: "Message text is required." });
+    }
+
+    const jsonMessages = await jsonTable("private_messages");
+    const existing = jsonMessages.find((row) => String(row.id) === messageId);
+    const sqlResult = await pool
+      .query("SELECT * FROM private_messages WHERE id::text = $1", [messageId])
+      .catch(readOr("private_messages"));
+    const sqlRow = sqlResult.rows[0];
+
+    if (!existing && !sqlRow) {
+      return res.status(404).json({ error: "Message not found." });
+    }
+
+    const senderId = existing?.sender_id ?? sqlRow?.sender_id;
+    if (remapSharedCounselorId(senderId, req.user.id) !== req.user.id) {
+      return res.status(403).json({ error: "You can only edit your own messages." });
+    }
+    // Own message is not enough: the thread's student must still be theirs, in a branch they hold now.
+    const threadId = existing?.conversation_id ?? sqlRow?.conversation_id;
+    if (!(await counselorOwnsConversation(req.user.id, threadId, req.scope))) {
+      return res.status(403).json({ error: "That conversation is not one of your students in your branches." });
+    }
+
+    const now = new Date().toISOString();
+    let updated = null;
+
+    if (existing) {
+      updated = { ...existing, message: text, updated_at: now };
+      await jsonUpsert("private_messages", updated);
+    }
+
+    if (sqlRow) {
+      const sqlUpdated = await pool.query(
+        "UPDATE private_messages SET message = $1 WHERE id::text = $2 RETURNING *",
+        [text, messageId],
+      );
+      updated = updated ? { ...updated, ...sqlUpdated.rows[0] } : { ...sqlRow, message: text, updated_at: now };
+    }
+
+    return res.json(asMessage(updated, req.user.id));
+  } catch (error) {
+    return failRequest(res, 500, "request", error);
   }
-
-  const jsonMessages = await jsonTable("private_messages");
-  const existing = jsonMessages.find((row) => String(row.id) === messageId);
-  const sqlResult = await pool
-    .query("SELECT * FROM private_messages WHERE id = $1", [messageId])
-    .catch(readOr("private_messages"));
-  const sqlRow = sqlResult.rows[0];
-
-  if (!existing && !sqlRow) {
-    return res.status(404).json({ error: "Message not found." });
-  }
-
-  const senderId = existing?.sender_id ?? sqlRow?.sender_id;
-  if (remapSharedCounselorId(senderId, req.user.id) !== req.user.id) {
-    return res.status(403).json({ error: "You can only edit your own messages." });
-  }
-  // Own message is not enough: the thread's student must still be theirs, in a branch they hold now.
-  const threadId = existing?.conversation_id ?? sqlRow?.conversation_id;
-  if (!(await counselorOwnsConversation(req.user.id, threadId, req.scope))) {
-    return res.status(403).json({ error: "That conversation is not one of your students in your branches." });
-  }
-
-  const now = new Date().toISOString();
-  let updated = null;
-
-  if (existing) {
-    updated = { ...existing, message: text, updated_at: now };
-    await jsonUpsert("private_messages", updated);
-  }
-
-  if (sqlRow) {
-    const sqlUpdated = await pool.query(
-      "UPDATE private_messages SET message = $1 WHERE id = $2 RETURNING *",
-      [text, messageId],
-    );
-    updated = updated ? { ...updated, ...sqlUpdated.rows[0] } : { ...sqlRow, message: text, updated_at: now };
-  }
-
-  return res.json(asMessage(updated, req.user.id));
 });
 
 router.post("/api/counselor/conversations/:id/read", counselorAuth, async (req, res) => {
@@ -1304,7 +1308,7 @@ router.post("/api/counselor/conversations/:id/read", counselorAuth, async (req, 
     return res.status(403).json({ error: "That conversation is not one of your students in your branches." });
   }
   await pool.query(
-    "UPDATE private_messages SET is_read = true WHERE conversation_id = $1 AND receiver_id = $2",
+    "UPDATE private_messages SET is_read = true WHERE conversation_id::text = $1 AND receiver_id::text = $2",
     [req.params.id, req.user.id],
   ).catch(() => {});
   const messages = await jsonTable("private_messages");

@@ -65,5 +65,36 @@ test('120 late and failed job ticks alert once each',async()=>{
  const tick=monitor.scheduled('reminders',100,async()=>{if(time===300)throw Error('QA');},
    (...args)=>seen.push(args),()=>time);
  for(time of [100,200,300,400,600])await tick();
- assert.deepEqual(seen,[['job_failed',{job:'reminders'}],['job_failed',{job:'reminders'}]]);
+ assert.deepEqual(seen.map(([signal,{job},error])=>[signal,job,error?.message]),[
+   ['job_failed','reminders','QA'],['job_failed','reminders','Missed scheduled run']]);
 });
+
+test('failed integrity query identifies its rule and keeps the cause',async()=>{
+ const {integrityCheck,rules}=await import('../server/lib/integrity.mjs');
+ const db={release(){},async query(sql){
+   if(sql===rules.work_branch)throw Error('QA rule failure');
+   return {rows:[{count:0}]};
+ }};
+ const seen=[];
+ await integrityCheck({connect:async()=>db},(...args)=>seen.push(args))();
+ assert.equal(seen.length,1);
+ assert.deepEqual(seen[0][1],{job:'integrity',rule:'work_branch'});
+ assert.equal(seen[0][2].message,'QA rule failure');
+});
+
+for(const signal of ['job_failed','message_failed']){
+ test(signal+' logs and sends one scrubbed reason',()=>{
+   const logs=[],events=[];
+   const send=monitor.createNotifier({warn:data=>logs.push(data)},{
+     captureException(error,scope){events.push(sanitize({...scope,exception:{values:[{value:error.message}]}}))}
+   });
+   const error=Error('QA timeout qa@example.invalid +1 202 555 0100 message=QA private text');
+   for(let i=0;i<2;i++)monitor.reportFailure(signal,{},error,send);
+   for(const rows of [logs,events]){
+     assert.equal(rows.length,1);
+     assert.match(JSON.stringify(rows),/QA timeout/);
+     assert.doesNotMatch(JSON.stringify(rows),/example|555|private text/);
+   }
+   assert.equal(events[0].tags.signal,signal);
+ });
+}

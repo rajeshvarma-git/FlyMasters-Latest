@@ -1,3 +1,4 @@
+import { fail } from "./operations.mjs";
 // ACCESS-03B: branch checks for routes that act on a person or a lead by id.
 //
 // Rule everywhere: a caller whose scope is unrestricted (Super Admin, or Admin while the rollout
@@ -65,7 +66,7 @@ export async function allow(res, pending) {
   try {
     result = await pending;
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not check permissions" });
+    fail(res, 500, "request", error);
     return false;
   }
   if (result.ok) return true;

@@ -10,7 +10,7 @@ export const rules={
     AND (w.branch_id IS NULL OR w.branch_id IS DISTINCT FROM s.branch_id)`,
   missing_date: `SELECT count(*) FROM app_records WHERE table_name IN
     ('applications','notifications','university_shortlists','document_requests','whatsapp_messages')
-    AND nullif(trim(data->>'created_at'),'') IS NULL`,
+    AND created_at IS NULL`,
   leave_branch: 'SELECT count(*) FROM counselor_leave_requests WHERE branch_id IS NULL',
   lead_contact: `SELECT count(*) FROM app_records WHERE table_name='student_leads'
     AND coalesce(data->>'entity_type','lead')='lead'
@@ -43,24 +43,22 @@ export function integrityCheck(pool,notify){
       db=await pool.connect();
       await db.query("BEGIN READ ONLY");
       await db.query("SET LOCAL statement_timeout='4s'");
-      let failed=false;
       for(const [rule,sql] of Object.entries(rules)){
         await db.query('SAVEPOINT check_rule');
         try{
           const count=Number((await db.query(sql)).rows[0].count);
           if(count>(previous.get(rule)||0)) notify('data_integrity',{rule,count:String(count)});
           previous.set(rule,count);
-        }catch{
-          failed=true;
+        }catch(error){
+          notify('job_failed',{job:'integrity',rule},error);
           await db.query('ROLLBACK TO check_rule');
         }
         await db.query('RELEASE check_rule');
       }
       await db.query('COMMIT');
-      if(failed)notify('job_failed',{job:'integrity'});
-    }catch{
+    }catch(error){
       if(db) await db.query('ROLLBACK').catch(()=>{});
-      notify('job_failed',{job:'integrity'});
+      notify('job_failed',{job:'integrity'},error);
     }finally{db?.release();running=false;}
   };
 }
