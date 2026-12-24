@@ -94,6 +94,10 @@ Earlier test counts and failures remain in [dated evidence](evidence.md). Dated 
 
 ## 6. Pending — by owner
 
+**BUG-135 · Medium · Step 9 · Staff admin · Open · Deferred from Step 2**
+
+In Controls → Approvals and Branch Head → Recent handovers, show the student or lead name linked to their record and the requester's name. Replace the browser decline prompt with an inline reason field. QA should verify both screens with a lead and a student, confirm each link opens the correct record and check that the decline reason is saved.
+
 24 Dec · PR #74 review supersedes the separate-review rule for Super Admin moves. Initial placement is immediate. Confirmed Admin and Branch Head moves still require approval. Step 1 includes BUG-134 for network alerts on navigation. BUG-42 stays deferred until the final step. Stop after the Step 1 PR for review, approval and hosted QA. Do not repair old rows as part of this release step.
 
 [GO-NO-GO](GO-NO-GO.md) tracks launch decisions and human checks. Verify backups first. Confirm the catalogue, public claims, FAQ contacts, fees visibility, legacy data scope and checklist ownership with Rajesh. Store accounts and iOS remain deferred.
