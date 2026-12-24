@@ -272,11 +272,14 @@ flowchart TD
  Q -->|Cover leave or absence| C["Select a substitute and start and end times"]
  Q -->|Permanent staff responsibility| P["Users · Manage branches"]
  V --> A{"Super Admin decision"}
- T --> A
+ T --> B1{"Receiving Branch Head or Super Admin · separate reviewer"}
+ B1 -->|Decline| D
+ B1 -->|Approve once| Y["Move case and related work together"]
+ Y --> N["Notify student once and show recent handover"]
+ T --> N1["Notify Super Admin of request and decision"]
  C --> A
  A -->|Decline| D["Keep existing access and ownership"]
  A -->|Approve summary| X["Limited view · up to 24 hours"]
- A -->|Approve transfer| Y["Move cases and linked work to eligible owner"]
  A -->|Approve coverage| Z["Temporary casework · same role · up to 30 days"]
  X --> W["Expiry or revocation ends access"]
  Z --> W

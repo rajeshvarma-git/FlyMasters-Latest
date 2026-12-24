@@ -1,5 +1,15 @@
 # Dated development and verification log
 
+## Step 1 branches and dates
+
+24 Dec 2026 · fix/step-1-branches-dates · bd5cbea and bf775ac on 11fe259 (#73). Development only. No hosted changes. Migration 029 sets ownership on saves and moves, permits an unassigned conversation and includes no historical rewrite.
+
+- BUG-39, BUG-43, BUG-44, BUG-64 and BUG-96 · tests/ownership.db.test.mjs checks linked work, staff and audience scope, counselor leave and the stored date and branch across three reads in both Hyderabad and Vizag.
+- BUG-105 and BUG-40 · ownership, branchRouting, leadAssignmentAuthz and workTransfer database suites cover pending and declined requests, a separate reviewer, competing approvals (one 200 and one 409), Super Admin notification, recent handovers and one unread student notice. The original document review concurrency case passes after narrowing lock contention. An unplaced conversion keeps its casework in To route.
+- BUG-134 · scripts/monitoring-browser.mjs reproduced one false network warning before the fix. Local Chrome checks passed for navigation cancellation, real connection loss and crash reporting across five portals. No live Sentry event was sent.
+- Final Node 20.20.2 run with isolated loopback PostgreSQL · 1,187/1,187 (677 s), student suite 92/92, zero skipped. Typecheck, web build and student build passed. Earlier failures included older immediate-transfer assertions, the route inventory, a leave response assertion and unplaced conversion. All passed in the final suite.
+- scripts/branch-work-preview.mjs · repeatable read-only QA preview listed two notification mismatches and one unplaced leave request. Repeating it returned the same list. Production counts are unknown without an authorized snapshot or read-only connection. No repair attempted. Live QA and review pending. BUG-42 deferred.
+
 ## Step 0 monitoring
 
 24 Dec 2026 · 06c85b8 on fix/step-0-monitoring from main 8ad3760 (#72). Development only. No schema changes, dependencies, deployment, live sends or settings changes.
