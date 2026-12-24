@@ -1,5 +1,15 @@
 # Dated development and verification log
 
+## Step 2 sign-in and sign-up
+
+25 Dec 2026 · 1ed7191 on fix/step-2-sign-in-sign-up from a870698 (#74). BUG-135 carried forward for Step 9 only. No migration, dependency, product setting, real message or deployment.
+
+- BUG-48 · refreshRoutes, authClient and publicIntake. Interrupted exchange initially returned 401. Retry, expiry, sign-out, suspension and independent tab tests passed. Concurrent refresh checked for Admin, Super Admin, Branch Head, telecaller, counselor, partner and accountant in Hyderabad and Vizag.
+- BUG-52 · studentOtpFlow. Converted case signup previously returned 409. Simulated WhatsApp now links one case on verification with original counselor and branch. Wrong number and existing login rejected in both branches.
+- BUG-67 · adminEntry. Credential hints failed on both original pages. Headless local Chrome rendered all three forms with synthetic data and verified blank fields and hints. A loopback stub interrupted refresh across a reload and the browser recovered. No saved-password profile, physical sleep, browser restart or live WhatsApp test. Hosted acceptance pending.
+- BUG-25 server · publicIntake and routeMatrix. Both initial public submissions failed before implementation. Duplicate concurrent enquiries now create one record per contact, visible on the receiving queue after reload. Validation and visitor limit tested. Public page unchanged.
+- Final Node 20.20.2 loopback PostgreSQL suite 1,207/1,207. Student suite 92/92. Zero skipped. Typecheck and web and student builds passed. Next check normal reload, sleep and restart across staff portals, saved-login behavior in Chrome and real OTP delivery with approved QA numbers.
+
 ## Step 1 branches and dates
 
 ### PR #74 re-review · 24 Dec 2026

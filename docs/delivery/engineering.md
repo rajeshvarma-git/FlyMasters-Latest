@@ -1,5 +1,11 @@
 # Architecture and developer handoff
 
+## Step 2 · 25 Dec 2026
+
+Staff portals share one refresh client. A tab persists its operation ID through reload. A matching retry within eight seconds can recover only the unused successor. Other reuse still ends the family. Session end codes are recorded without credentials. No new database columns.
+
+Step 3 may send JSON to POST /api/public/contact with required name, email and phone, optional country, level and message. Existing capitalized form keys also work. Five attempts per IP per 15 minutes. HTTP 200 returns {"ok":true} for new or duplicate submissions. HTTP 400 reports invalid inputs and 429 asks the visitor to wait. The server selects Head Office or leaves the lead unplaced and records a default for To route. The public response contains no case information.
+
 ## Step 1 branch ownership and dates · proposed for review
 
 Migration 029 resolves student work by case or account identifier and messages through their conversation. Unplaced work stays unplaced with its case until routing. An exact case ID takes precedence. Multiple cases for one account can supply a branch only by agreement. Otherwise preserve the supplied branch or null and count the conflicting account in the integrity check. Ordinary saves take a key-share lock so same-branch reassignment can proceed. A branch change takes an exclusive row lock and updates dependent records in the transaction. An unassigned private thread can keep its history with a null counselor.
