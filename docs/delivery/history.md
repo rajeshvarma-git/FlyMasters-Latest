@@ -1,6 +1,6 @@
 # Change history
 
-Through [bf775ac](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/bf775ac7bef388a8f22db11b73515c21ddec7181) · compared with [main 11fe259](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/11fe2598ac8657b04dd5fbe5b11917fe8352c750) · 596 commits · 65 distinct PR numbers in commit titles.
+Through [9ad0fd7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/9ad0fd79d954d6a2b50eca89a48e937a5068ff5e) · compared with [main 11fe259](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/11fe2598ac8657b04dd5fbe5b11917fe8352c750) · 598 commits · 65 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 359 | 13 |
+| 2026-12 | 361 | 13 |
 
 ## Areas changed
 
@@ -21,11 +21,11 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 266 |
-| tests | 224 |
-| docs | 157 |
-| src/portals/admin | 132 |
-| Other and shared files | 129 |
+| server | 267 |
+| tests | 225 |
+| docs | 158 |
+| src/portals/admin | 133 |
+| Other and shared files | 130 |
 | src/portals/student | 129 |
 | src/portals/counselor | 65 |
 | scripts | 57 |
@@ -36,6 +36,8 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
+| 2026-12-24 | [9ad0fd7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/9ad0fd79d954d6a2b50eca89a48e937a5068ff5e) |  | dev | Separate placement from handovers, apply owner decisions atomically and preserve saves with multiple cases |
+| 2026-12-24 | [701d529](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/701d529a04b77d6f3f9b7524a8128fb3d2f1aefa) |  | dev | Record Step 1 verification, handover workflow and BUG-134 in the delivery tracker |
 | 2026-12-24 | [bf775ac](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/bf775ac7bef388a8f22db11b73515c21ddec7181) |  | dev | Keep unplaced casework together and verify approval before reassignment |
 | 2026-12-24 | [bd5cbea](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/bd5cbea4de57947e6a641a7553c446e4508a09be) |  | dev | Step 1 - keep casework together, require transfer approval and preserve dates and genuine alerts |
 | 2026-12-24 | [11fe259](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/11fe2598ac8657b04dd5fbe5b11917fe8352c750) | [#73](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/73) | shared | Merge pull request #73 from rajeshvarma-git/fix/step-0-monitoring |

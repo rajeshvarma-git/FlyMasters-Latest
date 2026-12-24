@@ -1,6 +1,6 @@
 # FlyMasters cross-portal delivery checklist
 
-24 Dec · [Step 1](evidence.md#step-1-branches-and-dates) · Verify both transfer directions, unchanged ownership before approval, a single unread student notice after approval and stable dates across three reloads. Hosted checks pending.
+24 Dec · [Step 1](evidence.md#step-1-branches-and-dates) · Verify first placement, immediate Super Admin transfers, unchanged ownership on pending requests in both directions, a single unread student notice after approval and stable dates across three reloads. Hosted checks pending.
 
 24 Dec · [Monitoring checks](evidence.md#step-0-monitoring) · Check the reference and Reload at 360 px, scoped access after reload, and editing older messages. Confirm normal dated saves trigger no missing-date alert. Step 0 live QA reported complete by the release lead (#73).
 

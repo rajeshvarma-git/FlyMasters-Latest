@@ -2,6 +2,17 @@
 
 ## Step 1 branches and dates
 
+### PR #74 re-review · 24 Dec 2026
+
+9ad0fd7 supersedes the initial transfer rules below. Migration 029 was edited in place before rollout. No production changes.
+
+- Super Admin transfers record the accepted request, audit decision, notifications and reassignment atomically. Verified both with and without a receiving Branch Head. Admin and Branch Head requests for confirmed cases remain pending until review.
+- Permitted first placement works independently of the transfer switch, with an audit entry, receiving notice and immediate caller assignment. Multiple case links no longer block saves. Conflicting branch information is counted without choosing a branch. Audience scope was rechecked in both directions.
+- All ten placementReview.db.test.mjs scenarios failed on an isolated copy of 701d529 and passed on the corrected branch. The first full run found an incomplete application test fixture. After correcting it, a new full run passed 1,198/1,198 on Node 20.20.2 and loopback PostgreSQL. Student tests passed 92/92. Zero skipped. Typecheck, web build and student build passed.
+- Existing test changes · branchRouting and leadAssignmentAuthz now distinguish placement from approval, including a second-decision conflict. ownership runs the approval race with an Admin requester. workTransfer checks the accepted owner path and preserves the legacy restriction. integrity seeds a conflict for the extra rule. applicationWrites supplies branch context and checks both directions. No original test was skipped. Hosted QA and production inventory remain pending.
+
+### Initial review baseline
+
 24 Dec 2026 · fix/step-1-branches-dates · bd5cbea and bf775ac on 11fe259 (#73). Development only. No hosted changes. Migration 029 sets ownership on saves and moves, permits an unassigned conversation and includes no historical rewrite.
 
 - BUG-39, BUG-43, BUG-44, BUG-64 and BUG-96 · tests/ownership.db.test.mjs checks linked work, staff and audience scope, counselor leave and the stored date and branch across three reads in both Hyderabad and Vizag.
