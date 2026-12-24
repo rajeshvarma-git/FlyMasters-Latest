@@ -18,7 +18,6 @@ import { VoiceInvite } from "@student/components/VoiceInvite";
 import Features from "@student/components/Features";
 const Enhanced3DFeatures = lazy(() => import("@student/components/Enhanced3DFeatures"));
 import ServicesSection from "@student/components/ServicesSection";
-const StatsSection = lazy(() => import("@student/components/StatsSection"));
 const TestimonialsSection = lazy(() => import("@student/components/TestimonialsSection"));
 const VideoTestimonialsSection = lazy(() => import("@student/components/VideoTestimonialsSection"));
 const YouTubeSection = lazy(() => import("@student/components/YouTubeSection"));
@@ -31,7 +30,7 @@ import WhatsAppButton from "@student/components/WhatsAppButton";
 const CompanyExperience = lazy(() => import("@student/components/CompanyExperience"));
 const StudentGallery = lazy(() => import("@student/components/StudentGallery"));
 const FoundersSection = lazy(() => import("@student/components/FoundersSection"));
-import { AdminTestComponent } from "@student/components/AdminTestComponent";
+import { publicFacts } from "@student/public/facts";
 import { useAuth } from "@student/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@student/components/ui/card";
 import { Button } from "@student/components/ui/button";
@@ -40,13 +39,13 @@ import { Shield, ArrowRight } from "lucide-react";
 import SEOHead from "@student/components/SEOHead";
 
 const Index = () => {
-  const { user, isAdmin } = useAuth();
+  const { isAdmin } = useAuth();
 
   return (
     <div className="min-h-screen w-full overflow-x-hidden">
       <SEOHead
         title="Fly Masters - AI-Powered Study Abroad Guidance | University Selection & Visa Assistance"
-        description="Find your perfect university match with AI-powered recommendations. Get expert guidance for studying abroad, visa assistance, and application support. Join 50,000+ students who achieved their dreams."
+        description="Find your perfect university match with AI-powered recommendations. Get expert guidance for studying abroad, visa assistance, and application support. Compare universities in 11 countries."
         keywords="study abroad, university selection, visa assistance, AI university matching, study overseas, international education"
       />
 
@@ -63,7 +62,7 @@ const Index = () => {
               <Link className="pub-link alt" to="/chat">Ask the assistant</Link>
             </div>
             <dl className="pub-metrics">
-              {[['50,000+','Students Guided'],['1,000+','Universities'],['30+','Countries'],['98%','Success Rate']].map(([value,label])=>
+              {publicFacts.map(([value,label])=>
                 <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
             </dl>
           </div>
@@ -71,7 +70,7 @@ const Index = () => {
         <section className="pub-wrap pub-intro">
           <h2>Your Dream University Awaits You</h2>
           <p>AI-powered guidance to find your perfect university match. Expert counseling for studying abroad with visa assistance and application support.</p>
-          <div className="pub-links"><Link to="/chat">Start AI Chat</Link><Link to="/destinations/united-states">Explore Destinations</Link><VoiceInvite/></div>
+          <div className="pub-links"><Link to="/chat">Start AI Chat</Link><Link to="/#countries">Explore destinations</Link><VoiceInvite/></div>
         </section>
 
         {/* First CTA Section */}
@@ -81,9 +80,6 @@ const Index = () => {
         />
 
         <DeferredSection><Enhanced3DFeatures /></DeferredSection>
-
-        {/* Stats Section */}
-        <DeferredSection><StatsSection /></DeferredSection>
 
         {/* Services Section */}
         <div id="services"><ServicesSection /></div>
@@ -128,14 +124,11 @@ const Index = () => {
         {/* WhatsApp Sticky Button */}
         <WhatsAppButton variant="sticky" />
 
-        {/* Admin Access Panel - Only show for logged in users */}
-        {user && (
+        {/* Admin Access Panel - admins only */}
+        {isAdmin && (
           <section className="py-12 px-4 bg-muted/30">
             <div className="container mx-auto max-w-4xl">
               <div className="grid gap-6 md:grid-cols-2">
-                <AdminTestComponent />
-
-                {isAdmin && (
                   <Card className="glass-card">
                     <CardHeader>
                       <CardTitle className="flex items-center gap-2">
@@ -155,7 +148,6 @@ const Index = () => {
                       </Button>
                     </CardContent>
                   </Card>
-                )}
               </div>
             </div>
           </section>

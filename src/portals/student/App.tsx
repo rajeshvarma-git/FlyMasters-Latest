@@ -4,14 +4,13 @@ import "@fontsource/plus-jakarta-sans/latin-600.css";
 import "@fontsource/plus-jakarta-sans/latin-700.css";
 import "@fontsource/plus-jakarta-sans/latin-800.css";
 import {isStoreReview} from "./lib/studentPreviewMock";
-const PublicInfo = lazy(() => import("./components/StoreInfo").then(m => ({default:m.PublicInfo})));
-import { lazy } from "react";
-import React, { useEffect } from 'react';
+import React, { lazy, useEffect } from 'react';
 import { Toaster } from "@student/components/ui/toaster";
 import { Toaster as Sonner } from "@student/components/ui/sonner";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Routes, Route, useLocation } from "react-router-dom";
 import { HelmetProvider } from "react-helmet-async";
+const PublicInfo = lazy(() => import("./components/StoreInfo").then(m => ({default:m.PublicInfo})));
 const VerifiedStudentCaseChat = lazy(() => import("@student/components/dashboard/student/StudentCaseChat").then(module => ({ default: module.VerifiedStudentCaseChat })));
 // The shared access boundary still gates every signed-in navigation. Visitors
 // should not have to download the OTP composer to read a public service.

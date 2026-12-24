@@ -9,12 +9,12 @@ import { Badge } from '@student/components/ui/badge';
 import { Phone, MessageCircle, MapPin, Calendar, CheckCircle2, Star, Image as ImageIcon } from 'lucide-react';
 import { Plane, Hotel, Car, Bus, Ship, Train, Globe, Compass, Camera, Mountain, Palmtree, Ticket, Luggage, Shield, CreditCard, Briefcase, Backpack, Map, FileText, Users, Headphones } from 'lucide-react';
 const travelIcons = new globalThis.Map(Object.entries({ Plane, Hotel, Car, Bus, Ship, Train, Globe, Compass, Camera, Mountain, Palmtree, Ticket, Luggage, Shield, CreditCard, Briefcase, Backpack, Map, FileText, Users, Headphones, Phone, MessageCircle, MapPin, Calendar, CheckCircle2, Star }));
+import { whatsappLink } from '@student/lib/contact';
 import SEOHead from '@student/components/SEOHead';
 import { motion } from 'framer-motion';
 import EnhancedBookingModal from '@student/components/travel/EnhancedBookingModal';
 import PackageFilters from '@student/components/travel/PackageFilters';
 import ImageGallery from '@student/components/travel/ImageGallery';
-import TrustBadges from '@student/components/travel/TrustBadges';
 import NewsletterSubscription from '@student/components/travel/NewsletterSubscription';
 import PackageComparison from '@student/components/travel/PackageComparison';
 import TravelHeroCarousel from '@student/components/travel/TravelHeroCarousel';
@@ -120,7 +120,7 @@ function Travel() {
     },
   });
 
-  const { data: allPackages } = useQuery({
+  const { data: allPackages, isFetched: packagesLoaded } = useQuery({
     queryKey: ['travel-packages-public'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -169,6 +169,19 @@ function Travel() {
       difficulty: 'all',
     });
   };
+
+  // Nothing to browse yet, so offer one clear way to ask.
+  if (packagesLoaded && !allPackages?.length && !offers?.length) return (
+    <section className="pub-sheet"><div className="pub-panel space-y-4">
+      <SEOHead title="Travel help | Fly Masters" description="Ask Fly Masters about flights and travel for your study abroad plans." keywords="student travel, flights"/>
+      <h1>Need help with travel?</h1>
+      <p>Tell us where you are going and when. Our team will get back to you with options.</p>
+      <div className="pub-links">
+        <a className="pub-link" href={whatsappLink('Hi, I need help with travel.')} target="_blank" rel="noopener noreferrer">Ask us about travel</a>
+        <a href="tel:+919010425365">Call +91 90104 25365</a>
+      </div>
+    </div></section>
+  );
 
   return (
     <div className="min-h-screen bg-gradient-background">
@@ -247,7 +260,6 @@ function Travel() {
               );
             })}
           </div>
-          <TrustBadges />
         </div>
       </section>
 

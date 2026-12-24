@@ -70,12 +70,39 @@ main.pt-14:has(.public-site){padding-top:0}
 }
 
 
-.public-site[data-page="Universities"] .pub-content>div{background:var(--paper)}
-.public-site[data-page="Universities"] .container{max-width:1120px}
-.public-site[data-page="Universities"] .pub-metrics{background:var(--surface);border:1px solid var(--line);padding:16px;border-radius:var(--radius)}
-.public-site[data-page="Universities"] .pub-metrics .gradient-text{font:var(--section)}
-.public-site[data-page="Universities"] .flex.justify-between{flex-wrap:wrap;gap:8px}
-.public-site[data-page="Universities"] .pub-links a{font:var(--label);color:var(--link-dark)}
+.public-site[data-page="Universities"] .pub-content{background:var(--paper)}
+.public-site .pub-search{padding-block:clamp(24px,4vw,48px) 16px}
+.public-site .pub-search>p{max-width:60ch;margin-top:10px;color:var(--muted-ink)}
+.public-site .pub-content .pub-search-form{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-top:22px;padding:18px}
+.public-site .pub-search-form :is(label,div)>span:first-child{display:block;font:var(--label);margin-bottom:6px}
+.public-site .pub-search-box{position:relative;display:block}
+.public-site .pub-search-box svg{position:absolute;left:14px;top:50%;translate:0 -50%;color:var(--muted-ink);pointer-events:none}
+.public-site .pub-search-box input{width:100%;height:var(--target);padding-left:42px}
+.public-site .pub-search-country button{width:100%;height:var(--target);background:var(--surface);border:1px solid var(--line)}
+.public-site .pub-count{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:var(--target);margin-top:14px}
+.public-site .pub-count button{color:var(--link-dark);padding-inline:12px}
+.public-site .pub-results{padding-bottom:48px}
+.public-site .pub-results>ul{display:grid;gap:12px}
+.public-site .pub-content .pub-results li{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:6px 16px;padding:16px 18px}
+.public-site .pub-uni-mark{display:grid;place-items:center;width:44px;height:44px;border-radius:var(--radius-chip);background:var(--blue-tint);color:var(--link-dark);font:var(--section)}
+.public-site .pub-content .pub-results li h2{font:700 17px/1.35 var(--font);letter-spacing:-.015em}
+.public-site .pub-results li p{display:flex;align-items:center;gap:6px;margin-top:3px;color:var(--muted-ink)}
+.public-site .pub-results li svg{flex:none}
+.public-site .pub-results li>a{display:inline-flex;align-items:center;min-height:var(--target);font:var(--label);color:var(--link-dark);text-decoration:underline;text-underline-offset:4px}
+.public-site .pub-empty{display:grid;justify-items:start;gap:12px}
+.public-site .pub-more{width:100%;margin-top:16px}
+.public-site .pub-next{margin-top:36px;padding-top:28px;border-top:1px solid var(--line);display:grid;gap:12px}
+.public-site .pub-next p{max-width:60ch}
+.public-site .pub-destinations{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:0 28px;margin-top:20px}
+.public-site .pub-content .pub-destinations a{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:54px;border-bottom:1px solid var(--line);font:var(--label);color:var(--ink)}
+.public-site .pub-content .pub-destinations a:hover{color:var(--link-dark);border-color:var(--link)}
+.public-site .pub-destinations svg{color:var(--link)}
+@media(max-width:600px){
+.public-site .pub-content .pub-search-form{grid-template-columns:1fr;gap:12px}
+.public-site .pub-content .pub-results li{grid-template-columns:auto 1fr}
+.public-site .pub-results li>a{grid-column:2}
+.public-site .pub-destinations{grid-template-columns:1fr 1fr;gap:0 18px}
+}
 
 
 .public-site[data-page="CountryDetail"] .min-h-screen{background:var(--paper)}

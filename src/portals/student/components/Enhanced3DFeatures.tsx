@@ -24,7 +24,7 @@ const features = [
   {
     icon: GraduationCap,
     title: 'University Selection',
-    description: 'Access to 1,000+ universities across 30+ countries with detailed insights.',
+    description: 'Compare universities in 11 countries with help from a counselor.',
     color: 'text-orange-500'
   },
   {
@@ -62,6 +62,5 @@ export default function Features(){
         <Icon aria-hidden/><h3>{title}</h3><p>{description}</p>
       </article>)}
     </div>
-    <ul className="pub-metrics">{['98% Success Rate','50K+ Students Guided','1K+ Universities','30+ Countries'].map(text=><li key={text}>{text}</li>)}</ul>
   </section>
 }

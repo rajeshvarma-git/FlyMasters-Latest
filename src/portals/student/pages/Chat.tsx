@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { ArrowLeft, GraduationCap, LayoutDashboard } from 'lucide-react';
 import { StudentCaseChat } from '@student/components/dashboard/student/StudentCaseChat';
 import ErrorBoundary from '@student/components/ErrorBoundary';
+import { whatsappLink } from '@student/lib/contact';
 import { useAuth } from '@student/hooks/useAuth';
 import { CHAT_PATH, getAuthRedirectPath } from '@student/lib/auth-utils';
 
@@ -22,12 +23,11 @@ const Chat: React.FC = () => {
 
   if (!user) {
     return <section className="pub-sheet pub-panel space-y-5">
-      <p className="pub-kicker">University Advisor AI</p>
-      <h1>Fly Masters assistant</h1>
-      <p>Hi! Ask me about countries, courses or costs. Sign in to get a personal plan.</p>
+      <h1>Chat with our advisor</h1>
+      <p>Sign in to ask about countries, courses and costs. Your chat is saved, and a counselor can join it.</p>
       <div className="pub-links">
-        <Link className="pub-link" state={{from:location}} to={getAuthRedirectPath(CHAT_PATH)}>Get my free plan</Link>
-        <Link className="pub-link alt" to="/universities">Find universities</Link>
+        <Link className="pub-link" state={{from:location}} to={getAuthRedirectPath(CHAT_PATH)}>Sign in to chat</Link>
+        <a className="pub-link alt" href={whatsappLink()} target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a>
       </div>
     </section>
   }

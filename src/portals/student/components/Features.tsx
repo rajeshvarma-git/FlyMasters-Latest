@@ -8,7 +8,7 @@ const Features = () => {
   }, {
     icon: Globe,
     title: "Global Network",
-    description: "Access to 500+ partner universities across 25+ countries with verified programs and rankings.",
+    description: "Compare universities and courses in 11 countries, with fees where the university publishes them.",
     gradient: "from-cyan-500 to-blue-500"
   }, {
     icon: MessageCircle,

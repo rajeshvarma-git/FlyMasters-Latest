@@ -100,30 +100,6 @@ const CompanyExperience = () => {
               <div className="text-xs text-muted-foreground mt-1">& Counting</div>
             </div>
           </div>
-
-          {/* Experience Stats */}
-          <div className="mt-12 pt-8 border-t border-border">
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-center">
-              <div>
-                <div className="text-3xl md:text-4xl font-bold gradient-text mb-2">
-                  {Math.floor(time.years * 365 * 24 + time.months * 30 * 24 + time.hours).toLocaleString()}+
-                </div>
-                <div className="text-sm text-muted-foreground">Hours of Expertise</div>
-              </div>
-              <div>
-                <div className="text-3xl md:text-4xl font-bold gradient-text mb-2">
-                  50,000+
-                </div>
-                <div className="text-sm text-muted-foreground">Students Helped</div>
-              </div>
-              <div>
-                <div className="text-3xl md:text-4xl font-bold gradient-text mb-2">
-                  100+
-                </div>
-                <div className="text-sm text-muted-foreground">Partner Universities</div>
-              </div>
-            </div>
-          </div>
         </div>
       </div>
     </section>

@@ -12,7 +12,7 @@ interface SEOHeadProps {
 
 const SEOHead: React.FC<SEOHeadProps> = ({
   title = 'Fly Masters - AI-Powered Study Abroad & University Selection',
-  description = 'Your trusted study abroad consultant. AI-powered university matching, visa assistance, scholarships, and application support. 50,000+ students placed in top universities worldwide.',
+  description = 'Study abroad guidance from Fly Masters: university matching in 11 countries, documents, applications and visa support.',
   keywords = 'study abroad, university admission, visa assistance, scholarships, education consultant, AI university matching, international education, study overseas, masters abroad, FlyMasters',
   image = '/icon-512.png',
   url = window.location.href,

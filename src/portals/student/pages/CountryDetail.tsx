@@ -14,9 +14,11 @@ import { Separator } from '@student/components/ui/separator';
 import {
   MapPin, DollarSign, GraduationCap, Clock, Users, ArrowRight,
   Globe, Phone, Mail, Building, Briefcase, Star, Video,
-  CheckCircle, TrendingUp, Award, Home
+  CheckCircle, TrendingUp, Award
 } from 'lucide-react';
 import { supabase } from '@student/integrations/supabase/client';
+import {DestinationLinks} from '@student/public/DestinationLinks';
+import {destinations,destinationName,findDestination,universitiesIn} from '@student/public/facts';
 import ContactSection from '@student/components/ContactSection';
 
 function CountryDetail() {
@@ -74,27 +76,23 @@ function CountryDetail() {
   }
 
   if (!country) {
+    const destination=findDestination(slug);
     return (
-      <>
-
-        <div className="min-h-screen pt-6 pb-12 flex items-center justify-center">
-          <Card className="max-w-md">
-            <CardContent className="p-8 text-center">
-              <MapPin className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-              <h2 className="text-2xl font-bold mb-2">Country Not Found</h2>
-              <p className="text-muted-foreground mb-4">
-                The country you're looking for doesn't exist.
-              </p>
-              <Link to="/">
-                <Button>
-                  <Home className="w-4 h-4 mr-2" />
-                  Back to Home
-                </Button>
-              </Link>
-            </CardContent>
-          </Card>
-        </div>
-      </>
+      <section className="pub-sheet"><div className="pub-panel space-y-4">
+        {destination ? <>
+          <p className="pub-kicker">Study destination</p>
+          <h1>Study in {destinationName(destination)}</h1>
+          <p>Browse universities in {destinationName(destination)}, or ask a counselor about courses, fees and intakes.</p>
+          <div className="pub-links">
+            <Link className="pub-link" to={universitiesIn(destination)}>See universities</Link>
+            <Link className="pub-link alt" to="/auth">Talk to a counselor</Link>
+          </div>
+        </> : <>
+          <h1>We do not cover this destination yet</h1>
+          <p>Choose from the {destinations.length} countries in our catalogue.</p>
+        </>}
+        <DestinationLinks current={destination}/>
+      </div></section>
     );
   }
 

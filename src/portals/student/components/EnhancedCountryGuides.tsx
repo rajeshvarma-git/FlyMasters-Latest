@@ -7,6 +7,7 @@ import { Badge } from '@student/components/ui/badge';
 import { Skeleton } from '@student/components/ui/skeleton';
 import { MapPin, DollarSign, GraduationCap, Clock, Users, ArrowRight, Globe2 } from 'lucide-react';
 import { supabase } from '@student/integrations/supabase/client';
+import { DestinationLinks } from '@student/public/DestinationLinks';
 import { cn } from '@student/lib/utils';
 
 const EnhancedCountryGuides = () => {
@@ -56,6 +57,13 @@ const EnhancedCountryGuides = () => {
       </section>
     );
   }
+
+  // Until guides are written, link every catalogue country instead of showing an empty section.
+  if (!countries.length) return <section className="pub-wrap">
+    <h2>Where do you want to study?</h2>
+    <p>Pick a country to see its universities.</p>
+    <DestinationLinks/>
+  </section>;
 
   return (
     <section className="py-20 bg-gradient-to-br from-background via-background to-primary/5 relative overflow-hidden">
