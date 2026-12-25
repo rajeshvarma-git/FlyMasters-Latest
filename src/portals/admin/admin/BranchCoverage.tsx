@@ -46,7 +46,7 @@ export default function BranchCoverage() {
   if(!permitted) return <p>Only branch managers and Super Admin can manage coverage.</p>;
   return <section className="mx-auto max-w-5xl space-y-5 text-sm text-slate-700">
     <div className="flex flex-wrap items-center justify-between gap-3">
-      <h1 className="text-2xl font-bold text-navy-900">Branch coverage</h1>
+      <h1 className="text-2xl font-bold text-navy-900">Cover absent manager</h1>
       {root && <Link className="font-medium text-sky-800 underline" to="/controls?coverage=1">View coverage activity</Link>}
     </div>
     <p>A replacement manager with the same role can review branch cases, update leads, documents and applications, and use existing assignments. Staff permissions, payroll and permanent memberships stay unchanged.</p>

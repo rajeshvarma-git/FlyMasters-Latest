@@ -129,7 +129,7 @@ export default function LeadAlerts() {
       <div className="mb-5 flex items-center gap-3">
         <AlarmClock className="h-6 w-6 text-sky-500" />
         <div>
-          <h1 className="text-2xl font-bold">Lead alerts</h1>
+          <h1 className="text-2xl font-bold">Assign work</h1>
         </div>
       </div>
 

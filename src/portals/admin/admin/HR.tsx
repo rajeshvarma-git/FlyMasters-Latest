@@ -1,4 +1,6 @@
 import { FormEvent, useState } from "react";
+import { useSearchParams } from "react-router-dom";
+import { hrTab } from "@admin/admin/adminMenu";
 import { Wallet } from "lucide-react";
 import { api } from "@admin/lib/api";
 import { refreshStore, useAdminStore } from "@admin/lib/store";
@@ -39,7 +41,14 @@ function staffName(people: Person[], id: string) {
 export default function HR() {
   const store = useAdminStore();
   const people = employeesOf(store.counselors as Person[], store.users as unknown as Person[]);
-  const [tab, setTab] = useState<"leave" | "attendance">("leave");
+  // The tab lives in the address, so the menu, a refresh and Back all agree. Plain /hr opens Leave.
+  const [params, setParams] = useSearchParams();
+  const tab = hrTab(params.toString());
+  const setTab = (next: "leave" | "attendance") => setParams((current) => {
+    const copy = new URLSearchParams(current);
+    copy.set("tab", next);
+    return copy;
+  });
   const [busy, setBusy] = useState(false);
   const [comments, setComments] = useState("");
 
@@ -59,13 +68,13 @@ export default function HR() {
       <div className="mb-6 flex items-center gap-3">
         <Wallet className="h-6 w-6 text-sky-500" />
         <div>
-          <h1 className="text-2xl font-bold">HR</h1>
+          <h1 className="text-2xl font-bold">{tab === "leave" ? "Leave" : "Attendance"}</h1>
         </div>
       </div>
       <div className="mb-4 flex gap-2">
         {(["leave", "attendance"] as const).map((item) => (
           <Button key={item} size="sm" variant={tab === item ? "primary" : "secondary"} onClick={() => setTab(item)}>
-            {item}
+            {item === "leave" ? "Leave" : "Attendance"}
           </Button>
         ))}
       </div>

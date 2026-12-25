@@ -550,7 +550,7 @@ export default function CounselorDetail() {
         {tab === "leads" &&
           (leads.length === 0 ? (
             <Card className="p-8 text-center text-sm text-slate-500">
-              No open leads assigned yet. Assign leads from Lead Alerts.
+              No open leads assigned yet. Assign leads from Assign work.
             </Card>
           ) : (
             <>

@@ -93,7 +93,7 @@ export default function Dashboard() {
         <Card className="mb-4 border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
           <strong>{stranded.length} lead{stranded.length === 1 ? "" : "s"} waiting for assignment.</strong>{" "}
           Student portal signups appear here until you assign a telecaller or counselor.{" "}
-          <Link to="/alerts" className="font-semibold underline">Open Lead alerts</Link>
+          <Link to="/alerts" className="font-semibold underline">Open Assign work</Link>
         </Card>
       )}
 

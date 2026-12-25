@@ -73,7 +73,7 @@ export default function CommsLog() {
     <div className="space-y-6">
       <div className="flex items-center gap-2">
         <ScrollText className="h-5 w-5 text-sky-600" />
-        <h1 className="text-xl font-semibold text-navy-900">Communication log</h1>
+        <h1 className="text-xl font-semibold text-navy-900">Delivery log</h1>
       </div>
 
       <div className="flex flex-wrap gap-3">

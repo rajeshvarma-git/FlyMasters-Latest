@@ -83,7 +83,7 @@ export default function AlertSettings() {
     <div className="space-y-6">
       <div className="flex items-center gap-2">
         <BellRing className="h-5 w-5 text-sky-600" />
-        <h1 className="text-xl font-semibold text-navy-900">Alerts</h1>
+        <h1 className="text-xl font-semibold text-navy-900">Alert settings</h1>
       </div>
       <p className="max-w-3xl text-sm text-slate-600">
         What makes a noise, what shows a badge, and when the platform stays quiet. Urgent alerts still

@@ -46,7 +46,7 @@ export default function Notifications() {
       <div className="mb-6 flex items-center gap-3">
         <Bell className="h-6 w-6 text-sky-500" />
         <div>
-          <h1 className="text-2xl font-bold">Notifications</h1>
+          <h1 className="text-2xl font-bold">Send announcement</h1>
         </div>
       </div>
       <Card className="mb-4 p-5">
