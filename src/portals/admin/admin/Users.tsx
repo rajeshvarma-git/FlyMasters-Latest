@@ -4,6 +4,7 @@ import { ChevronDown, Users } from "lucide-react";
 import { api } from "@admin/lib/api";
 import { refreshStore, useAdminStore } from "@admin/lib/store";
 import { displayName, isConvertedStudent } from "@admin/lib/utils";
+import { changeRoleWithConfirm } from "@admin/lib/roleChangeConfirm";
 import { Link } from "react-router-dom";
 import { useAuth } from "@admin/context/AuthContext";
 import type { AdminUser, Branch, Role } from "@admin/lib/types";
@@ -210,10 +211,15 @@ export default function UsersPage() {
     }
   };
   const setRole = async (id: string, role: string) => {
-    if (role === "telecaller" && store.users.some(row => row.id === id && row.role === "counselor")
-        && !window.confirm("Changing this login to Telecaller removes counselor access. To assign calls and keep counseling access, cancel and use Assign work. Change login role?")) return;
+    const person = store.users.find(row => row.id === id);
+    if (!person) return;
     try {
-      await api(`/users/${id}/role`, { method: "PUT", body: { role } });
+      // Always confirm, naming the person and both roles. Cancel sends nothing, so the old role stays.
+      await changeRoleWithConfirm({
+        name: displayName(person.first_name, person.last_name, person.email), role: person.role, newRole: role, label,
+        ask: question => window.confirm(question),
+        save: newRole => api(`/users/${id}/role`, { method: "PUT", body: { role: newRole } }),
+      });
     } catch (error) {
       window.alert(error instanceof Error ? error.message : "Could not update role");
     } finally {

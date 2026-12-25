@@ -966,14 +966,22 @@ router.post("/api/counselor/leave", counselorAuth, async (req, res) => {
   res.json({ ok: true });
 });
 
+/** The server's own clock in India. Attendance never trusts a date or time sent by the browser. */
+function indiaNow() {
+  const now = new Date();
+  return {
+    date: now.toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" }),
+    time: now.toLocaleTimeString("en-GB", { timeZone: "Asia/Kolkata", hour12: false }),
+  };
+}
+
 router.post("/api/counselor/attendance", counselorAuth, async (req, res) => {
   if (!counselorHrEnabled()) return hrOff(res);
   const branch = await staffHomeBranch(req.user.id);
   if (!branch) return res.status(409).json({error:"Ask your Admin to assign a branch first."});
-  const date = String(req.body.date || "").slice(0, 10);
-  const clockIn = String(req.body.clock_in || "").slice(0, 8);
+  const { date, time } = indiaNow();
   const existing = await pool.query(
-    "SELECT id FROM counselor_attendance WHERE counselor_id = $1 AND date = $2",
+    "SELECT id FROM counselor_attendance WHERE counselor_id = $1 AND date = $2::date",
     [sqlCounselorKey(req.user.id), date],
   );
   if (existing.rows[0]) return res.json({ ok: true, id: existing.rows[0].id });
@@ -981,18 +989,31 @@ router.post("/api/counselor/attendance", counselorAuth, async (req, res) => {
   // and an unmatched ON CONFLICT is a hard error that took the whole API down.
   await pool.query(
     `INSERT INTO counselor_attendance (counselor_id, date, clock_in, status, branch_id)
-     SELECT $1, $2, $3, 'present', $4
-      WHERE NOT EXISTS (SELECT 1 FROM counselor_attendance WHERE counselor_id = $1 AND date = $2)`,
-    [sqlCounselorKey(req.user.id), date, clockIn, branch],
+     SELECT $1, $2::date, $3::time, 'present', $4
+      WHERE NOT EXISTS (SELECT 1 FROM counselor_attendance WHERE counselor_id = $1 AND date = $2::date)`,
+    [sqlCounselorKey(req.user.id), date, time, branch],
   );
   res.json({ ok: true });
 });
 
 router.patch("/api/counselor/attendance/:id", counselorAuth, async (req, res) => {
   if (!counselorHrEnabled()) return hrOff(res);
+  const id = String(req.params.id || "");
+  const me = sqlCounselorKey(req.user.id);
+  // Only the signed-in counselor's own record, and only while it is still open.
+  const found = isUuid(id) ? await pool.query(
+    "SELECT date::text AS date, clock_in::text AS clock_in, clock_out FROM counselor_attendance WHERE id = $1 AND counselor_id = $2",
+    [id, me],
+  ) : { rows: [] };
+  const row = found.rows[0];
+  if (!row) return res.status(404).json({ error: "That attendance record was not found." });
+  if (row.clock_out) return res.status(409).json({ error: "You have already clocked out for this record." });
+  if (!row.clock_in) return res.status(409).json({ error: "Clock in first." });
+  const { date, time } = indiaNow();
+  const worked = (Date.parse(`${date}T${time}Z`) - Date.parse(`${row.date}T${row.clock_in.slice(0, 8)}Z`)) / 3600000;
   await pool.query(
-    `UPDATE counselor_attendance SET clock_out = $2, total_hours = $3 WHERE id = $1`,
-    [req.params.id, req.body.clock_out, req.body.total_hours],
+    "UPDATE counselor_attendance SET clock_out = $3::time, total_hours = $4 WHERE id = $1 AND counselor_id = $2 AND clock_out IS NULL",
+    [id, me, time, Math.max(0, Number(worked.toFixed(2)))],
   );
   res.json({ ok: true });
 });

@@ -5349,12 +5349,45 @@ router.post("/api/branches", [session, requireRole(ADMIN_ROLES, "Admin"), branch
   }
 });
 
+/** Who and what still belongs to a branch: active staff accounts, open leads and students. */
+async function branchRemaining(branchId) {
+  const [staff, leads] = await Promise.all([
+    pool.query(
+      `SELECT count(*)::int AS n FROM user_roles r
+        WHERE r.is_active AND r.role = ANY($2::text[])
+          AND (r.branch_id = $1::uuid OR EXISTS (SELECT 1 FROM user_branches ub WHERE ub.user_id = r.user_id AND ub.branch_id = $1::uuid))`,
+      [branchId, ["admin", "branch_head", "counselor", "telecaller", "accountant"]],
+    ),
+    loadWorkLeads({ allBranches: false, branchIds: [branchId] }),
+  ]);
+  const open = leads.filter(isOpenLeadRecord).length;
+  return { staff: staff.rows[0].n, leads: open, students: leads.length - open };
+}
+
 router.patch("/api/branches/:id", [session, requireRole(ADMIN_ROLES, "Admin"), branchScope], async (req, res) => {
   try {
     // ACCESS-03B: only a branch the caller manages.
     if (!branchInScope(req.scope, req.params.id)) return res.status(403).json({ error: "That branch is outside the branches you manage.", code: "OUT_OF_SCOPE" });
+    // Closing or reopening a branch is a company-wide act: Super Admin only, and never while people or work remain.
+    if (req.body.is_active !== undefined) {
+      if (typeof req.body.is_active !== "boolean") return res.status(400).json({ error: "Choose whether the branch is open or closed." });
+      const current = (await pool.query("SELECT is_active FROM branches WHERE id=$1", [req.params.id])).rows[0];
+      if (current && current.is_active !== req.body.is_active && req.user.role !== "super_admin")
+        return res.status(403).json({ error: "Only a Super Admin can close or reopen a branch.", code: "NEEDS_HIGHER_AUTHORITY" });
+    }
     if(req.body.is_active===false && (await pool.query("SELECT is_head_office FROM branches WHERE id=$1",[req.params.id])).rows[0]?.is_head_office)
       return res.status(409).json({error:"Mark another Head Office before deactivating this branch."});
+    if (req.body.is_active === false) {
+      const remaining = await branchRemaining(req.params.id);
+      if (remaining.staff || remaining.leads || remaining.students) {
+        const say = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+        return res.status(409).json({
+          error: `This branch still has ${say(remaining.staff, "active staff member", "active staff")}, ${say(remaining.leads, "open lead", "open leads")} and ${say(remaining.students, "student", "students")}. Move them to another branch before closing it.`,
+          code: "BRANCH_NOT_EMPTY",
+          remaining,
+        });
+      }
+    }
     const fields = [];
     const params = [req.params.id];
     for (const key of ["name", "city", "state", "area", "address", "phone", "is_active"]) {
