@@ -1,5 +1,5 @@
 // Display only. Document reconciliation owns the persisted status.
-export function documentStatusLabel(code,required=true){
+export function documentStatusLabel(code,required=true,savedLabel=""){
   switch(code){
     case 'approved': case 'accepted': return 'Accepted';
     case 'rejected': case 'resubmit': return 'Needs a fix';
@@ -7,6 +7,6 @@ export function documentStatusLabel(code,required=true){
     case 'not_required': return 'Not required';
     case 'available': return 'Already with us';
     case 'requested': case 'pending': return required?'To upload':'Optional';
-    default: return code;
+    default: return savedLabel || 'Status unavailable';
   }
 }

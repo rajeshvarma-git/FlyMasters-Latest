@@ -116,6 +116,7 @@ export async function reconcileChecklistItems(client, owner, { names = null, pen
 
 export function matchesDocumentType(extension,bytes,mime){
   const ext=normalize(extension);
+  if(mime==="image/jpg" || mime==="image/pjpeg") mime="image/jpeg";
   const format=new Map([
     ["pdf",["application/pdf","255044462d"]],
     ["jpg",["image/jpeg","ffd8ff"]],

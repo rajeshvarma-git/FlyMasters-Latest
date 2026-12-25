@@ -1,3 +1,4 @@
+import {catalogReads} from "../lib/catalog/reads.mjs";
 import {documentStatusLabel} from "../../src/shared/documentStatus.mjs";
 import {normalizeCountry} from "../lib/documentTargeting.mjs";
 import {isServerFault, fail as failRequest} from "../lib/operations.mjs";
@@ -414,6 +415,10 @@ router.post("/api/config/checklists", superOnly, async (req, res) => {
     const body = req.body || {};
     const name = String(body.name || "").trim();
     if (!name) throw new Error("Checklist name is required.");
+    const country=typeof body.country==="string" ? body.country.trim() : "";
+    const countries=await catalogReads(pool).catalogCountries();
+    if(!country || !countries.some(row=>normalizeCountry(row.name).toLowerCase()===normalizeCountry(country).toLowerCase()))
+      return res.status(400).json({error:"Choose a country from the catalogue."});
     const { rows } = await pool.query(
       `INSERT INTO checklist_templates
          (family_id, name, country, application_stage, visa_stage, course_level, intake,
@@ -421,7 +426,7 @@ router.post("/api/config/checklists", superOnly, async (req, res) => {
        VALUES (gen_random_uuid(), $1,$2,$3,$4,$5,$6,$7, 1, 'draft', $8, $9)
        RETURNING *`,
       [
-        name, String(body.country || "All"), String(body.application_stage || "All"),
+        name, country, String(body.application_stage || "All"),
         String(body.visa_stage || "All"), String(body.course_level || "All"),
         String(body.intake || "All"), String(body.institution_type || "All"),
         String(body.change_note || "First version."),
@@ -1103,6 +1108,7 @@ router.get("/api/student/checklists", anySession, async (req, res) => {
           country: list.country,
           student_ids: item.named ? [req.user.id] : [],
           request_id: item.request_id || null,
+          due_date: item.due_date ?? null,
           description: item.description,
           // the portal's existing shape, so its uploader keeps working
           is_required: item.requirement === "mandatory",
@@ -1114,7 +1120,7 @@ router.get("/api/student/checklists", anySession, async (req, res) => {
           expires_on: item.expires_on,
           document_id: item.document_record_id,
           status: item.status_code,
-          status_label: documentStatusLabel(item.satisfied_by_item_id?"available":item.status_code,item.requirement==="mandatory"),
+          status_label: documentStatusLabel(item.satisfied_by_item_id?"available":item.status_code,item.requirement==="mandatory",status?.label),
           status_color: status?.color || "slate",
           next_step_note: item.next_step_note || "",
           rejection_reason: item.rejection_reason || "",

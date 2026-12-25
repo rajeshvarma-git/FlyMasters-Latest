@@ -463,13 +463,44 @@ test(
             token=staff[away][1].token;
             assert.ok([403,404].includes(await call(route,{document_type},null)));
             token=owner.token;
+            const readDue=async expected=>{
+              for(const [actor,url] of [[owner.token,'/api/counselor/students/'+lead.id+'/checklist'],[logins[home],'/api/students/'+lead.id+'/checklist'],[studentToken,'/__local_db?table=document_requests']]){
+                token=actor;
+                const fresh=await call(url);
+                const rows=(fresh.items||fresh.rows).filter(r=>r.document_type===document_type);
+                assert.ok(rows.length);
+                for(const row of rows)assert.equal(row.due_date??null,expected);
+              }
+              token=owner.token;
+            };
             await call(route,{document_type});
+            await readDue(null);
+            for(const due_date of ['2001-01-01','2099-02-29','tomorrow'])await call(route,{document_type,due_date},400);
+            await call(route,{document_type,due_date:'2099-01-01'});
+            await readDue('2099-01-01');
+            token=staff[away][1].token;
+            await call(route,{document_type,due_date:null},403);
+            await readDue('2099-01-01');
+            await call(route,{document_type,due_date:'2099-01-02'});
+            await call(route,{document_type});
+            await readDue('2099-01-02');
+            await call(route,{document_type,due_date:null});
+            await readDue(null);
+            const yesterday=(await pool.query("SELECT ((now() AT TIME ZONE 'Asia/Kolkata')::date-1)::text d")).rows[0].d;
+            const changed=await pool.query("UPDATE app_records SET data=data||jsonb_build_object('due_date',$2::text) WHERE table_name='document_requests' AND data->>'student_id'=$1 AND data->>'document_type'=$3",[session.user.id,yesterday,document_type]);
+            assert.equal(changed.rowCount,1);
+            await readDue(yesterday);
+            assert.equal((await import('../src/shared/documentDue.mjs')).dueLabel(yesterday),'1 day late');
             token=studentToken;
             const user_id=session.user.id;
-            const put=async(path,bytes,json=false)=>realFetch(origin+"/__storage?path="+encodeURIComponent(path),{
-              method:"PUT",headers:{authorization:"Bearer "+token,"content-type":json?"application/json":"application/pdf"},
-              body:json?JSON.stringify({path,dataUrl:"data:application/pdf;base64,"+bytes.toString("base64")}):bytes
+            const put=async(path,bytes,json=false,mime="application/pdf")=>realFetch(origin+"/__storage?path="+encodeURIComponent(path),{
+              method:"PUT",headers:{authorization:"Bearer "+token,"content-type":json?"application/json":mime},
+              body:json?JSON.stringify({path,dataUrl:"data:"+mime+";base64,"+bytes.toString("base64")}):bytes
             });
+            for(const mime of ['image/jpg','image/pjpeg']){
+              const photo=await put(user_id+"/"+randomUUID()+".jpg",Buffer.from("ffd8ffe000104a46494600ffd9","hex"),i===1,mime);
+              assert.equal(photo.status,200);
+            }
             const file_path=user_id+"/qa.pdf";
             const pdf=Buffer.from("%PDF-1.4\n%%EOF");
             const upload=await put(file_path,pdf,i===1);

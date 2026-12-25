@@ -47,6 +47,7 @@ export async function requirements(db, lead, lock = false) {
     if (item.requirement==="mandatory") existing.requirement="mandatory";
     if (item.request_id) {
       existing.request_id=item.request_id;
+      existing.due_date=item.due_date;
       if (!done(existing) && item.status_code==='accepted' && item.counselor_evidence) {
         existing.document_record_id=item.document_record_id;
         existing.status_code='accepted';
@@ -84,7 +85,7 @@ export async function requirements(db, lead, lock = false) {
         : (request ? row.is_mandatory : row.is_required)!==false;
       add(list,{id:"extra-"+row.id, extra:true, counselor_evidence:!!approved && file.data.reviewed_via==="counselor", sources:[row.id], name:row.document_type,document_master_id:row.master,
         description:row.description || "",accepted_formats:row.allowed_file_types || ["pdf","jpg","png"],
-        max_size_mb:row.max_file_size_mb || 20, named, request_id:request ? row.id : null,
+        max_size_mb:row.max_file_size_mb || 20, named, request_id:request ? row.id : null, due_date:request ? row.due_date ?? null : null,
         requirement:mandatory ? "mandatory" : "optional",
         document_record_id:file?.id, status_code:approved ? "accepted" : file?.data.status==="rejected" ? "resubmit" : file ? "uploaded" : "pending",
         rejection_reason:file?.data.status==="rejected" ? file.data.admin_comments : ""});
@@ -118,7 +119,7 @@ export async function staffRequirements(db,student) {
       status:done(item)?"approved":item.status_code==="resubmit"?"rejected":item.document_record_id?"uploaded":"requested",
       waived:item.status_code==="not_required" && !item.satisfied_by_item_id,
       document_id:item.document_record_id,file_name:file?.data.file_name,admin_comments:file?.data.admin_comments,
-      uploaded_at:file?.created_at,request_id:item.request_id,request_sent:Boolean(request),request_sent_at:request?.created_at};
+      uploaded_at:file?.created_at,request_id:item.request_id,request_sent:Boolean(request),due_date:item.due_date,request_sent_at:request?.created_at};
   })));
   const required = items.filter(i=>i.is_required);
   const required_total=required.length, required_approved=required.filter(i=>i.status==="approved").length;

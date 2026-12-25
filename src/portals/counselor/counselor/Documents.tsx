@@ -1,3 +1,5 @@
+import {useDocumentWords} from "../../../shared/useDocumentWords";
+import {api} from "@counselor/lib/api";
 import {documentStatusLabel} from "../../../shared/documentStatus.mjs";
 import { frameFile } from "@shared/lib/frameFiles";
 import { useEffect, useMemo, useState } from "react";
@@ -31,6 +33,7 @@ function displayStatus(status: string) {
 export default function Documents() {
   const { user } = useAuth();
   const store = useLocalStore();
+  const fileWord=useDocumentWords(store.documents,api);
   const [query, setQuery] = useState("");
   const [studentId, setStudentId] = useState("all");
   const [statusFilter, setStatusFilter] = useState("uploaded");
@@ -167,7 +170,7 @@ export default function Documents() {
                 {!!doc.versions?.length && <details className="mt-2 text-sm">
                   <summary>Earlier versions ({doc.versions.length})</summary>
                   {doc.versions.map(v=><div key={v.id} className="py-2">
-                    <button className="underline" onClick={()=>void openFile(v.id)}>{v.file_name}</button> · {documentStatusLabel(v.status)}
+                    <button className="underline" onClick={()=>void openFile(v.id)}>{v.file_name}</button> · {fileWord(v.status)}
                     <p>{v.admin_comments}</p>
                     <p>Uploaded {new Date(v.created_at).toLocaleString()}{v.reviewed_at && " · Reviewed "+new Date(v.reviewed_at).toLocaleString()}</p>
                   </div>)}
@@ -183,7 +186,7 @@ export default function Documents() {
                 )}
               </div>
               <div className="flex flex-wrap items-center gap-2">
-                <Badge value={displayStatus(doc.status)} className="normal-case">{documentStatusLabel(isPending(doc.status)?"uploaded":doc.status)}</Badge>
+                <Badge value={displayStatus(doc.status)} className="normal-case">{fileWord(doc.status)}</Badge>
                 <Button size="sm" variant="secondary" onClick={() => void openFile(doc.id)}>
                   <Download className="h-4 w-4" /> View
                 </Button>

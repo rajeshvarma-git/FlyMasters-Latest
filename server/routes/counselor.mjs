@@ -1,3 +1,4 @@
+import {validDueDate} from "../../src/shared/documentDue.mjs";
 import { fail as failRequest, readOr } from "../lib/operations.mjs";
 import {databaseBusy,busyResponse} from "../lib/dbCapacity.mjs";
 import { appLog } from "../lib/log.mjs";
@@ -1437,6 +1438,11 @@ router.post("/api/counselor/students/:id/document-requests", counselorAuth, asyn
     const student = await resolveAssignedStudent(req.user.id, req.params.id, req.scope);
     if (!student) return res.status(403).json({ error: "This student is not assigned to you." });
 
+    const due=req.body.due_date;
+    if(due!==undefined && due!==null && due!=="" && !validDueDate(due))
+      return res.status(400).json({error:"Choose a valid due date of today or later (India time)."});
+    // Bulk reminders omit the field. Only an explicit clear removes a previous date.
+    const datePatch=due===undefined ? {} : {due_date:due||null};
     const requestedTypes = Array.isArray(req.body.document_types)
       ? req.body.document_types.map((item) => String(item || "").trim()).filter(Boolean)
       : String(req.body.document_type || "").trim()
@@ -1497,8 +1503,8 @@ router.post("/api/counselor/students/:id/document-requests", counselorAuth, asyn
           String(row.status || "pending") === "pending",
       );
       if (existing) {
-        const refreshed = { ...existing, updated_at: now };
-        await jsonUpsert("document_requests", {...refreshed,requested_by:req.user.id,requested_at:now});
+        const refreshed = { ...existing, ...datePatch, updated_at: now, requested_by:req.user.id, requested_at:now };
+        await jsonUpsert("document_requests", refreshed);
         created.push(refreshed);
         continue;
       }
@@ -1507,6 +1513,7 @@ router.post("/api/counselor/students/:id/document-requests", counselorAuth, asyn
       const payload = {
         id: crypto.randomUUID(),
         student_id: studentUserId,
+        ...datePatch,
         countries:requirement?.country?.split(", ") || [],
         mandatory_countries:requirement?.mandatory_countries,
         requested_by: req.user.id,

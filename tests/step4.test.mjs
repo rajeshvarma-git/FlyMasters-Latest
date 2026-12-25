@@ -17,7 +17,7 @@ test('Checklist builder uses catalogue country options',()=>{
 test('Student and staff use the same document labels',async()=>{
   const {documentRows}=await import('../src/portals/student/redesign/documentRows.mjs');
   for(const file of ['shared/components/StudentChecklistPanel.tsx','portals/admin/admin/Studentdetail.tsx','portals/admin/admin/Counselordetail.tsx','portals/counselor/counselor/MyStudents.tsx','portals/admin/admin/Documents.tsx','portals/counselor/counselor/Documents.tsx'])
-    assert.ok(read(file).includes('documentStatusLabel('),file);
+    assert.ok(/documentStatusLabel\(|useDocumentWords\(/.test(read(file)),file);
   const {documentStatusLabel}=await import('../src/shared/documentStatus.mjs');
   for(const [file,code] of [['approved','accepted'],['rejected','resubmit'],['uploaded','uploaded']]){
     const item={document_type:'QA Transcript',status:code,is_required:true};
@@ -31,4 +31,27 @@ test('QA scoped requests are distinguished from general upload permission',()=>{
  const page=read('portals/counselor/counselor/MyStudents.tsx');
  assert.equal(page.includes('the student cannot upload documents'),false);
  assert.ok(page.includes('Individual requests'));
+});
+
+test('QA built-in and custom document labels',async()=>{
+  const {documentStatusLabel}=await import('../src/shared/documentStatus.mjs');
+  assert.equal(documentStatusLabel('qa_custom',true,'QA Reviewed'),'QA Reviewed');
+  assert.equal(documentStatusLabel('approved',true,'QA alternative'),'Accepted');
+});
+test('QA India calendar and due labels',async()=>{
+  const {dueLabel,indiaDate,validDueDate}=await import('../src/shared/documentDue.mjs');
+  assert.equal(indiaDate(new Date('2026-12-29T18:30:00Z')),'2026-12-30');
+  assert.equal(dueLabel(null),'');
+  assert.equal(dueLabel('2026-12-30','2026-12-29'),'Due Wed 30 Dec');
+  assert.equal(dueLabel('2026-12-30','2026-12-31'),'1 day late');
+  assert.equal(dueLabel('2026-12-30','2027-01-01'),'2 days late');
+  assert.equal(validDueDate('2028-02-29','2028-02-29'),true);
+  assert.equal(validDueDate('2027-02-29','2026-12-29'),false);
+});
+test('QA Android image labels',async()=>{
+ const {matchesDocumentType}=await import('../server/lib/checklistFiles.mjs');
+ for(const label of ['image/jpg','image/pjpeg']){
+   assert.equal(matchesDocumentType('jpg',Buffer.from('ffd8ffe0','hex'),label),true);
+   assert.equal(matchesDocumentType('jpg',Buffer.from('QA'),label),false);
+ }
 });

@@ -1,3 +1,4 @@
+import {dueLabel} from "../documentDue.mjs";
 import {documentStatusLabel} from "../documentStatus.mjs";
 import { useCallback, useEffect, useState } from "react";
 import { ClipboardCheck, Plus, Info } from "lucide-react";
@@ -22,6 +23,7 @@ type Item = {
   document_master_id: string;
   requirement: string;
   status_code: string;
+  due_date?: string|null;
   extra?: boolean;
   document_record_id: string | null;
   next_step_note: string;
@@ -203,6 +205,7 @@ export default function StudentChecklistPanel({
                   <div className="min-w-[200px] flex-1">
                     <p className="text-sm font-medium text-navy-900">
                       {item.name}
+                      {item.due_date && ["pending","resubmit","rejected"].includes(item.status_code) && <time className="ml-2" dateTime={item.due_date}>{dueLabel(item.due_date)}</time>}
                       {item.requirement !== "mandatory" && (
                         <span className="ml-2 text-xs font-normal text-slate-400">{item.requirement.replace("_", " ")}</span>
                       )}
@@ -214,9 +217,9 @@ export default function StudentChecklistPanel({
 
                   {item.satisfied_by_item_id ? (
                     <StatusChip label={documentStatusLabel("available")} color="violet" />
-                  ) : readOnly || item.extra || item.document_record_id || item.status_code === "not_required" ? (
+                  ) : readOnly || item.extra || item.document_record_id || !["pending","resubmit"].includes(item.status_code) ? (
                     <StatusChip
-                      label={documentStatusLabel(item.status_code,item.requirement==="mandatory")}
+                      label={documentStatusLabel(item.status_code,item.requirement==="mandatory",statuses.find(s=>s.code===item.status_code)?.label)}
                       color={statuses.find((s) => s.code === item.status_code)?.color}
                     />
                   ) : (

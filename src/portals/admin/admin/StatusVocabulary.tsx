@@ -18,7 +18,7 @@ import { StatusChip } from "@shared/components/StatusBar";
  */
 
 const KINDS = [
-  { key: "document", label: "Document statuses", hint: "Used on every checklist item." },
+  { key: "document", label: "Document statuses", hint: "Built-in document status words are fixed. Custom document statuses use their saved labels." },
   { key: "application", label: "Application statuses", hint: "The student's progress with the university." },
   { key: "next_step", label: "Next-step statuses", hint: "Who the ball is with right now." },
   { key: "commission_visibility", label: "Commission visibility", hint: "What an agent may see about their commission." },
@@ -91,7 +91,7 @@ export default function StatusVocabulary() {
         <h1 className="text-xl font-semibold text-navy-900">Status words</h1>
       </div>
       <p className="max-w-3xl text-sm text-slate-600">
-        These are the only statuses a counsellor can pick. Order sets the position on the status bar, and
+        Manage the words shown at each stage. Order sets the position on the status bar, and
         the visibility switches decide whether a student or an agent ever sees a given stage.
       </p>
 

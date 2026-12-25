@@ -1,3 +1,4 @@
+import {useDocumentWords} from "../../../shared/useDocumentWords";
 import {documentStatusLabel} from "../../../shared/documentStatus.mjs";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
@@ -17,6 +18,7 @@ function isPending(status: string) {
 
 export default function Documents() {
   const store = useAdminStore();
+  const fileWord=useDocumentWords(store.documents,api);
   const [query, setQuery] = useState("");
   const [searchParams] = useSearchParams();
   // A link (the dashboard's "Docs to review" tile) can open a given view.
@@ -96,7 +98,7 @@ export default function Documents() {
                 {doc.created_at && <p className="text-xs text-slate-400">{format(new Date(doc.created_at), "PP p")}</p>}
               </div>
               <div className="flex items-center gap-2">
-                <Badge value={isPending(doc.status) ? "needs review" : doc.status} className="normal-case">{documentStatusLabel(isPending(doc.status)?"uploaded":doc.status)}</Badge>
+                <Badge value={isPending(doc.status) ? "needs review" : doc.status} className="normal-case">{fileWord(doc.status)}</Badge>
                 <Button size="sm" variant="secondary" onClick={() => void openFile(doc.id)}><Download className="h-4 w-4" /> File</Button>
                 {isPending(doc.status) && <Button size="sm" onClick={() => { setReviewId(doc.id); setComments(doc.admin_comments || ""); }}>Review</Button>}
               </div>

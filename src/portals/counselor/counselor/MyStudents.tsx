@@ -1,3 +1,4 @@
+import {dueLabel,indiaDate} from "../../../shared/documentDue.mjs";
 import {documentStatusLabel} from "../../../shared/documentStatus.mjs";
 import { LeadTimeline } from "@shared/LeadTimeline";
 import { AcademicDetails } from "@shared/AcademicDetails";
@@ -161,13 +162,13 @@ export default function MyStudents() {
     }
   };
 
-  const sendDocumentRequest = async (documentTypes: string[], mode: "single" | "all" = "single") => {
+  const sendDocumentRequest = async (documentTypes: string[], mode: "single" | "all" = "single",dueDate?:string|null) => {
     if (!selected || documentTypes.length === 0) return;
     if (mode === "all") setRequestingAll(true);
     else setRequestingType(documentTypes[0]);
     setRequestNotice("");
     try {
-      const result = await requestStudentDocuments(selected.user_id || selected.id, documentTypes);
+      const result = await requestStudentDocuments(selected.user_id || selected.id, documentTypes,dueDate);
       const count = result.requests.length;
       setRequestNotice(
         count === 1
@@ -503,6 +504,7 @@ export default function MyStudents() {
                           <p className="font-medium">{item.country} · {item.document_type} {item.waived && "(waived)"}</p>
                           {item.description ? <p className="text-slate-500">{item.description}</p> : null}
                           {item.file_name ? <p className="text-xs text-slate-400">{item.file_name}</p> : null}
+                          {item.due_date && showRequest && <time className="block text-sm" dateTime={item.due_date}>{dueLabel(item.due_date)}</time>}
                           {item.request_sent && item.request_sent_at ? (
                             <p className="mt-1 text-xs text-sky-700">
                               Request sent {joinedOn(item.request_sent_at)}
@@ -512,15 +514,26 @@ export default function MyStudents() {
                         <div className="flex shrink-0 flex-col items-end gap-2">
                           <Badge value={item.status === "approved" ? "approved" : item.status === "rejected" ? "rejected" : item.status === "requested" ? "requested" : "uploaded"} className="normal-case">{documentStatusLabel(item.waived?"not_required":item.status,item.is_required)}</Badge>
                           {showRequest && (
+                            <form key={[selected.id,item.document_type,item.due_date].join(":")} className="flex flex-wrap items-end gap-2"
+                              onSubmit={event=>{
+                                event.preventDefault();
+                                const date=String(new FormData(event.currentTarget).get("due_date")||"");
+                                void sendDocumentRequest([item.document_type],"single",date||null);
+                              }}>
+                              <label className="text-xs">Due date (optional, India)
+                                <input type="date" name="due_date" min={indiaDate()} defaultValue={item.due_date||""}
+                                  className="block rounded border p-2" disabled={busy||requestingAll}/>
+                              </label>
                             <Button
                               size="sm"
                               variant="secondary"
                               disabled={busy || requestingAll}
-                              onClick={() => void sendDocumentRequest([item.document_type])}
+                              type="submit"
                             >
                               <Send className="h-3.5 w-3.5" />
                               {busy ? "Sending..." : item.request_sent ? "Send reminder" : "Send request"}
                             </Button>
+                            </form>
                           )}
                         </div>
                       </div>
