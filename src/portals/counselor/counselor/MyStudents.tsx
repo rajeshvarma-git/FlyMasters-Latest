@@ -518,10 +518,15 @@ export default function MyStudents() {
                               onSubmit={event=>{
                                 event.preventDefault();
                                 const date=String(new FormData(event.currentTarget).get("due_date")||"");
-                                void sendDocumentRequest([item.document_type],"single",date||null);
+                                void sendDocumentRequest([item.document_type],"single", date === (item.due_date || "") ? undefined : date || null);
                               }}>
                               <label className="text-xs">Due date (optional, India)
-                                <input type="date" name="due_date" min={indiaDate()} defaultValue={item.due_date||""}
+                                <input type="date" name="due_date" defaultValue={item.due_date || ""}
+                                  min={item.due_date && item.due_date < indiaDate() ? undefined : indiaDate()}
+                                  onInput={event => {
+                                    const field = event.currentTarget;
+                                    field.min = field.value === item.due_date ? "" : indiaDate();
+                                  }}
                                   className="block rounded border p-2" disabled={busy||requestingAll}/>
                               </label>
                             <Button

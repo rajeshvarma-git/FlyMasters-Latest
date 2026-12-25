@@ -491,6 +491,13 @@ test(
             assert.equal(changed.rowCount,1);
             await readDue(yesterday);
             assert.equal((await import('../src/shared/documentDue.mjs')).dueLabel(yesterday),'1 day late');
+            const overdue=new Date(Date.parse(yesterday)-86400000).toISOString().slice(0,10);
+            await pool.query("UPDATE app_records SET data=data||jsonb_build_object('due_date',$2::text) WHERE table_name='document_requests' AND data->>'student_id'=$1 AND data->>'document_type'=$3",[session.user.id,overdue,document_type]);
+            await call(route,{document_type});
+            await readDue(overdue);
+            assert.equal((await import('../src/shared/documentDue.mjs')).dueLabel(overdue),'2 days late');
+            await call(route,{document_type,due_date:yesterday},400);
+            await readDue(overdue);
             token=studentToken;
             const user_id=session.user.id;
             const put=async(path,bytes,json=false,mime="application/pdf")=>realFetch(origin+"/__storage?path="+encodeURIComponent(path),{
