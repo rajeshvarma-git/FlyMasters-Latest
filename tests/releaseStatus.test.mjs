@@ -48,3 +48,14 @@ test("old admin URLs point only to canonical screens",()=>{
   assert.ok(registry.filter(f=>f.route.startsWith("/dashboard/")).every(f=>f.status==="retired"));
   assert.doesNotMatch(read("student/pages/Dashboard.tsx"),/DashboardSidebar|DashboardContent/);
 });
+
+test("retired Admin chat addresses are recorded as redirects",()=>{
+  for (const role of ["admin","super_admin","branch_head"]) {
+    assert.match(resolveFeature(role,"/chat").description,/^Redirect to Student chats/);
+    assert.match(resolveFeature(role,"/ai-chat").description,/^Redirect to the dashboard/);
+    assert.equal(resolveFeature(role,"/student-chat").status,"live");
+  }
+  for (const path of ["admin/chat","admin/chat/active","admin/chat/analytics","admin/chat/history","chat-history"])
+    assert.equal(legacyAdminTarget("/dashboard/"+path),"/admin/student-chat",path);
+  assert.equal(legacyAdminTarget("/dashboard/admin/whatsapp"),"/admin/whatsapp");
+});
