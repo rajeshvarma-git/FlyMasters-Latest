@@ -4306,7 +4306,7 @@ async function submitTransfer(req,res,sourceId) {
     const accepted=req.user.role===ROLES.SUPER_ADMIN;
     res.json({ok:true,requestId:id,count:lead_ids.length,pending:!accepted,
       ...(accepted && {moved:lead_ids.length,movedIds:lead_ids,skipped:[]})});
-  } catch(error) { failRequest(res,error.status || 400,"request",error); }
+  } catch(error) { failRequest(res,error.status || 400,"request",error,"Could not send the transfer request."); }
 }
 
 import {adminCoverage} from "../lib/adminCoverage.mjs";
@@ -4357,7 +4357,7 @@ router.post("/api/super/transfer-requests/:id/decide", decisionAuth, async (req,
       return recordDecision(db,req,row,accept,note);
     });
     res.json({ok:true,moved});
-  } catch(error) { failRequest(res,error.status || 400,"request",error); }
+  } catch(error) { failRequest(res,error.status || 400,"request",error,"Transfer failed. Nothing was moved."); }
 });
 
 async function refuseCrossBranchTransfer(res, fromId, toId, req) {

@@ -153,7 +153,7 @@ export function registerCoverage(router) {
       });
       res.json({id:result.id,status:result.status});
     } catch(error) {
-      failRequest(res,error.status || 500,"request",error);
+      failRequest(res,error.status || 500,"request",error,"Coverage could not be saved. Please refresh.");
     }
   });
 }

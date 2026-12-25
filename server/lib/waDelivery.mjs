@@ -1,3 +1,4 @@
+import {friendlyWhatsAppError} from "./whatsappUtil.mjs";
 // Shared delivery rules. API acceptance is not proof of device delivery.
 export const WA_WINDOW_MS = 24 * 60 * 60 * 1000 - 5 * 60 * 1000;
 export function whatsappWindowOpen(lastInbound, now = Date.now()) {
@@ -20,7 +21,7 @@ export function deliveryStatusPatch(current, event) {
     wa_status: status,
     wa_status_at: at,
     wa_error: status === "failed"
-      ? String(event.errors?.[0]?.message || event.errors?.[0]?.title || "WhatsApp delivery failed").slice(0, 200)
+      ? friendlyWhatsAppError(event.errors?.[0]?.message || event.errors?.[0]?.title, event.errors?.[0]?.code)
       : null,
   };
 }

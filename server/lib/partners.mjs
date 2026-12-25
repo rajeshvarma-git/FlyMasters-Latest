@@ -1,3 +1,4 @@
+import { UserFacingError } from "./UserFacingError.mjs";
 import { appLog } from "./log.mjs";
 /**
  * Agents and Freelancers.
@@ -35,7 +36,7 @@ export async function allocateReferralCode(name) {
     const { rows } = await pool.query("SELECT 1 FROM partners WHERE upper(referral_code) = $1", [code]);
     if (!rows.length) return code;
   }
-  throw new Error("Could not allocate a unique referral code. Try a different name.");
+  throw new UserFacingError("Could not allocate a unique referral code. Try a different name.");
 }
 
 /** Resolve a code a student typed, or one that arrived on a /r/<CODE> link. */

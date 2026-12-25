@@ -54,3 +54,24 @@ test("Server diagnostics keep the stack and nested cause with redaction",()=>{
   assert.equal(causes[1].message,"QA cause");
   assert.doesNotMatch(output,/user@example|file:\/\//);
 });
+
+for(const [status,message] of [
+  [400,"Transfer failed. Nothing was moved."],
+  [400,"Could not send the transfer request."],
+  [400,"Catalogue operation failed. Check the file and retry."],
+  [500,"Coverage could not be saved. Please refresh."],
+]){
+  test("Safe fallback: "+message,t=>{
+    const log=t.mock.method(appLog,"exception",()=>{});
+    const error=new Error("QA detail");
+    const res=response();
+    fail(res,status,"request",error,message);
+    assert.equal(res.statusCode,status);
+    assert.equal(res.body.error,message);
+    assert.equal(res.body.requestId,"FM-QA");
+    assert.equal(log.mock.calls[0].arguments[0],error);
+    fail(res,409,"request",new UserFacingError("QA conflict"),message);
+    assert.equal(res.body.error,"QA conflict");
+    assert.equal(log.mock.callCount(),1);
+  });
+}

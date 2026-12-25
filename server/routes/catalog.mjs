@@ -20,7 +20,7 @@ const handle=fn=>async(req,res)=>{
   } catch(error) {
     if(res.headersSent) return res.end();
     appLog.error("[catalog]",error.code||"request failed");
-    failRequest(res,error.status||400,"request",error);
+    failRequest(res,error.status||400,"request",error,"Catalogue operation failed. Check the file and retry.");
   }
 };
 

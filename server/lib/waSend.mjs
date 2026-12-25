@@ -1,3 +1,4 @@
+import {whatsappFailure} from "./whatsappUtil.mjs";
 import {clientMessage, UserFacingError} from "./UserFacingError.mjs";
 import {reportFailure} from "./operations.mjs";
 import {checkDelivery} from "../lib/erasure.mjs";
@@ -74,9 +75,7 @@ async function postTemplate(to, name, parameters, withButton) {
   const body = await res.json().catch(() => ({}));
   const messageId = body?.messages?.[0]?.id;
   if (!res.ok || !messageId) {
-    const error = new Error(body?.error?.message || `WhatsApp template failed (${res.status})`);
-    error.code = body?.error?.code;
-    throw error;
+    throw whatsappFailure(body?.error, res.status);
   }
   return messageId;
 }
@@ -132,12 +131,10 @@ export async function sendWhatsAppText(to, text) {
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const error = new Error(body?.error?.message || `WhatsApp API failed (${res.status})`);
-      error.code = body?.error?.code;
-      throw error;
+      throw whatsappFailure(body?.error, res.status);
     }
     const messageId = body?.messages?.[0]?.id;
-    if (!messageId) throw new Error("WhatsApp API did not return a message id");
+    if (!messageId) throw whatsappFailure(body?.error, res.status);
     logSend({ to: mask(to), ok: true });
     return messageId;
   } catch (error) {

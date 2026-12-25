@@ -20,7 +20,7 @@ test('invalid, stale and unknown receipts cannot overwrite a status', () => {
   const current={wa_status:'sent',wa_status_at:new Date(200000).toISOString()};
   for(const event of [{status:'delivered',timestamp:199},{status:'garbage',timestamp:201},{status:'read',timestamp:'invalid'}])
     assert.equal(deliveryStatusPatch(current,event),null);
-  assert.equal(deliveryStatusPatch(current,{status:'failed',timestamp:201,errors:[{message:'Recipient unavailable'}]}).wa_error,'Recipient unavailable');
+  assert.equal(deliveryStatusPatch(current,{status:'failed',timestamp:201,errors:[{message:'Recipient unavailable'}]}).wa_error,'WhatsApp send failed.');
 });
 
 test('second-resolution receipt following millisecond API acceptance is retained',()=>{

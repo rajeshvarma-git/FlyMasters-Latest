@@ -1,3 +1,4 @@
+import {whatsappFailure} from "../lib/whatsappUtil.mjs";
 import {fail as failRequest} from "../lib/operations.mjs";
 import {clientMessage,UserFacingError} from "../lib/UserFacingError.mjs";
 import { appLog } from "../lib/log.mjs";
@@ -261,12 +262,7 @@ async function graphPost(path: string, payload: Record<string, any>) {
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const message =
-      body?.error?.message || body?.error?.error_user_msg || `WhatsApp API failed (${response.status})`;
-    const error = new Error(message) as Error & { status?: number; details?: any };
-    error.status = response.status;
-    error.details = body;
-    throw error;
+    throw whatsappFailure(body?.error, response.status);
   }
   return body;
 }
@@ -325,7 +321,7 @@ export async function sendWhatsAppOtpTemplate(to: string, code: string) {
     // Retry without the button ONLY when Meta says the components don't match the template
     // (param count / format). Never retry on timeouts, auth, or recipient errors — that can
     // double-send, and it hides the real first error. If the retry also fails, report the first.
-    const metaCode = Number(error?.details?.error?.code);
+    const metaCode = Number(error?.code);
     const componentMismatch = [132000, 132001, 132012, 132015, 132016, 100].includes(metaCode) && Number(error?.status) >= 400 && Number(error?.status) < 500;
     if (!includeButton || !componentMismatch) throw error;
     const fallbackTemplate = {
@@ -696,7 +692,7 @@ async function handleSendOtp(req: IncomingMessage, res: ServerResponse) {
       wa_message_id: messageId, wa_status: "accepted",
     });
   } catch (error: any) {
-    const metaCode = error?.details?.error?.code;
+    const metaCode = error?.code;
 
     appLog.error("[whatsapp] OTP send failed:", metaCode ? `(Meta code ${metaCode})` : "");
     await patchOtp(getPool(), id, {
@@ -1110,10 +1106,7 @@ async function sendWhatsAppDocumentMessage(
   });
   const uploadBody = await uploadRes.json().catch(() => ({}));
   if (!uploadRes.ok || !uploadBody?.id) {
-    const message = uploadBody?.error?.message || `WhatsApp media upload failed (${uploadRes.status})`;
-    const error = new Error(message) as Error & { status?: number };
-    error.status = uploadRes.status;
-    throw error;
+    throw whatsappFailure(uploadBody?.error, uploadRes.status);
   }
 
   requireStudentUpdates();

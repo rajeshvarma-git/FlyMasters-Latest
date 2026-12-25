@@ -1,3 +1,4 @@
+import {whatsappFailure} from "./whatsappUtil.mjs";
 import {UserFacingError} from "./UserFacingError.mjs";
 import {reportFailure,readOr} from "../lib/operations.mjs";
 import { appLog } from "./log.mjs";
@@ -513,10 +514,7 @@ export function createWhatsAppService(deps) {
 
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const error = new Error(data?.error?.message || "WhatsApp send failed");
-      error.status = res.status >= 400 && res.status < 500 ? 400 : 502;
-      error.code = data?.error?.code;
-      throw error;
+      throw whatsappFailure(data?.error, res.status >= 400 && res.status < 500 ? 400 : 502);
     }
     return data?.messages?.[0]?.id || "";
   }
@@ -559,13 +557,6 @@ export function createWhatsAppService(deps) {
       if (isOutsideWindowError(error) && templateName) {
         waMessageId = await sendWhatsAppOutreach(phone, freshLead.first_name, body);
         usedTemplate = true;
-      } else if (isOutsideWindowError(error)) {
-        throw Object.assign(
-          new UserFacingError(
-            "WhatsApp only allows a free message for 24 hours after the lead writes first. Wait for their reply, or ask admin to set WHATSAPP_OUTREACH_TEMPLATE_NAME.",
-          ),
-          { status: 400 },
-        );
       } else {
         throw Object.assign(error, { status: error.status || 400 });
       }

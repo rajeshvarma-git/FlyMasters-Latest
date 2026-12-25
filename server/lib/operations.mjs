@@ -39,7 +39,7 @@ export function scheduled(job,period,run,notify=reportFailure,now=Date.now){
   };
 }
 
-export function fail(res,status,code,error){
+export function fail(res,status,code,error,safeMessage){
   res.locals ??= {};
   const requestId=res.getHeader?.('X-Request-Id');
   const expected=error instanceof UserFacingError;
@@ -47,9 +47,9 @@ export function fail(res,status,code,error){
     res.locals.opsError=error;
     appLog.exception(error,requestId);
   }
-  const message=!expected && (code==='load'||error?.readName)
-    ? 'Could not load records. Please retry.' : clientMessage(error);
-  const body=expected ? {error:message} : {error:message+(requestId?' Ref '+requestId:''),requestId};
+  const message=expected ? clientMessage(error) : safeMessage ||
+    (code==='load'||error?.readName ? 'Could not load records. Please retry.' : clientMessage(error));
+  const body=expected ? {error:message} : {error:message+(requestId && !safeMessage?' Ref '+requestId:''),requestId};
   if(res.json)return res.status(status).json(body);
   res.statusCode=status;
   res.setHeader('Content-Type','application/json');

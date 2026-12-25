@@ -1105,7 +1105,7 @@ export async function whatsappTrusted(conversation) {
   return verified(lead) || verified(profile);
 }
 
-async function deliverToWhatsApp(conversation, rows) {
+export async function deliverToWhatsApp(conversation, rows) {
   if (!studentUpdatesEnabled()) return;
   const to = conversation.whatsapp_phone;
   if (!to || !rows.length) return;
