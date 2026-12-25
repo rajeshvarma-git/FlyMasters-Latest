@@ -89,6 +89,12 @@ test("R2 Hyderabad and Vizag application lifecycle, consent, serialized starts, 
       await assert.rejects(save(app.id,{status:"offer_received"}),{httpStatus:409});
       const adminChange = (role,status,scoped=branch) => route("core","/api/applications/:id","patch",{id:"manager",role},app.id,{status,comments:"REF-001"},scoped);
       const submit = () => save(app.id,{status:"submitted_to_university",comments:"REF-001"});
+      for (const [field,value,reason] of [['course_name','Program not set',/course/i],['intake_term',' ',/intake/i]]) {
+        await patch(app.id,{[field]:value});
+        await assert.rejects(save(app.id,{status:'submitted_to_university',intake:'',comments:'QA'}),reason);
+        assert.match((await adminChange('admin','submitted_to_university')).body.error,reason);
+        await patch(app.id,{[field]:app[field]});
+      }
       await assert.rejects(submit(), /Activate/);
       const tpl = (await pool.query("INSERT INTO checklist_templates(family_id,name,country,version) VALUES(gen_random_uuid(),'UK Masters','UK',1) RETURNING *")).rows[0];
       const checklist = (await pool.query("INSERT INTO student_checklists(student_id,template_id,family_id,country,branch_id) VALUES('lead',$1,$2,'UK',$3) RETURNING id",[tpl.id,tpl.family_id,branch])).rows[0];
@@ -171,6 +177,10 @@ test("R2 Hyderabad and Vizag application lifecycle, consent, serialized starts, 
       assert.equal(fifth.intake_term,"");
       assert.equal((await save(fifth.id,{status:fifth.status,intake:"January"})).application.intake_term,"January");
       assert.equal((await save(fifth.id,{status:fifth.status,intake:""})).application.intake_term,"January");
+      await add("missing","university_shortlists",{...choice,university_id:"qa2",university_name:"QA2",course_name:""});
+      await assert.rejects(save("missing"),/course/i);
+      const named = await save("missing",{course:"QA Mathematics"});
+      assert.equal((await list("applications")).find(a=>a.id===named.application.id).course_name,"QA Mathematics");
       await patch("lead",{assigned_counselor_id:"replacement"});
       await assert.rejects(save(app.id,{status:"offer_received"}),{httpStatus:403});
       await save(app.id,{status:"offer_received",aliases:new Set(["replacement"]),actor:{id:"replacement",role:"counselor",name:"New advisor"}});
@@ -194,6 +204,31 @@ test("R2 Hyderabad and Vizag application lifecycle, consent, serialized starts, 
       assert.ok(!JSON.stringify(studentEvents).includes("REF-001"));
       assert.deepEqual(events.map(e=>e.status).sort(), ["in_progress","offer_received","submitted_to_university"]);
       assert.equal(events.find(e=>e.status==="offer_received").updated_by_name,"New advisor");
+      const offer = (replyBy,where=branch) => save(app.id,{status:"offer_received",replyBy,scope:{branchIds:[where]},aliases:new Set(["replacement"])});
+      await assert.rejects(offer("2099-02-29"),/date/i);
+      await assert.rejects(offer("2000-01-01"),/date/i);
+      await assert.rejects(offer("2099-01-01",away),{httpStatus:403});
+      for (const date of ["2099-01-01","2099-01-02",null]) {
+        const historyCount=(await list("application_status_updates")).length;
+        const before=(await list("notifications")).length;
+        await Promise.all([offer(date),offer(date)]);
+        await offer(date);
+        const notices=await list("notifications");
+        assert.equal(notices.length,before+1);
+        assert.equal((await list("application_status_updates")).length,historyCount+1);
+        const alert=notices.find(n=>n.title==="Offer reply date changed" && n.message.includes(date ? "Reply by" : "cleared"));
+        assert.equal(alert.user_id,viewer.userId);
+        assert.equal(alert.action_url,"/student/applications");
+        const reread=(await list("applications")).find(a=>a.id===app.id);
+        assert.equal((await visibleRows(viewer,"applications",[reread]))[0].reply_by,date);
+        assert.equal((await state('admin',branch)).applications.find(a=>a.id===app.id).reply_by,date);
+      }
+      assert.equal((await adminChange('admin','rejected')).code,200);
+      await assert.rejects(offer(undefined),/reason/i);
+      const correction = comments=>route('core','/api/applications/:id','patch',{id:'manager',role:'admin'},app.id,{status:'offer_received',comments});
+      assert.equal((await correction('')).code,409);
+      assert.equal((await correction('QA corrected decision')).code,200);
+      assert.ok((await list('application_status_updates')).some(e=>e.application_id===app.id && e.from_status==='rejected' && e.notes==='QA corrected decision'));
       assert.equal((await adminChange("admin","withdrawn")).code,200);
       assert.equal((await adminChange("admin","offer_accepted")).code,409);
       await pool.query("DELETE FROM app_records WHERE table_name='university_shortlists'");

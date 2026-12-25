@@ -1,5 +1,22 @@
 # Dated development and verification log
 
+## Step 5 applications and journey
+
+**25 Dec · [PR #78](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/78) review · f86c48b supersedes the Home and date-alert behavior below.** Started at cb92ec9. Five focused checks failed before this change. Home now shows a single unlocked task with one short detail. Late or returned work takes priority, then the closest deadline, then undated work. Accepted offers cannot complete a journey with another application open. Isolated headless Chrome rendered the actual card with a dated offer and an undated document. Only the dated offer appeared. No visual redesign.
+
+In Hyderabad and Vizag local PostgreSQL, concurrent date edits and retries yielded one notification and one independent history entry per effective set, change or clear. An initial ID collision was caught by the test and fixed by giving notifications a distinct ID. Focused tests passed 17/17. Node 20 passed 1,224 suite tests and 96 student tests with zero skips. Typecheck and both builds passed. The previous tests for multi-task text and locked tasks were replaced to match the new single-task requirement. Hosted QA and client approval pending.
+
+**Initial implementation before review**
+
+25 Dec 2026 · Started with a clean working tree at main f7f4dee (#76), branch fix/step-5-applications-journey · implementation ddd58f2.
+
+- BUG-30/65. Counselor Active and Admin All active include accepted offers. The Admin tab counts active rows and the filter shows the matching result count. The explicit review link retains its narrower scope.
+- BUG-56/82. Course at counselor start, then course, intake, university reference and approved documents at submission. Admin and counselor share the transactional submission check. Existing incomplete applications can be completed on submission.
+- BUG-81. Reversing an unsuccessful decision requires a fresh reason in staff history. Date-only edits leave the status unchanged and do not repeat the status notification.
+- India calendar offer deadlines support set, change and clear. Home lists late or returned tasks before dated and undated work. Locked documents stay visible alongside offers without prompting an upload.
+- Before implementation the focused run failed five checks, including missing work hidden by an offer, an absent reason check, and a placeholder reaching the document gate. Afterward 17/17 focused tests passed across applicationWrites.db, step5 and Journey. Isolated PostgreSQL in Hyderabad and Vizag covered refused and permitted writes, reload, history and scope. Node 20 full suite 1,224/1,224 plus 96/96 student tests, zero skips. Typecheck, build and build:student passed.
+- Headless Chrome rendered the actual Applications screens and Home action card with simulated API calls. Checked active filters, accepted offers, date display and clearing, mandatory submission fields and simultaneous offer/document display. No authenticated hosted walkthrough, production edits, migration or deployment. Pending review, hosted two-branch T08 and client acceptance.
+
 ## Step 4 documents and checklists
 
 **PR #76 re-review · 6523c00.** Reproduced native date validation blocking reminders in Chrome. In an isolated render of the actual form, unchanged sent no date field, a future date was sent, clearing sent null and another past date was blocked. The student label rendered “2 days late”. Browser checks used a stub send handler. Separate PostgreSQL checks in both branches reloaded student, counselor and admin data after an unchanged reminder and a refused past date. The saved deadline remained two days overdue. Node 20 passed 1,221 suite tests and 92 student tests with zero skips. Typecheck and both builds passed.

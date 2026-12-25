@@ -18,3 +18,7 @@ export function dueLabel(value,today=indiaDate()){
   const date=new Date(value);
   return 'Due '+date.toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short',timeZone:'UTC'}).replace(',','');
 }
+
+export function replyLabel(value,today=indiaDate()){
+  return dueLabel(value,today).replace(/^Due /,'Reply by ');
+}

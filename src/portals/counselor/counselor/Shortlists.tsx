@@ -1,3 +1,4 @@
+import { applicationField } from "@shared/applicationFields.mjs";
 import { RankedChoices } from "@shared/RankedChoices";
 import { FormEvent, useEffect, useMemo, useState } from "react";
 import { useAuth } from "@counselor/context/AuthContext";
@@ -91,12 +92,13 @@ export default function Shortlists() {
   const [startingId, setStartingId] = useState("");
   const [startError, setStartError] = useState("");
 
+  const [courses,setCourses] = useState<Record<string,string>>({});
   const [intakes,setIntakes] = useState<Record<string,string>>({});
   const startApplication = async (item: LocalShortlist) => {
     setStartError("");
     setStartingId(item.id);
     try {
-      await startApplicationFromShortlist(item.id, (intakes[item.id] || "").trim());
+      await startApplicationFromShortlist(item.id, (intakes[item.id] || "").trim(), courses[item.id]?.trim());
     } catch (err: any) {
       setStartError(err?.message || "Could not start the application.");
     } finally {
@@ -423,10 +425,13 @@ export default function Shortlists() {
                     {item.counselor_notes ? <p className="mt-2 text-sm text-slate-600">{item.counselor_notes}</p> : null}
                     {group.id === "accepted" ? (
                       <div className="mt-3 flex flex-wrap items-center gap-2">
+                        {!applicationField(item.course_name) && <label className="text-sm">Course (required)
+                          <Input required maxLength={200} value={courses[item.id] || ""} onChange={e=>setCourses({...courses,[item.id]:e.target.value})} />
+                        </label>}
                         <label className="text-sm">Intake (blank uses student preference)
                           <Input placeholder="e.g. September 2027" value={intakes[item.id] || ""} onChange={e=>setIntakes({...intakes,[item.id]:e.target.value})} />
                         </label>
-                        <Button size="sm" disabled={Boolean(startingId)} onClick={() => void startApplication(item)}>
+                        <Button size="sm" disabled={Boolean(startingId) || !(applicationField(item.course_name) || applicationField(courses[item.id]))} onClick={() => void startApplication(item)}>
                           {startingId === item.id ? "Starting…" : "Start application"}
                         </Button>
                         <span className="text-xs text-slate-500">

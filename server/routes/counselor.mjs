@@ -395,6 +395,7 @@ function asApplication(row) {
     country: row.country || "",
     city: row.city || "",
     intake_term: row.intake_term || "",
+    reply_by: row.reply_by ?? null,
     priority_level: row.priority_level || "medium",
     status,
     notes: row.notes || "",
@@ -1140,10 +1141,12 @@ async function writeApplication(req, res, status = null) {
       id: String(req.params.id), scope: req.scope, aliases: await resolveCounselorAliases(req.user.id),
       actor: { id: req.user.id, role: "counselor", name: "" }, status,
       comments: String((step ? req.body?.comments : req.body?.notes) || "").slice(0, 2000),
+      course: typeof req.body?.course_name === "string" ? req.body.course_name.trim().slice(0,200) : "",
+      replyBy: req.body?.reply_by,
       intake: String(req.body?.intake_term || "").trim().slice(0, 40),
     });
     const { application, already } = result;
-    if (!already && step) {
+    if (!already && step && result.statusChanged) {
       const uni = [application.university_name, application.course_name].filter(Boolean).join(" — ") || "your university";
       await tellStudent(application.user_id, step.title, step.line(uni)).catch(() => null);
     }

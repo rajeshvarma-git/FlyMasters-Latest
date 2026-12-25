@@ -1,21 +1,59 @@
+import { indiaDate, dueLabel, replyLabel } from '../../../shared/documentDue.mjs';
 import React from 'react';
 import type {fetchAssignedChecklists} from '../lib/crmApi';
 export type Step = { title: string; detail: string; action: string; to: string };
 
-export function nextStep(assigned: Awaited<ReturnType<typeof fetchAssignedChecklists>> | null, statuses: string[], consent: boolean, waiting=false): Step {
+function shortReason(reason?: string | null) {
+  const text = reason?.trim().replace(/\s+/g, ' ') || '';
+  return text.length > 80 ? text.slice(0, 79).trimEnd() + '…' : text;
+}
+
+function journeyComplete(statuses: string[]) {
+  return statuses.some(status => ['offer_accepted','enrolled'].includes(status)) &&
+    statuses.every(status => ['offer_accepted','enrolled','withdrawn','rejected'].includes(status));
+}
+
+export function nextStep(assigned: Awaited<ReturnType<typeof fetchAssignedChecklists>> | null, statuses: string[], consent: boolean, waiting=false,
+  applications: {status:string; reply_by?:string|null; university_name?:string|null}[] = []): Step {
   const track = { action: 'View applications', to: '/student/applications' };
-  if (statuses.some(s => ['offer_accepted','enrolled'].includes(s)))
-    return { ...track, title: 'Offer accepted', detail: 'You have completed the application journey.' };
-  if (statuses.includes('offer_received'))
-    return { ...track, title: 'Track your applications', detail: 'Review your offer and respond to your counselor.' };
-  const available = assigned?.checklists.flatMap(list => list.items).filter(item => item.upload_allowed && !item.already_available);
-  const rejected = available?.find(item => item.status === 'resubmit');
+  const today = indiaDate();
+  const tasks: {urgent:boolean; date?:string|null; step:Step}[] = [];
   const upload = { action: 'Open documents', to: '/student/documents' };
-  if (rejected) return { ...upload, title: 'Re-upload ' + rejected.document_type, detail: rejected.rejection_reason || 'Please provide a corrected file.' };
+  for (const item of assigned?.checklists.flatMap(list => list.items) || []) {
+    if (!item.upload_allowed || item.already_available) continue;
+    const returned = item.status === 'resubmit';
+    if (!returned && !(item.status === 'pending' && !item.document_id && item.is_required)) continue;
+    tasks.push({
+      urgent: returned || Boolean(item.due_date && item.due_date < today),
+      date: item.due_date,
+      step: {
+        ...upload,
+        title: (returned ? 'Re-upload ' : 'Upload ') + item.document_type,
+        detail: (returned && shortReason(item.rejection_reason)) || dueLabel(item.due_date,today) ||
+          (returned ? 'Please provide a corrected file.' : 'Your counselor needs this document.')
+      }
+    });
+  }
+  for (const offer of applications) {
+    if (offer.status !== 'offer_received') continue;
+    tasks.push({
+      urgent: Boolean(offer.reply_by && offer.reply_by < today),
+      date: offer.reply_by,
+      step: {
+        ...track,
+        title: offer.university_name ? 'Review your offer from ' + offer.university_name : 'Review your offer',
+        detail: replyLabel(offer.reply_by,today) || 'Tell your counselor your decision.'
+      }
+    });
+  }
+  tasks.sort((a,b)=>Number(b.urgent)-Number(a.urgent) || (a.date || 'undated').localeCompare(b.date || 'undated'));
+  const first = tasks[0];
+  if (first && (first.urgent || first.date || !consent || statuses.includes('offer_received'))) return first.step;
+  if (statuses.includes('offer_received'))
+    return { ...track, title:'Review your offer', detail:'Tell your counselor your decision.' };
   if (consent) return { title:'Review your shortlist', detail:'Your counselor needs your consent before applying.', action:'Review choices', to:'/student/shortlists' };
-  const missing = available?.filter(item => item.status === 'pending' && !item.document_id && item.is_required);
-  if (missing?.length) return { ...upload, title:'Upload your documents', detail:[...new Set(missing.map(item => item.document_type))].join(', ') };
-  if (statuses.some(s => !['withdrawn','rejected','draft'].includes(s)))
+  if (journeyComplete(statuses)) return { ...track, title:'Offer accepted', detail:'You have completed the application journey.' };
+  if (statuses.some(s => !['withdrawn','rejected'].includes(s)))
     return { ...track, title:'Track your applications', detail:'See the latest status from your counselor.' };
   if(waiting)return {title:'Finding your counselor',detail:'While we connect you, save universities you like or ask the advisor a question.',action:'See my matches',to:'/student/universities'};
   return { title:'Build your shortlist', detail:'Check your saved choices with your counselor.', action:'View shortlist', to:'/student/shortlists' };
@@ -30,7 +68,7 @@ const stages=[
  ['Visa','Coming soon']
 ];
 export function Journey({statuses,expanded=false}:{statuses:string[];expanded?:boolean}){
-  const accepted=statuses.some(s=>['offer_accepted','enrolled'].includes(s));
+  const accepted=journeyComplete(statuses);
   const stage=accepted||statuses.includes('offer_received')?3:statuses.some(s=>!['draft','withdrawn','rejected'].includes(s))?2:1;
   return <details open={expanded} className="fm-panel">
     <summary className="cursor-pointer list-none">

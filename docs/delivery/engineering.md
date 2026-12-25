@@ -283,6 +283,10 @@ The advisor reads saved profile fields and catalogReads. It searches the first 1
 
 [Verification](evidence.md#student-erasure)
 
+## Step 5 · Applications and journey · 25 Dec 2026
+
+Both staff routes use applicationWrites.persist for university submission. The counselor can supply a missing course on a consented shortlist. A reply_by calendar date belongs to an open offer in app_records. Omission preserves the date on that offer and null clears it. Leaving the offer clears its current deadline. Staff history retains the event. The same transaction saves one student notification for a changed date on an existing offer. The locked row prevents repeated saves from sending a second alert. A status change uses the existing status notice. No schema change or backfill. Student reads retain reply_by while staff-only comments remain private.
+
 ## Step 4 · Documents and checklists · 25 Dec 2026
 
 The reminder form omits unchanged due_date values, including overdue dates. Explicit null clears the date. New dates must be today or later in India.

@@ -48,6 +48,14 @@ export const POST_SUBMISSION_STATUSES = new Set([
 /** A university has answered (so a submission must already have happened). */
 export const DECISION_STATUSES = new Set(['waitlisted', 'offer_received', 'offer_accepted', 'enrolled', 'rejected']);
 
+// An accepted offer still belongs in the staff working list.
+export function activeApplication(status: string) {
+  return !['enrolled','rejected','withdrawn'].includes(status);
+}
+export function applicationFilter(value: string | null) {
+  return value && (['active','all','needs_review'].includes(value) || Object.hasOwn(STATUS_INFO,value)) ? value : 'active';
+}
+
 export const CLOSED_STATUSES = new Set(['offer_accepted', 'enrolled', 'rejected', 'withdrawn']);
 
 /** R2 Q5. Only staff may record a withdrawal. */

@@ -490,6 +490,24 @@ flowchart TD
 [Claims and content for client review](public-site-client-review.md)
 To change WhatsApp, open Profile → Change number. Enter the new number with its country code. Select Send code and enter the code received there. Verify and update saves it. Cancel leaves the old number active.
 
+## Step 5 · Applications and journey · 25 Dec 2026
+
+Open Applications to see active cases, including accepted offers. Use All for closed cases. A correction after an unsuccessful decision needs a reason. Home shows one task. Overdue or returned work comes first, then the nearest date, then undated tasks. Locked uploads wait until enabled. Changing or clearing an offer reply date sends one student alert.
+
+```mermaid
+flowchart TD
+  A[Student consents] --> B[Counselor confirms course and starts once]
+  B --> C[Check course, intake, documents and reference]
+  C --> D[Record university submission]
+  D --> E[Offer received]
+  D --> F[Not successful]
+  F -->|Record reason for correction| E
+  E --> G[Counselor can set, change or clear reply date]
+  G --> H[Student sees one next task on Home]
+  H --> I[Accepted offer stays in staff Active]
+```
+
+
 ## Step 4 · Documents and checklists · 25 Dec 2026
 
 To remind a student without changing a deadline, leave the date untouched and press **Send reminder**. The student still sees how late it is. Clear the date to remove it, or choose today or later to reschedule.

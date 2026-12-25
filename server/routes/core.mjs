@@ -464,6 +464,7 @@ function asApplication(row) {
     country: row.country || "",
     city: row.city || "",
     intake_term: row.intake_term || "",
+    reply_by: row.reply_by ?? null,
     priority_level: row.priority_level || "medium",
     status,
     notes: row.notes || "",
@@ -3636,6 +3637,7 @@ router.get("/api/documents/:id/file", auth, coverScope, async (req, res) => {
 });
 
 // Legacy admin wording -> the statuses the counselor workflow stores.
+import { applicationField } from "../../src/shared/applicationFields.mjs";
 const ADMIN_APPLICATION_ALIASES = { offer: "offer_received" };
 const ADMIN_APPLICATION_STATUSES = new Set(["pending_counselor", "submitted", ...Object.keys(STATUS_INFO)]);
 
@@ -3660,10 +3662,13 @@ router.patch("/api/applications/:id", auth, coverScope, async (req, res) => {
   }
   const now = new Date().toISOString();
   const actor = { id: req.user.id, role: req.user.role, name: "" };
-  const changed = applyApplicationStatus(found, status, { comments: comments || found.counselor_comments || "", actor, at: now });
+  const changed = applyApplicationStatus(found, status, { comments: comments || (found.status === "rejected" ? "" : found.counselor_comments || ""), actor, at: now });
   if (changed.error) return res.status(409).json({ error: changed.error });
   const intake = String(req.body?.intake_term || "").trim().slice(0,40);
   if (intake) changed.next.intake_term=intake;
+  if (status === "submitted_to_university" && !applicationField(found.course_name)) {
+    changed.next.course_name = applicationField(req.body.course_name).slice(0,200);
+  }
   const saved = await commitApplicationChange(found, changed.next, buildApplicationEvent({
     application: changed.next, fromStatus: found.status, status,
     type: status === found.status ? "note" : "status", note: comments, actor, at: now,

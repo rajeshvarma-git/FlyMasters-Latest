@@ -1,3 +1,6 @@
+import { indiaDate, replyLabel } from "@shared/documentDue.mjs";
+import { applicationField } from "@shared/applicationFields.mjs";
+import { activeApplication } from "@shared/applicationJourney";
 import { useMemo, useState } from "react";
 import { format } from "date-fns";
 import { BookOpen, GraduationCap, MapPin, Search } from "lucide-react";
@@ -27,7 +30,7 @@ const STEPS = [
   { id: "rejected", label: "Unsuccessful" },
   { id: "withdrawn", label: "Withdrawn" },
 ];
-const CLOSED = new Set(["offer_accepted", "enrolled", "rejected", "withdrawn"]);
+
 
 function needsReview(status: string) {
   return status === "pending_counselor" || status === "submitted";
@@ -52,13 +55,13 @@ export default function Applications() {
   const [stepError, setStepError] = useState("");
   const [openJourney, setOpenJourney] = useState<string | null>(null);
 
-  const [submission,setSubmission] = useState({id:"",reference:""});
-  const moveTo = async (appId: string, status: string, reference = "") => {
+  const [submission,setSubmission] = useState({id:"",status:""});
+  const moveTo = async (appId: string, status: string, reference = "", fields: Parameters<typeof setApplicationStatus>[3] = {}) => {
     setStepError("");
     setStepBusy(appId);
     try {
-      await setApplicationStatus(appId, status, reference.trim());
-      setSubmission({id:"",reference:""});
+      await setApplicationStatus(appId, status, reference.trim(), fields);
+      setSubmission({id:"",status:""});
     } catch (err: any) {
       setStepError(err?.message || "Could not update the application.");
     } finally {
@@ -89,8 +92,8 @@ export default function Applications() {
       .filter((app) => {
         if (statusFilter === "all") return true;
         if (statusFilter === "needs_review") return needsReview(app.status);
-        if (statusFilter === "closed") return CLOSED.has(app.status);
-        return !CLOSED.has(app.status);
+        if (statusFilter === "closed") return !activeApplication(app.status);
+        return activeApplication(app.status);
       })
       .filter((app) =>
         `${names[app.user_id] || ""} ${app.university_name} ${app.course_name}`.toLowerCase().includes(q),
@@ -186,13 +189,19 @@ export default function Applications() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge value={displayStatus(app.status)} />
-                {!needsReview(app.status) && !CLOSED.has(app.status) && app.status !== "returned" ? (
+                {!needsReview(app.status) && !["withdrawn","enrolled","offer_accepted"].includes(app.status) && app.status !== "returned" ? (
                   <Select
                     aria-label="Application step"
                     className="min-h-10 max-w-full w-full sm:w-auto py-2 pr-8 text-xs"
                     value={STEPS.some((step) => step.id === app.status) ? app.status : ""}
                     disabled={stepBusy === app.id}
-                    onChange={(e) => e.target.value === "submitted_to_university" ? setSubmission({id:app.id,reference:""}) : e.target.value && void moveTo(app.id, e.target.value)}
+                    onChange={e => {
+                      const status = e.target.value;
+                      if (!status) return;
+                      if (status === "submitted_to_university" || status === "offer_received" || app.status === "rejected") {
+                        setSubmission({id:app.id,status});
+                      } else void moveTo(app.id,status);
+                    }}
                   >
                     {!STEPS.some((step) => step.id === app.status) ? <option value="">Move to…</option> : null}
                     {STEPS.map((step) => (
@@ -202,12 +211,39 @@ export default function Applications() {
                     ))}
                   </Select>
                 ) : null}
-                {submission.id === app.id && <form className="flex flex-wrap gap-2" onSubmit={e=>{
-                  e.preventDefault(); void moveTo(app.id,"submitted_to_university",submission.reference);
+                {app.status === "offer_received" && <>
+                  {app.reply_by && <time dateTime={app.reply_by}>{replyLabel(app.reply_by)}</time>}
+                  <Button size="sm" variant="secondary" onClick={()=>setSubmission({id:app.id,status:app.status})}>Edit reply date</Button>
+                </>}
+                {submission.id === app.id && <form key={submission.status} className="flex flex-wrap items-end gap-2" onSubmit={e=>{
+                  e.preventDefault();
+                  const form = new FormData(e.currentTarget);
+                  const text = (key:string) => String(form.get(key) || "").trim();
+                  const fields: Parameters<typeof setApplicationStatus>[3] = {};
+                  if (submission.status === "submitted_to_university") {
+                    fields.course_name = applicationField(app.course_name) || applicationField(text("course"));
+                    fields.intake_term = applicationField(text("intake"));
+                    if (!fields.course_name || !fields.intake_term) return setStepError("Enter the course and intake.");
+                  }
+                  if (submission.status === "offer_received" && text("date") !== (app.reply_by || "")) {
+                    fields.reply_by = text("date") || null;
+                  }
+                  if (form.has("note") && !text("note")) return setStepError("Enter a reason or submission reference.");
+                  void moveTo(app.id,submission.status,text("note") || app.counselor_comments || "",fields);
                 }}>
-                  <input className="rounded border p-2" aria-label="University reference or submission note" placeholder="University reference or note" required value={submission.reference} onChange={e=>setSubmission({id:app.id,reference:e.target.value})}/>
-                  <Button disabled={Boolean(stepBusy)||!submission.reference.trim()} type="submit">Confirm submission</Button>
-                  <Button type="button" variant="secondary" onClick={()=>setSubmission({id:"",reference:""})}>Cancel</Button>
+                  {submission.status === "submitted_to_university" && <>
+                    {!applicationField(app.course_name) && <label>Course<Input name="course" required maxLength={200}/></label>}
+                    <label>Intake<Input name="intake" required maxLength={40} defaultValue={applicationField(app.intake_term)}/></label>
+                  </>}
+                  {submission.status === "offer_received" && <label>Reply by (optional)
+                    <Input type="date" name="date" defaultValue={app.reply_by || ""}
+                      min={app.reply_by && app.reply_by < indiaDate() ? undefined : indiaDate()}
+                      onInput={e=>{const field=e.currentTarget; field.min=field.value===app.reply_by?"":indiaDate();}} />
+                  </label>}
+                  {(app.status === "rejected" || submission.status === "submitted_to_university") &&
+                    <label>{app.status === "rejected" ? "Reason for changing decision" : "University reference or submission note"}<Input name="note" required /></label>}
+                  <Button disabled={Boolean(stepBusy)} type="submit">{submission.status === "submitted_to_university" ? "Confirm submission" : "Save"}</Button>
+                  <Button type="button" variant="secondary" onClick={()=>setSubmission({id:"",status:""})}>Cancel</Button>
                 </form>}
                 <Badge value={`${app.priority_level || "medium"} priority`} />
                 {needsReview(app.status) && (

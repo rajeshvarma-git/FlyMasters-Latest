@@ -1,3 +1,5 @@
+import { applicationField } from "../../src/shared/applicationFields.mjs";
+import { replyLabel, validDueDate } from "../../src/shared/documentDue.mjs";
 import { requirements } from "./studentRequirements.mjs";
 import { sameCountry } from "./documentTargeting.mjs";
 import { jsonUpsert, withTransaction } from "./db.mjs";
@@ -45,7 +47,7 @@ async function read(client, table, id, lock = false) {
   return { ...row.data, id: row.id };
 }
 
-export function saveCounselorApplication({ id, actor, aliases, scope, status, comments, intake }) {
+export function saveCounselorApplication({ id, actor, aliases, scope, status, comments, intake, course, replyBy }) {
   return withTransaction(async client => {
     const table = status ? "applications" : "university_shortlists";
     const field = status ? "user_id" : "student_id";
@@ -59,26 +61,33 @@ export function saveCounselorApplication({ id, actor, aliases, scope, status, co
     if (status) {
       if (snapshot.status !== row.status && row.status !== status) refuse(409, "Application changed. Refresh and retry.");
       if (row.status === "withdrawn" && status !== "withdrawn") refuse(409, "The application was withdrawn.");
-      if (row.status === status && (row.counselor_comments || "") === comments && (!intake || row.intake_term===intake)) {
+      if (replyBy !== undefined && (status !== "offer_received" || (replyBy !== null && !validDueDate(replyBy)))) {
+        refuse(400, "Choose an offer reply date of today or later.");
+      }
+      if ((replyBy === undefined || replyBy === row.reply_by) && !course && row.status === status && (row.counselor_comments || "") === comments && (!intake || row.intake_term===intake)) {
         return { application: row, already: true };
       }
       const changed = applyApplicationStatus(row, status, { comments, actor, at: now });
       if (changed.error) refuse(409, changed.error);
       application = { ...changed.next, counselor_id: actor.id, intake_term: intake || row.intake_term };
+      if (status === "submitted_to_university" && !applicationField(row.course_name)) application.course_name = applicationField(course);
+      if (replyBy !== undefined) application.reply_by = replyBy;
       event = buildApplicationEvent({ application, fromStatus: row.status, status,
-        type: status === row.status ? "note" : "status", note: comments, actor, at: now });
+        deadline: application.reply_by, type: status === row.status ? "note" : "status", note: comments, actor, at: now });
     } else {
       if (row.student_consent !== true || row.student_decision === "declined" || row.status === "declined") {
         refuse(409, "The student must give consent before you start the application.");
       }
       const term = intake || student.preferredIntake;
+      const courseName = applicationField(row.course_name) || applicationField(course);
+      if (!courseName && !row.application_id) refuse(409, "Enter the course before starting an application.");
       const {rows} = await client.query(`
         SELECT id,data FROM app_records WHERE table_name='applications'
           AND data->>'user_id'=ANY($1::text[]) ORDER BY id FOR UPDATE`, [[student.userId,student.id]]);
       const apps = rows.map(r => ({ ...r.data, id:r.id }));
       const existing = apps.find(a => a.id === row.application_id || a.shortlist_id === row.id)
         || findExistingOpenApplication(apps, {userId:student.userId, shortlistId:row.id,
-          universityId:row.university_id, universityName:row.university_name, courseName:row.course_name, intake:term});
+          universityId:row.university_id, universityName:row.university_name, courseName, intake:term});
       if (row.application_id && existing?.id !== row.application_id) refuse(409, "Check the existing application link.");
       if (existing) {
         await jsonUpsert(table, shortlistApplicationPatch(row, existing, now), opts);
@@ -90,7 +99,7 @@ export function saveCounselorApplication({ id, actor, aliases, scope, status, co
         id: applicationIdFor({userId:student.userId,shortlistId:row.id}),
         user_id:student.userId, student_email:row.student_email || null, shortlist_id:row.id,
         university_id:row.university_id || null, university_name:row.university_name || "",
-        course_name:row.course_name || "", country:row.country || parts.at(-1) || "", city:parts.length > 1 ? parts[0] : "",
+        course_name:courseName, country:row.country || parts.at(-1) || "", city:parts.length > 1 ? parts[0] : "",
         intake_term:term, priority_level:row.priority_level || "medium", status:"in_progress",
         notes:"", counselor_comments:comments, counselor_id:actor.id, started_by:"counselor",
         status_changed_at:now, created_at:now, updated_at:now,
@@ -106,7 +115,17 @@ export function saveCounselorApplication({ id, actor, aliases, scope, status, co
         type: "info", action_url: "/student/applications", is_read: false, created_at: now,
       }, opts);
     }
-    return {application};
+    // The application row is locked. A retry observes the saved date and cannot alert twice.
+    if (status === "offer_received" && row.status === status && (row.reply_by ?? null) !== application.reply_by) {
+      const university = application.university_name || "Your offer";
+      const detail = application.reply_by ? replyLabel(application.reply_by) : "Reply date cleared";
+      await jsonUpsert("notifications", {
+        id: "offer-date:" + event.id, user_id: student.userId, title: "Offer reply date changed",
+        message: university + " · " + detail, type: "info",
+        action_url: "/student/applications", is_read: false, created_at: now,
+      }, opts);
+    }
+    return {application, statusChanged: row.status !== status};
   });
 }
 
@@ -125,6 +144,8 @@ export function commitApplicationChange(before, next, event) {
 async function persist(client, application, event, opts, studentKeys) {
   if (application.status === "enrolled") refuse(409, "Release 1 ends at offer accepted.");
   if (application.status === "submitted_to_university" && event.from_status !== application.status) {
+    if (!applicationField(application.course_name)) refuse(409, "Enter the course before submission.");
+    if (!applicationField(application.intake_term)) refuse(409, "Enter the intake before submission.");
     await requireApprovedDocuments(client, application);
     application.university_reference = String(event.notes || "").trim();
     if (!application.university_reference) refuse(409, "Enter the university reference or submission note.");

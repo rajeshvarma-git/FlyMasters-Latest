@@ -1,3 +1,4 @@
+import { activeApplication } from "@shared/applicationJourney";
 import { useAdminStore } from "@admin/lib/store";
 import { isConvertedStudent } from "@admin/lib/utils";
 import TabbedHub from "@admin/admin/TabbedHub";
@@ -12,10 +13,7 @@ export default function PipelineHub() {
     <TabbedHub
       tabs={[
         { key: "leads", label: "Leads", count: store.leads.filter((lead) => !isConvertedStudent(lead)).length, element: <Leads /> },
-        // The badge used to show only applications awaiting counselor review, so it read 0 beside a list
-        // of 9 (seen on the live Super Admin screen, 25 Nov 2026). It now shows the total, like Leads,
-        // and the ones to review are shown beside it.
-        { key: "applications", label: "Applications", count: store.applications.length, attention: pending, attentionLabel: "to review", element: <Applications /> },
+        { key: "applications", label: "Applications", count: store.applications.filter(app=>activeApplication(app.status)).length, attention: pending, attentionLabel: "to review", element: <Applications /> },
       ]}
     />
   );

@@ -115,12 +115,16 @@ export function buildApplicationEvent({
  */
 export function applyApplicationStatus(application, status, { comments = "", actor, at }) {
   if (application.status === "withdrawn" && status !== "withdrawn") return { error: "The application was withdrawn." };
+  if (application.status === "rejected" && status !== "rejected" && !comments.trim()) {
+    return { error: "Enter a reason to change an unsuccessful decision." };
+  }
   const check = checkTransition(application, status);
   if (!check.ok) return { error: check.error };
   const next = {
     ...application,
     status,
     counselor_comments: comments,
+    reply_by: status === "offer_received" ? application.reply_by ?? null : null,
     reviewed_by: actor?.id ? String(actor.id) : application.reviewed_by || null,
     reviewed_at: at,
     status_changed_at: status === application.status ? application.status_changed_at || at : at,

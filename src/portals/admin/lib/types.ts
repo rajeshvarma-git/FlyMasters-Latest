@@ -145,6 +145,7 @@ export interface ApplicationRow {
   country: string;
   city: string;
   intake_term: string;
+  reply_by?: string | null;
   priority_level: string;
   status: string;
   notes: string;

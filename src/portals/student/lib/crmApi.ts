@@ -41,6 +41,7 @@ export async function crmGet<T>(path: string): Promise<T> {
 
 /** One item on the checklist a counsellor activated for this student. */
 export type AssignedChecklistItem = {
+  due_date?: string | null;
   upload_allowed: boolean;
   id: string;
   document_type: string;

@@ -1,3 +1,4 @@
+import { replyLabel } from "@shared/documentDue.mjs";
 import {Offer} from '../../../redesign/Review';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
@@ -31,6 +32,7 @@ type Application = {
   status: string;
   priority_level?: string | null;
   application_deadline?: string | null;
+  reply_by?: string | null;
   intake_term?: string | null;
   notes?: string | null;
   counselor_comments?: string | null;
@@ -171,6 +173,7 @@ export function StudentApplications() {
 
           <JourneyBar status={app.status} />
           <Offer status={app.status}/>
+          {app.status === "offer_received" && app.reply_by && <time dateTime={app.reply_by}>{replyLabel(app.reply_by)}</time>}
 
           <div className="rounded-lg border bg-muted/30 p-3 text-sm">
             <p className="font-medium">{info.label}</p>
