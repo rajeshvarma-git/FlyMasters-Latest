@@ -75,7 +75,7 @@ export default function Students() {
       <div className="mb-6 flex items-center gap-3">
         <GraduationCap className="h-6 w-6 text-sky-500" />
         <div>
-          <h1 className="text-2xl font-bold">Students</h1>
+          <h1 className="text-2xl font-bold">Students ({students.length})</h1>
         </div>
       </div>
 

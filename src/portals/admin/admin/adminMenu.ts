@@ -28,12 +28,11 @@ export const menuGroups: MenuGroup[] = [
   { title: "Leads & students", items: [
     { to: "/leads", label: "Leads & applications", roles: OPERATIONS },
     { to: "/alerts", label: "Assign work", roles: OPERATIONS },
-    { to: "/students", label: "Students & counselors", roles: OPERATIONS, also: ["/counselors"] },
+    { to: "/students", label: "Students", roles: OPERATIONS },
     { to: "/documents", label: "Documents to review", roles: OPERATIONS },
   ] },
   { title: "Team", items: [
-    { to: "/team-status", label: "Team status", roles: OPERATIONS },
-    { to: "/telecallers", label: "Telecallers", roles: OPERATIONS },
+    { to: "/staff-directory", label: "Staff", roles: OPERATIONS, also: ["/counselors", "/telecallers"] },
     { to: "/users", label: "Users & logins", roles: OPERATIONS },
     { to: "/transfer-work", label: "Transfer work", roles: ADMIN_ONLY },
     { to: "/branch-coverage", label: "Cover absent manager", roles: OPERATIONS },
@@ -66,7 +65,6 @@ export const menuGroups: MenuGroup[] = [
   { title: "System", items: [
     { to: "/notifications", label: "Send announcement", roles: OPERATIONS },
     { to: "/alert-settings", label: "Alert settings", roles: OPERATIONS },
-    { to: "/deletion-requests", label: "Deletion requests", roles: SUPER_ONLY },
     { to: "/controls", label: "Controls & activity", roles: SUPER_ONLY },
     { to: "/change-history", label: "Change history", roles: OPERATIONS, developerOnly: true },
     { to: "/help", label: "Help", roles: OPERATIONS },
@@ -102,12 +100,27 @@ function under(pathname: string, base: string) {
   return pathname === base || pathname.startsWith(base + "/");
 }
 
+/** Keep old bookmarks working without changing any detail route. */
+export function adminRedirect(path: string, search: string) {
+  const params = new URLSearchParams(search);
+  const view = params.get("view") || params.get("tab");
+  if (path === "/unassigned" || (["/students","/counselors"].includes(path) && view === "assign"))
+    return "/alerts?view=assign";
+  if (path === "/counselors" || (path === "/students" && view === "counselors")) return "/staff-directory?role=counselor";
+  if (path === "/telecallers") return "/staff-directory?role=telecaller";
+  if (path === "/team-status") return "/staff-directory" + search;
+  if (path === "/deletion-requests") return "/controls?tab=approvals";
+  return null;
+}
+
 /**
  * The one menu address that stands for the current page, or null when the page is not in the
  * menu. Detail pages count as their list: /leads/123 is /leads. Never more than one.
  */
 export function activeItem(groups: MenuGroup[], pathname: string, search = "", withDashboard = true): string | null {
   const path = pathname.replace(/\/+$/, "") || "/";
+  const redirect = adminRedirect(path,search);
+  if (redirect) return activeItem(groups,redirect.split("?")[0],"",withDashboard);
   if (path === "/") return withDashboard ? dashboard.to : null;
   for (const group of groups) for (const item of group.items) {
     const [base, query] = item.to.split("?");

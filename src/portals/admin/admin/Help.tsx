@@ -43,7 +43,7 @@ const guides = [
 const faqs = [
   {
     q: "How do I convert a lead to a student?",
-    a: "Open the lead from Leads, review the captured details, then use the convert action. After conversion, assign a country counselor in Students & counselors.",
+    a: "Open the lead from Leads, review the captured details, then use the convert action. After conversion, assign a country counselor in Assign work → Students for counselors.",
   },
   {
     q: "How do I assign a telecaller to a lead?",

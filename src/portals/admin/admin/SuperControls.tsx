@@ -1,3 +1,4 @@
+import DeletionRequests from "@admin/admin/DeletionRequests";
 import { refreshStore } from "@admin/lib/store";
 import { useCallback, useEffect, useState } from "react";
 import { ShieldCheck, ScrollText, Undo2, AlertTriangle } from "lucide-react";
@@ -117,7 +118,7 @@ export default function SuperControls() {
         <p className="mt-1 text-sm text-slate-500">Your switches for what protects the business, and a record of everything that happens. Only you see this.</p>
       </div>
       <div className="flex gap-2">
-        {([["switches", "Switches", ShieldCheck], ["approvals", requests.length ? `Approvals (${requests.length})` : "Approvals", Undo2], ["activity", "Activity log", ScrollText]] as const).map(([k, t, Icon]) => (
+        {([["switches", "Switches", ShieldCheck], ["approvals", requests.length ? `Approvals (${requests.length} transfers)` : "Approvals", Undo2], ["activity", "Activity log", ScrollText]] as const).map(([k, t, Icon]) => (
           <button key={k} onClick={() => setTab(k)} className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium ${tab === k ? "bg-navy-900 text-white" : "bg-white text-slate-600 border border-slate-200"}`}>
             <Icon className="h-4 w-4" /> {t}
           </button>
@@ -167,7 +168,9 @@ export default function SuperControls() {
 
       {tab === "approvals" && (
         <div className="space-y-3">
-          {requests.length === 0 && <Card className="p-5 text-sm text-slate-500">Nothing is waiting for you.</Card>}
+          <DeletionRequests />
+          <h2 className="text-xl font-bold">Transfer requests</h2>
+          {requests.length === 0 && <Card className="p-5 text-sm text-slate-500">No transfer requests are waiting.</Card>}
           {requests.map((r) => (
             <Card key={r.id} className="p-5">
               <p className="font-semibold text-navy-900">Move {r.count} {r.kind === "counseling" ? "student(s)" : "lead(s)"} from {r.from_name} to {r.to_name}</p>
