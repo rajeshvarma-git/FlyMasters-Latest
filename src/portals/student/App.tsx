@@ -37,8 +37,7 @@ const queryClient = new QueryClient();
 
 function MobileShell({ children }: { children: React.ReactNode }) {
   const location = useLocation();
-  // ServiceDetail already renders the public header, including its mobile menu.
-  const showPublicMobile = !location.pathname.startsWith('/services/') && !isPortalRoute(location.pathname) && location.pathname !== '/auth';
+  const showPublicMobile = !isPortalRoute(location.pathname) && location.pathname !== '/auth';
 
   return (
     <>

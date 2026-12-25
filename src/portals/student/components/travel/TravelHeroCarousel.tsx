@@ -1,9 +1,8 @@
-import {publicImage} from '@shared/publicMedia';
-import slide5 from '@student/public/travel-5.jpg';
-import slide4 from '@student/public/travel-4.jpg';
-import slide3 from '@student/public/travel-3.jpg';
-import slide2 from '@student/public/travel-2.png';
 import slide1 from '@student/public/travel-1.jpg';
+import slide2 from '@student/public/travel-2.png';
+import slide3 from '@student/public/travel-3.jpg';
+import slide4 from '@student/public/travel-4.jpg';
+import slide5 from '@student/public/travel-5.jpg';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
@@ -110,15 +109,15 @@ export default function TravelHeroCarousel() {
           className="absolute inset-0"
         >
           {/* Image */}
-          <div
+          <div 
             className="absolute inset-0 bg-cover bg-center"
-            style={{ backgroundImage: `url(${publicImage(slides[currentIndex].image)})` }}
+            style={{ backgroundImage: `url(${slides[currentIndex].image})` }}
           >
             <div className="absolute inset-0 bg-gradient-to-t from-background/95 via-background/50 to-transparent" />
           </div>
 
           {/* Content */}
-          <div className="absolute inset-0 flex flex-col justify-end px-6 pb-16 md:px-16">
+          <div className="absolute inset-0 flex flex-col justify-end p-8 md:p-16">
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -159,18 +158,18 @@ export default function TravelHeroCarousel() {
       </div>
 
       {/* Dots Indicator */}
-      <div className="absolute bottom-1 left-1/2 transform -translate-x-1/2 flex gap-2">
+      <div className="absolute bottom-8 left-1/2 transform -translate-x-1/2 flex gap-2">
         {slides.map((_, index) => (
           <button
-            aria-label={"Show destination "+(index+1)} key={index}
+            key={index} aria-label={"Show destination "+(index+1)}
             onClick={() => {
               setDirection(index > currentIndex ? 1 : -1);
               setCurrentIndex(index);
             }}
-            className={`min-w-12 min-h-12 grid place-items-center rounded-full transition-all ${
-              index === currentIndex
-                ? 'bg-primary'
-                : 'bg-muted-foreground/30 hover:bg-muted-foreground/50'
+            className={`h-2 rounded-full transition-all ${
+              index === currentIndex 
+                ? 'w-8 bg-primary' 
+                : 'w-2 bg-muted-foreground/30 hover:bg-muted-foreground/50'
             }`}
           />
         ))}
