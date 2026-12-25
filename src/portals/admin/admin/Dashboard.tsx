@@ -9,9 +9,9 @@ import { counselorLabel, displayName, isConvertedStudent, openLeadNeedsOwner, te
 import { Badge } from "@admin/components/ui/Badge";
 import { Card } from "@admin/components/ui/Card";
 import { HR_ENABLED } from "@shared/lib/features";
-import { buildEmployeeRows, unit } from "@admin/lib/employeeWorkload";
+import { buildEmployeeRows } from "@admin/lib/employeeWorkload";
 
-import { RoutingPanel } from "../components/BranchRouting";
+import { Handovers, RoutingPanel } from "../components/BranchRouting";
 export default function Dashboard() {
   const store = useAdminStore();
   const staffLabel = (id?: string) => {
@@ -38,7 +38,7 @@ export default function Dashboard() {
   const stats = [
     { label: "Leads", value: leads.length, icon: PhoneCall, to: "/leads?owner=all" },
     { label: "Students", value: students.length, icon: GraduationCap, to: "/students" },
-    { label: "Need counselor", value: unassignedCounselor.length, icon: Target, to: "/students?view=assign" },
+    { label: "Need counselor", value: unassignedCounselor.length, icon: Target, to: "/alerts?view=assign" },
     { label: "Converted this month", value: convertedThisMonth, icon: GraduationCap, to: "/students?converted=month" },
     { label: "Docs to review", value: pendingDocs.length, icon: FileText, to: "/documents?status=uploaded" },
     { label: "Applications to review", value: pendingApps.length, icon: BookOpen, to: "/leads?view=applications&status=needs_review" },
@@ -62,9 +62,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {!!store.assignmentActivity?.length && (
-        <details className="mb-4 rounded-xl border bg-white p-4">
-          <summary className="cursor-pointer font-semibold">Recent assignments and handoffs</summary>
+      <Handovers>{!!store.assignmentActivity?.length && (
           <ol className="max-h-72 divide-y overflow-auto">
             {store.assignmentActivity.map(event => {
               const lead = store.leads.find(row => row.id === event.entity_id);
@@ -75,8 +73,7 @@ export default function Dashboard() {
               </li>;
             })}
           </ol>
-        </details>
-      )}
+      )}</Handovers>
       {exceptions.length > 0 && (
         <Card className="mb-4 border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
           <strong>Super Admin assignments · {exceptions.length} unread</strong>
@@ -134,34 +131,13 @@ export default function Dashboard() {
 
         <Card className="p-5">
           <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-semibold">Employees ({employees.length})</h2>
-            <Link to="/team-status" className="-my-1 py-1 text-sm text-sky-600">View all</Link>
+            <h2 className="font-semibold">Calling and counseling staff ({employees.length})</h2>
+            <Link to="/staff-directory" className="-my-1 py-1 text-sm text-sky-600">View all</Link>
           </div>
-          <p className="mb-3 text-xs text-slate-500">
-            Leads and students each person holds
-            {HR_ENABLED ? ` · ${clockedIn.length} clocked in` : ""}
+          <p className="text-sm text-slate-600">
+            {employees.reduce((n,row)=>n+row.leads,0)} leads · {employees.reduce((n,row)=>n+row.students,0)} students
+            {HR_ENABLED ? " · "+clockedIn.length+" clocked in" : ""}
           </p>
-          <div className="space-y-3">
-            {employees.slice(0, 10).map((row) => (
-              <div key={row.id} className="flex items-center justify-between gap-3 rounded-xl border px-3 py-2">
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">
-                    {row.name}
-                    {row.suspended && <span className="ml-2 text-xs font-normal text-rose-600">access suspended</span>}
-                  </p>
-                  <p className="truncate text-xs text-slate-500">{row.details}</p>
-                </div>
-                <div className="shrink-0 text-right text-sm font-semibold leading-tight text-navy-900">
-                  <p>{row.leads} <span className="text-xs font-normal text-slate-500">{unit(row.leads, "lead")}</span></p>
-                  {/* A telecaller only handles leads, so their row shows no student count. */}
-                  {row.isCounselor && (
-                    <p>{row.students} <span className="text-xs font-normal text-slate-500">{unit(row.students, "student")}</span></p>
-                  )}
-                </div>
-              </div>
-            ))}
-            {employees.length === 0 && <p className="text-sm text-slate-500">No employees yet.</p>}
-          </div>
         </Card>
       </div>
     </div>

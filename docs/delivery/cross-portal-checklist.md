@@ -241,3 +241,10 @@ Use it **before a batch** to compare the branch, baseline, evidence and affected
 
 
 25 Dec · S20 / T09 · c29a012 · Check opt-in Word uploads, PDF-only refusal and counselor download in both branches. Local checks passed, hosted QA pending.
+
+
+### Admin consolidation
+
+25 Dec 2026 · 847cceb · Admin consolidation, pending review. Staff combines working status and workload. Assign work includes both queues. Super Admin reviews deletion requests in Controls & activity → Approvals.
+
+Hosted check pending for Hyderabad and Vizag. Follow old bookmarks and verify role filters, profile links, both queues, handovers and Super Admin approvals.

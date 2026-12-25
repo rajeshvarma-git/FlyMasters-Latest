@@ -3,8 +3,9 @@ const BranchCoverage = lazy(() => import("@admin/admin/BranchCoverage"));
 import { RequireAuth } from "@admin/components/RequireAuth";
 const CaseInbox = lazy(() => import("@shared/components/CaseInbox"));
 import RedirectToStaffSignIn from "@shared/RedirectToStaffSignIn";
-import { Navigate, Route, Routes, useSearchParams } from "react-router-dom";
-import { AuthProvider } from "@admin/context/AuthContext";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { adminRedirect } from "@admin/admin/adminMenu";
+import { AuthProvider, useAuth } from "@admin/context/AuthContext";
 const Auth = lazy(() => import("@admin/pages/Auth"));
 import NotFound from "@admin/pages/NotFound";
 import AdminLayout from "@admin/admin/AdminLayout";
@@ -12,14 +13,20 @@ const Dashboard = lazy(() => import("@admin/admin/Dashboard"));
 const LeadAlerts = lazy(() => import("@admin/admin/Leadalerts"));
 const PipelineHub = lazy(() => import("@admin/admin/PipelineHub"));
 const TransferWork = lazy(() => import("@admin/admin/TransferWork"));
-const PeopleHub = lazy(() => import("@admin/admin/PeopleHub"));
+const Students = lazy(() => import("@admin/admin/Students"));
 const TeamStatus = lazy(() => import("@admin/admin/TeamStatus"));
 
-/** The old Counselors menu entry now lives inside Students & Counselors; keep old links working. */
-function CounselorsRedirect() {
-  const [params] = useSearchParams();
-  return <Navigate to={params.get("tab") === "assign" ? "/students?view=assign" : "/students?view=counselors"} replace />;
+function DirectoryRedirect() {
+  const {pathname,search} = useLocation();
+  const target = adminRedirect(pathname.replace(/\/+$/, ""),search);
+  return target ? <Navigate to={target} replace /> : <Students />;
 }
+
+function ControlsRoute() {
+  const {user} = useAuth();
+  return user?.role === "super_admin" ? <SuperControls /> : <Navigate to="/" replace />;
+}
+
 const LeadDetail = lazy(() => import("@admin/admin/Leaddetail"));
 const CounselorDetail = lazy(() => import("@admin/admin/Counselordetail"));
 const StudentDetail = lazy(() => import("@admin/admin/Studentdetail"));
@@ -44,10 +51,8 @@ const CommsLog = lazy(() => import("@admin/admin/CommsLog"));
 const ChatSupervision = lazy(() => import("@admin/admin/ChatSupervision"));
 const Escalations = lazy(() => import("@admin/admin/Escalations"));
 const ChangeHistory = lazy(() => import("@admin/admin/ChangeHistory"));
-const DeletionRequests = lazy(() => import("@admin/admin/DeletionRequests"));
 const SuperControls = lazy(() => import("@admin/admin/SuperControls"));
 const Notifications = lazy(() => import("@admin/admin/Notifications"));
-const Telecallers = lazy(() => import("@admin/admin/Telecallers"));
 const TelecallerDetail = lazy(() => import("@admin/admin/TelecallerDetail"));
 const Help = lazy(() => import("@admin/admin/Help"));
 import { HR_ENABLED } from "@shared/lib/features";
@@ -76,8 +81,8 @@ export default function App() {
               <Route path="alerts" element={<LeadAlerts />} />
               <Route path="leads" element={<PipelineHub />} />
               <Route path="leads/:id" element={<LeadDetail />} />
-              <Route path="unassigned" element={<Navigate to="/students?view=assign" replace />} />
-              <Route path="students" element={<PeopleHub />} />
+              <Route path="unassigned" element={<DirectoryRedirect />} />
+              <Route path="students" element={<DirectoryRedirect />} />
               <Route path="students/:id" element={<StudentDetail />} />
               <Route path="documents" element={<Documents />} />
               <Route path="applications" element={<Navigate to="/leads?view=applications" replace />} />
@@ -90,7 +95,7 @@ export default function App() {
               <Route path="branches" element={<Branches />} />
               <Route path="partners" element={<Partners />} />
               <Route path="finance" element={<Finance />} />
-              <Route path="counselors" element={<CounselorsRedirect />} />
+              <Route path="counselors" element={<DirectoryRedirect />} />
               <Route path="counselors/:id" element={<CounselorDetail />} />
               <Route path="hr" element={<HR />} />
               <Route path="universities" element={<Universities />} />
@@ -109,12 +114,13 @@ export default function App() {
               <Route path="supervision" element={<ChatSupervision />} />
               <Route path="escalations" element={<Escalations />} />
               <Route path="change-history" element={<ChangeHistory />} />
-              <Route path="deletion-requests" element={<DeletionRequests />} />
-              <Route path="controls" element={<SuperControls />} />
+              <Route path="deletion-requests" element={<DirectoryRedirect />} />
+              <Route path="controls" element={<ControlsRoute />} />
               <Route path="notifications" element={<Notifications />} />
-              <Route path="team-status" element={<TeamStatus />} />
+              <Route path="team-status" element={<DirectoryRedirect />} />
+              <Route path="staff-directory" element={<TeamStatus />} />
               <Route path="transfer-work" element={<TransferWork />} />
-              <Route path="telecallers" element={<Telecallers />} />
+              <Route path="telecallers" element={<DirectoryRedirect />} />
               <Route path="telecallers/:id" element={<TelecallerDetail />} />
               <Route path="help" element={<Help />} />
               <Route path="health" element={<Navigate to="/help" replace />} />

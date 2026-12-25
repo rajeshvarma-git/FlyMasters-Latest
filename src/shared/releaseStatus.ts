@@ -21,22 +21,23 @@ function group(roles:Portal[], rows:string, status:Status="live", reason="", fla
 group(staff,"/staff|Staff sign-in|Authenticate and open the assigned portal.");
 group(ops,`
 /|Dashboard|Review branch workload and activity.
-/alerts|Lead alerts|Find leads waiting for an owner.
+/alerts|Assign work|Assign leads to telecallers and students to counselors.
+/staff-directory|Staff|Filter the team by role, branch and working status and open profiles.
 /leads|Leads|Filter and assign calling work.
 /leads/:id|Lead detail|Record calls and follow-ups.
 /unassigned|Unassigned students|Open pending counselor assignments.
-/students?view=assign|Assign counselor|Give a student a primary counselor.
+/students?view=assign|Assign counselor|Redirect to the student queue in Assign work.
 /students?view=counselors|Counselor roster|Inspect counselor workloads.
-/counselors|Counselors|Open the counselor roster.
+/counselors|Counselors|Redirect to Staff filtered by counselor.
 /counselors/:id|Counselor detail|Review assigned students and workload.
-/telecallers|Telecallers|View the calling team.
+/telecallers|Telecallers|Redirect to Staff filtered by calling role.
 /telecallers/:id|Caller detail|Inspect calls and transfers.
 /shortlists|Shortlists|Inspect student choices and consent.
 /chat|Chat monitor|Read permitted conversations.
 /student-chat|Student chats|Handle student questions.
 /ai-chat|Advisor chat|Inspect advisor conversations.
 /notifications|Notifications|Read account updates.
-/team-status|Team status|Check team activity.
+/team-status|Team status|Redirect to Staff.
 
 /universities|Universities|Manage the university catalogue.
 /checklists|Checklist setup shortcut|Open document setup.
@@ -66,7 +67,7 @@ group(managers,`
 group(managers,"/checklist-builder|Country checklists|Build and version country requirements.","live","")
 group(managers,"/automation|Automation|Configure event-based communication.","live","")
 group(["super_admin"],`
-/deletion-requests|Deletion requests|Review deadlines and approve permanent student erasure.
+/deletion-requests|Deletion requests|Review erasure requests under Controls & activity → Approvals.
 /controls|Controls and activity|Manage protected switches and inspect audits.
 `)
 group(["counselor"],`

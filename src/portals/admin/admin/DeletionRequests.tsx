@@ -19,7 +19,7 @@ export default function DeletionRequests(){
     finally{setBusy(false);}
   }
   return <section className="space-y-4">
-    <h1 className="text-2xl font-bold">Deletion requests</h1>
+    <h2 className="text-xl font-bold">Deletion requests</h2>
     <p>Approve within 30 days. Approval permanently removes the student account and files.</p>
     <button disabled={busy} className="underline" onClick={()=>void load()}>Refresh</button>
     <p role="status">{message}</p>

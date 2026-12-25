@@ -1,10 +1,11 @@
+import { useSearchParams } from "react-router-dom";
 import { useEffect, useMemo, useState } from "react";
 import { AlarmClock } from "lucide-react";
 import { api } from "@admin/lib/api";
 import { refreshStore, useAdminStore } from "@admin/lib/store";
 import {
   displayName,
-  initials,
+  initials, telecallerLabel,
   isConvertedStudent,
   isWhatsAppLead,
   leadNeedsAssignment,
@@ -32,10 +33,29 @@ function ageLabel(hours: number | null) {
   return `${Math.floor(hours / 24)}d ${Math.round(hours % 24)}h`;
 }
 
+const SLA_DAYS = 2;
+
+function daysWaiting(student: Lead) {
+  const since = student.conversion_date || student.created_at;
+  if (!since) return 0;
+  const ms = Date.now() - new Date(since).getTime();
+  if (Number.isNaN(ms) || ms < 0) return 0;
+  return Math.floor(ms / 86400000);
+}
+
+function waitingLabel(days: number) {
+  if (days === 0) return "Converted today";
+  if (days === 1) return "Waiting 1 day";
+  return `Waiting ${days} days`;
+}
+
 export default function LeadAlerts() {
   const store = useAdminStore();
   const offer = offerableTo(useAuth().user?.role === "super_admin");
-  const [assignMode, setAssignMode] = useState<"telecaller" | "counselor">("telecaller");
+  const [params,setParams] = useSearchParams();
+  const assignMode = params.get("view")==="assign" ? "counselor" : "telecaller";
+  const [selected,setSelected] = useState<string[]>([]);
+  const [busy,setBusy] = useState(false);
   const [telecallerId, setTelecallerId] = useState("");
   const [counselorId, setCounselorId] = useState("");
   // Leads whose assign is still saving: the row stays on screen, with its own loading state.
@@ -72,7 +92,7 @@ export default function LeadAlerts() {
 
   const queues = useMemo(() => ({
     telecaller: pending.filter(lead => !isConvertedStudent(lead)),
-    counselor: pending.filter(isConvertedStudent),
+    counselor: pending.filter(isConvertedStudent).sort((a,b)=>daysWaiting(b)-daysWaiting(a)),
   }), [pending]);
   const waiting = queues[assignMode];
 
@@ -88,6 +108,27 @@ export default function LeadAlerts() {
 
   const selectedAssignee = assignMode === "telecaller" ? telecallerId : counselorId;
 
+  const load = (id: string) =>
+    store.leads.filter((lead) => isConvertedStudent(lead) && lead.assigned_counselor_id === id).length;
+
+  const assign = async (ids: string[], targetId: string) => {
+    if (!ids.length || !targetId) return;
+    setBusy(true);
+    setError("");
+    try {
+      const result = await api<{count:number; skipped:{message:string}[]}>( "/leads/bulk-assign", { method: "POST", body: { ids, counselorId: targetId } });
+      setToast("Assigned " + result.count);
+      if(result.skipped.length) setError(result.skipped.length + " skipped. " + result.skipped[0].message);
+      setSelected([]);
+      await refreshStore();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not assign. Try again.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const chosen = queues.counselor.filter(row=>selected.includes(row.id)).map(row=>row.id);
   const assignLead = async (lead: Lead) => {
     const mode = assignMode;
     const assigneeId = mode === "telecaller" ? telecallerId : counselorId;
@@ -141,7 +182,7 @@ export default function LeadAlerts() {
             <button
               key={mode}
               type="button"
-              onClick={() => setAssignMode(mode)}
+              onClick={() => setParams(mode==="counselor" ? {view:"assign"} : {})}
               className={`rounded-lg px-4 py-2 text-sm font-medium capitalize ${
                 assignMode === mode ? "bg-navy-900 text-white" : "bg-slate-100 text-slate-600 hover:bg-slate-200"
               }`}
@@ -167,7 +208,7 @@ export default function LeadAlerts() {
               <option value="">Choose counselor</option>
               {store.counselors.filter(offer).map((row) => (
                 <option key={row.id} value={row.id}>
-                  {displayName(row.first_name, row.last_name, row.email)} · Counsellor{suspendedLabel(row)}
+                  {displayName(row.first_name, row.last_name, row.email)} · Counsellor{suspendedLabel(row)} · {load(row.id)} students
                   {row.specializations?.length ? ` · ${row.specializations.join(", ")}` : ""}
                 </option>
               ))}
@@ -176,6 +217,11 @@ export default function LeadAlerts() {
         </div>
       </Card>
 
+      {assignMode==="counselor" && <div className="mb-4 flex flex-wrap items-center gap-3">
+        <span>{waiting.filter(row=>daysWaiting(row)>=SLA_DAYS).length} waiting {SLA_DAYS}+ days</span>
+        <Button disabled={busy || !!Object.keys(assigning).length || !chosen.length || !counselorId}
+          onClick={()=>void assign(chosen,counselorId)}>Assign selected ({chosen.length})</Button>
+      </div>}
       {whatsappWaiting.length > 0 && (
         <Card className="mb-4 overflow-hidden border-emerald-200">
           <p className="border-b border-emerald-100 bg-emerald-50 px-4 py-3 text-sm font-bold text-emerald-900">
@@ -226,13 +272,19 @@ export default function LeadAlerts() {
               className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-4 py-3 last:border-b-0"
             >
               <div className="flex min-w-0 items-center gap-3">
+                {assignMode==="counselor" && <input type="checkbox" disabled={busy} checked={selected.includes(lead.id)}
+                  aria-label={"Select "+displayName(lead.first_name,lead.last_name,lead.email)}
+                  onChange={()=>setSelected(ids=>ids.includes(lead.id)?ids.filter(id=>id!==lead.id):[...ids,lead.id])}/>}
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-navy-900 text-xs font-bold text-white">
                   {initials(lead.first_name, lead.last_name, lead.email)}
                 </span>
                 <div className="min-w-0">
                   <p className="font-semibold">{displayName(lead.first_name, lead.last_name, lead.email)}</p>
                   <p className="text-xs text-slate-500">
-                    {(lead.preferred_countries || []).join(", ") || "No country"} · {sourceLabel} · needs an owner, waiting {ageLabel(hours)}
+                    {(lead.preferred_countries || []).join(", ") || "No country"} · {sourceLabel} · {assignMode==="telecaller" ? "waiting "+ageLabel(hours) : <>
+                      {lead.field_of_interest || "No field"} · Converted by {lead.convertedByName || telecallerLabel(store.telecallers,lead.converted_by_super_admin_id || lead.converted_by_telecaller_id)} ·{" "}
+                      <span className={daysWaiting(lead)>=SLA_DAYS?"text-red-700":""}>{waitingLabel(daysWaiting(lead))}</span>
+                    </>}
                   </p>
                 </div>
               </div>
@@ -241,7 +293,7 @@ export default function LeadAlerts() {
                 {isWhatsAppLead(lead) && <Badge value="whatsapp" className="normal-case" />}
                 <Button
                   size="sm"
-                  disabled={Boolean(assigning[lead.id]) || !selectedAssignee}
+                  disabled={busy || Boolean(assigning[lead.id]) || !selectedAssignee}
                   onClick={() => void assignLead(lead)}
                 >
                   {assigning[lead.id] ? "Assigning…" : `Assign ${assignMode}`}

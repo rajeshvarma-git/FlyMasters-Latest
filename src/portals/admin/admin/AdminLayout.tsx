@@ -29,7 +29,6 @@ import {
   LogOut,
   Menu,
   Plane,
-  Phone,
   PhoneCall,
   Shield,
   ShieldCheck,
@@ -54,13 +53,13 @@ import { useFeature } from "@shared/ReleaseUI";
 const icons: Record<string, typeof Shield> = {
   "/": LayoutDashboard,
   "/leads": PhoneCall, "/alerts": AlarmClock, "/students": GraduationCap, "/documents": FileCheck2,
-  "/team-status": Activity, "/telecallers": Phone, "/users": Users, "/transfer-work": ArrowRightLeft, "/branch-coverage": Building2,
+  "/staff-directory": Activity, "/users": Users, "/transfer-work": ArrowRightLeft, "/branch-coverage": Building2,
   "/branches": Building2, "/partners": Handshake,
   "/hr?tab=leave": Wallet, "/hr?tab=attendance": CalendarDays,
   "/student-chat": Eye, "/supervision": Eye, "/escalations": Flag,
   "/templates": MessageSquareText, "/automation": Workflow, "/comms-log": ScrollText, "/knowledge": BookOpen,
   "/universities": Plane, "/documents-master": FileText, "/checklist-builder": ClipboardList, "/statuses": ListChecks,
-  "/notifications": Bell, "/alert-settings": BellRing, "/deletion-requests": ShieldCheck, "/controls": ShieldCheck,
+  "/notifications": Bell, "/alert-settings": BellRing, "/controls": ShieldCheck,
   "/change-history": History, "/help": HelpCircle,
 };
 
@@ -106,7 +105,7 @@ export default function AdminLayout() {
   const current = activeItem(menu, location.pathname, location.search, withDashboard);
   // Tied to the address, never to the label, so a renamed item keeps its count.
   const counts: Counts = {
-    "/alerts": noTelecaller, "/students": unassigned, "/documents": pendingDocs,
+    "/alerts": noTelecaller + unassigned, "/documents": pendingDocs,
     "/student-chat": unreadChats, "/hr?tab=leave": pendingLeave,
   };
   // The group of the current page opens by itself, also after a refresh or Back. One open at a time.

@@ -12,14 +12,25 @@ Read this file first. Detailed history stays in [README.md](README.md) (changelo
 | Item | Value |
 |---|---|
 | Production URL | https://flymasters-latest-production.up.railway.app |
-| Main | f7f4dee · PR #76 merged. Owner reports live. |
-| Development | fix/step-5-applications-journey · f86c48b · [Step 5 evidence](evidence.md#step-5-applications-and-journey) · review pending |
+| Main | b75ef16 · PRs #77–#82 merged. Owner reports live. |
+| Development | feat/admin-merge-repeats · 847cceb · [Admin consolidation](evidence.md#admin-consolidation) pending review |
 | Student and public redesign | Merged in #64, #67, #68 and #71 |
 | Launch | **HOLD** · prior target 25 Dec 2026, 10:00 IST — web portals + signed Android APK download link |
 | Not in this launch | Google Play / App Store listing, iOS app (January) |
 | Catalogue in production | 11 countries · 2,475 universities · 189,899 programs |
 | Database | 3.5 GB of 4.7 GB volume (76%) — **action needed** |
 | Backups | Unverified. Hold cleanup, repairs and sign-off until a restore is verified. |
+
+### Merged through 25 Dec 2026
+
+| PR | Main commit | Delivered |
+|---|---|---|
+| #77 | 6a39483 | BUG-45 · Unknown student links show Page not found. |
+| #78 | 7990f89 | Step 5 · Applications, offer reply dates and one actionable next step. |
+| #79 | 6e29af5 | BUG-129 · Document review notices use complete sentences. |
+| #80 | 28b8c53 | Word uploads for document types that allow them. |
+| #81 | 0514e72 | Removed unused code. |
+| #82 | b75ef16 | Collapsible Admin navigation. |
 
 ## 2. Team, roles and chats
 
@@ -89,7 +100,8 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | Step 1 | Branches and dates · BUG-39, 43, 44, 64, 96, 105, 40 and 134 | Local 1,290/1,290 · both builds | bd5cbea, bf775ac, 9ad0fd7 | Merged #74 · production inventory and live checks tracked separately |
 | PR #75 carry-over | Contact review decisions and erasure | 1,303/1,303 · HYD and VZG · both builds | dd9bfce | Merged in PR #75. |
 | Step 4 | Documents and checklists · BUG-51, 74, 100, 31, 34, 104 | 1,313/1,313 | f7f4dee | PR #76 merged, owner reports live. |
-| Step 5 | Applications · BUG-30, 56, 65, 81, 82 · reply dates and next action | 1,320/1,320 · typecheck and both builds passed | f86c48b | PR #78 re-review and hosted QA pending. |
+| Step 5 | Applications · BUG-30, 56, 65, 81, 82 · reply dates and next action | 1,320/1,320 · typecheck and both builds passed | f86c48b | Merged #78. Hosted QA pending. |
+| Admin consolidation | Staff, Assign work, dashboard activity and Approvals | 1,345/1,345 · typecheck and both builds passed | 847cceb | Review pending. |
 | Step 2 | BUG-48, BUG-52, BUG-67, BUG-25 server | Local 1,301/1,301 · Chrome 12/12 · typecheck and both builds | 3b08dfa | PR #75 merged, device and delivery QA pending. Public form wiring belongs to Step 3. |
 | FINAL-LAUNCH | Recovery availability and matched programme | Local 1,246/1,246 across two suites, 159 browser checkpoints | Merged #72 · 8ad3760 | [Evidence](evidence.md#final-launch) |
 | OPS-B and JOURNEY-9 | Restore, rollback, regression and client acceptance | Open | [Launch gates](GO-NO-GO.md) | Hold |
@@ -106,7 +118,7 @@ In Controls → Approvals and Branch Head → Recent handovers, show the student
 
 25 Dec · PR #78 review now requires one actionable task. Locked documents are excluded. Each reply-date edit sends one student alert.
 
-25 Dec · Step 5 includes offer reply dates and next-action ordering by request. No migration or historical edits. Pending review, hosted T08 and owner sign-off.
+25 Dec · Step 5 includes offer reply dates and next-action ordering by request. No migration or historical edits. Merged #78. Hosted T08 and owner sign-off pending.
 
 25 Dec · Step 4 rebased onto PR #75 after review changes merged. Global checklists still require manual activation. Client lists (BUG-54) and Low items BUG-14 and BUG-85 remain pending.
 
@@ -285,4 +297,4 @@ Review fix/qa-bugs from 77180ec. Confirm the delayed cross-tab logout and stale 
 
 ## Word upload repair · 25 Dec 2026
 
-Separate branch fix/word-uploads from f7f4dee. [c29a012 evidence](evidence.md#word-uploads). Word formats remain opt-in. No review policy change. Review and hosted T09 pending.
+Separate branch fix/word-uploads from f7f4dee. [c29a012 evidence](evidence.md#word-uploads). Word formats remain opt-in. No review policy change. Merged #80. Hosted T09 pending.

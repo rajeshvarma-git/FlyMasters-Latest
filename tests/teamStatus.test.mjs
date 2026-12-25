@@ -191,3 +191,20 @@ test("GET /api/team-status/:id: Super Admin opens any of the four roles", async 
     }
   });
 });
+
+test("Staff roster and details respect each viewer in Hyderabad and Vizag", async () => {
+  await withWorld({accounts},async()=>{
+    for (const [branch,local,remote] of [[A,'c1','c2'],[B,'c2','c1']]) {
+      for (const role of ['admin','branch_head','super_admin']) {
+        const global=role==='super_admin';
+        const scope=global?everything:only(branch);
+        const list=await call(LIST,{scope,role});
+        assert.ok(list.body.employees.some(e=>e.id===local));
+        assert.equal(list.body.employees.some(e=>e.id===remote),global);
+        assert.equal((await call(ONE,{scope,role,params:{id:local}})).code,200);
+        const other=await call(ONE,{scope,role,params:{id:remote}});
+        assert.ok(global?other.code===200:[403,404].includes(other.code));
+      }
+    }
+  });
+});

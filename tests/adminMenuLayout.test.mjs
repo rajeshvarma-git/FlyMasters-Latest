@@ -68,7 +68,7 @@ test("headings are real buttons with aria-expanded, and only the current page's 
 });
 
 test("exactly one item is highlighted, and Leave and Attendance never both", () => {
-  const cases = { "/": "/", "/leads/abc": "/leads", "/counselors/c1": "/students", "/documents": "/documents", "/documents-master": "/documents-master",
+  const cases = { "/": "/", "/leads/abc": "/leads", "/counselors/c1": "/staff-directory", "/documents": "/documents", "/documents-master": "/documents-master",
     "/hr": "/hr?tab=leave", "/hr?tab=leave": "/hr?tab=leave", "/hr?tab=attendance": "/hr?tab=attendance", "/alert-settings": "/alert-settings" };
   for (const [location, href] of Object.entries(cases)) assert.deepEqual(open(location).current, [href], location);
   assert.deepEqual(open("/shortlists").current, []);
@@ -98,8 +98,8 @@ test("only a super admin gets Send test error, deletion requests and controls", 
 test("counts follow the address and a closed group shows its total", () => {
   // In the open group each item shows its own count.
   const inside = open("/leads");
-  assert.equal(inside.count("/alerts"), 2);
-  assert.equal(inside.count("/students"), 3);
+  assert.equal(inside.count("/alerts"), 5);
+  assert.equal(inside.count("/students"), 0);
   assert.equal(inside.count("/documents"), 2);
   assert.equal(inside.count("/leads"), 0);
   assert.equal(inside.groups.find((group) => group.title === "Leads & students").total, 0, "an open group shows no total of its own");

@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
-  activeItem, dashboard, groupOf, groupTotal, hrTab, menuGroups, openAfterMove, showsDashboard, visibleGroups,
+  adminRedirect, activeItem, dashboard, groupOf, groupTotal, hrTab, menuGroups, openAfterMove, showsDashboard, visibleGroups,
 } from "../src/portals/admin/admin/adminMenu";
 
 const see = (role: string, extra: Partial<{ hrLive: boolean; developer: boolean }> = {}) => {
@@ -14,13 +14,13 @@ const see = (role: string, extra: Partial<{ hrLive: boolean; developer: boolean 
   return { groups, pages: [...pages].sort() };
 };
 
-// What each role saw in the menu before this change (AdminLayout.tsx at 6a39483).
-const branchHead = ["/", "/alerts", "/leads", "/telecallers", "/students", "/team-status", "/branch-coverage", "/users", "/partners",
+// Consolidated destinations keep the same operational roles.
+const branchHead = ["/", "/alerts", "/leads", "/staff-directory", "/students", "/branch-coverage", "/users", "/partners",
   "/hr", "/universities", "/documents-master", "/comms-log", "/student-chat", "/notifications", "/alert-settings", "/help"];
 const admin = [...branchHead, "/transfer-work", "/branches", "/checklist-builder", "/statuses", "/templates", "/knowledge",
   "/automation", "/supervision", "/escalations"];
 const before: Record<string, string[]> = {
-  accountant: ["/hr"], branch_head: branchHead, admin, super_admin: [...admin, "/deletion-requests", "/controls"],
+  accountant: ["/hr"], branch_head: branchHead, admin, super_admin: [...admin, "/controls"],
 };
 
 test("every role sees what it saw before, plus Documents to review for the roles that page allows", () => {
@@ -54,14 +54,14 @@ test("a group with no visible items is hidden, and the accountant has one group"
 test("names, order and addresses are the agreed ones, and no address is used twice", () => {
   const flat = menuGroups.map((group) => group.title + ": " + group.items.map((item) => item.label + " " + item.to).join("; "));
   assert.deepEqual(flat, [
-    "Leads & students: Leads & applications /leads; Assign work /alerts; Students & counselors /students; Documents to review /documents",
-    "Team: Team status /team-status; Telecallers /telecallers; Users & logins /users; Transfer work /transfer-work; Cover absent manager /branch-coverage",
+    "Leads & students: Leads & applications /leads; Assign work /alerts; Students /students; Documents to review /documents",
+    "Team: Staff /staff-directory; Users & logins /users; Transfer work /transfer-work; Cover absent manager /branch-coverage",
     "Branches & partners: Branches /branches; Agents & freelancers /partners",
     "HR: Leave /hr?tab=leave; Attendance /hr?tab=attendance",
     "Chats: Student chats /student-chat; Chat supervision /supervision; Reported chats /escalations",
     "Messages & AI: Message templates /templates; Automation /automation; Delivery log /comms-log; AI answers /knowledge",
     "Setup: Universities /universities; Documents setup /documents-master; Country checklists /checklist-builder; Status words /statuses",
-    "System: Send announcement /notifications; Alert settings /alert-settings; Deletion requests /deletion-requests; Controls & activity /controls; Change history /change-history; Help /help",
+    "System: Send announcement /notifications; Alert settings /alert-settings; Controls & activity /controls; Change history /change-history; Help /help",
   ]);
   const all = menuGroups.flatMap((group) => group.items.map((item) => item.to));
   assert.equal(new Set(all).size, all.length);
@@ -82,8 +82,8 @@ const at = (pathname: string, search = "") => activeItem(everyone, pathname, sea
 test("exactly one item stands for the page, and detail pages count as their list", () => {
   const expected: [string, string, string | null][] = [
     ["/", "", "/"], ["/leads", "", "/leads"], ["/leads", "?view=applications", "/leads"], ["/leads/abc-123", "", "/leads"],
-    ["/students", "?view=assign", "/students"], ["/students/s1", "?tab=documents", "/students"], ["/counselors/c1", "", "/students"],
-    ["/telecallers/t1", "", "/telecallers"], ["/documents", "", "/documents"], ["/documents-master", "", "/documents-master"],
+    ["/students", "?view=assign", "/alerts"], ["/students/s1", "?tab=documents", "/students"], ["/counselors/c1", "", "/staff-directory"],
+    ["/telecallers/t1", "", "/staff-directory"], ["/documents", "", "/documents"], ["/documents-master", "", "/documents-master"],
     ["/alerts", "", "/alerts"], ["/alert-settings", "", "/alert-settings"], ["/branches", "", "/branches"],
     ["/branch-coverage", "", "/branch-coverage"], ["/student-chat", "", "/student-chat"], ["/students/", "", "/students"],
     ["/hr", "", "/hr?tab=leave"], ["/hr", "?tab=leave", "/hr?tab=leave"], ["/hr", "?tab=attendance", "/hr?tab=attendance"],
@@ -136,4 +136,23 @@ test("counts belong to addresses and a closed group shows the total of what the 
   assert.equal(total("accountant", "HR"), 1);
   assert.equal(total("admin", "Team"), 0);
   assert.equal(groupTotal({ title: "x", items: [] }, counts), 0);
+});
+
+test("retired Admin addresses redirect to one working destination without redirecting detail pages",()=>{
+  for (const [url,target] of [
+    ["/students?view=counselors","/staff-directory?role=counselor"],
+    ["/counselors","/staff-directory?role=counselor"],
+    ["/telecallers","/staff-directory?role=telecaller"],
+    ["/team-status","/staff-directory"],
+    ["/students?view=assign","/alerts?view=assign"],
+    ["/counselors?tab=assign","/alerts?view=assign"],
+    ["/unassigned","/alerts?view=assign"],
+    ["/deletion-requests","/controls?tab=approvals"],
+  ]){
+    const old=new URL(url,"https://qa.invalid");
+    assert.equal(adminRedirect(old.pathname,old.search),target);
+    const current=new URL(target,old);
+    assert.equal(adminRedirect(current.pathname,current.search),null);
+  }
+  for(const path of ["/students/s1","/telecallers/t1","/counselors/c1"]) assert.equal(adminRedirect(path,""),null);
 });

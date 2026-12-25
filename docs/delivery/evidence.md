@@ -1192,3 +1192,23 @@ Final verification with clean npm ci, Node 20.20.2 and NODE_ENV=test passed 1,15
 
 Admin setup → counselor request → student raw or JSON upload → document save → assigned counselor file retrieval. Synthetic DOC header and DOCX archive fixtures returned identical bytes. Checked normal MIME, octet-stream, unrelated archives, mismatched extensions and prohibited request types. Existing 20 MB cap retained. No desktop Word rendering or production access. Hosted review and client acceptance pending.
 Node 20 passed 1,222 suite and 92 student tests with zero skips. Typecheck and both builds passed.
+
+
+## Admin consolidation
+
+25 Dec 2026 · feat/admin-merge-repeats · 847cceb based on b75ef16. Owner reports b75ef16 live. Verified the following merges from main history.
+
+| PR | Main commit | Delivered |
+|---|---|---|
+| #77 | 6a39483 | BUG-45 · Unknown student links show Page not found. |
+| #78 | 7990f89 | Step 5 · Applications, offer reply dates and one actionable next step. |
+| #79 | 6e29af5 | BUG-129 · Document review notices use complete sentences. |
+| #80 | 28b8c53 | Word uploads for document types that allow them. |
+| #81 | 0514e72 | Removed unused code. |
+| #82 | b75ef16 | Collapsible Admin navigation. |
+
+Staff uses the scoped team roster and existing workload records. Assign work keeps both queues with single assignment, bulk counselor assignment and waiting times. The dashboard links to Staff and groups assignment activity with handovers. Super Admin can open Deletion requests in Controls & activity → Approvals. No database, server, profile route or authorization changes.
+
+- Node 20 with isolated local PostgreSQL. Main suite 1,246 passed, student suite 99 passed, zero failed or skipped. Typecheck, build and build:student passed.
+- adminMenu and adminMenuLayout verify redirects, role visibility, detail highlights and badge totals. teamStatus uses scoped route fixtures to verify roster and detail access for Super Admin, Admin and Branch Head in both Hyderabad and Vizag.
+- Local headless Chrome with synthetic API responses passed all six role and branch combinations. Checked Staff filtering, dual-role links, selected assignment request and switching back to leads. No hosted browser or production writes. Hosted verification and sign-off pending.

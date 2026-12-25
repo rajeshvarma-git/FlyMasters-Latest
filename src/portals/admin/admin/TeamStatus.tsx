@@ -1,5 +1,9 @@
-import { useCallback, useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { actorWork } from "@admin/lib/actorActivity";
+import { useAdminStore } from "@admin/lib/store";
+import { counselorOwns, isConvertedStudent, studentOwns } from "@admin/lib/utils";
+import type { Lead } from "@admin/lib/types";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Link, useSearchParams } from "react-router-dom";
 import { Activity, X } from "lucide-react";
 import { api } from "@admin/lib/api";
 import { useAutoRefresh } from "@shared/hooks/useAutoRefresh";
@@ -44,6 +48,71 @@ const ROLES: { key: Role; label: string }[] = [
   { key: "admin", label: "Admins" },
 ];
 
+const STALE_DAYS = 2;
+
+function daysSince(value?: string | null) {
+  if (!value) return null;
+  const ms = Date.now() - new Date(value).getTime();
+  if (Number.isNaN(ms) || ms < 0) return 0;
+  return Math.floor(ms / 86400000);
+}
+
+/** A lead needs a call if its follow-up is due, or it has gone quiet. */
+function needsCall(lead: Lead) {
+  const today = new Date().toISOString().slice(0, 10);
+  if (lead.next_follow_up_date) return lead.next_follow_up_date.slice(0, 10) <= today;
+  if (!lead.last_contact_date) return (daysSince(lead.created_at) ?? 0) >= STALE_DAYS;
+  return (daysSince(lead.last_contact_date) ?? 0) >= STALE_DAYS;
+}
+
+// The team API owns visibility. Enrich its rows only from the same scoped store.
+function staffWork(employee: Employee, store: ReturnType<typeof useAdminStore>) {
+  const counselor = employee.role === "counselor" ? store.counselors.find(c =>
+    c.id === employee.id || c.auth_user_id === employee.id) ||
+    store.counselors.find(c => employee.email && c.email?.toLowerCase() === employee.email.toLowerCase()) : undefined;
+  const caller = store.telecallers.find(t => t.id === employee.id || t.id === counselor?.id || t.id === counselor?.auth_user_id);
+  const telecaller = caller && (!caller.can_telecall || store.leads.some(lead =>
+    lead.assigned_telecaller_id === caller.id || lead.activity?.some(e => e.calling && e.actor_id === caller.id))) ? caller : undefined;
+  const links = [];
+  if (counselor && counselor.is_active !== false) {
+    const assigned = store.leads.filter((lead) => counselorOwns(counselor, lead.assigned_counselor_id));
+    const students = assigned.filter((lead) => isConvertedStudent(lead));
+    const work=actorWork(store.leads,counselor);
+    const leads = assigned.filter((lead) => !isConvertedStudent(lead));
+    const pending = store.documents.filter(
+      (doc) =>
+        !doc.archived &&
+        (doc.status === "uploaded" || doc.status === "pending") &&
+        students.some((student) => studentOwns(student, doc.user_id)),
+    ).length;
+    const countries = counselor.specializations || [];
+
+    links.push(<Link key="counseling" className="block hover:underline" to={`/counselors/${counselor.id}`}>
+      <strong>Counselor profile</strong> · {students.length} students · {leads.length} leads · {work.handled} handled · {work.calls.length} calls · {work.converted.length} converted
+      {" · "}{pending} documents to review · {countries.length ? countries.join(", ") : "No country set"}
+    </Link>);
+  }
+  if (telecaller) {
+    const month = new Date().toISOString().slice(0,7);
+    const mine = store.leads.filter((lead) => lead.assigned_telecaller_id === telecaller.id);
+    const open = mine.filter((lead) => !isConvertedStudent(lead));
+    const {converted,calls,handled}=actorWork(store.leads,telecaller);
+    const overdue = open.filter(needsCall).length;
+    const thisMonth = converted.filter(
+      (lead) => (lead.conversion_date || "").slice(0, 7) === month,
+    ).length;
+
+    links.push(<Link key="calling" className="block hover:underline" to={`/telecallers/${telecaller.id}`}>
+      <strong>{telecaller.can_telecall || telecaller.role==="counselor" ? "Counselor · can call" : "Telecaller profile"}</strong> · {open.length} open leads · {converted.length} converted · {calls.length} calls · {handled} handled · {thisMonth} this month · {overdue} need a call
+    </Link>);
+  }
+  return { calls: Boolean(telecaller), counseling: Boolean(counselor && counselor.is_active !== false),
+    info: links.length ? <div className="space-y-1 break-words px-5 pb-4 text-sm text-sky-800">
+      <p className="text-slate-500">{employee.email} · {counselor?.phone || telecaller?.phone || "No phone"}</p>
+      {links}
+    </div> : null };
+}
+
 const profilePath = (employee: Employee) =>
   employee.role === "counselor" ? `/counselors/${employee.id}`
     : employee.role === "telecaller" ? `/telecallers/${employee.id}`
@@ -58,7 +127,12 @@ export default function TeamStatus() {
   const [branches, setBranches] = useState<{ id: string; name: string }[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [error, setError] = useState("");
-  const [role, setRole] = useState<"all" | Role>("all");
+  const store = useAdminStore();
+  const [params,setParams] = useSearchParams();
+  const role = ROLES.find(r=>r.key===params.get("role"))?.key || "all";
+  const setRole = (key:Role|"all") => setParams(key==="all" ? {} : {role:key});
+  const work = useMemo(()=>new Map(employees.map(e=>[e.id,staffWork(e,store)])),[employees,store]);
+  const inRole = (e:Employee, key:Role) => e.role === key || (key === "telecaller" && work.get(e.id)?.calls);
   const [branch, setBranch] = useState("all");
   const [working, setWorking] = useState<"all" | Working>("all");
   const [selected, setSelected] = useState<string | null>(null);
@@ -97,7 +171,7 @@ export default function TeamStatus() {
   useAutoRefresh(() => Promise.all([load(), selected ? loadDetail(selected) : undefined]));
 
   const shown = employees.filter((e) =>
-    (role === "all" || e.role === role)
+    (role === "all" || inRole(e,role))
     && (branch === "all" || e.branches.some((b) => b.id === branch))
     && (working === "all" || e.working === working));
   const count = (key: Working) => employees.filter((e) => e.working === key).length;
@@ -110,7 +184,7 @@ export default function TeamStatus() {
       <div className="mb-6 flex items-center gap-3">
         <Activity className="h-6 w-6 text-sky-500" />
         <div>
-          <h1 className="text-2xl font-bold">Team status</h1>
+          <h1 className="text-2xl font-bold">Staff</h1>
           <p className="text-slate-600">Counselors, telecallers, accountants, branch heads and admins you manage. Working status comes from clock-in records; where there are none it shows Unknown.</p>
         </div>
       </div>
@@ -119,11 +193,12 @@ export default function TeamStatus() {
         <button type="button" className={chip(role === "all")} onClick={() => setRole("all")}>All roles ({employees.length})</button>
         {ROLES.map(({ key, label }) => (
           <button key={key} type="button" className={chip(role === key)} onClick={() => setRole(key)}>
-            {label} ({employees.filter((e) => e.role === key).length})
+            {label} ({employees.filter((e) => inRole(e,key)).length})
           </button>
         ))}
       </div>
 
+      <p className="mb-3 text-sm text-slate-600">{shown.length} shown · {employees.filter(e=>work.get(e.id)?.counseling).length} active counselors</p>
       <div className="mb-4 flex flex-wrap items-center gap-3">
         <label className="flex items-center gap-2 text-sm text-slate-600">
           Branch
@@ -169,6 +244,7 @@ export default function TeamStatus() {
                   <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${meta.chip}`}>{meta.text}</span>
                 </div>
               </button>
+              {work.get(employee.id)?.info}
             </Card>
           );
         })}

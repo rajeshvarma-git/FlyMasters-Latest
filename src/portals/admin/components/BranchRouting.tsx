@@ -94,7 +94,7 @@ export function RoutingPanel({bannerOnly=false}:{bannerOnly?:boolean}){
   const {state,error,user,load}=useRouting(bannerOnly);
   if(bannerOnly && (user?.role==="branch_head" || user?.role==="super_admin"))return <>
     {user.role==="super_admin" && state && !state.branches.some(b=>b.is_head_office) && <a href="/admin/branches">Choose your Head Office branch</a>}
-    <Handovers review={user.role==="branch_head"}/>
+
   </>;
   if(!state?.review)return error?<p role="alert">{error}</p>:null;
   return <>
@@ -114,7 +114,10 @@ export function RoutingPanel({bannerOnly=false}:{bannerOnly?:boolean}){
 }
 
 type Move={id:string;source_name:string;destination_name:string;count:number;reason:string;status:string;decided_at?:string};
-function Handovers({review}:{review:boolean}){
+export function Handovers({children}:{children:React.ReactNode}){
+  const {user}=useAuth();
+  const review=user?.role==="branch_head";
+  const enabled=review || user?.role==="super_admin";
   const [items,setItems]=useState<Move[]>([]);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
@@ -124,7 +127,7 @@ function Handovers({review}:{review:boolean}){
       setItems(items);
     }catch{setError("Could not load handovers.")}
   };
-  useEffect(()=>{void load()},[]);
+  useEffect(()=>{if(enabled) void load()},[enabled]);
   const decide=async(id:string,accept:boolean)=>{
     if(busy)return;
     setBusy(true);setError("");
@@ -134,11 +137,12 @@ function Handovers({review}:{review:boolean}){
     }catch(e){setError(e instanceof Error?e.message:"Could not save decision.")}
     finally{await load();setBusy(false)}
   };
-  const pending=items.filter(r=>r.status==="pending");
-  const recent=items.filter(r=>r.status==="accepted").sort((a,b)=>String(b.decided_at).localeCompare(String(a.decided_at))).slice(0,10);
-  if(!items.length && !error)return null;
+  const visible=enabled ? items : [];
+  const pending=visible.filter(r=>r.status==="pending");
+  const recent=visible.filter(r=>r.status==="accepted").sort((a,b)=>String(b.decided_at).localeCompare(String(a.decided_at))).slice(0,10);
+  if(!children && !visible.length && !error)return null;
   return <details className="my-3 rounded border bg-white p-4 text-sm">
-    <summary className="cursor-pointer font-semibold">Recent handovers · {pending.length} pending</summary>
+    <summary className="cursor-pointer font-semibold">Recent assignments and handovers{enabled && " · "+pending.length+" pending"}</summary>
     {error && <p role="alert">{error}</p>}
     {!review && pending.length>0 && <a className="underline" href="/admin/controls?tab=approvals">Review requests</a>}
     {[...(review?pending:[]),...recent].map(item=><article key={item.id} className="border-t py-2">
@@ -147,5 +151,6 @@ function Handovers({review}:{review:boolean}){
         <button disabled={busy} className="p-3 text-green-800" onClick={()=>void decide(item.id,true)}>Approve</button>
         <button disabled={busy} className="p-3 text-red-800" onClick={()=>void decide(item.id,false)}>Decline</button></>}
     </article>)}
+    {children}
   </details>
 }
