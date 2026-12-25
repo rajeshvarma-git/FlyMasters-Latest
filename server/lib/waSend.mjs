@@ -1,3 +1,4 @@
+import {clientMessage, UserFacingError} from "./UserFacingError.mjs";
 import {reportFailure} from "./operations.mjs";
 import {checkDelivery} from "../lib/erasure.mjs";
 import { requireStudentUpdates } from "../lib/studentUpdates.mjs";
@@ -90,7 +91,7 @@ export async function sendWhatsAppOutreach(to, firstName, text) {
   requireStudentUpdates();
   await checkDelivery(to);
   const name = outreachTemplateName();
-  if (!name) throw new Error("No outreach template configured");
+  if (!name) throw new UserFacingError("No outreach template configured");
   const parameters = [templateParam(firstName || "there"), templateParam(text)].map((t) => ({ type: "text", text: t }));
   try {
     let id;
@@ -105,7 +106,7 @@ export async function sendWhatsAppOutreach(to, firstName, text) {
     logSend({ to: mask(to), ok: true, template: true });
     return id;
   } catch (error) {
-    logSend({ to: mask(to), ok: false, template: true, error: String(error.message).slice(0, 200) });
+    logSend({ to: mask(to), ok: false, template: true, error: clientMessage(error) });
     reportFailure("message_failed",{kind:"whatsapp"},error);
     throw error;
   }
@@ -140,7 +141,7 @@ export async function sendWhatsAppText(to, text) {
     logSend({ to: mask(to), ok: true });
     return messageId;
   } catch (error) {
-    if (!error?.logged) logSend({ to: mask(to), ok: false, error: String(error?.message || error).slice(0, 200) });
+    if (!error?.logged) logSend({ to: mask(to), ok: false, error: clientMessage(error) });
     reportFailure("message_failed",{kind:"whatsapp"},error);
     throw error;
   } finally {

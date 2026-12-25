@@ -1,9 +1,10 @@
+import {UserFacingError} from "./UserFacingError.mjs";
 import { personMatch } from "./personMatch.mjs";
 import { normalizePhone } from "../../src/shared/identity.mjs";
 import { withTransaction } from "./db.mjs";
 
 function fail(status, message) {
-  throw Object.assign(new Error(message), { status });
+  throw Object.assign(new UserFacingError(message), { status });
 }
 
 export function callerDetails(input) {

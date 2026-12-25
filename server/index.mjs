@@ -161,7 +161,7 @@ if (existsSync(distDir)) {
 
 app.use((error, _req, res, _next) => {
   res.locals.opsError = error;
-  appLog.error("Unhandled error:", error?.message || error);
+  appLog.exception(error, res.getHeader("X-Request-Id"));
   if (!res.headersSent) res.status(500).json({ error: res.locals.manualTest ? "Manual monitoring test" : "Server error" });
 });
 

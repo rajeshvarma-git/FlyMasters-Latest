@@ -1,3 +1,4 @@
+import {UserFacingError} from "../UserFacingError.mjs";
 /**
  * University search for visitors to the public website. Read only.
  *
@@ -124,7 +125,7 @@ export function readFilters(query = {}) {
   const max = Number(query.max_fee);
   const offset = Number(query.offset || 0);
   if (!Number.isSafeInteger(offset) || offset < 0 || offset > 100000)
-    throw Object.assign(new Error("Invalid page."), { status: 400 });
+    throw Object.assign(new UserFacingError("Invalid page."), { status: 400 });
   return { q: text(query.q, 120), words: searchWords(text(query.q, 120)), country: text(query.country), level: text(query.level),
     field: text(query.field, 160), maxFee: Number.isFinite(max) && max > 0 ? max : null, offset };
 }

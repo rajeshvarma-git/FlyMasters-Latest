@@ -1,3 +1,4 @@
+import {clientMessage} from "./UserFacingError.mjs";
 import {readOr} from "./operations.mjs";
 import {reportFailure,scheduled} from "../lib/operations.mjs";
 /**
@@ -193,14 +194,14 @@ export async function runAllReminders({ ignoreHours = false } = {}) {
     result.documents = await runDocumentReminders({ settings, ignoreHours });
   } catch (error) {
     reportFailure("job_failed",{job:"documents_reminders"},error);
-    result.documents = { error: String(error?.message || error) };
+    result.documents = { error: clientMessage(error) };
   }
   try {
     const { nudgeStalledIntakes } = await import("../routes/cases.mjs");
     result.intake = { nudged: await nudgeStalledIntakes(new Date(), { settings, ignoreHours }) };
   } catch (error) {
     reportFailure("job_failed",{job:"intake_reminders"},error);
-    result.intake = { error: String(error?.message || error) };
+    result.intake = { error: clientMessage(error) };
   }
   await stamp(result).catch(error => reportFailure("job_failed",{job:"reminder_stamp"},error));
   return result;

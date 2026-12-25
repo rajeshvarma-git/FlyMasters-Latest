@@ -1,3 +1,4 @@
+import {clientMessage, UserFacingError} from "./UserFacingError.mjs";
 import {reportFailure} from "../lib/operations.mjs";
 import { appLog } from "./log.mjs";
 import { studentUpdatesEnabled } from "../lib/studentUpdates.mjs";
@@ -198,10 +199,10 @@ export async function deliver({ channel, template, context, recipient, rule = nu
 
   try {
     if (channel === "whatsapp") {
-      if (!deps.whatsapp?.sendTextMessage) throw new Error("WhatsApp is not configured on this server.");
+      if (!deps.whatsapp?.sendTextMessage) throw new UserFacingError("WhatsApp is not configured on this server.");
       await deps.whatsapp.sendTextMessage(recipient.address, body, { recipientType: base.recipientType, templateName: template?.meta_template_name || "" });
     } else if (channel === "portal" || channel === "chat" || channel === "internal") {
-      if (!deps.notify) throw new Error("In-app notifier unavailable.");
+      if (!deps.notify) throw new UserFacingError("In-app notifier unavailable.");
       await deps.notify(recipient.id, subject || template?.name || "Update", body, "info", template?.media_url || "");
     } else if (channel === "email") {
       if (!deps.sendEmail) {
@@ -216,8 +217,8 @@ export async function deliver({ channel, template, context, recipient, rule = nu
     return logCommunication({ ...base, status: "sent" });
   } catch (error) {
     reportFailure("message_failed",{kind:channel},error);
-    if (rule) await pauseRule(rule.id, `Delivery failed: ${error.message || error}`.slice(0, 200));
-    return logCommunication({ ...base, status: "failed", error: String(error.message || error).slice(0, 400) });
+    if (rule) await pauseRule(rule.id, clientMessage(error));
+    return logCommunication({ ...base, status: "failed", error: clientMessage(error) });
   }
 }
 
@@ -337,7 +338,7 @@ export async function flushScheduled(deps = {}, { limit = 50 } = {}) {
       reportFailure("message_failed",{kind:"queued"},error);
       await pool.query(
         "UPDATE communication_log SET status = 'failed', error = $2 WHERE id = $1",
-        [entry.id, String(error.message || error).slice(0, 400)],
+        [entry.id, clientMessage(error)],
       );
     }
   }

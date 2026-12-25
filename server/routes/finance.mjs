@@ -1,3 +1,4 @@
+import {fail as failRequest} from "../lib/operations.mjs";
 /**
  * Accountant API — CRM document section 7.
  *
@@ -64,7 +65,7 @@ router.get("/api/finance/commissions", financeAuth, async (req, res) => {
     );
     res.json({ commissions: rows });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load commissions" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -112,7 +113,7 @@ router.patch("/api/finance/commissions/:id", financeAuth, async (req, res) => {
     await audit(req, "commission.update", "partner_commissions", req.params.id, req.body);
     res.json({ commission: rows[0] });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not update commission" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -151,7 +152,7 @@ router.post("/api/finance/commissions/:id/notes", financeAuth, async (req, res) 
     await audit(req, "commission.note", "partner_commissions", req.params.id, { noteType: req.body.noteType });
     res.json({ note: rows[0] });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not add note" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -170,7 +171,7 @@ router.get("/api/finance/commissions/:id/invoice", financeAuth, async (req, res)
     if (!file[0]) return res.status(404).json({ error: "Invoice file is missing." });
     res.json({ dataUrl: file[0].data_url });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load invoice" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -186,7 +187,7 @@ router.get("/api/finance/payments", financeAuth, async (req, res) => {
     );
     res.json({ payments: rows });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load payments" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -211,7 +212,7 @@ router.post("/api/finance/payments", financeAuth, async (req, res) => {
     await audit(req, "payment.create", "student_payments", rows[0].id, { amount: rows[0].amount });
     res.json({ payment: rows[0] });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not record payment" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -235,7 +236,7 @@ router.patch("/api/finance/payments/:id", financeAuth, async (req, res) => {
     await audit(req, "payment.update", "student_payments", req.params.id, req.body);
     res.json({ payment: rows[0] });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not update payment" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -266,7 +267,7 @@ router.get("/api/finance/summary", financeAuth, async (req, res) => {
       scope: req.scope.allBranches ? "all branches" : `${req.scope.branchIds.length} branch(es)`,
     });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not build summary" });
+    failRequest(res, 500, "request", error);
   }
 });
 

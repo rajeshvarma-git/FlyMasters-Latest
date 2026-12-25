@@ -1,3 +1,4 @@
+import {fail as failRequest} from "../lib/operations.mjs";
 /**
  * The Super Admin's own controls (owner only):
  *   GET  /api/super/switches            every key switch and its state, plus whether turning one on is safe
@@ -52,7 +53,7 @@ router.get("/api/super/switches", superAdminAuth, async (req, res) => {
         emailConfigured: isEmailConfigured() },
     });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load the switches" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -86,7 +87,7 @@ router.put("/api/super/switches/:key", superAdminAuth, async (req, res) => {
     });
     res.json({ ok: true, switch: (await listSwitches(pool)).find((s) => s.key === def.key) });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not change the switch" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -126,7 +127,7 @@ router.get("/api/super/activity", superAdminAuth, async (req, res) => {
       next: rows.length === limit ? String(rows[rows.length - 1].id) : null,
     });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load the activity" });
+    failRequest(res, 500, "request", error);
   }
 });
 

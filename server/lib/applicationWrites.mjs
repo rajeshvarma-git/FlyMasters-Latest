@@ -1,3 +1,4 @@
+import {UserFacingError} from "./UserFacingError.mjs";
 import { applicationField } from "../../src/shared/applicationFields.mjs";
 import { replyLabel, validDueDate } from "../../src/shared/documentDue.mjs";
 import { requirements } from "./studentRequirements.mjs";
@@ -9,7 +10,7 @@ import {
 } from "./applicationWorkflow.mjs";
 
 function refuse(status, message) {
-  throw Object.assign(new Error(message), { httpStatus: status });
+  throw Object.assign(new UserFacingError(message), { httpStatus: status });
 }
 
 // Serialize starts for the same student, including different shortlist rows.

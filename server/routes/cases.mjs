@@ -1,3 +1,4 @@
+import {clientMessage,UserFacingError} from "../lib/UserFacingError.mjs";
 import { fail as failRequest, readOr } from "../lib/operations.mjs";
 import {staffEngaged} from "../lib/staffEngaged.mjs";
 import { databaseBusy, busyResponse } from "../lib/dbCapacity.mjs";
@@ -1138,15 +1139,15 @@ async function deliverToWhatsApp(conversation, rows) {
         patch = { wa_status: "accepted", wa_error: null, wa_via: "template", wa_message_id: await sendWhatsAppOutreach(to, first, whatsappText(row)) };
         templateOut = true;
       } catch (error) {
-        appLog.error("[case-wa] template send failed:", error.message || error);
-        patch = { wa_status: "window_closed", wa_error: String(error.message || error).slice(0, 200) };
+        appLog.exception(error);
+        patch = { wa_status: "window_closed", wa_error: clientMessage(error) };
       }
     } else {
       try {
         patch = { wa_status: "accepted", wa_error: null, wa_message_id: await sendWhatsAppText(to, whatsappText(row)) };
       } catch (error) {
-        appLog.error("[case-wa] send failed:", error.message || error);
-        patch = { wa_status: "failed", wa_error: String(error.message || error).slice(0, 200) };
+        appLog.exception(error);
+        patch = { wa_status: "failed", wa_error: clientMessage(error) };
       }
     }
     patch.wa_attempted_at = new Date().toISOString();
@@ -1672,7 +1673,7 @@ const academicFields = [
 
 export async function saveStudentProfile(user, body) {
   if (body?.preferred_intake && !futureIntake(body.preferred_intake))
-    throw Object.assign(new Error(intakeError),{status:400});
+    throw Object.assign(new UserFacingError(intakeError),{status:400});
   const fields = [...academicFields, "first_name", "last_name", "phone", "country",
     "passport_number", "date_of_birth", "highest_qualification"];
   const submitted = body?.interested_countries;
@@ -1681,7 +1682,7 @@ export async function saveStudentProfile(user, body) {
       fields.some(k => body[k] !== null && (typeof body[k] !== "string" || body[k].length > 5000)) ||
       !["Bachelors", "Masters", "PhD", "Diploma", "Certificate", "Other", "Not sure"].includes(body.target_degree) || !Array.isArray(body.test_scores) ||
       JSON.stringify(body.test_scores).length > 20000) {
-    throw Object.assign(new Error("Check the profile fields and study preferences."), { status: 400 });
+    throw Object.assign(new UserFacingError("Check the profile fields and study preferences."), { status: 400 });
   }
   const countries = [...new Map(submitted.map(c => [c.trim().toLowerCase(), c.trim()])).values()];
   const pick = keys => Object.fromEntries(keys.map(k => [k, body[k]]));
@@ -1689,7 +1690,7 @@ export async function saveStudentProfile(user, body) {
     const registered = (await client.query("SELECT normalized_phone FROM auth_users WHERE id=$1",[user.id])).rows[0]?.normalized_phone;
     if ([body.phone,body.whatsapp_number].some(value => value != null && value !== "" &&
       (!normalizePhone(value) || normalizePhone(value)!==registered)))
-      throw Object.assign(new Error("Verify the new mobile number with WhatsApp first."),{status:400});
+      throw Object.assign(new UserFacingError("Verify the new mobile number with WhatsApp first."),{status:400});
     body = {...body,phone:registered || profile?.phone || null};
     const previous = profile?.updated_at ?? null;
     const updated_at = new Date(Math.max(Date.now(), (Date.parse(previous) || 0) + 1)).toISOString();
@@ -1713,7 +1714,7 @@ export async function saveStudentProfile(user, body) {
     const matches = (row, patch) => row && Object.entries(patch).every(([k, v]) => isDeepStrictEqual(row[k], v));
     if (matches(profile, profilePatch) && matches(lead, leadPatch)) return previous;
     if (body.expected_updated_at !== previous) {
-      throw Object.assign(new Error("Your profile changed. Refresh and review the latest details before saving."), { status: 409 });
+      throw Object.assign(new UserFacingError("Your profile changed. Refresh and review the latest details before saving."), { status: 409 });
     }
     await jsonUpsert("profiles", { ...common, id: profile?.id || crypto.randomUUID(), ...profilePatch }, { client });
     await jsonUpsert("student_leads", { ...common, id: lead?.id || crypto.randomUUID(), ...leadPatch }, { client, preserveBranch: true });
@@ -1726,7 +1727,7 @@ router.post("/api/case/me/profile", anySession, requireStudent, async (req, res)
     const updated_at = await saveStudentProfile(req.user, req.body);
     res.json({ ok: true, updated_at });
   } catch (error) {
-    if ([400, 409].includes(error.status)) return res.status(error.status).json({ error: error.message });
+    if ([400, 409].includes(error.status)) return failRequest(res,error.status,"request",error);
     failRequest(res, 500, "save", error);
   }
 });
@@ -2524,15 +2525,15 @@ async function staffAcademics(req,res,save) {
       return res.status(403).json({error:"Academic details unavailable."});
     const result = await withStudentRecords(lead.user_id,lead.id,async (client,profile,current,branch_id)=>{
       if (current.user_id !== lead.user_id || !(await canStaffAccess(req,{...current,branch_id})))
-        throw Object.assign(new Error("Student assignment changed."),{status:403});
+        throw Object.assign(new UserFacingError("Student assignment changed."),{status:403});
       const before = academicView(profile,current);
       if (!save) return before;
       if (!isDeepStrictEqual(req.body?.expected,before))
-        throw Object.assign(new Error("Details changed. Reopen the record before editing."),{status:409});
+        throw Object.assign(new UserFacingError("Details changed. Reopen the record before editing."),{status:409});
       const values = Object.fromEntries(academicKeys.map(k=>[k,typeof req.body[k]==="string" ? req.body[k].trim() : ""]));
       if ((!values.target_degree || (values.target_degree!==before.target_degree && !["Bachelors","Masters","Diploma","PhD","Certificate","Other"].includes(values.target_degree))) ||
           academicKeys.some(k=>typeof req.body[k]!=="string" || values[k].length>150))
-        throw Object.assign(new Error("Select the next degree and keep each field under 151 characters."),{status:400});
+        throw Object.assign(new UserFacingError("Select the next degree and keep each field under 151 characters."),{status:400});
       const fields = academicKeys.filter(k=>before[k]!==values[k]);
       if (!fields.length) return before;
       const updated_at = new Date(Math.max(Date.now(),(Date.parse(profile?.updated_at)||0)+1)).toISOString();
@@ -2549,7 +2550,7 @@ async function staffAcademics(req,res,save) {
     res.json(result);
   } catch(error) {
     if(!error.status || error.status>=500) return failRequest(res,500,"request",error);
-    res.status(error.status).json({error:error.status ? error.message : "Could not access academic details."});
+    failRequest(res,error.status,"request",error);
   }
 }
 router.get("/api/case/lead/:leadId/academics", anySession, requireStaff, branchScope, (req,res)=>staffAcademics(req,res,false));

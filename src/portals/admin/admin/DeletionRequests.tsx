@@ -1,13 +1,10 @@
-import {useEffect,useState} from "react";
+import {useState} from "react";
 import {api} from "@admin/lib/api";
 
-type RequestRow={name:string|null,email:string|null,id:string,requested_at:string,due_at:string,overdue:boolean};
-export default function DeletionRequests(){
-  const [rows,setRows]=useState<RequestRow[]>();
+export type RequestRow={name:string|null,email:string|null,id:string,requested_at:string,due_at:string,overdue:boolean};
+export default function DeletionRequests({rows,load}:{rows?:RequestRow[];load:()=>Promise<void>}){
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
-  const load=()=>api<RequestRow[]>("/config/deletion-requests").then(setRows).catch(()=>setMessage("Could not load requests. Super Admin access is required."));
-  useEffect(()=>{void load();},[]);
   async function approve(id:string){
     if(!window.confirm("Permanently erase student data for request "+id+"? This cannot be undone.")) return;
     setBusy(true);

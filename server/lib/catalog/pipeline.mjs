@@ -1,8 +1,9 @@
+import {UserFacingError} from "../UserFacingError.mjs";
 import {createHash} from "node:crypto";
 import {Readable} from "node:stream";
 import {parseFile,mapRow,fields,countryCode,suggestCountry} from "./parser.mjs";
 
-export const reject = message => { throw Object.assign(new Error(message),{status:409}); };
+export const reject = message => { throw Object.assign(new UserFacingError(message),{status:409}); };
 export async function transaction(pool,work){
   const db=await pool.connect();
   try {

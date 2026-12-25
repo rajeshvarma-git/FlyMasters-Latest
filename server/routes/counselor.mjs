@@ -1152,7 +1152,7 @@ async function writeApplication(req, res, status = null) {
     }
     res.json({ ok: true, application: asApplication(application), already: Boolean(already) });
   } catch (error) {
-    if (error.httpStatus) return res.status(error.httpStatus).json({ error: error.message });
+    if (error.httpStatus) return failRequest(res,error.httpStatus,"request",error);
     appLog.error("[application] save failed", error.code);
     failRequest(res, 500, "save", error);
   }
@@ -1636,7 +1636,7 @@ router.post("/api/counselor/checklists", counselorAuth, async (req, res) => {
         await jsonUpsert("document_checklists", payload, {client});
       });
     } catch (error) {
-      if (error.status === 409) return res.status(409).json({error:error.message});
+      if (error.status === 409) return failRequest(res,409,"request",error);
       throw error;
     }
     res.json(payload);

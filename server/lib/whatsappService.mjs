@@ -1,3 +1,4 @@
+import {UserFacingError} from "./UserFacingError.mjs";
 import {reportFailure,readOr} from "../lib/operations.mjs";
 import { appLog } from "./log.mjs";
 import {checkDelivery} from "../lib/erasure.mjs";
@@ -471,7 +472,7 @@ export function createWhatsAppService(deps) {
     await checkDelivery(to);
     const phoneNumberId = config.phoneNumberId;
     if (!token || !phoneNumberId) {
-      throw new Error("WhatsApp API is not configured. Set WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID.");
+      throw new UserFacingError("WhatsApp API is not configured. Set WHATSAPP_ACCESS_TOKEN and WHATSAPP_PHONE_NUMBER_ID.");
     }
 
     const payload = templateName
@@ -534,11 +535,11 @@ export function createWhatsAppService(deps) {
   async function sendLeadMessage({ lead, staffId, text }) {
     const body = String(text || "").trim();
     if (!body) {
-      throw Object.assign(new Error("Message cannot be empty."), { status: 400 });
+      throw Object.assign(new UserFacingError("Message cannot be empty."), { status: 400 });
     }
     const phone = normalizePhone(lead.whatsapp_number || lead.phone);
     if (phone.length < 12) {
-      throw Object.assign(new Error("This lead needs a valid 10-digit WhatsApp number before you can send."), { status: 400 });
+      throw Object.assign(new UserFacingError("This lead needs a valid 10-digit WhatsApp number before you can send."), { status: 400 });
     }
 
     const freshLead = {
@@ -560,7 +561,7 @@ export function createWhatsAppService(deps) {
         usedTemplate = true;
       } else if (isOutsideWindowError(error)) {
         throw Object.assign(
-          new Error(
+          new UserFacingError(
             "WhatsApp only allows a free message for 24 hours after the lead writes first. Wait for their reply, or ask admin to set WHATSAPP_OUTREACH_TEMPLATE_NAME.",
           ),
           { status: 400 },
@@ -596,12 +597,12 @@ export function createWhatsAppService(deps) {
   async function sendOtp({ userId, phone }) {
     const normalized = normalizePhone(phone);
     if (normalized.length < 12) {
-      throw Object.assign(new Error("Enter a valid 10-digit mobile number."), { status: 400 });
+      throw Object.assign(new UserFacingError("Enter a valid 10-digit mobile number."), { status: 400 });
     }
 
     const lead = await findLeadForUser(userId);
     if (!lead) {
-      throw Object.assign(new Error("No lead record found for your account."), { status: 404 });
+      throw Object.assign(new UserFacingError("No lead record found for your account."), { status: 404 });
     }
 
     const verifications = await jsonTable("whatsapp_verifications");
@@ -612,7 +613,7 @@ export function createWhatsAppService(deps) {
     if (recent?.created_at) {
       const elapsed = Date.now() - new Date(recent.created_at).getTime();
       if (elapsed < OTP_RATE_LIMIT_MS) {
-        throw Object.assign(new Error("Please wait a minute before requesting another code."), { status: 429 });
+        throw Object.assign(new UserFacingError("Please wait a minute before requesting another code."), { status: 429 });
       }
     }
 
@@ -651,21 +652,21 @@ export function createWhatsAppService(deps) {
       .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))[0];
 
     if (!record) {
-      throw Object.assign(new Error("No active verification code. Request a new one."), { status: 400 });
+      throw Object.assign(new UserFacingError("No active verification code. Request a new one."), { status: 400 });
     }
 
     if (new Date(record.expires_at).getTime() < Date.now()) {
-      throw Object.assign(new Error("Code expired. Request a new one."), { status: 400 });
+      throw Object.assign(new UserFacingError("Code expired. Request a new one."), { status: 400 });
     }
 
     const attempts = Number(record.attempts || 0) + 1;
     if (attempts > OTP_MAX_ATTEMPTS) {
-      throw Object.assign(new Error("Too many attempts. Request a new code."), { status: 429 });
+      throw Object.assign(new UserFacingError("Too many attempts. Request a new code."), { status: 429 });
     }
 
     if (!verifyOtpHash(code, record.code_hash)) {
       await jsonUpsert("whatsapp_verifications", { ...record, attempts });
-      throw Object.assign(new Error("Incorrect code. Try again."), { status: 400 });
+      throw Object.assign(new UserFacingError("Incorrect code. Try again."), { status: 400 });
     }
 
     const now = new Date().toISOString();

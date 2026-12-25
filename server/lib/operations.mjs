@@ -1,3 +1,5 @@
+import {clientMessage, UserFacingError} from './UserFacingError.mjs';
+import {appLog} from './log.mjs';
 import pino from 'pino';
 import {createHmac, randomUUID} from 'node:crypto';
 import {readFileSync,readdirSync} from 'node:fs';
@@ -39,10 +41,15 @@ export function scheduled(job,period,run,notify=reportFailure,now=Date.now){
 
 export function fail(res,status,code,error){
   res.locals ??= {};
-  res.locals.opsError=error;
   const requestId=res.getHeader?.('X-Request-Id');
-  const message=code==='load'||error?.readName ? 'Could not load records. Please retry.' : 'Something went wrong. Please retry.';
-  const body={error:message+(requestId?' Ref '+requestId:''),requestId};
+  const expected=error instanceof UserFacingError;
+  if (!expected) {
+    res.locals.opsError=error;
+    appLog.exception(error,requestId);
+  }
+  const message=!expected && (code==='load'||error?.readName)
+    ? 'Could not load records. Please retry.' : clientMessage(error);
+  const body=expected ? {error:message} : {error:message+(requestId?' Ref '+requestId:''),requestId};
   if(res.json)return res.status(status).json(body);
   res.statusCode=status;
   res.setHeader('Content-Type','application/json');
