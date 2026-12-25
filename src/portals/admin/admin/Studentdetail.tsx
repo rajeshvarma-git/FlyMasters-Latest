@@ -1,3 +1,4 @@
+import { replyLabel } from "@shared/documentDue.mjs";
 import {useDocumentWords} from "../../../shared/useDocumentWords";
 import {dueLabel} from "../../../shared/documentDue.mjs";
 import {documentStatusLabel} from "../../../shared/documentStatus.mjs";
@@ -2575,6 +2576,7 @@ export default function StudentDetail() {
                     <p className="text-xs text-slate-500">
                       {app.course_name} · {app.country}
                       {app.intake_term ? ` · ${app.intake_term}` : ""}
+                      {app.status === "offer_received" && app.reply_by && " · " + replyLabel(app.reply_by)}
                     </p>
                     {app.counselor_comments && (
                       <p className="mt-0.5 text-xs text-slate-400">{app.counselor_comments}</p>

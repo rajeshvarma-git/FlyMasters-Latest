@@ -105,7 +105,7 @@ export function StudentDashboard() {
       supabase.from('university_shortlists').select('student_consent,student_decision,status,application_id'),
       supabase.from('user_favorites').select('id', { count: 'exact' }).eq('user_id', user.id),
       supabase.from('documents').select('id', { count: 'exact' }).eq('user_id', user.id),
-      supabase.from('applications').select('id, university_name, status', { count: 'exact' }).eq('user_id', user.id),
+      supabase.from('applications').select('id, university_name, status, reply_by', { count: 'exact' }).eq('user_id', user.id),
       fetchAssignedChecklists().catch(() => null),
       supabase.from('student_leads').select('assigned_counselor_id,first_name').eq('user_id',user.id).maybeSingle(),
     ]);
@@ -120,7 +120,7 @@ export function StudentDashboard() {
     setApplicationLabels((appRes.data || []).map(app => [app.university_name, statusInfo(app.status).label].filter(Boolean).join(' — ')));
     setCounts({
       statuses:(appRes.data||[]).map(app=>app.status),
-      step: nextStep(assigned, (appRes.data || []).map(app => app.status), consent, !lead.error && !lead.data?.assigned_counselor_id),
+      step: nextStep(assigned, (appRes.data || []).map(app => app.status), consent, !lead.error && !lead.data?.assigned_counselor_id, appRes.data || []),
       saved: favRes.count || 0,
       documents: assigned?.activated ? requiredDocumentProgress(assigned.checklists) + "%" : docRes.count || 0,
       applications: appRes.count || 0,

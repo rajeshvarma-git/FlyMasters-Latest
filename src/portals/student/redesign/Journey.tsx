@@ -1,20 +1,46 @@
+import { indiaDate, dueLabel, replyLabel } from '../../../shared/documentDue.mjs';
 import React from 'react';
 import type {fetchAssignedChecklists} from '../lib/crmApi';
 export type Step = { title: string; detail: string; action: string; to: string };
 
-export function nextStep(assigned: Awaited<ReturnType<typeof fetchAssignedChecklists>> | null, statuses: string[], consent: boolean, waiting=false): Step {
+export function nextStep(assigned: Awaited<ReturnType<typeof fetchAssignedChecklists>> | null, statuses: string[], consent: boolean, waiting=false,
+  applications: {status:string; reply_by?:string|null; university_name?:string|null}[] = []): Step {
   const track = { action: 'View applications', to: '/student/applications' };
-  if (statuses.some(s => ['offer_accepted','enrolled'].includes(s)))
-    return { ...track, title: 'Offer accepted', detail: 'You have completed the application journey.' };
-  if (statuses.includes('offer_received'))
-    return { ...track, title: 'Track your applications', detail: 'Review your offer and respond to your counselor.' };
-  const available = assigned?.checklists.flatMap(list => list.items).filter(item => item.upload_allowed && !item.already_available);
-  const rejected = available?.find(item => item.status === 'resubmit');
+  const today = indiaDate();
+  const hasOffer = statuses.some(status => ['offer_received','offer_accepted','enrolled'].includes(status));
+  const available = assigned?.checklists.flatMap(list => list.items)
+    .filter(item => !item.already_available && (item.upload_allowed || hasOffer)) || [];
+  const returned = available.filter(item => item.status === 'resubmit');
+  const missing = available.filter(item => item.status === 'pending' && !item.document_id && item.is_required);
   const upload = { action: 'Open documents', to: '/student/documents' };
-  if (rejected) return { ...upload, title: 'Re-upload ' + rejected.document_type, detail: rejected.rejection_reason || 'Please provide a corrected file.' };
+  const offers = applications.filter(app => app.status === 'offer_received');
+  const tasks = [
+    ...[...returned,...missing].map(item => ({
+      item,
+      urgent:item.status === 'resubmit' || Boolean(item.due_date && item.due_date < today),
+      date:item.due_date,
+      label:[item.document_type, !item.upload_allowed && "Waiting for upload access", dueLabel(item.due_date), item.status === 'resubmit' && (item.rejection_reason || 'Please provide a corrected file.')].filter(Boolean).join(' · ')
+    })),
+    ...offers.map(app => ({
+      item:null,
+      urgent:Boolean(app.reply_by && app.reply_by < today), date:app.reply_by,
+      label:[app.university_name || 'Offer', replyLabel(app.reply_by)].filter(Boolean).join(' · ')
+    }))
+  ].sort((a,b)=>Number(b.urgent)-Number(a.urgent) || (a.date || '9999').localeCompare(b.date || '9999'));
+  const detail = [...new Set(tasks.map(task=>task.label))].join(', ');
+  const first = tasks[0];
+  if (first?.item === null && !returned.length)
+    return { ...track, title:'Review your offer', detail };
+  if (first?.item && !first.item.upload_allowed)
+    return { ...upload, title:'Check your document requests', detail };
+  const correction = tasks.find(task=>task.item?.status === 'resubmit' && task.item.upload_allowed)?.item;
+  if (correction) return { ...upload, title: 'Re-upload ' + correction.document_type, detail };
+  if (missing.length && (hasOffer || !consent || tasks.some(task=>task.urgent)))
+    return { ...upload, title:'Upload your documents', detail };
+  if (statuses.includes('offer_received'))
+    return { ...track, title: 'Track your applications', detail: [detail, 'Review your offer and respond to your counselor.'].filter(Boolean).join(' · ') };
+  if (hasOffer) return { ...track, title: 'Offer accepted', detail: 'You have completed the application journey.' };
   if (consent) return { title:'Review your shortlist', detail:'Your counselor needs your consent before applying.', action:'Review choices', to:'/student/shortlists' };
-  const missing = available?.filter(item => item.status === 'pending' && !item.document_id && item.is_required);
-  if (missing?.length) return { ...upload, title:'Upload your documents', detail:[...new Set(missing.map(item => item.document_type))].join(', ') };
   if (statuses.some(s => !['withdrawn','rejected','draft'].includes(s)))
     return { ...track, title:'Track your applications', detail:'See the latest status from your counselor.' };
   if(waiting)return {title:'Finding your counselor',detail:'While we connect you, save universities you like or ask the advisor a question.',action:'See my matches',to:'/student/universities'};

@@ -1,3 +1,6 @@
+import { applicationField } from "@shared/applicationFields.mjs";
+import { replyLabel } from "@shared/documentDue.mjs";
+import { activeApplication, applicationFilter, STATUS_INFO } from "@shared/applicationJourney";
 import { useAuth } from "@admin/context/AuthContext";
 import { buildTimeline, statusInfo } from "@shared/applicationJourney";
 import { useMemo, useState } from "react";
@@ -25,9 +28,11 @@ export default function Applications() {
   const [searchParams] = useSearchParams();
   // A link (the dashboard's "Applications to review" tile) can open a given view.
   const [statusFilter, setStatusFilter] = useState(() =>
-    ["needs_review", "counselor_approved", "returned", "all"].includes(searchParams.get("status") || "") ? String(searchParams.get("status")) : "needs_review",
+    applicationFilter(searchParams.get("status")),
   );
   const [reviewId, setReviewId] = useState<string | null>(null);
+  const [course,setCourse] = useState("");
+  const [intake,setIntake] = useState("");
   const [comments, setComments] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -35,6 +40,7 @@ export default function Applications() {
     const q = query.trim().toLowerCase();
     return store.applications
       .filter((app) => {
+        if (statusFilter === "active") return activeApplication(app.status);
         if (statusFilter === "all") return true;
         if (statusFilter === "needs_review") return needsReview(app.status);
         return app.status === statusFilter;
@@ -49,10 +55,14 @@ export default function Applications() {
 
   const decide = async (status: string) => {
     if (!reviewApp) return;
+    if (reviewApp.status === "rejected" && !comments.trim()) return setError("Enter a reason for changing the decision.");
+    if (status === "submitted_to_university" && (!applicationField(course) || !applicationField(intake) || !comments.trim())) {
+      return setError("Enter the course, intake and university reference or note.");
+    }
     setBusy(true);
     setError("");
     try {
-      await api(`/applications/${reviewApp.id}`, { method: "PATCH", body: { status, comments: comments.trim() } });
+      await api(`/applications/${reviewApp.id}`, { method: "PATCH", body: { status, comments: comments.trim(), ...(status === "submitted_to_university" ? {course_name:course, intake_term:intake} : {}) } });
       setReviewId(null);
       setComments("");
       await refreshStore();
@@ -75,24 +85,26 @@ export default function Applications() {
       <div className="mb-4 flex flex-wrap gap-3">
         <Input className="max-w-sm" placeholder="Search applications..." value={query} onChange={(e) => setQuery(e.target.value)} />
         <Select className="w-44" value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+          <option value="active">All active</option>
           <option value="needs_review">Needs review</option>
-          <option value="counselor_approved">Approved</option>
-          <option value="returned">Returned</option>
+          {Object.entries(STATUS_INFO).filter(([key])=>key !== "enrolled" && !needsReview(key)).map(([key,info])=>
+            <option key={key} value={key}>{info.label}</option>)}
           <option value="all">All</option>
         </Select>
+        <span aria-live="polite">{filtered.length} results</span>
       </div>
       <div className="grid gap-3">
         {filtered.map((app) => (
           <Card key={app.id} className="p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="font-semibold">{app.university_name} — {app.course_name}</p>
+                <p className="font-semibold">{app.university_name} — {app.course_name} {app.status === "offer_received" && replyLabel(app.reply_by)}</p>
                 <p className="text-sm text-slate-500">{personName(store.leads, app.user_id)} · Counselor: <span className="font-medium text-slate-700">{counselorOf(app)}</span> · {app.country} {app.intake_term && `· ${app.intake_term}`}</p>
                 {app.created_at && <p className="text-xs text-slate-400">{format(new Date(app.created_at), "PP p")}</p>}
               </div>
               <div className="flex items-center gap-2">
                 <Badge value={needsReview(app.status) ? "needs review" : app.status} />
-                {(canUpdate || (user?.role === "branch_head" && needsReview(app.status))) && !["withdrawn","enrolled"].includes(app.status) && <Button size="sm" onClick={() => { setReviewId(app.id); setComments(""); setError(""); }}>Review</Button>}
+                {(canUpdate || (user?.role === "branch_head" && needsReview(app.status))) && !["withdrawn","enrolled"].includes(app.status) && <Button size="sm" onClick={() => { setReviewId(app.id); setCourse(applicationField(app.course_name)); setIntake(applicationField(app.intake_term)); setComments(""); setError(""); }}>Review</Button>}
               </div>
             </div>
             <details className="mt-3 text-sm">
@@ -104,7 +116,11 @@ export default function Applications() {
             {reviewApp?.id === app.id && (
               <div className="mt-4 border-t pt-4">
                 {app.notes && <p className="mb-3 text-sm text-slate-600">Student notes: {app.notes}</p>}
-                <Label>Internal note or university reference for submission</Label>
+                {canUpdate && app.status !== "submitted_to_university" && <>
+                  {!applicationField(app.course_name) && <label>Course for submission<Input maxLength={200} value={course} onChange={e=>setCourse(e.target.value)} /></label>}
+                  <label>Intake for submission<Input maxLength={40} value={intake} onChange={e=>setIntake(e.target.value)} /></label>
+                </>}
+                <Label>{app.status === "rejected" ? "Reason for changing decision (required)" : "Internal note or university reference for submission"}</Label>
                 <Textarea value={comments} onChange={(e) => setComments(e.target.value)} />
                 {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
                 <div className="mt-3 flex flex-wrap gap-2">

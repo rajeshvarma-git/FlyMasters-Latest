@@ -85,6 +85,7 @@ export interface LocalApplication {
   country: string;
   city: string;
   intake_term: string;
+  reply_by?: string | null;
   priority_level: string;
   status: string;
   notes: string;
@@ -367,8 +368,8 @@ export async function addShortlist(row: Omit<LocalShortlist, "id" | "created_at"
   }
 }
 
-export async function startApplicationFromShortlist(id: string, intakeTerm = "") {
-  await api(`/shortlists/${id}/start-application`, { method: "POST", body: { intake_term: intakeTerm } });
+export async function startApplicationFromShortlist(id: string, intakeTerm = "", course = "") {
+  await api(`/shortlists/${id}/start-application`, { method: "POST", body: { intake_term: intakeTerm, course_name: course } });
   await refreshStore();
 }
 
@@ -381,8 +382,8 @@ export async function fetchDocumentFile(id: string) {
   return api<{ fileName: string; dataUrl: string }>(`/documents/${id}/file`);
 }
 
-export async function setApplicationStatus(id: string, status: string, comments?: string) {
-  await api(`/applications/${id}`, { method: "PATCH", body: { status, comments } });
+export async function setApplicationStatus(id: string, status: string, comments?: string, fields: {course_name?: string; intake_term?: string; reply_by?: string | null} = {}) {
+  await api(`/applications/${id}`, { method: "PATCH", body: { status, comments, ...fields } });
   await refreshStore();
 }
 
