@@ -1,6 +1,6 @@
 # Change history
 
-Through [3b08dfa](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3b08dfaae610df031e3681b7b58de13b4f1d3b66) · compared with [main a870698](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a870698201855988e405349a56f576f2dab3ba0c) · 604 commits · 66 distinct PR numbers in commit titles.
+Through [dd9bfce](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/dd9bfcef1db3ac2dd1fd834b5ebbc39834cf63a5) · compared with [main a870698](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a870698201855988e405349a56f576f2dab3ba0c) · 606 commits · 66 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 367 | 14 |
+| 2026-12 | 369 | 14 |
 
 ## Areas changed
 
@@ -21,10 +21,10 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 269 |
-| tests | 227 |
-| docs | 161 |
-| src/portals/admin | 135 |
+| server | 270 |
+| tests | 228 |
+| docs | 162 |
+| src/portals/admin | 136 |
 | Other and shared files | 132 |
 | src/portals/student | 129 |
 | src/portals/counselor | 66 |
@@ -36,6 +36,8 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
+| 2026-12-25 | [dd9bfce](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/dd9bfcef1db3ac2dd1fd834b5ebbc39834cf63a5) |  | dev | Close contact reviews with an audited decision and include them in erasure |
+| 2026-12-25 | [bb6aefd](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/bb6aefdd4f79cda7a3043c8e0d48cb21af9a2cb1) |  | dev | Record PR 75 re-review checks and ownership inventory |
 | 2026-12-25 | [3b08dfa](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3b08dfaae610df031e3681b7b58de13b4f1d3b66) |  | dev | Step 2 review - preserve existing case work, staff continuity and repeat enquiries |
 | 2026-12-25 | [3758f72](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3758f728782a29504ab535525147ab878436aefb) |  | dev | Track Step 2 checks and public intake contract |
 | 2026-12-25 | [1ed7191](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/1ed71913f701541cf0fe913da3540b288d7604c9) |  | dev | Step 2 - preserve staff sessions, link verified conversions and route website enquiries |

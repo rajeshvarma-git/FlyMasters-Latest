@@ -13,6 +13,8 @@ flowchart LR
   G -->|One| I[Add dated enquiry to the existing case]
   I --> J[Notify owner or show in To route]
   G -->|Several| K[Staff review in To route]
+  K -->|Link to this person| I
+  K -->|Dismiss with reason| L[Close without changing the person]
 ```
 
 The public website form still needs the Step 3 connection.

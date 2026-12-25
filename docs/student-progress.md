@@ -1,6 +1,6 @@
 # FlyMasters student journey
 
-25 Dec · [Step 2 local checks](delivery/evidence.md#step-2-sign-in-and-sign-up) · PR #75 re-review · Check sleep and reload, prior work after verification, repeat enquiries and ambiguous matches. Live delivery and device QA pending.
+25 Dec · [Step 2 local checks](delivery/evidence.md#step-2-sign-in-and-sign-up) · PR #75 carry-over · Check link, dismissal, reload and erasure of website reviews. PR #75 re-review · Check sleep and reload, prior work after verification, repeat enquiries and ambiguous matches. Live delivery and device QA pending.
 
 24 Dec · [Step 1](delivery/evidence.md#step-1-branches-and-dates) · Verify first placement, immediate Super Admin transfers, unchanged ownership on pending requests in both directions, a single unread student notice after approval and stable dates across three reloads. Hosted checks pending.
 

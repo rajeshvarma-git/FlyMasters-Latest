@@ -2,6 +2,12 @@
 
 ## Step 2 sign-in and sign-up
 
+### PR #75 contact review carry-over · 25 Dec 2026 · dd9bfce
+
+- Admin → Branches → To route. publicIntake.db covers scoped match selection and refusal in both directions, Super Admin visibility, reason requirement, two competing decisions, one audit, owner notification only on link and queue reload. erasure.db checks normalized phone, case-insensitive email and an unrelated review. Both reproduced missing behavior first.
+- Node 20 · 1,211/1,211 main and 92/92 student tests, zero skipped. Typecheck and both builds passed.
+- The route inventory flagged the new handler. Added an explicit access classification and verified the matrix. Chrome against the local build with mocked responses checked both actions, the empty reason guard and reload. Hosted QA and owner acceptance pending. No schema changes or production operations.
+
 ### PR #75 re-review · 25 Dec 2026 · 3b08dfa
 
 - BUG-52 · studentOtpFlow, isolated Hyderabad and Vizag. Staff creation, conversion, bulk assignment, shortlist, request and case message preceded signup. Simulated WhatsApp verification initially left references under the generated identity. Injecting a request update failure now rolls back the lead and conversation. Retry, onboarding and two reads preserve the shortlist and original thread on both sides. The student reads each request and notice once. The counselor retains the assignment. Staff do not receive copies of private student notifications. An unconverted case also retains its earlier notice.
