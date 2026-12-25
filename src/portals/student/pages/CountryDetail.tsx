@@ -1,7 +1,6 @@
+import React, { useEffect, useState } from 'react';
 import {PublicVideo} from '@student/public/PublicVideo';
 import {publicImage} from '@shared/publicMedia';
-import { PublicFrame } from '@student/public/PublicFrame';
-import React, { useEffect, useState } from 'react';
 import { WHATSAPP_DISPLAY, whatsappLink } from '@student/lib/contact';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
@@ -17,9 +16,10 @@ import {
   CheckCircle, TrendingUp, Award, Home
 } from 'lucide-react';
 import { supabase } from '@student/integrations/supabase/client';
+import Header from '@student/components/Header';
 import ContactSection from '@student/components/ContactSection';
 
-function CountryDetail() {
+export default function CountryDetail() {
   const { slug } = useParams();
   const [country, setCountry] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -58,8 +58,8 @@ function CountryDetail() {
   if (loading) {
     return (
       <>
-
-        <div className="min-h-screen pt-6 pb-12">
+        <Header />
+        <div className="min-h-screen pt-20 pb-12">
           <div className="container mx-auto px-6">
             <Skeleton className="h-96 w-full rounded-xl mb-8" />
             <div className="grid md:grid-cols-2 gap-8">
@@ -76,8 +76,8 @@ function CountryDetail() {
   if (!country) {
     return (
       <>
-
-        <div className="min-h-screen pt-6 pb-12 flex items-center justify-center">
+        <Header />
+        <div className="min-h-screen pt-20 pb-12 flex items-center justify-center">
           <Card className="max-w-md">
             <CardContent className="p-8 text-center">
               <MapPin className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
@@ -111,14 +111,14 @@ function CountryDetail() {
         <meta name="description" content={content?.description || `Complete guide to studying in ${country.name}`} />
       </Helmet>
 
+      <Header />
 
-
-      <div className="min-h-screen pt-6 pb-12 bg-gradient-to-br from-background via-background to-primary/5">
+      <div className="min-h-screen pt-20 pb-12 bg-gradient-to-br from-background via-background to-primary/5">
         {/* Hero Section */}
         <motion.section
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          className="relative py-8 overflow-hidden"
+          className="relative py-20 overflow-hidden"
         >
           <div className="absolute inset-0 bg-gradient-to-br from-primary/20 via-accent/10 to-transparent" />
           {content?.hero_image_url && (
@@ -129,7 +129,7 @@ function CountryDetail() {
               loading="lazy"
             />
           )}
-
+          
           <div className="container mx-auto px-6 relative z-10">
             <motion.div
               initial={{ y: 50, opacity: 0 }}
@@ -141,7 +141,7 @@ function CountryDetail() {
                 whileHover={{ scale: 1.1, rotate: [0, -5, 5, 0] }}
                 className="inline-block mb-6"
               >
-                <span className="text-4xl">{country.flag_emoji}</span>
+                <span className="text-8xl">{country.flag_emoji}</span>
               </motion.div>
               <h1 className="text-5xl md:text-6xl font-bold mb-6">
                 Study in <span className="gradient-text">{country.name}</span>
@@ -150,7 +150,7 @@ function CountryDetail() {
                 {content?.description || country.description}
               </p>
               <div className="flex flex-wrap gap-4 justify-center">
-                <Link className="pub-link" to={'/universities?country='+encodeURIComponent(country.name)}>See {country.name} universities</Link>
+                <Link to={'/universities?country='+encodeURIComponent(country.name)}><Button size="lg" variant="outline" className="bg-background text-foreground">See {country.name} universities</Button></Link>
                 <Link to="/chat">
                   <Button size="lg" className="gap-2">
                     <Star className="w-5 h-5" />
@@ -160,7 +160,7 @@ function CountryDetail() {
                 <a href="tel:+919010425365">
                   <Button size="lg" variant="outline" className="gap-2">
                     <Phone className="w-5 h-5" />
-                    Call +91 90104 25365
+                    Call: +91 90104 25365
                   </Button>
                 </a>
               </div>
@@ -174,7 +174,7 @@ function CountryDetail() {
             initial={{ y: 50, opacity: 0 }}
             whileInView={{ y: 0, opacity: 1 }}
             viewport={{ once: true }}
-            className="mb-8 mt-4 relative z-20"
+            className="mb-16 -mt-12 relative z-20"
           >
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {[
@@ -275,7 +275,7 @@ function CountryDetail() {
             initial={{ opacity: 0, y: 30 }}
             whileInView={{ opacity: 1, y: 0 }}
             viewport={{ once: true }}
-            className="mb-16 has-[div:only-child:empty]:hidden"
+            className="mb-16"
           >
             <div className="grid md:grid-cols-2 gap-8">
               {[content?.capital, content?.area, content?.languages, content?.english_speaking_percentage].some(Boolean) && <Card>
@@ -527,7 +527,6 @@ function CountryDetail() {
                 Let Fly Masters guide you through every step of your study abroad journey. From university selection to visa processing, we're here to help!
               </p>
               <div className="flex flex-wrap gap-4 justify-center">
-                <Link className="pub-link" to={'/universities?country='+encodeURIComponent(country.name)}>See {country.name} universities</Link>
                 <Link to="/chat">
                   <Button size="lg" variant="secondary" className="bg-white text-primary hover:bg-white/90">
                     Start AI Chat
@@ -555,8 +554,4 @@ function CountryDetail() {
       </div>
     </>
   );
-}
-
-export default function CountryDetailPage(){
-  return <PublicFrame page="CountryDetail"><CountryDetail/></PublicFrame>;
 }

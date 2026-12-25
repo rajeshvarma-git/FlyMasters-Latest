@@ -37,7 +37,7 @@ const ContactSection = () => {
                       <div>
                         <h4 className="font-semibold">Phone Numbers</h4>
                         <div className="text-muted-foreground">
-                          <a className="pub-link alt" href="tel:+919010425365">+91 90104 25365</a>
+                          <a className="hover:text-primary" href="tel:+919010425365">+91 90104 25365</a>
 
                         </div>
                       </div>

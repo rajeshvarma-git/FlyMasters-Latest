@@ -1692,6 +1692,7 @@ const whatsapp = createWhatsAppService({
 import {activeBranches,staffPlacement,placement} from "../lib/branchRouting.mjs";
 import {appendEnquiry,closeReview} from "../lib/contactReviews.mjs";
 import {markOffice,routingInfo,moveRecord} from "../lib/branchMoves.mjs";
+import {publicCourses,publicUniversities,readFilters} from "../lib/catalog/publicSearch.mjs";
 const router = express.Router();
 router.get("/api/public/branches",safely(async(req,res)=>{
   if(!await allowedAttempt(pool,"public-branches",req.ip || req.socket?.remoteAddress || "unknown",300))
@@ -1699,6 +1700,17 @@ router.get("/api/public/branches",safely(async(req,res)=>{
   const branches=await activeBranches(pool);
   res.set("Cache-Control","public, max-age=60").json(branches.map(({id,name,city})=>({id,name,city})));
 }));
+// University search for the public website. Published facts only; see publicSearch.mjs.
+const publicCatalogue=read=>safely(async(req,res)=>{
+  if(!await allowedAttempt(pool,"public-universities",req.ip || req.socket?.remoteAddress || "unknown",600))
+    return res.status(429).json({error:"Too many searches. Please try again in a few minutes."});
+  let filters;
+  try{filters=readFilters(req.query);}
+  catch(error){return res.status(error.status||400).json({error:error.message});}
+  res.set("Cache-Control","public, max-age=60").json(await read(req,filters));
+});
+router.get("/api/public/universities",publicCatalogue((_req,filters)=>publicUniversities(pool,filters)));
+router.get("/api/public/universities/courses",publicCatalogue((req,filters)=>publicCourses(pool,req.query.id,filters)));
 router.post("/api/branches/:id/head-office",superAdminAuth,safely(async(req,res)=>{
   const result=await withTransaction(db=>markOffice(db,req));
   res.status(result.status||200).json(result);
