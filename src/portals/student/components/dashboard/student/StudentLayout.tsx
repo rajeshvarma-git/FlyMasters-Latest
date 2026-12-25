@@ -7,7 +7,7 @@ import { lazy } from "react";
 import { ReleaseBadge, ReleaseGate } from "@shared/ReleaseUI";
 import { useEffect, useState } from 'react';
 import { useAuth } from '@student/hooks/useAuth';
-import { Navigate, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Navigate, Routes, Route, useLocation, useNavigate } from 'react-router-dom';
 import { User } from 'lucide-react';
 import { ensureStudentCounselorLink } from '@student/lib/ensureStudentCounselorLink';
 import { loadStudentInbox } from '@student/lib/studentInbox';
@@ -20,6 +20,17 @@ const StudentUniversities = lazy(() => import("./StudentUniversities").then(modu
 const StudentDocuments = lazy(() => import("./StudentDocuments").then(module => ({ default: module.StudentDocuments })));
 const StudentMessages = lazy(() => import("./StudentMessages").then(module => ({ default: module.StudentMessages })));
 const StudentNotifications = lazy(() => import("./StudentNotifications").then(module => ({ default: module.StudentNotifications })));
+
+// BUG-45. An address that matches no student screen used to leave the page blank.
+function StudentNotFound() {
+  return (
+    <section className="mobile-page-content" aria-labelledby="student-not-found">
+      <h1 id="student-not-found" className="text-2xl font-bold mb-2">Page not found</h1>
+      <p className="text-muted-foreground mb-5">This link does not open a page in your account.</p>
+      <Link className="fm-action" to="/student">Home</Link>
+    </section>
+  );
+}
 
 export function StudentLayout() {
   const { user, loading, roleLoading, isStudent } = useAuth();
@@ -140,6 +151,7 @@ export function StudentLayout() {
               <StudentNotifications />
             </div>
           } />
+          <Route path="*" element={<StudentNotFound />} />
         </Routes></ScreenState>
       </main>
     </div>
