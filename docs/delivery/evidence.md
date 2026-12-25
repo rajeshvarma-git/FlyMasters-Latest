@@ -1,5 +1,17 @@
 # Dated development and verification log
 
+## Step 4 documents and checklists
+
+25 Dec 2026 · d3bd0b5 · Initial run on a870698 passed 1,295 tests, typecheck and both builds. No new dependencies, migrations, production data changes or deployment. Rebased onto 80b17a3 after PR #75 merged.
+
+- Final run on 80b17a3 plus d3bd0b5 · Node 20.20.2 with loopback PostgreSQL. Main suite 1,216/1,216 and student suite 92/92, zero skipped. Typecheck, web build and student build passed.
+- Local Chrome with mocked responses on the final build · Super Admin selected a country and acknowledged the simulated 409 before publishing another list. Admin and Counselor document queues displayed the same three labels. Student behavior was verified by API and model tests. Branch Head, Partner, Telecaller and Accountant coverage comes from the automated suite. This was not a hosted or all-portal browser run.
+- BUG-51 · studentOtpFlow on QA Hyderabad and QA Vizag. The student could already upload a requested item immediately. The incorrect general lock message was in Counselor → My Students. Updated that explanation only. The opposite counselor is refused, an unrelated document is refused, and student and counselor reads each return one saved document.
+- BUG-74 · Document validation regression checks passed locally. Private details omitted.
+- BUG-100 · documentWorkflow reproduced optional-only publication and a second live list without warning. Mandatory items are required. Publishing another family for the same country needs confirmation. Tests cover aliases, authorization, confirmation, manual activation and pinned history.
+- BUG-31, 34, 104 · step4 checks country selection, missing eligibility guidance and display labels. Reviewed checklist activation, Admin student and counselor details, My Students, both review queues and the student projection. Labels do not write status. The student redesign is unchanged.
+- Pending · Hosted verification, installed Android and client acceptance. Real country lists are client-owned (BUG-54). Low issues BUG-14 and BUG-85 remain deferred.
+
 ## Step 2 sign-in and sign-up
 
 ### PR #75 contact review carry-over · 25 Dec 2026 · dd9bfce

@@ -282,3 +282,7 @@ The advisor reads saved profile fields and catalogReads. It searches the first 1
 5. Operations owns backup expiration, provider copies, earlier exported files and any historical records without a reliable student link. Reconcile pending and completed requests before restoring a backup. Do not match unrelated students by free-text name.
 
 [Verification](evidence.md#student-erasure)
+
+## Step 4 · Documents and checklists · 25 Dec 2026
+
+The builder reads the existing catalogue country options. Draft saves and publishing lock the template. Publication serializes by normalized country, checks mandatory items and requires confirmation for another active family. A revision in the same family keeps its existing version behavior. Global publication never grants upload permission. Document status remains derived by reconcileChecklistItems. The shared label helper formats the projection and staff badges only.

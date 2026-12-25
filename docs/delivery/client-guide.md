@@ -489,3 +489,9 @@ flowchart TD
 
 [Claims and content for client review](public-site-client-review.md)
 To change WhatsApp, open Profile → Change number. Enter the new number with its country code. Select Send code and enter the code received there. Verify and update saves it. Cancel leaves the old number active.
+
+## Step 4 · Documents and checklists · 25 Dec 2026
+
+Select a country from the catalogue and include at least one mandatory item. If another checklist is live for that country, check the level before publishing. A counselor activates it separately. If the list is empty, check the student’s destination and level before asking Super Admin to publish.
+
+An individual request allows that file even when general uploads are off. Follow the file from **In review** to **Accepted** or **Needs a fix**. A corrected upload returns to **In review**.
