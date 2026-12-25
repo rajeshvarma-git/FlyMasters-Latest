@@ -2,6 +2,19 @@
 
 ## Step 2 sign-in and sign-up
 
+### PR #75 re-review · 25 Dec 2026 · 3b08dfa
+
+- BUG-52 · studentOtpFlow, isolated Hyderabad and Vizag. Staff creation, conversion, bulk assignment, shortlist, request and case message preceded signup. Simulated WhatsApp verification initially left references under the generated identity. Injecting a request update failure now rolls back the lead and conversation. Retry, onboarding and two reads preserve the shortlist and original thread on both sides. The student reads each request and notice once. The counselor retains the assignment. Staff do not receive copies of private student notifications. An unconverted case also retains its earlier notice.
+- Ownership inventory · app_records keys user_id, student_id, student_user_id, owner_id, recipient_id, sender_id, receiver_id, studentId, studentUserId, userId, subject_id, applicant_id, profile_user_id, student_ids and additional_data.student_id. This includes lead, profile, application, document, request, shortlist, notification and chat rows. Case messages follow conversation_id. The original staff thread wins when combining conversations. Stable lead IDs, staff actors, timestamps and branch ownership stay in place.
+- SQL inventory · student_leads, documents and notifications (user_id), university_shortlists, private_conversations, student_checklists, student_payments and chat_escalations (student_id), private_messages (sender_id and receiver_id), communication_log (student_id and recipient_id), communication_consent (subject_id), alert_queue (user_id and entity_id), chat_supervision_events and chat_escalations (conversation_id). Login credentials and staff audit history are separate.
+- BUG-48 · refreshRoutes, authClient and scripts/staff-refresh-browser.mjs. Local Chrome against built assets with simulated responses. Before changes, eight temporary failures redirected and four reload tests passed. After changes, 12/12 passed across Admin, Counselor, Telecaller queue and Partner. Tested 503, disconnected refresh and interrupted reload. Server tests include simulated sleep up to one hour and a temporary lookup failure. No physical sleep or hosted QA.
+- BUG-25 · publicIntake tests simultaneous first contacts, changed text, owner notification, unowned and ambiguous matches in To route, and separate contact and IP budgets. BUG-67 · adminEntry checks password focus markup and saved email text. Saved password manager testing remains pending.
+
+
+- Final verification · Node 20.20.2 on loopback PostgreSQL passed 1,209/1,209 plus 92/92 student tests, zero skipped. Typecheck, web and student builds passed. The final Chrome rerun passed all 12 checks.
+
+### Initial submission
+
 25 Dec 2026 · 1ed7191 on fix/step-2-sign-in-sign-up from a870698 (#74). BUG-135 carried forward for Step 9 only. No migration, dependency, product setting, real message or deployment.
 
 - BUG-48 · refreshRoutes, authClient and publicIntake. Interrupted exchange initially returned 401. Retry, expiry, sign-out, suspension and independent tab tests passed. Concurrent refresh checked for Admin, Super Admin, Branch Head, telecaller, counselor, partner and accountant in Hyderabad and Vizag.

@@ -10,7 +10,9 @@ flowchart LR
   C -->|No| E[Stay at verification]
   F[Website enquiry API] --> G{Existing contact?}
   G -->|No| H[To route]
-  G -->|Yes| I[Keep existing case]
+  G -->|One| I[Add dated enquiry to the existing case]
+  I --> J[Notify owner or show in To route]
+  G -->|Several| K[Staff review in To route]
 ```
 
 The public website form still needs the Step 3 connection.

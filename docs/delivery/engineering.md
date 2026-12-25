@@ -2,9 +2,9 @@
 
 ## Step 2 · 25 Dec 2026
 
-Staff portals share one refresh client. A tab persists its operation ID through reload. A matching retry within eight seconds can recover only the unused successor. Other reuse still ends the family. Session end codes are recorded without credentials. No new database columns.
+Staff portals share one refresh client. A tab persists its operation ID through reload. A matching retry after sleep can recover the successor only while it remains unused, unrevoked and unexpired. Temporary errors preserve the retry and show a connection notice. Other reuse still ends the family. Session end codes are recorded without credentials. No new database columns.
 
-Step 3 may send JSON to POST /api/public/contact with required name, email and phone, optional country, level and message. Existing capitalized form keys also work. Five attempts per IP per 15 minutes. HTTP 200 returns {"ok":true} for new or duplicate submissions. HTTP 400 reports invalid inputs and 429 asks the visitor to wait. The server selects Head Office or leaves the lead unplaced and records a default for To route. The public response contains no case information.
+Step 3 may send JSON to POST /api/public/contact with required name, email and phone, optional country, level and message. Existing capitalized form keys also work. Each 15-minute window allows 30 attempts per IP and five valid attempts per normalized phone and per email. Repeat messages stay with the original owner or appear in To route. Ambiguous matches go to staff review. Identical content for the same lead within a minute is treated as a retry. HTTP 200 returns {"ok":true} for new or duplicate submissions. HTTP 400 reports invalid inputs and 429 asks the visitor to wait. The server selects Head Office or leaves the lead unplaced and records a default for To route. The public response contains no case information.
 
 ## Step 1 branch ownership and dates · proposed for review
 

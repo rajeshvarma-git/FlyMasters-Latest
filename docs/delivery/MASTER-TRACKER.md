@@ -13,7 +13,7 @@ Read this file first. Detailed history stays in [README.md](README.md) (changelo
 |---|---|
 | Production URL | https://flymasters-latest-production.up.railway.app |
 | Main | a870698 · #74 merged. Hosted version not independently verified in Step 2. |
-| Development | fix/step-2-sign-in-sign-up · [Step 2 evidence](evidence.md#step-2-sign-in-and-sign-up) · awaiting review |
+| Development | fix/step-2-sign-in-sign-up · [Step 2 evidence](evidence.md#step-2-sign-in-and-sign-up) · awaiting PR #75 re-review |
 | Student and public redesign | Merged in #64, #67, #68 and #71 |
 | Launch | **HOLD** · prior target 25 Dec 2026, 10:00 IST — web portals + signed Android APK download link |
 | Not in this launch | Google Play / App Store listing, iOS app (January) |
@@ -87,7 +87,7 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | Student QA | Signup picker, city and recovery | Done | #71 fcbfbcd | Delivery pending |
 | Step 0 | Monitoring BUG-117 through BUG-122 | Live QA reported | #73 · 11fe259 | Operations to confirm alert recipients |
 | Step 1 | Branches and dates · BUG-39, 43, 44, 64, 96, 105, 40 and 134 | Local 1,290/1,290 · both builds | bd5cbea, bf775ac, 9ad0fd7 | Merged #74 · production inventory and live checks tracked separately |
-| Step 2 | BUG-48, BUG-52, BUG-67, BUG-25 server | Local 1,299/1,299 · both builds | 1ed7191 | Review, device and delivery QA pending. Public form wiring belongs to Step 3. |
+| Step 2 | BUG-48, BUG-52, BUG-67, BUG-25 server | Local 1,301/1,301 · Chrome 12/12 · typecheck and both builds | 3b08dfa | PR #75 re-review, device and delivery QA pending. Public form wiring belongs to Step 3. |
 | FINAL-LAUNCH | Recovery availability and matched programme | Local 1,246/1,246 across two suites, 159 browser checkpoints | Merged #72 · 8ad3760 | [Evidence](evidence.md#final-launch) |
 | OPS-B and JOURNEY-9 | Restore, rollback, regression and client acceptance | Open | [Launch gates](GO-NO-GO.md) | Hold |
 

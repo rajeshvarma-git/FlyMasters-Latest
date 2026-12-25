@@ -291,7 +291,7 @@ Communication, templates, chat oversight and automation. See [conversation and e
 
 ## Status tracker
 
-25 Dec · 1ed7191 · Create account, Reset password and Give login built and locally tested. Chrome form checks passed on a clean profile. Saved-login QA and client acceptance pending. [Evidence](evidence.md#step-2-sign-in-and-sign-up).
+25 Dec · PR #75 · 3b08dfa · Reset password focuses the new field. Give login displays saved email separately.  Create account, Reset password and Give login built and locally tested. Chrome form checks passed on a clean profile. Saved-login QA and client acceptance pending. [Evidence](evidence.md#step-2-sign-in-and-sign-up).
 
 24 Dec · Step 1 · bd5cbea · Updated by 9ad0fd7. Route new cases immediately. Super Admin transfers take effect at once. Other transfers require a decision by the receiving Branch Head or Super Admin. Local database checks and [evidence](evidence.md#step-1-branches-and-dates). Hosted review and client acceptance pending.
 
