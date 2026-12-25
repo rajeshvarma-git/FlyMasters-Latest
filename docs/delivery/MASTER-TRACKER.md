@@ -276,3 +276,8 @@ Pending review includes real WhatsApp delivery, browser checks for one popup acr
 ### QA smoke follow-up · 22 Dec 2026
 
 Review fix/qa-bugs from 77180ec. Confirm the delayed cross-tab logout and stale deployment scenario in a browser, the counselor zero-student rate, call history and status menus at 766 px. Branch and USA merge proposals are read-only. No automatic branch choice when several memberships qualify. No production changes.
+
+
+## Word upload repair · 25 Dec 2026
+
+Separate branch fix/word-uploads from f7f4dee. [c29a012 evidence](evidence.md#word-uploads). Word formats remain opt-in. No review policy change. Review and hosted T09 pending.

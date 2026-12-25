@@ -293,6 +293,8 @@ Communication, templates, chat oversight and automation. See [conversation and e
 
 ## Status tracker
 
+25 Dec · Document setup Word formats · c29a012 built and tested locally. Hosted browser verification and client approval pending.
+
 25 Dec · e35040d · PR #76 · Request dates, document words and catalogue selection tested locally. Browser and client re-review pending.
 
 
