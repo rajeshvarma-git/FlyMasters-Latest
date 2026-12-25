@@ -42,7 +42,8 @@ export function whatsappFailure(provider, status) {
   const {code, message, error_user_msg} = provider || {};
   const detail = message || error_user_msg || "WhatsApp send failed.";
   appLog.exception(new Error(`WhatsApp (${status}, ${code ?? "unknown"}): ${detail}`));
-  return Object.assign(new UserFacingError(friendlyWhatsAppError(detail, code)), {code, status});
+  // An accepted call with no message ID is still a failure. Never answer it with a success status.
+  return Object.assign(new UserFacingError(friendlyWhatsAppError(detail, code)), {code, status: status >= 400 ? status : 502});
 }
 
 export function isWhatsAppConfigured() {

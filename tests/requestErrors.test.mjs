@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import {fail} from "../server/lib/operations.mjs";
 import {UserFacingError} from "../server/lib/UserFacingError.mjs";
+import {whatsappFailure} from "../server/lib/whatsappUtil.mjs";
 import {appLog,createLogger} from "../server/lib/log.mjs";
 
 function response(){
@@ -75,3 +76,9 @@ for(const [status,message] of [
     assert.equal(log.mock.callCount(),1);
   });
 }
+
+test("An accepted WhatsApp call with no message ID is reported as a failure",t=>{
+  t.mock.method(appLog,"exception",()=>{});
+  assert.equal(whatsappFailure(undefined,200).status,502);
+  assert.equal(whatsappFailure({code:131026},400).status,400);
+});
