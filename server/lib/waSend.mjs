@@ -1,3 +1,5 @@
+import {whatsappFailure} from "./whatsappUtil.mjs";
+import {clientMessage, UserFacingError} from "./UserFacingError.mjs";
 import {reportFailure} from "./operations.mjs";
 import {checkDelivery} from "../lib/erasure.mjs";
 import { requireStudentUpdates } from "../lib/studentUpdates.mjs";
@@ -73,9 +75,7 @@ async function postTemplate(to, name, parameters, withButton) {
   const body = await res.json().catch(() => ({}));
   const messageId = body?.messages?.[0]?.id;
   if (!res.ok || !messageId) {
-    const error = new Error(body?.error?.message || `WhatsApp template failed (${res.status})`);
-    error.code = body?.error?.code;
-    throw error;
+    throw whatsappFailure(body?.error, res.status);
   }
   return messageId;
 }
@@ -90,7 +90,7 @@ export async function sendWhatsAppOutreach(to, firstName, text) {
   requireStudentUpdates();
   await checkDelivery(to);
   const name = outreachTemplateName();
-  if (!name) throw new Error("No outreach template configured");
+  if (!name) throw new UserFacingError("No outreach template configured");
   const parameters = [templateParam(firstName || "there"), templateParam(text)].map((t) => ({ type: "text", text: t }));
   try {
     let id;
@@ -105,7 +105,7 @@ export async function sendWhatsAppOutreach(to, firstName, text) {
     logSend({ to: mask(to), ok: true, template: true });
     return id;
   } catch (error) {
-    logSend({ to: mask(to), ok: false, template: true, error: String(error.message).slice(0, 200) });
+    logSend({ to: mask(to), ok: false, template: true, error: clientMessage(error) });
     reportFailure("message_failed",{kind:"whatsapp"},error);
     throw error;
   }
@@ -131,16 +131,14 @@ export async function sendWhatsAppText(to, text) {
     });
     const body = await res.json().catch(() => ({}));
     if (!res.ok) {
-      const error = new Error(body?.error?.message || `WhatsApp API failed (${res.status})`);
-      error.code = body?.error?.code;
-      throw error;
+      throw whatsappFailure(body?.error, res.status);
     }
     const messageId = body?.messages?.[0]?.id;
-    if (!messageId) throw new Error("WhatsApp API did not return a message id");
+    if (!messageId) throw whatsappFailure(body?.error, res.status);
     logSend({ to: mask(to), ok: true });
     return messageId;
   } catch (error) {
-    if (!error?.logged) logSend({ to: mask(to), ok: false, error: String(error?.message || error).slice(0, 200) });
+    if (!error?.logged) logSend({ to: mask(to), ok: false, error: clientMessage(error) });
     reportFailure("message_failed",{kind:"whatsapp"},error);
     throw error;
   } finally {

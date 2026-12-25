@@ -12,8 +12,8 @@ Read this file first. Detailed history stays in [README.md](README.md) (changelo
 | Item | Value |
 |---|---|
 | Production URL | https://flymasters-latest-production.up.railway.app |
-| Main | b75ef16 · PRs #77–#82 merged. Owner reports live. |
-| Development | feat/admin-merge-repeats · 847cceb · [Admin consolidation](evidence.md#admin-consolidation) pending review |
+| Main | fda5996 · PRs #83–#85 merged. Owner reports live. |
+| Development | fix/approvals-count-and-error-messages · 244e1bc · [Approvals and messages](evidence.md#approvals-and-messages) pending review |
 | Student and public redesign | Merged in #64, #67, #68 and #71 |
 | Launch | **HOLD** · prior target 25 Dec 2026, 10:00 IST — web portals + signed Android APK download link |
 | Not in this launch | Google Play / App Store listing, iOS app (January) |
@@ -31,6 +31,11 @@ Read this file first. Detailed history stays in [README.md](README.md) (changelo
 | #80 | 28b8c53 | Word uploads for document types that allow them. |
 | #81 | 0514e72 | Removed unused code. |
 | #82 | b75ef16 | Collapsible Admin navigation. |
+| #83 | fda5996 | Original public site. |
+| #84 | e76e166 | Admin consolidation. |
+| #85 | 83fcf0b | Removed unused packages. |
+
+25 Dec · Count all pending requests, including transfers beyond the visible page. Suppress incomplete totals. Existing authorization and status codes remain in force. The catalogue timing check was rerun independently. Next check both approval queues on the hosted service after review.
 
 ## 2. Team, roles and chats
 
@@ -101,7 +106,8 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | PR #75 carry-over | Contact review decisions and erasure | 1,303/1,303 · HYD and VZG · both builds | dd9bfce | Merged in PR #75. |
 | Step 4 | Documents and checklists · BUG-51, 74, 100, 31, 34, 104 | 1,313/1,313 | f7f4dee | PR #76 merged, owner reports live. |
 | Step 5 | Applications · BUG-30, 56, 65, 81, 82 · reply dates and next action | 1,320/1,320 · typecheck and both builds passed | f86c48b | Merged #78. Hosted QA pending. |
-| Admin consolidation | Staff, Assign work, dashboard activity and Approvals | 1,345/1,345 · typecheck and both builds passed | 847cceb | Review pending. |
+| Admin consolidation | Staff, Assign work, dashboard activity and Approvals | 1,345/1,345 · typecheck and both builds passed | 847cceb | Merged #84. |
+| Approvals and messages | Combined pending count and shared error handling | 1,357 passed across separate runs, typecheck and both builds passed | 244e1bc | PR review and hosted QA pending. |
 | Step 2 | BUG-48, BUG-52, BUG-67, BUG-25 server | Local 1,301/1,301 · Chrome 12/12 · typecheck and both builds | 3b08dfa | PR #75 merged, device and delivery QA pending. Public form wiring belongs to Step 3. |
 | FINAL-LAUNCH | Recovery availability and matched programme | Local 1,246/1,246 across two suites, 159 browser checkpoints | Merged #72 · 8ad3760 | [Evidence](evidence.md#final-launch) |
 | OPS-B and JOURNEY-9 | Restore, rollback, regression and client acceptance | Open | [Launch gates](GO-NO-GO.md) | Hold |

@@ -1,3 +1,4 @@
+import {UserFacingError} from "../lib/UserFacingError.mjs";
 import { defaultFormats, normalizeFormat, supportedFormats } from "../../src/shared/documentFormats.mjs";
 import { isServerFault, fail as failRequest, readOr } from "../lib/operations.mjs";
 import { checkDocumentName } from "../lib/documentName.mjs";
@@ -52,8 +53,8 @@ const asList = (value) => (Array.isArray(value) ? value : String(value || "").sp
   .filter(Boolean);
 
 function fail(res, error, status = 400) {
-  if(isServerFault(error) || (error?.status || status)>=500) return failRequest(res,500,"request",error);
-  return res.status(error?.status || status).json({ error: error?.message || "Request failed" });
+  const requested = error?.status || status;
+  return failRequest(res, isServerFault(error) || requested >= 500 ? 500 : requested, "request", error);
 }
 
 /** Every country the platform knows about (document_countries + the defaults). */
@@ -241,7 +242,7 @@ function describe(row, studentsById) {
 async function approvalStudent(req, ref) {
   const student = (await studentsFor(req)).find((item) => String(item.id) === String(ref) || String(item.lead_id) === String(ref));
   if (!student) {
-    const error = new Error("This student is not available to you.");
+    const error = new UserFacingError("This student is not available to you.");
     error.status = 403;
     throw error;
   }
@@ -366,7 +367,7 @@ router.post(["/api/document-setup", "/api/counselor/document-setup"], docAuth, a
   try {
     const body = req.body || {};
     const documentType = String(body.document_type || "").trim().slice(0, 120);
-    if (!documentType) throw new Error("Give the document a name.");
+    if (!documentType) throw new UserFacingError("Give the document a name.");
 
     const aliases = isCounselor(req) ? await resolveCounselorAliases(req.user.id) : new Set([String(req.user.id)]);
     const allowedCountries = isAdmin(req) ? await knownCountries() : (await counselorCountries(req.user.id)).countries;
@@ -381,7 +382,7 @@ router.post(["/api/document-setup", "/api/counselor/document-setup"], docAuth, a
     } else {
       countries = [...new Set(asList(body.countries).map(normalizeCountry))];
       const outside = countries.filter((c) => !allowedLower.has(c.toLowerCase()));
-      if (outside.length && !isAdmin(req)) throw new Error(`You can only choose your own countries (not ${outside.join(", ")}).`);
+      if (outside.length && !isAdmin(req)) throw new UserFacingError(`You can only choose your own countries (not ${outside.join(", ")}).`);
     }
 
     // Students. The server decides who gets the document — never the country,
@@ -391,16 +392,16 @@ router.post(["/api/document-setup", "/api/counselor/document-setup"], docAuth, a
     const byId = indexStudents(students);
     const requested = [...new Set(asList(body.student_ids))];
     const allStudents = body.all_students === true;
-    if (allStudents && requested.length) throw new Error("Choose either particular students or all students, not both.");
-    if (!allStudents && !requested.length) throw new Error("Choose at least one student for this document (or choose all students).");
+    if (allStudents && requested.length) throw new UserFacingError("Choose either particular students or all students, not both.");
+    if (!allStudents && !requested.length) throw new UserFacingError("Choose at least one student for this document (or choose all students).");
     const unknown = requested.filter((id) => !byId.has(id));
-    if (unknown.length) throw new Error("Choose students from your own list.");
+    if (unknown.length) throw new UserFacingError("Choose students from your own list.");
     const targeted = studentGroup(requested.map((id) => byId.get(id)));
 
     const now = new Date().toISOString();
     const formats = [...new Set(asList(body.allowed_file_types).map(normalizeFormat))];
     if (formats.some(ext => !supportedFormats.includes(ext))) {
-      throw new Error("Choose file types from " + supportedFormats.join(", ") + ".");
+      throw new UserFacingError("Choose file types from " + supportedFormats.join(", ") + ".");
     }
     const row = {
       id: `dc-${crypto.randomUUID()}`,
@@ -433,7 +434,7 @@ router.post(["/api/document-setup", "/api/counselor/document-setup"], docAuth, a
       await checkDocumentName(client, documentType, countries, {setup:true});
       await jsonUpsert("document_checklists", row, {client});
       const mapping = await client.query("SELECT master_id FROM document_setup_map WHERE setup_id=$1",[row.id]);
-      if (!mapping.rows[0]?.master_id) throw new Error("Review document name, country scope and privacy before saving.");
+      if (!mapping.rows[0]?.master_id) throw new UserFacingError("Review document name, country scope and privacy before saving.");
       row.document_master_id = mapping.rows[0].master_id;
     });
     await audit(req, "document_setup.create", "document_checklists", row.id, { name: documentType, countries, students: targeted.length }).catch(() => null);
@@ -450,10 +451,10 @@ router.patch(["/api/document-setup/:id", "/api/counselor/document-setup/:id"], d
   try {
     const rows = await jsonTable("document_checklists");
     const found = rows.find((row) => String(row.id) === String(req.params.id));
-    if (!found) throw Object.assign(new Error("Document not found."), { status: 404 });
+    if (!found) throw Object.assign(new UserFacingError("Document not found."), { status: 404 });
     const aliases = isCounselor(req) ? await resolveCounselorAliases(req.user.id) : new Set([String(req.user.id)]);
     if (!canEdit(req, found, aliases, await branchCreatorMap(req))) {
-      throw Object.assign(new Error("You cannot change this document outside your branch or permissions."), { status: 403 });
+      throw Object.assign(new UserFacingError("You cannot change this document outside your branch or permissions."), { status: 403 });
     }
     const patch = {};
     for (const field of ["is_active", "staff_only", "is_required"]) {
@@ -473,12 +474,12 @@ router.patch(["/api/document-setup/:id", "/api/counselor/document-setup/:id"], d
     const byId = indexStudents(students);
     if (hasStudentEdit) {
       if (!(asList(found.student_ids).length || isStudentAudience(found))) {
-        throw new Error("This document is for all students. Add a new document to aim it at particular students.");
+        throw new UserFacingError("This document is for all students. Add a new document to aim it at particular students.");
       }
       const requested = [...new Set(asList(body.student_ids))];
-      if (!requested.length) throw new Error("Choose at least one student for this document.");
+      if (!requested.length) throw new UserFacingError("Choose at least one student for this document.");
       const unknown = requested.filter((id) => !byId.has(id));
-      if (unknown.length) throw new Error("Choose students from your own list.");
+      if (unknown.length) throw new UserFacingError("Choose students from your own list.");
       const chosen = studentGroup(requested.map((id) => byId.get(id)));
       const previous = asList(found.student_ids);
       const kept = previous.filter((id) => !byId.has(id)); // not manageable by this person: untouched

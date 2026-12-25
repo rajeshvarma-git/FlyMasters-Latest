@@ -1,3 +1,4 @@
+import {fail as failRequest} from "../lib/operations.mjs";
 /**
  * University information API. Rules (all enforced here, not in the screens):
  *
@@ -93,7 +94,7 @@ router.get("/api/admin/university-info/status", adminOnly, async (_req, res) => 
       statuses: rows.map((row) => ({ university_id: row.data.university_id, status: statusOf(row.data), published_at: row.data.published_at || null })),
     });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load statuses." });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -103,7 +104,7 @@ router.get("/api/admin/universities/:id/info", adminOnly, async (req, res) => {
     if (!found) return;
     res.json(adminPayload(found.base, await loadRecord(found.id)));
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load university information." });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -136,7 +137,7 @@ router.put("/api/admin/universities/:id/info", adminOnly, async (req, res) => {
     await audit(req, "university.info.save_draft", "university_profiles", found.id, { university: found.base.name });
     res.json(adminPayload(found.base, result.record));
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not save." });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -181,7 +182,7 @@ router.post("/api/admin/universities/:id/info/publish", adminOnly, async (req, r
     await audit(req, "university.info.publish", "university_profiles", found.id, { university: found.base.name });
     res.json(adminPayload(found.base, { ...record, ...saved }));
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not publish." });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -201,7 +202,7 @@ router.post("/api/admin/universities/:id/info/unpublish", adminOnly, async (req,
     await audit(req, "university.info.unpublish", "university_profiles", found.id, { university: found.base.name });
     res.json(adminPayload(found.base, await loadRecord(found.id)));
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not unpublish." });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -224,7 +225,7 @@ router.post("/api/admin/universities/:id/assets", adminOnly, async (req, res) =>
     await audit(req, "university.asset.upload", "university_profiles", found.id, { file, bytes: upload.buffer.length });
     res.json({ ok: true, file, mime: upload.mime, kind: upload.kind, bytes: upload.buffer.length });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not upload the file." });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -244,7 +245,7 @@ router.get("/api/university-info/:id", anySession, async (req, res) => {
       ORDER BY data->>'program_name',id`,[id]);
     res.json(catalogueView(base,programs.rows.map(r=>r.data)));
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load the university." });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -272,7 +273,7 @@ router.get("/api/university-info/:id/assets/:file", anySession, async (req, res)
     });
     res.send(Buffer.from(match[2], "base64"));
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load the file." });
+    failRequest(res, 500, "request", error);
   }
 });
 

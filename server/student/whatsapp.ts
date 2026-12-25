@@ -1,3 +1,6 @@
+import {whatsappFailure} from "../lib/whatsappUtil.mjs";
+import {fail as failRequest} from "../lib/operations.mjs";
+import {clientMessage,UserFacingError} from "../lib/UserFacingError.mjs";
 import { appLog } from "../lib/log.mjs";
 import {checkDelivery} from "../lib/erasure.mjs";
 import { personMatch } from "../lib/personMatch.mjs";
@@ -259,12 +262,7 @@ async function graphPost(path: string, payload: Record<string, any>) {
   });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) {
-    const message =
-      body?.error?.message || body?.error?.error_user_msg || `WhatsApp API failed (${response.status})`;
-    const error = new Error(message) as Error & { status?: number; details?: any };
-    error.status = response.status;
-    error.details = body;
-    throw error;
+    throw whatsappFailure(body?.error, response.status);
   }
   return body;
 }
@@ -323,7 +321,7 @@ export async function sendWhatsAppOtpTemplate(to: string, code: string) {
     // Retry without the button ONLY when Meta says the components don't match the template
     // (param count / format). Never retry on timeouts, auth, or recipient errors — that can
     // double-send, and it hides the real first error. If the retry also fails, report the first.
-    const metaCode = Number(error?.details?.error?.code);
+    const metaCode = Number(error?.code);
     const componentMismatch = [132000, 132001, 132012, 132015, 132016, 100].includes(metaCode) && Number(error?.status) >= 400 && Number(error?.status) < 500;
     if (!includeButton || !componentMismatch) throw error;
     const fallbackTemplate = {
@@ -388,7 +386,7 @@ async function requireSession(req: IncomingMessage) {
 
   const session = await getSessionByToken(token);
   if (!session?.user) {
-    const error = new Error("Please sign in to continue.") as Error & { status?: number };
+    const error = new UserFacingError("Please sign in to continue.") as Error & { status?: number };
     error.status = 401;
     throw error;
   }
@@ -400,7 +398,7 @@ async function requireSession(req: IncomingMessage) {
 async function requireStaff(req: IncomingMessage) {
   const auth = await requireSession(req);
   if (!isStaffRole(auth.role)) {
-    const error = new Error("Staff access required.") as Error & { status?: number };
+    const error = new UserFacingError("Staff access required.") as Error & { status?: number };
     error.status = 403;
     throw error;
   }
@@ -510,7 +508,7 @@ async function linkCaseWork(client: PoolClient, lead: string, old: string, uid: 
   const shared=await client.query(`SELECT 1 FROM app_records WHERE table_name='student_leads'
     AND id<>$1 AND data->>'user_id'=$2 AND coalesce(data->>'merged_into','')=''
     UNION ALL SELECT 1 FROM student_leads WHERE user_id::text=$2 AND id::text<>$1`,[lead,old]);
-  if(shared.rowCount) throw Object.assign(new Error("Ask staff to review the matching records."),{status:409});
+  if(shared.rowCount) throw Object.assign(new UserFacingError("Ask staff to review the matching records."),{status:409});
 
   const threads=await client.query(`SELECT id FROM app_records WHERE table_name='case_conversations'
     AND (data->>'student_user_id'=ANY($1) OR (data->>'lead_id'=$2 AND data->>'student_user_id' IS NULL))
@@ -566,7 +564,7 @@ async function markVerified(client: PoolClient, user: PublicUser, phone: string,
         if (match.ambiguous || draft.data.entity_type!=="lead" ||
             draft.data.assigned_telecaller_id || draft.data.assigned_counselor_id || draft.data.referral_code_submitted ||
             (match.data.email && match.data.email.trim().toLowerCase()!==user.email.trim().toLowerCase()))
-          throw Object.assign(new Error("This number matches an existing case. Ask staff to review it."),{status:409});
+          throw Object.assign(new UserFacingError("This number matches an existing case. Ask staff to review it."),{status:409});
         pending = match.id;
         await client.query(`UPDATE app_records SET data=(data-'user_id')||jsonb_build_object(
           'merged_into',$2::text,'lead_status','merged','merged_at',$3::text) WHERE id=$1 AND table_name='student_leads'`,
@@ -581,13 +579,13 @@ async function markVerified(client: PoolClient, user: PublicUser, phone: string,
     const previous=original.rows[0]?.uid || mirror.rows[0]?.user_id;
     if(mirror.rows[0]?.user_id && mirror.rows[0].user_id!==previous ||
         (previous && (await client.query('SELECT 1 FROM auth_users WHERE id=$1',[previous])).rowCount))
-      throw Object.assign(new Error("Ask staff to review the matching records."),{status:409});
+      throw Object.assign(new UserFacingError("Ask staff to review the matching records."),{status:409});
     const linked = await client.query(`UPDATE app_records SET data=data||jsonb_build_object('user_id',$1::text)
       || CASE WHEN $4::text<>'' AND coalesce(data->>'referral_code_submitted','')='' THEN jsonb_build_object('referral_code_submitted',$4::text) ELSE '{}'::jsonb END
       WHERE id=$2 AND table_name='student_leads' AND coalesce(data->>'merged_into','')='' AND coalesce(data->>'entity_type','lead') IN ('lead','student')
       AND fm_mobile(coalesce(nullif(data->>'whatsapp_number',''),data->>'phone'))=$3
       AND NOT EXISTS(SELECT 1 FROM auth_users WHERE id=app_records.data->>'user_id')`,[user.id,pending,"+"+phone,account.user_metadata.pending_referral || ""]);
-    if (!linked.rowCount) throw Object.assign(new Error("Contact changed. Ask staff to review the match."),{status:409});
+    if (!linked.rowCount) throw Object.assign(new UserFacingError("Contact changed. Ask staff to review the match."),{status:409});
     await client.query("UPDATE student_leads SET user_id=$1 WHERE id::text=$2",[user.id,pending]);
     await linkCaseWork(client,pending,previous,user.id);
     await client.query("UPDATE auth_users SET user_metadata=user_metadata-'pending_case'-'pending_mobile'-'pending_referral' WHERE id=$1",[user.id]);
@@ -601,7 +599,7 @@ async function markVerified(client: PoolClient, user: PublicUser, phone: string,
      RETURNING table_name, id, data`,
     [user.id, JSON.stringify({ whatsapp_number: phone, whatsapp_verified: true, whatsapp_verified_at: now, updated_at: now }), "+"+phone],
   );
-  if (!rows.length) throw new Error("No student record linked to this account.");
+  if (!rows.length) throw new UserFacingError("No student record linked to this account.");
   return rows;
 }
 
@@ -694,7 +692,7 @@ async function handleSendOtp(req: IncomingMessage, res: ServerResponse) {
       wa_message_id: messageId, wa_status: "accepted",
     });
   } catch (error: any) {
-    const metaCode = error?.details?.error?.code;
+    const metaCode = error?.code;
 
     appLog.error("[whatsapp] OTP send failed:", metaCode ? `(Meta code ${metaCode})` : "");
     await patchOtp(getPool(), id, {
@@ -1023,7 +1021,7 @@ async function handleSendReply(req: IncomingMessage, res: ServerResponse) {
     try {
       waMessageId = await sendWhatsAppOutreach(access.conversation.phone_number, access.lead?.first_name || "", text);
     } catch (error: any) {
-      sendJson(res, 502, { error: `Could not send the follow-up template: ${String(error?.message || error).slice(0, 160)}` });
+      failRequest(res,502,"request",error);
       return;
     }
   } else {
@@ -1108,10 +1106,7 @@ async function sendWhatsAppDocumentMessage(
   });
   const uploadBody = await uploadRes.json().catch(() => ({}));
   if (!uploadRes.ok || !uploadBody?.id) {
-    const message = uploadBody?.error?.message || `WhatsApp media upload failed (${uploadRes.status})`;
-    const error = new Error(message) as Error & { status?: number };
-    error.status = uploadRes.status;
-    throw error;
+    throw whatsappFailure(uploadBody?.error, uploadRes.status);
   }
 
   requireStudentUpdates();
@@ -1207,9 +1202,7 @@ async function handleSendDocument(req: IncomingMessage, res: ServerResponse, con
       caption,
     });
   } catch (error: any) {
-    sendJson(res, error.status && error.status < 500 ? 400 : 502, {
-      error: error.message || "Could not send document.",
-    });
+    failRequest(res,error.status && error.status < 500 ? 400 : 502,"request",error);
     return;
   }
 
@@ -1358,10 +1351,10 @@ async function storeInboundMessage(value: any, logEntry?: { result: string; deta
             : null;
         })
         .catch((error: any) => {
-          appLog.error("[whatsapp] case chat handling failed:", error?.message || error);
+          appLog.exception(error);
           if (logEntry) {
             logEntry.result = "error";
-            logEntry.detail = String(error?.message || error).slice(0, 200);
+            logEntry.detail = clientMessage(error);
           }
         });
     }
@@ -1417,7 +1410,8 @@ async function handleWebhookIncoming(req: IncomingMessage, res: ServerResponse) 
     }
   } catch (error: any) {
     entry.result = "error";
-    entry.detail = String(error?.message || error).slice(0, 200);
+    appLog.exception(error);
+    entry.detail = clientMessage(error);
     sendJson(res, 503, { error: "Webhook persistence failed. Retry required." });
     return;
   }
@@ -1573,6 +1567,6 @@ export async function handleWhatsAppRequest(req: IncomingMessage, res: ServerRes
     sendJson(res, 404, { error: "Unknown WhatsApp route." });
   } catch (error: any) {
     if (error.constraint === "auth_mobile_unique") return sendJson(res,409,{error:"This mobile number is already registered."});
-    sendJson(res, error.status || 500, { error: error.message || "WhatsApp request failed." });
+    failRequest(res,error.status || 500,"request",error);
   }
 }

@@ -1,3 +1,4 @@
+import {fail as failRequest} from "../lib/operations.mjs";
 import { appLog } from "../lib/log.mjs";
 import express from "express";
 import busboy from "busboy";
@@ -19,7 +20,7 @@ const handle=fn=>async(req,res)=>{
   } catch(error) {
     if(res.headersSent) return res.end();
     appLog.error("[catalog]",error.code||"request failed");
-    res.status(error.status||400).json({error:error.status?error.message:"Catalogue operation failed. Check the file and retry."});
+    failRequest(res,error.status||400,"request",error,"Catalogue operation failed. Check the file and retry.");
   }
 };
 

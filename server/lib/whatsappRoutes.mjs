@@ -120,11 +120,11 @@ export function mountWhatsAppRoutes(app, {
             // recorded, and returns null for one to ignore.
             const patch = deliveryStatusPatch(
               { wa_status: message.wa_status || message.delivery_status, wa_status_at: message.wa_status_at },
-              { status: item.status, timestamp: item.timestamp, errors: item.errorMessage ? [{ message: item.errorMessage }] : undefined },
+              { status: item.status, timestamp: item.timestamp, errors: [{ code: item.errorCode, message: item.errorMessage }] },
             );
             if (patch) {
-              const failedDetail = item.status === "failed" && item.errorMessage
-                ? `failed: ${item.errorMessage}`
+              const failedDetail = item.status === "failed"
+                ? `failed: ${patch.wa_error}`
                 : item.status;
               await jsonUpsert(pool, "whatsapp_messages", {
                 ...message,

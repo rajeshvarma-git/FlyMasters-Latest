@@ -90,7 +90,7 @@ async function addOutboundMessage() {
   return { id, waId };
 }
 const read = async (id) => (await pool.query(
-  "SELECT data->>'delivery_status' AS delivery_status, data->>'wa_status' AS wa_status FROM app_records WHERE id = $1",
+  "SELECT data->>'delivery_status' AS delivery_status, data->>'wa_status' AS wa_status, data->>'wa_error' AS wa_error FROM app_records WHERE id = $1",
   [id],
 )).rows[0];
 
@@ -134,11 +134,13 @@ test("a failure after delivery is ignored, because the message did arrive", { sk
   assert.equal((await read(msg.id)).delivery_status, "delivered", "a failure receipt overrode a real delivery");
 });
 
-test("a failure before delivery is recorded, with the provider's reason", { skip }, async () => {
+test("a failure before delivery is recorded, with a safe reason for staff", { skip }, async () => {
   const msg = await addOutboundMessage();
   await post(receipt(msg.waId, "failed", T, [{ message: "Re-engagement message" }]));
   const row = await read(msg.id);
-  assert.match(row.delivery_status, /^failed: Re-engagement message$/, "the reason staff need is missing");
+  assert.match(row.delivery_status, /^failed: WhatsApp only allows free-text replies within 24 hours/);
+  assert.doesNotMatch(row.delivery_status, /Re-engagement message/);
+  assert.equal(row.delivery_status, "failed: " + row.wa_error);
   assert.equal(row.wa_status, "failed");
 });
 

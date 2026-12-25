@@ -1,3 +1,4 @@
+import {UserFacingError} from "./UserFacingError.mjs";
 import { closeLeadNotices } from "./studentConversion.mjs";
 import {activityActor} from "./db.mjs";
 import { randomUUID } from "node:crypto";
@@ -7,7 +8,7 @@ import { recordCallingEvent } from "./callingHistory.mjs";
 import { staffSqlKey } from "./staffSqlKey.mjs";
 
 export function requireTransfer(condition, message="The case changed. Review the request again.") {
-  if (!condition) throw Object.assign(new Error(message),{status:409});
+  if (!condition) throw Object.assign(new UserFacingError(message),{status:409});
 }
 
 export async function checkedStaff(db,id,roles,branch) {

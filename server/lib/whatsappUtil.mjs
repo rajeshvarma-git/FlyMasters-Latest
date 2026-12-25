@@ -1,3 +1,4 @@
+import {clientMessage, UserFacingError} from "./UserFacingError.mjs";
 import { appLog } from "./log.mjs";
 import {checkDelivery} from "../lib/erasure.mjs";
 import crypto from "crypto";
@@ -18,9 +19,10 @@ export function getWhatsAppConfig() {
 }
 
 export function friendlyWhatsAppError(error, code) {
-  const text = String(error || "");
+  // A provider code takes precedence. Text matching is only for legacy responses without a code.
+  const text = code == null || code === "" ? String(error || "") : "";
   const numeric = Number(code);
-  if (numeric === 131047 || /24.?hour|re-engagement/i.test(text)) {
+  if (numeric === 131047 || /24.?hour|re-engag|#131047|not in the allowed window/i.test(text)) {
     return "WhatsApp only allows free-text replies within 24 hours of the student's last message. Ask them to message you first, or set WHATSAPP_REPLY_TEMPLATE in Railway for template replies.";
   }
   if (numeric === 131026 || /undeliverable|not a valid whatsapp/i.test(text)) {
@@ -29,10 +31,19 @@ export function friendlyWhatsAppError(error, code) {
   if (numeric === 100 || /phone number id/i.test(text)) {
     return "WhatsApp phone number ID mismatch. Confirm WHATSAPP_PHONE_NUMBER_ID in Railway matches Meta → WhatsApp → API Setup.";
   }
-  if (/access token|expired|session/i.test(text)) {
+  if (numeric === 190 || /access token|expired|session/i.test(text)) {
     return "WhatsApp access token is invalid or expired. Generate a new token in Meta and update WHATSAPP_ACCESS_TOKEN in Railway.";
   }
-  return text || "WhatsApp send failed.";
+  return "WhatsApp send failed.";
+}
+
+// Keep provider diagnostics in the scrubbed server log, never on the returned error.
+export function whatsappFailure(provider, status) {
+  const {code, message, error_user_msg} = provider || {};
+  const detail = message || error_user_msg || "WhatsApp send failed.";
+  appLog.exception(new Error(`WhatsApp (${status}, ${code ?? "unknown"}): ${detail}`));
+  // An accepted call with no message ID is still a failure. Never answer it with a success status.
+  return Object.assign(new UserFacingError(friendlyWhatsAppError(detail, code)), {code, status: status >= 400 ? status : 502});
 }
 
 export function isWhatsAppConfigured() {
@@ -111,14 +122,14 @@ async function graphRequest(path, body, phoneNumberId) {
       body: JSON.stringify(body),
     });
   } catch (error) {
-    appLog.error("[whatsapp] network error:", error.message || error);
+    appLog.exception(error);
     return { ok: false, error: "Could not reach WhatsApp API. Try again in a moment." };
   }
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     const code = data?.error?.code;
     const message = data?.error?.message || `WhatsApp API error (${res.status})`;
-    appLog.error("[whatsapp] send failed");
+    appLog.exception(new Error(message));
     return { ok: false, error: friendlyWhatsAppError(message, code), code, rawError: message, data };
   }
   return { ok: true, data };
@@ -135,10 +146,11 @@ export async function verifyWhatsAppCredentials() {
     });
     const data = await res.json().catch(() => ({}));
     if (!res.ok) {
+      appLog.exception(new Error(data?.error?.message || "WhatsApp credential check failed"));
       return {
         ok: false,
         configured: true,
-        error: data?.error?.message || `WhatsApp credential check failed (${res.status})`,
+        error: `WhatsApp credential check failed (${res.status})`,
       };
     }
     return {
@@ -148,7 +160,8 @@ export async function verifyWhatsAppCredentials() {
       verifiedName: data?.verified_name || null,
     };
   } catch (error) {
-    return { ok: false, configured: true, error: error.message || "Could not verify WhatsApp credentials." };
+    appLog.exception(error);
+    return { ok: false, configured: true, error: clientMessage(error) };
   }
 }
 

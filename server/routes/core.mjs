@@ -1,3 +1,4 @@
+import {UserFacingError} from "../lib/UserFacingError.mjs";
 import { fail as failRequest, readOr, reportFailure } from "../lib/operations.mjs";
 import { databaseBusy, busyResponse } from "../lib/dbCapacity.mjs";
 import { allowedAttempt, creditSuccess } from "../lib/authAttempts.mjs";
@@ -1041,14 +1042,14 @@ async function transferTelecallerLeads(fromTelecallerId, toTelecallerId, { req }
   const users = await loadUsers();
   const from = users.find((row) => row.id === fromTelecallerId && row.role === "telecaller");
   const to = users.find((row) => row.id === toTelecallerId && row.role === "telecaller");
-  if (!from) throw new Error("Telecaller not found.");
-  if (!to) throw new Error("Target telecaller not found.");
-  if (from.id === to.id) throw new Error("Choose a different telecaller to transfer to.");
-  if (to.is_active === false) throw new Error("Target telecaller is not active.");
+  if (!from) throw new UserFacingError("Telecaller not found.");
+  if (!to) throw new UserFacingError("Target telecaller not found.");
+  if (from.id === to.id) throw new UserFacingError("Choose a different telecaller to transfer to.");
+  if (to.is_active === false) throw new UserFacingError("Target telecaller is not active.");
 
   const leads = await jsonTable("student_leads");
   const owned = leads.filter(lead=>isOpenLeadRecord(lead) && leadOwnedByTelecaller(lead,from.id));
-  if (owned.some(lead=>!to.branch_ids?.includes(lead.branch_id))) throw new Error("Request a branch transfer first.");
+  if (owned.some(lead=>!to.branch_ids?.includes(lead.branch_id))) throw new UserFacingError("Request a branch transfer first.");
   let count = 0;
   for (const lead of owned) {
     const before = { ...lead };
@@ -1056,7 +1057,7 @@ async function transferTelecallerLeads(fromTelecallerId, toTelecallerId, { req }
       assigned_telecaller_id: to.id,
       status: "assigned",
     });
-    if (!updated) throw new Error("Assignment changed or pending Super Admin selection. Refresh and review.");
+    if (!updated) throw new UserFacingError("Assignment changed or pending Super Admin selection. Refresh and review.");
     await syncOwnershipOnAssignment(before, updated, { req, batch: true });
     count += 1;
   }
@@ -1068,7 +1069,7 @@ async function transferTelecallerLeads(fromTelecallerId, toTelecallerId, { req }
 async function deactivateTelecaller(telecallerId) {
   const users = await loadUsers();
   const telecaller = users.find((row) => row.id === telecallerId && row.role === "telecaller");
-  if (!telecaller) throw new Error("Telecaller not found.");
+  if (!telecaller) throw new UserFacingError("Telecaller not found.");
 
   const profiles = await jsonTable("profiles");
   let updated = false;
@@ -1101,16 +1102,16 @@ async function transferCounselorStudents(fromCounselorId, toCounselorId, { req }
   const counselors = await loadCounselors();
   const from = counselors.find((row) => row.id === fromCounselorId || row.auth_user_id === fromCounselorId);
   const to = counselors.find((row) => row.id === toCounselorId || row.auth_user_id === toCounselorId);
-  if (!from) throw new Error("Counselor not found.");
-  if (!to) throw new Error("Target counselor not found.");
-  if (from.id === to.id) throw new Error("Choose a different counselor to transfer to.");
+  if (!from) throw new UserFacingError("Counselor not found.");
+  if (!to) throw new UserFacingError("Target counselor not found.");
+  if (from.id === to.id) throw new UserFacingError("Choose a different counselor to transfer to.");
 
   const targetId = String(to.id);
   const leads = await jsonTable("student_leads");
   const memberships=await staffBranches(pool,to.auth_user_id||targetId);
   for(const lead of leads.filter(l=>isConvertedForAssignment(l)&&leadOwnedByCounselor(l,from))){
-    if(!lead.branch_id) throw new Error("Move this student to a branch first");
-    if(!memberships.includes(lead.branch_id)) throw new Error("Choose a counselor in the same branch.");
+    if(!lead.branch_id) throw new UserFacingError("Move this student to a branch first");
+    if(!memberships.includes(lead.branch_id)) throw new UserFacingError("Choose a counselor in the same branch.");
   }
   let count = 0;
   for (const lead of leads) {
@@ -1118,7 +1119,7 @@ async function transferCounselorStudents(fromCounselorId, toCounselorId, { req }
     if (!converted || !leadOwnedByCounselor(lead, from)) continue;
     const before = { ...lead };
     const updated = await saveCheckedAssignment(req, lead, { assigned_counselor_id: targetId, status: "assigned" });
-    if (!updated) throw new Error("Assignment changed or pending Super Admin selection. Refresh and review.");
+    if (!updated) throw new UserFacingError("Assignment changed or pending Super Admin selection. Refresh and review.");
     await syncOwnershipOnAssignment(before, updated, { req, batch: true });
     count += 1;
   }
@@ -1130,7 +1131,7 @@ async function transferCounselorStudents(fromCounselorId, toCounselorId, { req }
 async function deactivateCounselor(req,counselorId) {
   const counselors = await loadCounselors();
   const counselor = counselors.find((row) => row.id === counselorId || row.auth_user_id === counselorId);
-  if (!counselor) throw new Error("Counselor not found.");
+  if (!counselor) throw new UserFacingError("Counselor not found.");
 
   const leads = await jsonTable("student_leads");
   for (const lead of leads) {
@@ -1706,7 +1707,7 @@ const publicCatalogue=read=>safely(async(req,res)=>{
     return res.status(429).json({error:"Too many searches. Please try again in a few minutes."});
   let filters;
   try{filters=readFilters(req.query);}
-  catch(error){return res.status(error.status||400).json({error:error.message});}
+  catch(error){return failRequest(res,error.status||400,"request",error);}
   res.set("Cache-Control","public, max-age=60").json(await read(req,filters));
 });
 router.get("/api/public/universities",publicCatalogue((_req,filters)=>publicUniversities(pool,filters)));
@@ -1806,7 +1807,7 @@ router.post("/api/auth/signup", async (req, res) => {
     const user = publicUser({ id, email, first_name: firstName, last_name: lastName, phone }, "admin");
     res.json({ ...(await issueSession(user)), user });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not create account" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -1866,7 +1867,7 @@ router.post("/api/auth/telecaller-signup", async (req, res) => {
     const user = publicUser({ id, email, first_name: firstName, last_name: lastName, phone }, "telecaller");
     res.json({ ...(await issueSession(user)), user });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not create account" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -1937,7 +1938,7 @@ router.post("/api/auth/signin", async (req, res) => {
     await logSignIn(req, "auth.signin", { id: row.id, role: outcome.session.user?.role }, { email, withCode: false });
     res.json(outcome.session);
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not sign in" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -1989,7 +1990,7 @@ router.post("/api/auth/mfa/verify", async (req, res) => {
     await logSignIn(req, "auth.signin", { id: found.rows[0].id, role: outcome.session.user?.role }, { email: found.rows[0].email, withCode: true });
     res.json(outcome.session);
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not sign in" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -2000,7 +2001,7 @@ router.post("/api/auth/mfa/resend", async (req, res) => {
     if (result.error) return res.status(result.status).json({ error: result.error });
     res.json({ ok: true, masked: result.masked });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not send the code" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -2116,7 +2117,7 @@ router.post("/api/auth/signout", async (req, res) => {
     if (rows[0]) await revokeFamily(pool, rows[0].family_id, "signed out");
     res.json({ ok: true });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not sign out" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -2126,7 +2127,7 @@ router.post("/api/auth/signout-everywhere", session, async (req, res) => {
     const revoked = await revokeAllForUser(pool, req.user.id, "signed out everywhere");
     res.json({ ok: true, sessionsEnded: revoked });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not sign out" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -2504,7 +2505,7 @@ router.post("/api/telecaller/whatsapp/messages", telecallerAuth, async (req, res
     res.json(result);
   } catch (error) {
     if(!error.status || error.status>=500) return failRequest(res,500,"request",error);
-    res.status(error.status).json({ error: error.message || "Could not send WhatsApp message" });
+    failRequest(res,error.status,"request",error);
   }
 });
 
@@ -2598,7 +2599,7 @@ router.get("/api/telecaller/me/hr", telecallerAuth, hrGate, async (req, res) => 
     ]);
     res.json({ today: indiaNow().date, attendance: attendance.rows, leave: leave.rows, salary: [] });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load your HR records" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -2613,7 +2614,7 @@ router.post("/api/telecaller/me/clock-in", telecallerAuth, hrGate, async (req, r
     );
     res.json({ ok: true });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not clock in" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -2634,7 +2635,7 @@ router.post("/api/telecaller/me/clock-out", telecallerAuth, hrGate, async (req, 
     );
     res.json({ ok: true });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not clock out" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -2653,7 +2654,7 @@ router.post("/api/telecaller/me/leave", telecallerAuth, hrGate, async (req, res)
     );
     res.json({ ok: true });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not submit leave" });
+    failRequest(res, 500, "request", error);
   }
 });
 // Admin bell had no way to clear anything; same handler.
@@ -2690,7 +2691,7 @@ router.post("/api/telecaller/conversations", telecallerAuth, async (req, res) =>
     });
     res.json(created);
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not start the conversation" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -2724,7 +2725,7 @@ router.post("/api/telecaller/messages", telecallerAuth, async (req, res) => {
     await notify(conversation.student_id, "New message from your telecaller", message.slice(0, 140), "info", "/student/chat");
     res.json(created);
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not send the message" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -2750,7 +2751,7 @@ router.post("/api/telecaller/conversations/:id/read", telecallerAuth, async (req
     }
     res.json({ ok: true });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not mark messages read" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -2831,7 +2832,7 @@ async function editCallingDetails(req, res) {
     const fields = await saveCallerDetails(owned.lead, req.body);
     res.json({ ok: true, fields });
   } catch (error) {
-    if ([400, 409].includes(error.status)) return res.status(error.status).json({ error: error.message });
+    if ([400, 409].includes(error.status)) return failRequest(res,error.status,"request",error);
     failRequest(res, 500, "save", error);
   }
 }
@@ -3686,7 +3687,7 @@ router.patch("/api/applications/:id", auth, coverScope, async (req, res) => {
     type: status === found.status ? "note" : "status", note: comments, actor, at: now,
   })).catch(error => {
     if (!error.httpStatus) throw error;
-    res.status(error.httpStatus).json({ error: error.message });
+    failRequest(res,error.httpStatus,"request",error);
     return null;
   });
   if (saved === null) return;
@@ -3735,7 +3736,7 @@ async function authorizeAccountAction(req, res, action, requested = {}) {
   try {
     target = await loadAccountTarget(pool, req.params.id);
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not check permissions" });
+    failRequest(res, 500, "request", error);
     return null;
   }
   if (!target) { res.status(404).json({ error: "That account does not exist." }); return null; }
@@ -3763,7 +3764,7 @@ router.put("/api/users/:id/role", auth, async (req, res) => {
     });
   } catch (error) {
     if (error instanceof AccountWriteError) return res.status(error.status).json({ error: error.message });
-    return res.status(500).json({ error: error.message || "Could not change role" });
+    return failRequest(res, 500, "request", error);
   }
   if (!result.ok) return res.status(result.status).json({ error: result.error });
 
@@ -4161,7 +4162,7 @@ router.post("/api/super/activity/:id/undo", superAdminAuth, async (req, res) => 
     await audit(req, "undo", "audit_log", row.id, { of: row.action, ...outcome });
     res.json({ ok: true, ...outcome });
   } catch (error) {
-    res.status(error.status || 500).json({ error: error.message || "Could not undo" });
+    failRequest(res, error.status || 500, "request", error);
   }
 });
 
@@ -4246,7 +4247,7 @@ router.post("/api/transfer-work/:id", staffMoveAuth, async (req, res) => {
       skipped: plan.skipped.map((row) => ({ ...row, label: SKIP_REASONS[row.reason] || row.reason })),
     });
   } catch (error) {
-    res.status(400).json({ error: error.message || "Could not transfer this work." });
+    failRequest(res, 400, "request", error);
   }
 });
 
@@ -4305,7 +4306,7 @@ async function submitTransfer(req,res,sourceId) {
     const accepted=req.user.role===ROLES.SUPER_ADMIN;
     res.json({ok:true,requestId:id,count:lead_ids.length,pending:!accepted,
       ...(accepted && {moved:lead_ids.length,movedIds:lead_ids,skipped:[]})});
-  } catch(error) { res.status(error.status || 400).json({error:error.status?error.message:"Could not send the transfer request."}); }
+  } catch(error) { failRequest(res,error.status || 400,"request",error,"Could not send the transfer request."); }
 }
 
 import {adminCoverage} from "../lib/adminCoverage.mjs";
@@ -4323,8 +4324,8 @@ const mayReview = (req,row) => req.user.role==="super_admin" ||
 router.get("/api/super/transfer-requests", decisionAuth, async (req, res) => {
   const status = String(req.query.status || "pending");
   const rows = (await jsonTable("transfer_requests")).filter((r) => mayReview(req,r) && (status === "all" || r.status === status))
-    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, 100);
-  res.json({ items: rows });
+    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
+  res.json({ items: rows.slice(0, 100), total: rows.length });
 });
 
 router.post("/api/super/transfer-requests/:id/decide", decisionAuth, async (req, res) => {
@@ -4335,7 +4336,7 @@ router.post("/api/super/transfer-requests/:id/decide", decisionAuth, async (req,
     const moved=await withTransaction(async db=>{
       const {rows:[record]}=await db.query("SELECT data FROM app_records WHERE table_name='transfer_requests' AND id=$1 FOR UPDATE",[req.params.id]);
       const row=record?.data;
-      if(!mayReview(req,row)) throw Object.assign(new Error("Request unavailable."),{status:403});
+      if(!mayReview(req,row)) throw Object.assign(new UserFacingError("Request unavailable."),{status:403});
       requireTransfer(row?.status==="pending","Request already decided or unavailable.");
       requireTransfer(row.requested_by!==req.user.id || (accept && req.user.role===ROLES.SUPER_ADMIN),"Another authorized reviewer must decide this request.");
       if(accept && row.branch_only){
@@ -4356,7 +4357,7 @@ router.post("/api/super/transfer-requests/:id/decide", decisionAuth, async (req,
       return recordDecision(db,req,row,accept,note);
     });
     res.json({ok:true,moved});
-  } catch(error) { res.status(error.status || 400).json({error:error.status?error.message:"Transfer failed. Nothing was moved."}); }
+  } catch(error) { failRequest(res,error.status || 400,"request",error,"Transfer failed. Nothing was moved."); }
 });
 
 async function refuseCrossBranchTransfer(res, fromId, toId, req) {
@@ -4400,7 +4401,7 @@ router.post("/api/counselors/:id/transfer", staffMoveAuth, async (req, res) => {
     }
     res.json({ ok: true, count });
   } catch (error) {
-    res.status(400).json({ error: error.message || "Could not transfer students." });
+    failRequest(res, 400, "request", error);
   }
 });
 
@@ -4425,7 +4426,7 @@ router.post("/api/telecallers/:id/transfer", staffMoveAuth, async (req, res) => 
     }
     res.json({ ok: true, count });
   } catch (error) {
-    res.status(400).json({ error: error.message || "Could not transfer leads." });
+    failRequest(res, 400, "request", error);
   }
 });
 
@@ -4467,7 +4468,7 @@ router.post("/api/telecallers/:id/remove", staffMoveAuth, async (req, res) => {
     await setStaffAccess(pool, req.params.id, false);
     res.json({ ok: true, transferred });
   } catch (error) {
-    res.status(400).json({ error: error.message || "Could not remove telecaller." });
+    failRequest(res, 400, "request", error);
   }
 });
 
@@ -4576,7 +4577,7 @@ router.post("/api/counselors/:id/remove", staffMoveAuth, async (req, res) => {
     await setStaffAccess(pool, counselor.auth_user_id || counselor.id, false);
     res.json({ ok: true, transferred });
   } catch (error) {
-    res.status(400).json({ error: error.message || "Could not remove counselor." });
+    failRequest(res, 400, "request", error);
   }
 });
 
@@ -4584,7 +4585,7 @@ router.get("/api/university-catalog/countries", auth, async (_req, res) => {
   try {
     res.json(await catalogCountries());
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load countries." });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -4594,7 +4595,7 @@ router.get("/api/university-catalog/universities", auth, async (req, res) => {
     if (!country) return res.status(400).json({ error: "Country is required." });
     res.json(await catalogUniversities(country));
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load universities." });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -4607,7 +4608,7 @@ router.get("/api/university-catalog/degrees", auth, async (req, res) => {
     }
     res.json(await catalogDegrees(country, university));
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load degree types." });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -4624,7 +4625,7 @@ router.get("/api/university-programs", auth, async (req, res) => {
     });
     res.json(result);
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load university programs." });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -4675,7 +4676,7 @@ router.post("/api/checklists", adminOnlyAuth, async (req, res) => {
         await jsonUpsert("document_checklists", payload, {client});
       });
     } catch (error) {
-      if (error.status === 409) return res.status(409).json({error:error.message});
+      if (error.status === 409) return failRequest(res,409,"request",error);
       throw error;
     }
   res.json(payload);
@@ -4744,7 +4745,7 @@ router.post("/api/whatsapp/send-otp", studentAuth, async (req, res) => {
     });
     res.json(result);
   } catch (error) {
-    res.status(error.status || 500).json({ error: error.message || "Could not send verification code" });
+    failRequest(res, error.status || 500, "request", error);
   }
 });
 
@@ -4757,7 +4758,7 @@ router.post("/api/whatsapp/verify-otp", studentAuth, async (req, res) => {
     });
     res.json(result);
   } catch (error) {
-    res.status(error.status || 500).json({ error: error.message || "Could not verify code" });
+    failRequest(res, error.status || 500, "request", error);
   }
 });
 
@@ -4765,7 +4766,7 @@ router.get("/api/whatsapp/verification-status", studentAuth, async (req, res) =>
   try {
     res.json(await whatsapp.getVerificationStatus(req.user.id));
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load verification status" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -4788,7 +4789,7 @@ router.get("/api/whatsapp/conversations", staffChatAuth, async (req, res) => {
     }
     res.json(conversations.sort((a, b) => String(b.last_message_at || "").localeCompare(String(a.last_message_at || ""))));
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load WhatsApp conversations" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -4818,7 +4819,7 @@ router.get("/api/whatsapp/conversations/:id/messages", staffChatAuth, async (req
       .sort((a, b) => String(a.created_at).localeCompare(String(b.created_at)));
     res.json(messages);
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load messages" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -4908,7 +4909,7 @@ router.post("/api/whatsapp/messages", staffChatAuth, async (req, res) => {
     });
     res.json(created);
   } catch (error) {
-    res.status(error.status || 500).json({ error: error.message || "Could not send WhatsApp message" });
+    failRequest(res, error.status || 500, "request", error);
   }
 });
 
@@ -4946,7 +4947,7 @@ router.post("/api/whatsapp/conversations/:id/read", staffChatAuth, async (req, r
     }
     res.json({ ok: true, count: unread.length });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not mark messages read" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -4957,7 +4958,7 @@ router.post("/api/whatsapp/sync-staff", auth, async (req, res) => {
     const count = await whatsapp.syncAllConversationStaff();
     res.json({ ok: true, count });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not sync WhatsApp assignments" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -5208,8 +5209,8 @@ async function checkUnassignedLeads() {
     appLog.log(`[alerts] ${due.length} unassigned lead(s) reported to admins`);
   } catch (error) {
     alertStatus.lastRunAt = startedAt;
-    alertStatus.lastError = error.message || "Unassigned lead check failed";
-    appLog.error("[alerts]", error);
+    alertStatus.lastError = "Unassigned lead check failed";
+    appLog.exception(error);
   }
 }
 
@@ -5270,7 +5271,7 @@ router.get("/api/team-status", [session, requireRole(BRANCH_ADMIN_ROLES, "Admin"
     const employees = buildTeamList({ ...ctx, scope: req.scope });
     res.json({ today: ctx.today, employees, branches: [...new Map(employees.flatMap((e) => e.branches).map((b) => [b.id, b])).values()] });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load team status" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -5298,7 +5299,7 @@ router.get("/api/team-status/:id", [session, requireRole(BRANCH_ADMIN_ROLES, "Ad
     }
     res.json({ employee: teamRow(employee, ctx), profile: { phone: employee.phone }, working, history, workload });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load employee" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -5306,7 +5307,7 @@ router.get("/api/branches", [session, requireRole(STAFF_ROLES, "Staff"), branchS
   try {
     res.json({ branches: await listBranches(req.scope), adminScopeEnforced: adminScopeEnforced() });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load branches" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -5344,7 +5345,7 @@ router.post("/api/branches", [session, requireRole(ADMIN_ROLES, "Admin"), branch
     await audit(req, "branch.create", "branches", rows[0].id, { name, code });
     res.json({ branch: rows[0] });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not create branch" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -5372,7 +5373,7 @@ router.patch("/api/branches/:id", [session, requireRole(ADMIN_ROLES, "Admin"), b
     await audit(req, "branch.update", "branches", req.params.id, req.body);
     res.json({ branch: rows[0] });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not update branch" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -5420,7 +5421,7 @@ router.put("/api/users/:id/branches", [session, requireRole(ADMIN_ROLES, "Admin"
     res.json({ ok: true, branchIds });
   } catch (error) {
     if (error instanceof AccountWriteError) return res.status(error.status).json({ error: error.message });
-    res.status(500).json({ error: error.message || "Could not update branches" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -5487,7 +5488,7 @@ router.get("/api/hr/state", [session, requireRole([ROLES.ACCOUNTANT, ...ADMIN_RO
     });
   } catch (error) {
     if (databaseBusy(error)) return busyResponse(res);
-    res.status(500).json({ error: error.message || "Could not load finance data" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -5503,7 +5504,7 @@ router.get("/api/partners", auth, async (req, res) => {
   try {
     res.json({ partners: await listPartners(req.scope) });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load partners" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -5541,7 +5542,7 @@ router.post("/api/partners", auth, async (req, res) => {
     await audit(req, "partner.create", "partners", rows[0].id, { fullName, type, code });
     res.json({ partner: rows[0] });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not create partner" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -5577,7 +5578,7 @@ router.patch("/api/partners/:id", auth, async (req, res) => {
     res.json({ partner: rows[0] });
   } catch (error) {
     if (error.code==="23505") return res.status(409).json({error:"Email or mobile already registered."});
-    res.status(500).json({ error: error.message || "Could not update partner" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -5671,7 +5672,7 @@ router.put("/api/partners/:id/login", superAdminAuth, async (req, res) => {
     await audit(req, "partner.login.activate", "partners", partner.id, { email });
     res.json({ ok: true, loginEnabled: true, userId });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not activate partner login" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -5711,7 +5712,7 @@ router.post("/api/leads/:id/referral", auth, async (req, res) => {
     if (!result.ok) return res.status(400).json({ error: result.reason || "Referral not accepted.", outcome: result.outcome });
     res.json(result);
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not attach referral" });
+    failRequest(res, 500, "request", error);
   }
 });
 

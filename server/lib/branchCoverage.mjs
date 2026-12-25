@@ -1,10 +1,12 @@
+import {UserFacingError} from "./UserFacingError.mjs";
+import {fail as failRequest} from "./operations.mjs";
 import { randomUUID } from "node:crypto";
 import { pool, withTransaction, jsonUpsert } from "./db.mjs";
 import { auditOn, branchAdminAuth } from "./auth.mjs";
 import { adminScopeEnforced } from "./accessScope.mjs";
 
 function check(value, message, status=409) {
-  if (!value) throw Object.assign(new Error(message),{status});
+  if (!value) throw Object.assign(new UserFacingError(message),{status});
 }
 const clean = value => typeof value==="string" ? value.trim() : "";
 const validId = value => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(value);
@@ -151,7 +153,7 @@ export function registerCoverage(router) {
       });
       res.json({id:result.id,status:result.status});
     } catch(error) {
-      res.status(error.status || 500).json({error:error.status?error.message:"Coverage could not be saved. Please refresh."});
+      failRequest(res,error.status || 500,"request",error,"Coverage could not be saved. Please refresh.");
     }
   });
 }

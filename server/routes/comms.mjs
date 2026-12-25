@@ -1,3 +1,5 @@
+import {UserFacingError} from "../lib/UserFacingError.mjs";
+import {fail as failRequest} from "../lib/operations.mjs";
 import {reportFailure,scheduled} from "../lib/operations.mjs";
 import { appLog } from "../lib/log.mjs";
 /**
@@ -55,7 +57,7 @@ const superOnly = [session, requireRole([ROLES.SUPER_ADMIN], "Super admin"), bra
 const deps = { whatsapp, notify };
 
 const fail = (res, error) =>
-  res.status(error?.status || 400).json({ error: error?.message || "Request failed" });
+  failRequest(res,error?.status || 400,"request",error);
 
 const arrayOf = (value, fallback = []) => {
   if (Array.isArray(value)) return value.map((item) => String(item).trim()).filter(Boolean);
@@ -126,11 +128,11 @@ router.post("/api/comms/templates", commsAdmin, async (req, res) => {
   try {
     const body = req.body || {};
     const name = String(body.name || "").trim();
-    if (!name) throw new Error("Template name is required.");
+    if (!name) throw new UserFacingError("Template name is required.");
     const code = slug(body.code || name);
 
     const clash = (await pool.query("SELECT 1 FROM message_templates WHERE code = $1 LIMIT 1", [code])).rows[0];
-    if (clash) throw new Error("A template with that code already exists. Create a new version of it instead.");
+    if (clash) throw new UserFacingError("A template with that code already exists. Create a new version of it instead.");
 
     const { rows } = await pool.query(
       `INSERT INTO message_templates
@@ -167,9 +169,9 @@ router.post("/api/comms/templates", commsAdmin, async (req, res) => {
 router.patch("/api/comms/templates/version/:id", commsAdmin, async (req, res) => {
   try {
     const before = (await pool.query("SELECT * FROM message_templates WHERE id = $1", [req.params.id])).rows[0];
-    if (!before) throw Object.assign(new Error("Template version not found."), { status: 404 });
+    if (!before) throw Object.assign(new UserFacingError("Template version not found."), { status: 404 });
     if (!["draft", "pending"].includes(before.status)) {
-      throw new Error("A published template cannot be edited. Create a new version instead.");
+      throw new UserFacingError("A published template cannot be edited. Create a new version instead.");
     }
     const body = req.body || {};
     const { rows } = await pool.query(
@@ -215,9 +217,9 @@ router.patch("/api/comms/templates/version/:id", commsAdmin, async (req, res) =>
 router.post("/api/comms/templates/version/:id/submit", staffAuth, async (req, res) => {
   try {
     const before = (await pool.query("SELECT * FROM message_templates WHERE id = $1", [req.params.id])).rows[0];
-    if (!before) throw Object.assign(new Error("Template version not found."), { status: 404 });
-    if (before.status !== "draft") throw new Error("Only a draft can be submitted for approval.");
-    if (!String(before.body || "").trim()) throw new Error("Write the message before submitting it.");
+    if (!before) throw Object.assign(new UserFacingError("Template version not found."), { status: 404 });
+    if (before.status !== "draft") throw new UserFacingError("Only a draft can be submitted for approval.");
+    if (!String(before.body || "").trim()) throw new UserFacingError("Write the message before submitting it.");
     const { rows } = await pool.query(
       "UPDATE message_templates SET status = 'pending', updated_at = now() WHERE id = $1 RETURNING *",
       [req.params.id],
@@ -238,13 +240,13 @@ router.post("/api/comms/templates/version/:id/approve", superOnly, async (req, r
   const client = await pool.connect();
   try {
     const template = (await client.query("SELECT * FROM message_templates WHERE id = $1", [req.params.id])).rows[0];
-    if (!template) throw Object.assign(new Error("Template version not found."), { status: 404 });
-    if (template.status === "active") throw new Error("This version is already live.");
+    if (!template) throw Object.assign(new UserFacingError("Template version not found."), { status: 404 });
+    if (template.status === "active") throw new UserFacingError("This version is already live.");
     if (["inactive", "retired"].includes(template.status)) {
-      throw new Error("A retired version cannot be republished. Create a new version from it.");
+      throw new UserFacingError("A retired version cannot be republished. Create a new version from it.");
     }
     if (template.channel === "whatsapp" && !template.meta_template_name && !template.meta_approved) {
-      throw new Error("WhatsApp templates need the Meta-approved template name before they can go live.");
+      throw new UserFacingError("WhatsApp templates need the Meta-approved template name before they can go live.");
     }
 
     await client.query("BEGIN");
@@ -294,13 +296,13 @@ router.post("/api/comms/templates/:familyId/revise", commsAdmin, async (req, res
         ORDER BY CASE status WHEN 'active' THEN 0 ELSE 1 END, version DESC LIMIT 1`,
       [req.params.familyId],
     )).rows[0];
-    if (!source) throw Object.assign(new Error("Template not found."), { status: 404 });
+    if (!source) throw Object.assign(new UserFacingError("Template not found."), { status: 404 });
 
     const open = (await pool.query(
       "SELECT version FROM message_templates WHERE family_id = $1 AND status IN ('draft','pending') LIMIT 1",
       [req.params.familyId],
     )).rows[0];
-    if (open) throw new Error(`Version ${open.version} is already open. Finish that one first.`);
+    if (open) throw new UserFacingError(`Version ${open.version} is already open. Finish that one first.`);
 
     const nextVersion = Number(
       (await pool.query("SELECT COALESCE(max(version),0)+1 AS v FROM message_templates WHERE family_id = $1",
@@ -332,7 +334,7 @@ router.post("/api/comms/templates/:familyId/retire", superOnly, async (req, res)
       "UPDATE message_templates SET status = 'retired', updated_at = now() WHERE family_id = $1 AND status = 'active' RETURNING *",
       [req.params.familyId],
     );
-    if (!rows[0]) throw new Error("This template has no live version to retire.");
+    if (!rows[0]) throw new UserFacingError("This template has no live version to retire.");
     await logChange(req, {
       entityType: "message_template", entityId: req.params.familyId, entityLabel: rows[0].name,
       action: "retire", versionFrom: rows[0].version,
@@ -346,7 +348,7 @@ router.post("/api/comms/templates/:familyId/retire", superOnly, async (req, res)
 router.post("/api/comms/templates/version/:id/preview", staffAuth, async (req, res) => {
   try {
     const template = (await pool.query("SELECT * FROM message_templates WHERE id = $1", [req.params.id])).rows[0];
-    if (!template) throw Object.assign(new Error("Template not found."), { status: 404 });
+    if (!template) throw Object.assign(new UserFacingError("Template not found."), { status: 404 });
     const context = req.body?.context || {};
     res.json({
       subject: renderTemplate(template.subject, context),
@@ -367,7 +369,7 @@ router.post("/api/comms/send", staffAuth, async (req, res) => {
   try {
     const body = req.body || {};
     const template = await activeTemplate(String(body.template || ""));
-    if (!template) throw new Error("That template is not live.");
+    if (!template) throw new UserFacingError("That template is not live.");
 
     const check = templateAllowedFor(template, {
       role: req.user.role,
@@ -376,15 +378,15 @@ router.post("/api/comms/send", staffAuth, async (req, res) => {
       intake: body.intake,
       stage: body.stage,
     });
-    if (!check.ok) throw Object.assign(new Error(`You cannot use this template here (${check.reason}).`), { status: 403 });
+    if (!check.ok) throw Object.assign(new UserFacingError(`You cannot use this template here (${check.reason}).`), { status: 403 });
 
     const recipients = Array.isArray(body.recipients) ? body.recipients : [];
-    if (!recipients.length) throw new Error("Choose at least one recipient.");
+    if (!recipients.length) throw new UserFacingError("Choose at least one recipient.");
     if (recipients.length > 1 && !template.is_bulk_allowed) {
-      throw Object.assign(new Error("This template is not approved for bulk sending."), { status: 403 });
+      throw Object.assign(new UserFacingError("This template is not approved for bulk sending."), { status: 403 });
     }
     if (recipients.length > 1 && !ADMIN_ROLES.includes(req.user.role)) {
-      throw Object.assign(new Error("Only an admin can send in bulk."), { status: 403 });
+      throw Object.assign(new UserFacingError("Only an admin can send in bulk."), { status: 403 });
     }
 
     const results = [];
@@ -456,9 +458,9 @@ router.post("/api/comms/rules", superOnly, async (req, res) => {
   try {
     const body = req.body || {};
     const event = String(body.event || "");
-    if (!AUTOMATION_EVENTS.includes(event)) throw new Error("Unknown event.");
+    if (!AUTOMATION_EVENTS.includes(event)) throw new UserFacingError("Unknown event.");
     const name = String(body.name || "").trim();
-    if (!name) throw new Error("Give the rule a name.");
+    if (!name) throw new UserFacingError("Give the rule a name.");
 
     const { rows } = await pool.query(
       `INSERT INTO communication_rules
@@ -489,7 +491,7 @@ router.post("/api/comms/rules", superOnly, async (req, res) => {
 router.patch("/api/comms/rules/:id", superOnly, async (req, res) => {
   try {
     const before = (await pool.query("SELECT * FROM communication_rules WHERE id = $1", [req.params.id])).rows[0];
-    if (!before) throw Object.assign(new Error("Rule not found."), { status: 404 });
+    if (!before) throw Object.assign(new UserFacingError("Rule not found."), { status: 404 });
     const body = req.body || {};
     const { rows } = await pool.query(
       `UPDATE communication_rules
@@ -547,11 +549,11 @@ router.post("/api/comms/rules/stop-all", superOnly, async (req, res) => {
 router.post("/api/comms/rules/:id/test", commsAdmin, async (req, res) => {
   try {
     const rule = (await pool.query("SELECT * FROM communication_rules WHERE id = $1", [req.params.id])).rows[0];
-    if (!rule) throw Object.assign(new Error("Rule not found."), { status: 404 });
+    if (!rule) throw Object.assign(new UserFacingError("Rule not found."), { status: 404 });
     const template = rule.template_id ? await activeTemplate(rule.template_id) : null;
-    if (!template) throw new Error("This rule has no live template.");
+    if (!template) throw new UserFacingError("This rule has no live template.");
     const address = String(req.body?.address || "");
-    if (!address) throw new Error("Give a test phone number or email address.");
+    if (!address) throw new UserFacingError("Give a test phone number or email address.");
 
     const row = await deliver({
       channel: rule.channel, template, context: req.body?.context || {},
@@ -565,7 +567,7 @@ router.post("/api/comms/rules/:id/test", commsAdmin, async (req, res) => {
 /** Lets any module fire an event. Used by the CRM screens and by scripts. */
 router.post("/api/comms/events/:event", superOnly, async (req, res) => {
   try {
-    if (!AUTOMATION_EVENTS.includes(req.params.event)) throw new Error("Unknown event.");
+    if (!AUTOMATION_EVENTS.includes(req.params.event)) throw new UserFacingError("Unknown event.");
     const results = await runEvent(req.params.event, req.body || {}, deps);
     res.json({ results });
   } catch (error) { fail(res, error); }
@@ -624,7 +626,7 @@ router.get("/api/comms/consent", staffAuth, async (req, res) => {
 router.put("/api/comms/consent", staffAuth, async (req, res) => {
   try {
     const body = req.body || {};
-    if (!body.subject_id || !body.channel) throw new Error("Subject and channel are required.");
+    if (!body.subject_id || !body.channel) throw new UserFacingError("Subject and channel are required.");
     if (!(await allow(res, checkSubjectInScope(pool, req.scope, body.subject_id)))) return;
     const { rows } = await pool.query(
       `INSERT INTO communication_consent (subject_type, subject_id, channel, opted_out, consent_at, reason)
@@ -662,10 +664,10 @@ router.put("/api/comms/auto-response", staffAuth, async (req, res) => {
     const scopeType = String(body.scope_type || "global");
     const scopeId = String(body.scope_id || "*");
     if (scopeType !== "user" && !ADMIN_ROLES.includes(req.user.role)) {
-      throw Object.assign(new Error("Only an admin can change branch or global auto-replies."), { status: 403 });
+      throw Object.assign(new UserFacingError("Only an admin can change branch or global auto-replies."), { status: 403 });
     }
     if (scopeType === "user" && scopeId !== String(req.user.id) && !ADMIN_ROLES.includes(req.user.role)) {
-      throw Object.assign(new Error("You can only change your own auto-reply."), { status: 403 });
+      throw Object.assign(new UserFacingError("You can only change your own auto-reply."), { status: 403 });
     }
     const before = (await pool.query(
       "SELECT * FROM auto_response_rules WHERE scope_type = $1 AND scope_id = $2", [scopeType, scopeId],
@@ -852,7 +854,7 @@ router.get("/api/comms/supervision/conversations", commsAdmin, async (req, res) 
 
 router.get("/api/comms/supervision/:kind/:id", commsAdmin, async (req, res) => {
   try {
-    if (!CONVERSATION_SOURCES[req.params.kind]) throw new Error("Unknown conversation type.");
+    if (!CONVERSATION_SOURCES[req.params.kind]) throw new UserFacingError("Unknown conversation type.");
     if (!(await allow(res, checkConversationInScope(pool, req.scope, req.params.kind, req.params.id)))) return;
     const messages = await listMessages(req.params.kind, req.params.id);
     await recordSupervision(req, { kind: req.params.kind, conversationId: req.params.id, action: "view" });
@@ -874,7 +876,7 @@ router.get("/api/comms/supervision/:kind/:id", commsAdmin, async (req, res) => {
 router.post("/api/comms/supervision/:kind/:id/join", commsAdmin, async (req, res) => {
   try {
     const source = CONVERSATION_SOURCES[req.params.kind];
-    if (!source) throw new Error("Unknown conversation type.");
+    if (!source) throw new UserFacingError("Unknown conversation type.");
     if (!(await allow(res, checkConversationInScope(pool, req.scope, req.params.kind, req.params.id)))) return;
     const note = String(req.body?.reason || "Joined for review");
 
@@ -902,10 +904,10 @@ router.post("/api/comms/supervision/:kind/:id/join", commsAdmin, async (req, res
 router.post("/api/comms/supervision/:kind/:id/message", commsAdmin, async (req, res) => {
   try {
     const source = CONVERSATION_SOURCES[req.params.kind];
-    if (!source) throw new Error("Unknown conversation type.");
+    if (!source) throw new UserFacingError("Unknown conversation type.");
     if (!(await allow(res, checkConversationInScope(pool, req.scope, req.params.kind, req.params.id)))) return;
     const message = String(req.body?.message || "").trim();
-    if (!message) throw new Error("Write a message.");
+    if (!message) throw new UserFacingError("Write a message.");
 
     await pool.query(
       `INSERT INTO app_records (id, table_name, data)
@@ -936,8 +938,8 @@ router.post("/api/comms/escalations", anySession, async (req, res) => {
   try {
     const body = req.body || {};
     const studentId = req.user.role === ROLES.STUDENT ? String(req.user.id) : String(body.student_id || "");
-    if (!studentId) throw new Error("Student is required.");
-    if (!String(body.reason || "").trim()) throw new Error("Tell us what the problem is.");
+    if (!studentId) throw new UserFacingError("Student is required.");
+    if (!String(body.reason || "").trim()) throw new UserFacingError("Tell us what the problem is.");
 
     const { rows } = await pool.query(
       `INSERT INTO chat_escalations
@@ -997,7 +999,7 @@ router.patch("/api/comms/escalations/:id", commsAdmin, async (req, res) => {
   try {
     if (!(await allow(res, checkEscalationInScope(pool, req.scope, req.params.id)))) return;
     const before = (await pool.query("SELECT * FROM chat_escalations WHERE id = $1", [req.params.id])).rows[0];
-    if (!before) throw Object.assign(new Error("Escalation not found."), { status: 404 });
+    if (!before) throw Object.assign(new UserFacingError("Escalation not found."), { status: 404 });
     const status = String(req.body?.status || before.status);
     const { rows } = await pool.query(
       `UPDATE chat_escalations

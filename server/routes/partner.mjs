@@ -1,3 +1,4 @@
+import {fail as failRequest} from "../lib/operations.mjs";
 import { databaseBusy, busyResponse } from "../lib/dbCapacity.mjs";
 /**
  * Agent / Freelancer portal API.
@@ -71,7 +72,7 @@ router.get("/api/partner/referrals", partnerAuth, async (req, res) => {
     res.json({ referrals, statusVisible });
   } catch (error) {
     if (databaseBusy(error)) return busyResponse(res);
-    res.status(500).json({ error: error.message || "Could not load referrals" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -94,7 +95,7 @@ router.get("/api/partner/commissions", partnerAuth, async (req, res) => {
     );
     res.json({ commissions: rows });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not load commissions" });
+    failRequest(res, 500, "request", error);
   }
 });
 
@@ -137,7 +138,7 @@ router.post("/api/partner/commissions/:id/invoice", partnerAuth, async (req, res
     );
     res.json({ ok: true, invoiceStatus: "received" });
   } catch (error) {
-    res.status(500).json({ error: error.message || "Could not upload invoice" });
+    failRequest(res, 500, "request", error);
   }
 });
 

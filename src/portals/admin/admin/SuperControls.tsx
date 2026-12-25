@@ -1,6 +1,7 @@
-import DeletionRequests from "@admin/admin/DeletionRequests";
+import { readApprovals, type ApprovalQueue } from "./readApprovals";
+import DeletionRequests, { type RequestRow } from "@admin/admin/DeletionRequests";
 import { refreshStore } from "@admin/lib/store";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ShieldCheck, ScrollText, Undo2, AlertTriangle } from "lucide-react";
 import { api } from "@admin/lib/api";
 import { Card } from "@admin/components/ui/Card";
@@ -49,7 +50,10 @@ export default function SuperControls() {
   const [tab, setTab] = useState<"switches" | "activity" | "approvals">(
     typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "approvals" ? "approvals" : account || coverage ? "activity" : "switches",
   );
-  const [requests, setRequests] = useState<Req[]>([]);
+  const [queue, setQueue] = useState<ApprovalQueue<Req, RequestRow>>();
+  const requests = queue?.transfers ?? [];
+  const approvalCount = queue?.count;
+  const revision = useRef(0);
   const [switches, setSwitches] = useState<Switch[]>([]);
   const [ready, setReady] = useState<Readiness | null>(null);
   const [items, setItems] = useState<Item[]>([]);
@@ -71,8 +75,10 @@ export default function SuperControls() {
     api<{ items: Item[]; next: string | null }>(`/super/activity?${p}`).then((d) => { setItems((cur) => (more ? [...cur, ...d.items] : d.items)); setNext(d.next); }).catch((e) => setMsg(e.message));
   }, [q, kind, account]);
 
-  const loadRequests = useCallback(() => {
-    api<{ items: Req[] }>("/super/transfer-requests?status=pending").then((d) => setRequests(d.items)).catch((e) => setMsg(e.message));
+  const loadRequests = useCallback(async () => {
+    const current = ++revision.current;
+    const snapshot = await readApprovals<Req,RequestRow>(api);
+    if (revision.current === current) setQueue(snapshot);
   }, []);
   useEffect(loadSwitches, [loadSwitches]);
   useEffect(() => { loadRequests(); }, [loadRequests]);
@@ -98,7 +104,7 @@ export default function SuperControls() {
       const d = await api<{ moved: number }>(`/super/transfer-requests/${encodeURIComponent(r.id)}/decide`, { method: "POST", body: { accept, note } });
       if (accept) void refreshStore().catch(()=>setMsg("Transfer approved. Refresh to see updated assignments."));
       setMsg(accept ? `Approved. ${d.moved} moved. You can undo it from the Activity log.` : "Declined. Nothing moved.");
-      loadRequests();
+      await loadRequests();
     } catch (e: any) { setMsg(e.message || "Could not decide."); }
     finally { setBusy(""); }
   }
@@ -118,7 +124,7 @@ export default function SuperControls() {
         <p className="mt-1 text-sm text-slate-500">Your switches for what protects the business, and a record of everything that happens. Only you see this.</p>
       </div>
       <div className="flex gap-2">
-        {([["switches", "Switches", ShieldCheck], ["approvals", requests.length ? `Approvals (${requests.length} transfers)` : "Approvals", Undo2], ["activity", "Activity log", ScrollText]] as const).map(([k, t, Icon]) => (
+        {([["switches", "Switches", ShieldCheck], ["approvals", approvalCount === undefined ? "Approvals" : `Approvals (${approvalCount})`, Undo2], ["activity", "Activity log", ScrollText]] as const).map(([k, t, Icon]) => (
           <button key={k} onClick={() => setTab(k)} className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium ${tab === k ? "bg-navy-900 text-white" : "bg-white text-slate-600 border border-slate-200"}`}>
             <Icon className="h-4 w-4" /> {t}
           </button>
@@ -168,9 +174,10 @@ export default function SuperControls() {
 
       {tab === "approvals" && (
         <div className="space-y-3">
-          <DeletionRequests />
+          {queue && approvalCount === undefined && <p role="status">Approval count unavailable. Refresh to retry.</p>}
+          <DeletionRequests rows={queue?.deletions} load={loadRequests} />
           <h2 className="text-xl font-bold">Transfer requests</h2>
-          {requests.length === 0 && <Card className="p-5 text-sm text-slate-500">No transfer requests are waiting.</Card>}
+          {queue?.transfers && requests.length === 0 && <Card className="p-5 text-sm text-slate-500">No transfer requests are waiting.</Card>}
           {requests.map((r) => (
             <Card key={r.id} className="p-5">
               <p className="font-semibold text-navy-900">Move {r.count} {r.kind === "counseling" ? "student(s)" : "lead(s)"} from {r.from_name} to {r.to_name}</p>

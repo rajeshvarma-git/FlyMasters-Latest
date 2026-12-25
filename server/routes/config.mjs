@@ -1,3 +1,4 @@
+import {UserFacingError} from "../lib/UserFacingError.mjs";
 import {catalogReads} from "../lib/catalog/reads.mjs";
 import {documentStatusLabel} from "../../src/shared/documentStatus.mjs";
 import {normalizeCountry} from "../lib/documentTargeting.mjs";
@@ -62,8 +63,7 @@ const counsellorOrAdmin = [
 ];
 
 const fail = (res, error) =>
-  isServerFault(error) ? failRequest(res,500,"request",error) :
-  res.status(error?.status || 400).json({ error: error?.message || "Request failed" });
+  failRequest(res, isServerFault(error) ? 500 : error?.status || 400, "request", error);
 
 const arrayOf = (value, fallback = []) => {
   if (Array.isArray(value)) return value.map((item) => String(item).trim()).filter(Boolean);
@@ -108,7 +108,7 @@ router.post("/api/config/documents", superOnly, async (req, res) => {
   try {
     const body = req.body || {};
     const name = String(body.name || "").trim();
-    if (!name) throw new Error("Document name is required.");
+    if (!name) throw new UserFacingError("Document name is required.");
     const code = slug(body.code || name);
 
     const { rows } = await withTransaction(async client => {
@@ -147,7 +147,7 @@ router.post("/api/config/documents", superOnly, async (req, res) => {
     res.json(row);
   } catch (error) {
     if (String(error.message).includes("duplicate key")) {
-      return fail(res, new Error("A document with that code already exists."));
+      return fail(res, new UserFacingError("A document with that code already exists."));
     }
     fail(res, error);
   }
@@ -162,7 +162,7 @@ const DOC_FIELDS = [
 router.patch("/api/config/documents/:id", superOnly, async (req, res) => {
   try {
     const before = (await pool.query("SELECT * FROM document_master WHERE id = $1", [req.params.id])).rows[0];
-    if (!before) throw Object.assign(new Error("Document not found."), { status: 404 });
+    if (!before) throw Object.assign(new UserFacingError("Document not found."), { status: 404 });
 
     const sets = [];
     const params = [];
@@ -225,7 +225,7 @@ router.post("/api/config/reasons", superOnly, async (req, res) => {
     const body = req.body || {};
     const kind = String(body.kind || "rejection");
     const label = String(body.label || "").trim();
-    if (!label) throw new Error("Label is required.");
+    if (!label) throw new UserFacingError("Label is required.");
     const { rows } = await pool.query(
       `INSERT INTO document_reason_master (kind, code, label, body)
        VALUES ($1,$2,$3,$4)
@@ -244,7 +244,7 @@ router.post("/api/config/reasons", superOnly, async (req, res) => {
 router.patch("/api/config/reasons/:id", superOnly, async (req, res) => {
   try {
     const before = (await pool.query("SELECT * FROM document_reason_master WHERE id = $1", [req.params.id])).rows[0];
-    if (!before) throw Object.assign(new Error("Reason not found."), { status: 404 });
+    if (!before) throw Object.assign(new UserFacingError("Reason not found."), { status: 404 });
     const { rows } = await pool.query(
       `UPDATE document_reason_master
           SET label = COALESCE($2, label), body = COALESCE($3, body),
@@ -276,7 +276,7 @@ const STATUS_KINDS = ["document", "application", "visa", "commission_visibility"
 router.get("/api/config/statuses", anySession, async (req, res) => {
   try {
     const kind = req.query.kind ? String(req.query.kind) : null;
-    if (kind && !STATUS_KINDS.includes(kind)) throw new Error("Unknown status kind.");
+    if (kind && !STATUS_KINDS.includes(kind)) throw new UserFacingError("Unknown status kind.");
     const { rows } = await pool.query(
       kind
         ? "SELECT * FROM status_vocabulary WHERE is_active AND kind = $1 ORDER BY stage_index, label"
@@ -296,9 +296,9 @@ router.post("/api/config/statuses", superOnly, async (req, res) => {
   try {
     const body = req.body || {};
     const kind = String(body.kind || "");
-    if (!STATUS_KINDS.includes(kind)) throw new Error("Unknown status kind.");
+    if (!STATUS_KINDS.includes(kind)) throw new UserFacingError("Unknown status kind.");
     const label = String(body.label || "").trim();
-    if (!label) throw new Error("Label is required.");
+    if (!label) throw new UserFacingError("Label is required.");
     const { rows } = await pool.query(
       `INSERT INTO status_vocabulary
          (kind, code, label, description, color, icon, stage_index, is_terminal, visible_to)
@@ -327,7 +327,7 @@ router.post("/api/config/statuses", superOnly, async (req, res) => {
 router.patch("/api/config/statuses/:id", superOnly, async (req, res) => {
   try {
     const before = (await pool.query("SELECT * FROM status_vocabulary WHERE id = $1", [req.params.id])).rows[0];
-    if (!before) throw Object.assign(new Error("Status not found."), { status: 404 });
+    if (!before) throw Object.assign(new UserFacingError("Status not found."), { status: 404 });
     if (["visa","commission_visibility"].includes(before.kind) || before.code==="enrolled")
       return res.status(403).json({error:"Planned for Phase 2."});
     const { rows } = await pool.query(
@@ -404,7 +404,7 @@ router.get("/api/config/checklists/:familyId/versions", staffAuth, async (req, r
 router.get("/api/config/checklists/version/:id", staffAuth, async (req, res) => {
   try {
     const { rows } = await pool.query("SELECT * FROM checklist_templates WHERE id = $1", [req.params.id]);
-    if (!rows[0]) throw Object.assign(new Error("Checklist version not found."), { status: 404 });
+    if (!rows[0]) throw Object.assign(new UserFacingError("Checklist version not found."), { status: 404 });
     res.json({ template: rows[0], items: await itemsFor(req.params.id) });
   } catch (error) { fail(res, error); }
 });
@@ -414,7 +414,7 @@ router.post("/api/config/checklists", superOnly, async (req, res) => {
   try {
     const body = req.body || {};
     const name = String(body.name || "").trim();
-    if (!name) throw new Error("Checklist name is required.");
+    if (!name) throw new UserFacingError("Checklist name is required.");
     const country=typeof body.country==="string" ? body.country.trim() : "";
     const countries=await catalogReads(pool).catalogCountries();
     if(!country || !countries.some(row=>normalizeCountry(row.name).toLowerCase()===normalizeCountry(country).toLowerCase()))
@@ -450,9 +450,9 @@ router.put("/api/config/checklists/version/:id/items", superOnly, async (req, re
   try {
     await client.query("BEGIN");
     const template = (await client.query("SELECT * FROM checklist_templates WHERE id = $1 FOR UPDATE", [req.params.id])).rows[0];
-    if (!template) throw Object.assign(new Error("Checklist version not found."), { status: 404 });
+    if (!template) throw Object.assign(new UserFacingError("Checklist version not found."), { status: 404 });
     if (template.status !== "draft") {
-      throw new Error("Published versions cannot be edited. Create a new version instead.");
+      throw new UserFacingError("Published versions cannot be edited. Create a new version instead.");
     }
     const before = await itemsFor(template.id);
     const items = Array.isArray(req.body?.items) ? req.body.items : [];
@@ -509,9 +509,9 @@ router.post("/api/config/checklists/version/:id/publish", superOnly, async (req,
   try {
     await client.query("BEGIN");
     const template = (await client.query("SELECT * FROM checklist_templates WHERE id = $1 FOR UPDATE", [req.params.id])).rows[0];
-    if (!template) throw Object.assign(new Error("Checklist version not found."), { status: 404 });
-    if (template.status === "active") throw new Error("This version is already live.");
-    if (template.status === "inactive") throw new Error("A retired version cannot be republished. Create a new version from it.");
+    if (!template) throw Object.assign(new UserFacingError("Checklist version not found."), { status: 404 });
+    if (template.status === "active") throw new UserFacingError("This version is already live.");
+    if (template.status === "inactive") throw new UserFacingError("A retired version cannot be republished. Create a new version from it.");
 
     // Serialize publication by country, including country aliases and other families.
     const country=normalizeCountry(template.country).toLowerCase();
@@ -519,11 +519,11 @@ router.post("/api/config/checklists/version/:id/publish", superOnly, async (req,
     const itemCount = Number(
       (await client.query("SELECT count(*) FROM checklist_template_items WHERE template_id = $1 AND requirement = 'mandatory'" , [template.id])).rows[0].count,
     );
-    if (!itemCount) throw new Error("Add at least one mandatory document before publishing.");
+    if (!itemCount) throw new UserFacingError("Add at least one mandatory document before publishing.");
     const live=await client.query("SELECT country FROM checklist_templates WHERE status='active' AND family_id<>$1",[template.family_id]);
     if(!req.body?.confirmCountry || req.body.confirmCountry!==template.country){
       if(live.rows.some(row=>normalizeCountry(row.country).toLowerCase()===country))
-        throw Object.assign(new Error("Another checklist is already live for this country. Check the course level before publishing another."),{status:409});
+        throw Object.assign(new UserFacingError("Another checklist is already live for this country. Check the course level before publishing another."),{status:409});
     }
     const previous = (await client.query(
       "SELECT * FROM checklist_templates WHERE family_id = $1 AND status = 'active' FOR UPDATE",
@@ -571,13 +571,13 @@ router.post("/api/config/checklists/:familyId/revise", superOnly, async (req, re
         ORDER BY CASE status WHEN 'active' THEN 0 ELSE 1 END, version DESC LIMIT 1`,
       [req.params.familyId],
     )).rows[0];
-    if (!source) throw Object.assign(new Error("Checklist not found."), { status: 404 });
+    if (!source) throw Object.assign(new UserFacingError("Checklist not found."), { status: 404 });
 
     const openDraft = (await client.query(
       "SELECT id, version FROM checklist_templates WHERE family_id = $1 AND status = 'draft' LIMIT 1",
       [req.params.familyId],
     )).rows[0];
-    if (openDraft) throw new Error(`Version ${openDraft.version} is already an open draft. Publish or edit that one.`);
+    if (openDraft) throw new UserFacingError(`Version ${openDraft.version} is already an open draft. Publish or edit that one.`);
 
     const nextVersion = Number(
       (await client.query("SELECT COALESCE(max(version),0) + 1 AS v FROM checklist_templates WHERE family_id = $1",
@@ -630,7 +630,7 @@ router.post("/api/config/checklists/:familyId/retire", superOnly, async (req, re
       "UPDATE checklist_templates SET status = 'inactive', updated_at = now() WHERE family_id = $1 AND status = 'active' RETURNING *",
       [req.params.familyId],
     );
-    if (!rows[0]) throw new Error("This checklist has no live version to retire.");
+    if (!rows[0]) throw new UserFacingError("This checklist has no live version to retire.");
     await logChange(req, {
       entityType: "checklist_template", entityId: req.params.familyId, entityLabel: rows[0].name,
       action: "retire", versionFrom: rows[0].version,
@@ -658,7 +658,7 @@ async function checkChecklistAccess(req, studentId) {
   const role = req.user.role;
   if (ADMIN_ROLES.includes(role) || role === ROLES.BRANCH_HEAD) return;
   if (role === ROLES.COUNSELOR && await counselorOwnsStudent(req.user.id, studentId, req.scope)) return;
-  throw Object.assign(new Error("This checklist is outside your assignment."), { status: 403 });
+  throw Object.assign(new UserFacingError("This checklist is outside your assignment."), { status: 403 });
 }
 
 function inScope(req, branchId) {
@@ -702,9 +702,9 @@ async function applicationTarget(db,student) {
 router.get("/api/students/:id/checklists", staffAuth, async (req, res) => {
   try {
     const student = await studentRecord(req.params.id);
-    if (!student) throw Object.assign(new Error("Student not found."), { status: 404 });
+    if (!student) throw Object.assign(new UserFacingError("Student not found."), { status: 404 });
     await checkChecklistAccess(req, student.id);
-    if (!inScope(req, student.branch_id)) throw Object.assign(new Error("Not your branch."), { status: 403 });
+    if (!inScope(req, student.branch_id)) throw Object.assign(new UserFacingError("Not your branch."), { status: 403 });
 
     const { lists } = await requirements(pool,student);
     const { rows } = await pool.query("SELECT family_id,name,country,course_level,version FROM checklist_templates WHERE status='active' ORDER BY country,name");
@@ -725,27 +725,27 @@ router.post("/api/students/:id/checklists", counsellorOrAdmin, async (req, res) 
   const client = await pool.connect();
   try {
     const student = await studentRecord(req.params.id);
-    if (!student) throw Object.assign(new Error("Student not found."), { status: 404 });
+    if (!student) throw Object.assign(new UserFacingError("Student not found."), { status: 404 });
     await checkChecklistAccess(req, student.id);
-    if (!inScope(req, student.branch_id)) throw Object.assign(new Error("Not your branch."), { status: 403 });
+    if (!inScope(req, student.branch_id)) throw Object.assign(new UserFacingError("Not your branch."), { status: 403 });
 
     const familyId = String(req.body?.family_id || "");
-    if (!familyId) throw new Error("Choose a checklist to activate.");
+    if (!familyId) throw new UserFacingError("Choose a checklist to activate.");
 
     const template = (await client.query(
       "SELECT * FROM checklist_templates WHERE family_id = $1 AND status = 'active'",
       [familyId],
     )).rows[0];
-    if (!template) throw new Error("That checklist has no published version yet.");
+    if (!template) throw new UserFacingError("That checklist has no published version yet.");
     if (!documentAppliesToStudent({ country: template.country, degree_type: template.course_level }, await applicationTarget(client,student))) {
-      throw new Error("The checklist country or degree does not match this student.");
+      throw new UserFacingError("The checklist country or degree does not match this student.");
     }
 
     const existing = (await client.query(
       "SELECT * FROM student_checklists WHERE student_id = $1 AND family_id = $2",
       [String(req.params.id), familyId],
     )).rows[0];
-    if (existing) throw new Error("This checklist is already activated for this student.");
+    if (existing) throw new UserFacingError("This checklist is already activated for this student.");
 
     await client.query("BEGIN");
     const list = (await client.query(
@@ -825,30 +825,30 @@ router.patch("/api/student-checklist-items/:id", counsellorOrAdmin, async (req, 
         WHERE i.id = $1 FOR UPDATE OF i`,
       [req.params.id],
     )).rows[0];
-    if (!current) throw Object.assign(new Error("Checklist item not found."), { status: 404 });
+    if (!current) throw Object.assign(new UserFacingError("Checklist item not found."), { status: 404 });
     await checkChecklistAccess(req, current.student_id);
-    if (!inScope(req, current.branch_id)) throw Object.assign(new Error("Not your branch."), { status: 403 });
+    if (!inScope(req, current.branch_id)) throw Object.assign(new UserFacingError("Not your branch."), { status: 403 });
 
     const body = req.body || {};
     const waiver = body.status_code === "not_required";
     const reason = typeof body.waiver_reason === "string" ? body.waiver_reason.trim() : "";
     if (body.document_record_id != null || (body.status_code && !["pending","resubmit","not_required"].includes(body.status_code)))
-      throw new Error("Use Documents review for uploaded files and approvals.");
-    if (waiver && !ADMIN_ROLES.includes(req.user.role)) throw Object.assign(new Error("Admin approval required."), { status: 403 });
+      throw new UserFacingError("Use Documents review for uploaded files and approvals.");
+    if (waiver && !ADMIN_ROLES.includes(req.user.role)) throw Object.assign(new UserFacingError("Admin approval required."), { status: 403 });
     if (current.waived_by && body.status_code && !ADMIN_ROLES.includes(req.user.role))
-      throw Object.assign(new Error("Only an Admin can change a waiver."),{status:403});
-    if (waiver && !reason) throw new Error("Enter a written waiver reason.");
-    if (body.status_code && current.satisfied_by_item_id) throw new Error("Already available from another checklist.");
+      throw Object.assign(new UserFacingError("Only an Admin can change a waiver."),{status:403});
+    if (waiver && !reason) throw new UserFacingError("Enter a written waiver reason.");
+    if (body.status_code && current.satisfied_by_item_id) throw new UserFacingError("Already available from another checklist.");
     let statusCode = current.status_code;
     if (!waiver && current.document_record_id && ((body.status_code && body.status_code !== current.status_code) || body.rejection_reason != null)) {
-      throw new Error("Use Documents to review this file.");
+      throw new UserFacingError("Use Documents to review this file.");
     }
     if (body.status_code && body.status_code !== current.status_code) {
       const known = (await client.query(
         "SELECT 1 FROM status_vocabulary WHERE kind = 'document' AND code = $1 AND is_active",
         [String(body.status_code)],
       )).rows[0];
-      if (!known) throw new Error("That status is not one the Super Admin has defined.");
+      if (!known) throw new UserFacingError("That status is not one the Super Admin has defined.");
       statusCode = String(body.status_code);
     }
 
@@ -857,7 +857,7 @@ router.patch("/api/student-checklist-items/:id", counsellorOrAdmin, async (req, 
         "SELECT 1 FROM status_vocabulary WHERE kind = 'next_step' AND code = $1 AND is_active",
         [String(body.next_step_code)],
       )).rows[0];
-      if (!known) throw new Error("That next-step status is not one the Super Admin has defined.");
+      if (!known) throw new UserFacingError("That next-step status is not one the Super Admin has defined.");
     }
 
     const updated = (await client.query(
@@ -927,8 +927,8 @@ const STUDENT_STATUS_FIELDS = {
 router.patch("/api/students/:id/status", counsellorOrAdmin, async (req, res) => {
   try {
     const student = await studentRecord(req.params.id);
-    if (!student) throw Object.assign(new Error("Student not found."), { status: 404 });
-    if (!inScope(req, student.branch_id)) throw Object.assign(new Error("Not your branch."), { status: 403 });
+    if (!student) throw Object.assign(new UserFacingError("Student not found."), { status: 404 });
+    if (!inScope(req, student.branch_id)) throw Object.assign(new UserFacingError("Not your branch."), { status: 403 });
 
     const patch = {};
     for (const [field, kind] of Object.entries(STUDENT_STATUS_FIELDS)) {
@@ -939,14 +939,14 @@ router.patch("/api/students/:id/status", counsellorOrAdmin, async (req, res) => 
           "SELECT 1 FROM status_vocabulary WHERE kind = $1 AND code = $2 AND is_active",
           [kind, code],
         )).rows[0];
-        if (!known) throw new Error(`"${code}" is not a ${kind.replace("_", " ")} status the Super Admin has defined.`);
+        if (!known) throw new UserFacingError(`"${code}" is not a ${kind.replace("_", " ")} status the Super Admin has defined.`);
       }
       patch[field] = code;
       patch[`${field}_updated_at`] = new Date().toISOString();
       patch[`${field}_updated_by`] = req.user.email || req.user.id;
     }
     if ("next_step_note" in (req.body || {})) patch.next_step_note = String(req.body.next_step_note || "");
-    if (!Object.keys(patch).length) throw new Error("Nothing to update.");
+    if (!Object.keys(patch).length) throw new UserFacingError("Nothing to update.");
 
     const { rows } = await pool.query(
       `UPDATE app_records SET data = data || $2::jsonb, updated_at = now()
@@ -984,7 +984,7 @@ router.patch("/api/students/:id/status", counsellorOrAdmin, async (req, res) => 
 router.get("/api/students/:id/progress", anySession, async (req, res) => {
   try {
     const student = await studentRecord(req.params.id);
-    if (!student) throw Object.assign(new Error("Student not found."), { status: 404 });
+    if (!student) throw Object.assign(new UserFacingError("Student not found."), { status: 404 });
 
     const role = req.user.role;
     let audience = "staff";
@@ -992,15 +992,15 @@ router.get("/api/students/:id/progress", anySession, async (req, res) => {
 
     if (role === ROLES.STUDENT) {
       if (String(req.user.id) !== String(req.params.id)) {
-        throw Object.assign(new Error("Not your record."), { status: 403 });
+        throw Object.assign(new UserFacingError("Not your record."), { status: 403 });
       }
       audience = "student";
     } else if (STAFF_ROLES.includes(role)) {
       req.scope ||= scopeFor(req.user);
       await checkChecklistAccess(req, student.id);
-      if (!inScope(req, student.branch_id)) throw Object.assign(new Error("Not your branch."), { status: 403 });
+      if (!inScope(req, student.branch_id)) throw Object.assign(new UserFacingError("Not your branch."), { status: 403 });
     } else {
-      throw Object.assign(new Error("Not allowed."), { status: 403 });
+      throw Object.assign(new UserFacingError("Not allowed."), { status: 403 });
     }
 
     const { rows: vocab } = await pool.query(
@@ -1067,7 +1067,7 @@ router.get("/api/students/:id/progress", anySession, async (req, res) => {
 router.get("/api/student/checklists", anySession, async (req, res) => {
   try {
     if (req.user.role !== ROLES.STUDENT) {
-      throw Object.assign(new Error("This is the student view."), { status: 403 });
+      throw Object.assign(new UserFacingError("This is the student view."), { status: 403 });
     }
 
     // Match on the signed-in account, or on the email it signed in with — the
@@ -1170,13 +1170,13 @@ router.put("/api/alerts/settings", staffAuth, async (req, res) => {
     const scopeType = String(body.scope_type || "global");
     const scopeId = String(body.scope_id || "*");
     const alertType = String(body.alert_type || "");
-    if (!ALERT_TYPES.includes(alertType)) throw new Error("Unknown alert type.");
+    if (!ALERT_TYPES.includes(alertType)) throw new UserFacingError("Unknown alert type.");
 
     // Only an admin may touch the global default or another branch's rule.
     const isAdmin = ADMIN_ROLES.includes(req.user.role);
     if (!isAdmin) {
       if (scopeType !== "branch" || !req.scope.branchIds.map(String).includes(scopeId)) {
-        throw Object.assign(new Error("You can only change alert rules for your own branch."), { status: 403 });
+        throw Object.assign(new UserFacingError("You can only change alert rules for your own branch."), { status: 403 });
       }
     }
 
@@ -1279,13 +1279,13 @@ router.post("/api/alerts/:id/snooze", session, async (req, res) => {
     const alert = (await pool.query(
       "SELECT * FROM alert_queue WHERE id = $1 AND user_id = $2", [req.params.id, String(req.user.id)],
     )).rows[0];
-    if (!alert) throw Object.assign(new Error("Alert not found."), { status: 404 });
+    if (!alert) throw Object.assign(new UserFacingError("Alert not found."), { status: 404 });
 
     const setting = (await pool.query(
       "SELECT can_snooze FROM alert_settings WHERE alert_type = $1 AND scope_type = 'global'",
       [alert.alert_type],
     )).rows[0];
-    if (setting && setting.can_snooze === false) throw new Error("This alert cannot be snoozed.");
+    if (setting && setting.can_snooze === false) throw new UserFacingError("This alert cannot be snoozed.");
 
     const { rowCount } = await pool.query(
       "UPDATE alert_queue SET delivered_at=NULL, snoozed_to = now() + ($2 || ' minutes')::interval WHERE id = $1 AND user_id = $3 AND read_at IS NULL",

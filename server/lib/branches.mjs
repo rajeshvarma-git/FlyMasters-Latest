@@ -1,3 +1,4 @@
+import {UserFacingError} from "./UserFacingError.mjs";
 /**
  * Branch codes.
  *
@@ -32,7 +33,7 @@ export function suggestBranchCode({ name, city, area } = {}) {
 /** The code we actually assign, guaranteed not to collide. */
 export async function allocateBranchCode(input, preferred = "") {
   const base = letters(preferred, 12) || suggestBranchCode(input);
-  if (!base) throw new Error("A branch needs a name or an area to build a code from.");
+  if (!base) throw new UserFacingError("A branch needs a name or an area to build a code from.");
 
   const { rows } = await pool.query(
     "SELECT code FROM branches WHERE code = $1 OR code LIKE $1 || '%'",
@@ -45,7 +46,7 @@ export async function allocateBranchCode(input, preferred = "") {
     const candidate = `${base}${n}`;
     if (!taken.has(candidate)) return candidate;
   }
-  throw new Error(`Too many branches already use codes starting with ${base}.`);
+  throw new UserFacingError(`Too many branches already use codes starting with ${base}.`);
 }
 
 /** Branches the caller is allowed to see. */
