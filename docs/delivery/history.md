@@ -1,6 +1,6 @@
 # Change history
 
-Through [244e1bc](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/244e1bc03c394c41799de0e044f57a287f670b9b) · compared with [main fda5996](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fda5996b779908047385e1cb626e98589edadec7) · 641 commits · 77 distinct PR numbers in commit titles.
+Through [8f88c2c](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/8f88c2c375242fbfe2289461763bc43624d3f087) · compared with [main fda5996](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fda5996b779908047385e1cb626e98589edadec7) · 643 commits · 77 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 404 | 14 |
+| 2026-12 | 406 | 14 |
 
 ## Areas changed
 
@@ -21,9 +21,9 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 279 |
-| tests | 239 |
-| docs | 172 |
+| server | 280 |
+| tests | 240 |
+| docs | 173 |
 | src/portals/admin | 143 |
 | Other and shared files | 138 |
 | src/portals/student | 135 |
@@ -36,6 +36,8 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
+| 2026-12-25 | [8f88c2c](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/8f88c2c375242fbfe2289461763bc43624d3f087) |  | dev | Preserve staff-facing feedback and delivery retry behavior |
+| 2026-12-25 | [2224d24](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/2224d241591fd5e224c67a1e0545a017f22e8dfd) |  | dev | Record approval and response checks in delivery records |
 | 2026-12-25 | [244e1bc](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/244e1bc03c394c41799de0e044f57a287f670b9b) |  | dev | Refresh Super Admin approval totals and standardize unexpected request failures |
 | 2026-12-25 | [fda5996](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fda5996b779908047385e1cb626e98589edadec7) | [#83](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/83) | shared | Merge pull request #83 from rajeshvarma-git/feat/original-public-site |
 | 2026-12-25 | [e76e166](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e76e16680049512e27bde7e747fa6335e546cbef) | [#84](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/84) | shared | Merge pull request #84 from rajeshvarma-git/feat/admin-merge-repeats |

@@ -1223,3 +1223,9 @@ Staff uses the scoped team roster and existing workload records. Assign work kee
 - Node 20.20.2 and isolated local PostgreSQL. First main run 1,257/1,258. Catalogue timing was 1,090.3 ms against a 1,000 ms threshold. Rerun with the same threshold and data size passed in 731.9 ms separately, and all remaining main tests passed 1,257/1,257. Student tests 99/99. Total 1,357 passed across runs, none skipped. Typecheck, build and build:student passed.
 - approvalCounts.test.mjs and requestErrors.test.mjs cover queue totals, partial failure, pagination, response contracts and diagnostics. Local headless Chrome component check with synthetic responses showed 3 → 2 → 1 → 0 after transfer acceptance, decline and permanent deletion approval. No real account affected.
 - Review, hosted verification and acceptance pending. No merge or deployment.
+
+### PR #87 review follow-up · 25 Dec 2026
+
+[PR #87](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/87) · 8f88c2c375242fbfe2289461763bc43624d3f087. Restored staff-facing explanations for delivery, transfers, catalogue operations, coverage and referral allocation. Delivery receipts and immediate replies use consistent wording. Retry decisions retain their codes.
+
+Local Node 20 and isolated PostgreSQL. The first focused run exposed a missing field in the test query. After including it, 26/26 focused checks passed. Full verification passed with 1,267 main tests plus the separately run catalogue benchmark and 99 student tests (1,368 total, zero skipped). Typecheck and both builds passed. WhatsApp provider responses were simulated. No live sends, merge or deployment. Awaiting re-review.
