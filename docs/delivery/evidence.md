@@ -2,6 +2,8 @@
 
 ## Step 4 documents and checklists
 
+**PR #76 re-review · 6523c00.** Reproduced native date validation blocking reminders in Chrome. In an isolated render of the actual form, unchanged sent no date field, a future date was sent, clearing sent null and another past date was blocked. The student label rendered “2 days late”. Browser checks used a stub send handler. Separate PostgreSQL checks in both branches reloaded student, counselor and admin data after an unchanged reminder and a refused past date. The saved deadline remained two days overdue. Node 20 passed 1,221 suite tests and 92 student tests with zero skips. Typecheck and both builds passed.
+
 ### PR #76 re-review · 25 Dec 2026 · e35040d
 
 Optional India calendar dates on individual requests. Omission preserves the prior value and explicit clearing removes it. Existing requests remain undated until edited. Fixed built-in words, custom vocabulary fallback, mobile file compatibility and catalogue checks on creation only. No migration or production changes.

@@ -1,6 +1,6 @@
 # FlyMasters cross-portal delivery checklist
 
-25 Dec · [Step 4](evidence.md#step-4-documents-and-checklists) · Verify a requested upload, refusal of unrelated items, receipt after reload, status agreement and publication warnings in both branches. Hosted checks pending.
+25 Dec · [Step 4](evidence.md#step-4-documents-and-checklists) · Verify a requested upload, refusal of unrelated items, receipt after reload, status agreement and publication warnings in both branches. Hosted checks pending. Send an overdue reminder unchanged and verify “2 days late” after reload.
 
 25 Dec · [Step 2 local checks](evidence.md#step-2-sign-in-and-sign-up) · PR #75 carry-over · Check link, dismissal, reload and erasure of website reviews. PR #75 re-review · Check sleep and reload, prior work after verification, repeat enquiries and ambiguous matches. Live delivery and device QA pending.
 

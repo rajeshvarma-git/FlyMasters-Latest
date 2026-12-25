@@ -13,7 +13,7 @@ Read this file first. Detailed history stays in [README.md](README.md) (changelo
 |---|---|
 | Production URL | https://flymasters-latest-production.up.railway.app |
 | Main | 80b17a3 · #75 merged. Production revision not independently verified. |
-| Development | fix/step-4-documents-checklists · [Step 4 evidence](evidence.md#step-4-documents-and-checklists) · review pending |
+| Development | fix/step-4-documents-checklists · [Step 4 evidence](evidence.md#step-4-documents-and-checklists) · overdue reminder 6523c00 · re-review pending |
 | Student and public redesign | Merged in #64, #67, #68 and #71 |
 | Launch | **HOLD** · prior target 25 Dec 2026, 10:00 IST — web portals + signed Android APK download link |
 | Not in this launch | Google Play / App Store listing, iOS app (January) |

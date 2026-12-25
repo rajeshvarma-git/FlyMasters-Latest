@@ -1,5 +1,7 @@
 # FlyMasters | Admin features and document guide
 
+Step 4 review · A counselor can remind a student without resetting an overdue document deadline.
+
 **18 December 2026 · Release 1 training draft** · [Reviewed version bc4c1cc](https://github.com/rajeshvarma-git/FlyMasters-Latest/tree/bc4c1cc) · [Client decisions](requirements.md#client-decisions-18-dec-2026) · [Evidence](evidence.md)
 
 Use this guide to choose a document source, train a team member or check who can take the next action. **In use** means available in the reviewed software and intended for Phase 1. It does not certify live settings or client acceptance. **Off in Phase 1** and **Phase 2** describe release decisions. See the [status tracker](#status-tracker) for evidence.
