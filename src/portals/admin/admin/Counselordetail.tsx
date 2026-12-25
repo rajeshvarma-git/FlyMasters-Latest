@@ -1,3 +1,4 @@
+import {documentStatusLabel} from "../../../shared/documentStatus.mjs";
 import {actorWork,studentChat} from "@admin/lib/actorActivity";
 import { useMemo, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
@@ -709,7 +710,7 @@ export default function CounselorDetail() {
                           {doc.admin_comments && <p className="mt-0.5 text-xs text-rose-600">{doc.admin_comments}</p>}
                         </div>
                         <div className="flex flex-wrap items-center gap-2">
-                          <Badge value={docBadge(doc.status)} />
+                          <Badge value={docBadge(doc.status)} className="normal-case">{documentStatusLabel(docBadge(doc.status))}</Badge>
                           <Button size="sm" variant="secondary" onClick={() => void openFile(doc.id)}>
                             View
                           </Button>

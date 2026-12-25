@@ -1,3 +1,4 @@
+import {documentStatusLabel} from "../../../shared/documentStatus.mjs";
 import { LeadTimeline } from "@shared/LeadTimeline";
 import { AcademicDetails } from "@shared/AcademicDetails";
 import { RankedChoices } from "@shared/RankedChoices";
@@ -368,7 +369,7 @@ export default function MyStudents() {
                         ? uploadAuth.scope === "selected"
                           ? `Enabled for: ${uploadAuth.document_types.join(", ")}.`
                           : "Enabled for every document that applies to this student."
-                        : "Not enabled — review this student's profile first. Until you enable uploads the student cannot upload documents."}
+                        : "General uploads are off. Individual requests and documents assigned by name still allow those files to be uploaded."}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -509,7 +510,7 @@ export default function MyStudents() {
                           ) : null}
                         </div>
                         <div className="flex shrink-0 flex-col items-end gap-2">
-                          <Badge value={item.status === "approved" ? "approved" : item.status === "rejected" ? "rejected" : item.status === "requested" ? "requested" : "uploaded"} />
+                          <Badge value={item.status === "approved" ? "approved" : item.status === "rejected" ? "rejected" : item.status === "requested" ? "requested" : "uploaded"} className="normal-case">{documentStatusLabel(item.waived?"not_required":item.status,item.is_required)}</Badge>
                           {showRequest && (
                             <Button
                               size="sm"

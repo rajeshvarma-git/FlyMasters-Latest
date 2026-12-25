@@ -1,3 +1,4 @@
+import {documentStatusLabel} from "../../../shared/documentStatus.mjs";
 import { ChangeBranch } from "../components/BranchRouting";
 import { LeadTimeline } from "@shared/LeadTimeline";
 import { useAuth as useAcademicRole } from "@admin/context/AuthContext";
@@ -2495,7 +2496,7 @@ export default function StudentDetail() {
                     </p>
                     {item.description && <p className="text-xs text-slate-500">{item.description}</p>}
                   </div>
-                  <Badge value={docBadge(item.status)} />
+                  <Badge value={docBadge(item.status)} className="normal-case">{documentStatusLabel(item.waived?"not_required":item.status,item.is_required)}</Badge>
                 </div>
               ))}
               {checklist.items.length === 0 && (
@@ -2529,7 +2530,7 @@ export default function StudentDetail() {
                     {doc.admin_comments && <p className="mt-0.5 text-xs text-rose-600">{doc.admin_comments}</p>}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge value={docBadge(doc.status)} />
+                    <Badge value={docBadge(doc.status)} className="normal-case">{documentStatusLabel(docBadge(doc.status))}</Badge>
                     <Button size="sm" variant="secondary" onClick={() => void openFile(doc.id)}>
                       View
                     </Button>

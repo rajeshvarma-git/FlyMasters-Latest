@@ -34,7 +34,7 @@ test(
       app.set("trust proxy",1);
       let testIp=1;
       app.use(
-        express.json({
+        express.json({limit:"32mb",
           verify: (req, res, buf) => {
             req.rawBody = buf;
           },
@@ -456,6 +456,38 @@ test(
             const expected = await pool.query("SELECT data FROM app_records WHERE table_name='student_leads' AND referred_by_partner_id=$1 ORDER BY created_at DESC",[partner.id]);
             assert.deepEqual(referrals.map(r=>r.name),expected.rows.map(({data})=>[data.first_name,data.last_name].filter(Boolean).join(" ").trim() || data.full_name || "Unnamed"));
             for (const r of referrals) assert.ok(Object.keys(r).every(key=>["name","stage"].includes(key)));
+          }
+          if(i<2){
+            const route="/api/counselor/students/"+lead.id+"/document-requests";
+            const document_type="QA Transcript";
+            token=staff[away][1].token;
+            assert.ok([403,404].includes(await call(route,{document_type},null)));
+            token=owner.token;
+            await call(route,{document_type});
+            token=studentToken;
+            const user_id=session.user.id;
+            const put=async(path,bytes,json=false)=>realFetch(origin+"/__storage?path="+encodeURIComponent(path),{
+              method:"PUT",headers:{authorization:"Bearer "+token,"content-type":json?"application/json":"application/pdf"},
+              body:json?JSON.stringify({path,dataUrl:"data:application/pdf;base64,"+bytes.toString("base64")}):bytes
+            });
+            const file_path=user_id+"/qa.pdf";
+            const pdf=Buffer.from("%PDF-1.4\n%%EOF");
+            const upload=await put(file_path,pdf,i===1);
+            assert.equal(upload.status,200,await upload.text());
+            const doc={id:randomUUID(),user_id,document_type,status:"uploaded",file_path};
+            const insert=rows=>({table:"documents",action:"insert",rows});
+            await call("/__local_db",insert([{...doc,document_type:"QA other"}]),403);
+            await call("/__local_db",insert([doc]));
+            assert.equal((await own("documents")).filter(r=>r.id===doc.id).length,1);
+            token=owner.token;
+            assert.equal((await call("/api/counselor/state")).documents.filter(r=>r.id===doc.id).length,1);
+            token=studentToken;
+            for(const bytes of [Buffer.from("QA text"),Buffer.from("PK03"),Buffer.from([0xff,0xd8,0xff]),Buffer.alloc(20*1024*1024+1)]){
+              const path=user_id+"/"+randomUUID()+".pdf";
+              const res=await put(path,bytes,i===1);
+              assert.equal(res.status,bytes.length>1024?413:415);
+              assert.equal((await pool.query("SELECT 1 FROM app_storage WHERE path=$1",[path])).rowCount,0);
+            }
           }
           token = studentToken;
           assert.equal((await call("/api/case/me")).conversation_id, thread.conversation_id);

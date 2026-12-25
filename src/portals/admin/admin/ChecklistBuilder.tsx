@@ -67,16 +67,21 @@ export default function ChecklistBuilder() {
   const [busy, setBusy] = useState(false);
   const [form, setForm] = useState({ name: "", country: "", course_level: "All", intake: "All", visa_stage: "All" });
 
+  const [countries,setCountries]=useState<string[]>([]);
+  const [warningFor,setWarningFor]=useState("");
   const loadFamilies = () =>
     api<{ checklists: Template[] }>("/config/checklists").then((data) => setFamilies(data.checklists));
 
   useEffect(() => {
+    void api<{name:string}[]>("/university-catalog/countries")
+      .then(rows=>setCountries([...new Set(rows.map(row=>row.name?.trim()).filter(Boolean))].sort()))
+      .catch(()=>setError("Could not load catalogue countries. Reload to try again."));
     void loadFamilies().catch((e) => setError(String(e.message || e)));
     void api<{ documents: Doc[] }>("/config/documents").then((d) => setDocs(d.documents)).catch(() => undefined);
   }, []);
 
   const open = async (family: Template) => {
-    setError(""); setNotice("");
+    setError(""); setNotice(""); setWarningFor("");
     const data = await api<{ versions: Template[] }>(`/config/checklists/${family.family_id}/versions`);
     setVersions(data.versions);
     const live = data.versions.find((v) => v.status === "draft") || data.versions.find((v) => v.status === "active") || data.versions[0];
@@ -134,12 +139,14 @@ export default function ChecklistBuilder() {
     setBusy(true); setError("");
     try {
       await persistItems(selected.id);
-      await api(`/config/checklists/version/${selected.id}/publish`, { method: "POST", body: {} });
+      await api(`/config/checklists/version/${selected.id}/publish`, { method: "POST", body: warningFor===selected.id ? {confirmCountry:selected.country} : {} });
       await loadFamilies();
       await open(selected);
       setNotice(`Version ${selected.version} is live. The previous version is kept and marked inactive — students already on it are unaffected.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not publish");
+      const message=err instanceof Error ? err.message : "Could not publish";
+      setWarningFor(message.includes("already live for this country")?selected.id:"");
+      setError(message);
     } finally {
       setBusy(false);
     }
@@ -188,7 +195,11 @@ export default function ChecklistBuilder() {
           </div>
           <div>
             <Label>Country</Label>
-            <Input value={form.country} onChange={(e) => setForm({ ...form, country: e.target.value })} placeholder="Canada" />
+            <select required aria-label="Country" className="w-full rounded-lg border p-2" value={form.country}
+              onChange={e=>setForm({...form,country:e.target.value})}>
+              <option value="">Choose a catalogue country</option>
+              {countries.map(country=><option key={country}>{country}</option>)}
+            </select>
           </div>
           <div>
             <Label>Course level</Label>
@@ -245,7 +256,7 @@ export default function ChecklistBuilder() {
                   {editable ? (
                     <>
                       <Button size="sm" variant="secondary" onClick={saveItems} disabled={busy}>Save draft</Button>
-                      <Button size="sm" onClick={publish} disabled={busy}><Rocket className="h-3.5 w-3.5" /> Publish</Button>
+                      <Button size="sm" onClick={publish} disabled={busy}><Rocket className="h-3.5 w-3.5" /> {warningFor===selected.id?"Publish another checklist":"Publish"}</Button>
                     </>
                   ) : (
                     <Button size="sm" variant="secondary" onClick={revise} disabled={busy}>
