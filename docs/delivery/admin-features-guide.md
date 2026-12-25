@@ -293,6 +293,8 @@ Communication, templates, chat oversight and automation. See [conversation and e
 
 ## Status tracker
 
+25 Dec 2026 · 847cceb · Admin consolidation, pending review. Staff combines working status and workload. Assign work includes both queues. Super Admin reviews deletion requests in Controls & activity → Approvals.
+
 25 Dec 2026 · f86c48b · One-task Home and reply-date alerts included.  [Applications](evidence.md#step-5-applications-and-journey) built and tested locally. Isolated Chrome components checked. Hosted QA and client approval pending.
 
 25 Dec · Document setup Word formats · c29a012 built and tested locally. Hosted browser verification and client approval pending.

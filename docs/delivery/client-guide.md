@@ -527,3 +527,20 @@ flowchart LR
   B --> C[Student uploads permitted file up to 20 MB]
   C --> D[Counselor downloads for review]
 ```
+
+
+### Admin consolidation
+
+25 Dec 2026 · 847cceb · Admin consolidation, pending review. Staff combines working status and workload. Assign work includes both queues. Super Admin reviews deletion requests in Controls & activity → Approvals.
+
+Use the role, branch and working status filters together. Select a name for attendance or a profile link for workload details.
+
+```mermaid
+flowchart TD
+  D[Dashboard] --> S[Staff summary] --> F[Staff filters]
+  F --> P[Caller and counselor profiles]
+  D --> H[Recent assignments and handovers]
+  A[Assign work] --> L[Leads for telecallers]
+  A --> C[Students for counselors]
+  X[Super Admin controls] --> R[Approvals] --> Q[Deletion requests]
+```
