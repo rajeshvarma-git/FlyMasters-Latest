@@ -230,6 +230,8 @@ export default function UsersPage() {
 
   /** Gives a suspended employee their access back. The server re-enables their role row. */
   const restore = async (id: string) => {
+    const person = store.users.find(row => row.id === id);
+    if (!person || !window.confirm(`Restore access for ${displayName(person.first_name, person.last_name, person.email)}? They can sign in again as ${label(person.role)}.`)) return;
     setBusy(true);
     try {
       await api(`/users/${id}/restore`, { method: "POST" });

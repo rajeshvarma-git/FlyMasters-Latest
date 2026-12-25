@@ -4,7 +4,6 @@ import {databaseBusy,busyResponse} from "../lib/dbCapacity.mjs";
 import { appLog } from "../lib/log.mjs";
 import {catalogReads} from "../lib/catalog/reads.mjs";
 import { normalizePhone } from "../../src/shared/identity.mjs";
-import { checkDocumentName } from "../lib/documentName.mjs";
 import { staffRequirements } from "../lib/studentRequirements.mjs";
 import { reviewDocument } from "../lib/documentReview.mjs";
 import { caseCounts } from "../lib/leadActivity.mjs";
@@ -758,7 +757,7 @@ async function counselorState(req, res) {
     pool.query("SELECT * FROM notifications WHERE user_id = $1 ORDER BY created_at DESC", [sqlId]),
     pool.query("SELECT * FROM documents WHERE user_id::text=ANY($1) ORDER BY created_at DESC",[keys]),
     pool.query("SELECT * FROM university_shortlists WHERE counselor_id = $1 AND student_id::text=ANY($2) ORDER BY created_at DESC", [sqlId,keys]),
-    hrRows("SELECT * FROM counselor_leave_requests WHERE counselor_id = $1 ORDER BY applied_on DESC", [sqlId]),
+    hrRows(`SELECT *${LEAVE_DAYS} FROM counselor_leave_requests WHERE counselor_id = $1 ORDER BY applied_on DESC`, [sqlId]),
     hrRows(
       `SELECT id, counselor_id, date::text AS date, clock_in::text AS clock_in, clock_out::text AS clock_out, total_hours, status
        FROM counselor_attendance WHERE counselor_id = $1 ORDER BY date DESC`,
@@ -953,15 +952,18 @@ router.get("/api/counselor/me/features", counselorAuth, (_req, res) => {
 });
 
 import {staffHomeBranch} from "../lib/staffHomeBranch.mjs";
+import {leaveDates, LEAVE_DAYS} from "../lib/leaveDates.mjs";
 
 router.post("/api/counselor/leave", counselorAuth, async (req, res) => {
   if (!counselorHrEnabled()) return hrOff(res);
   const branch = await staffHomeBranch(req.user.id);
   if (!branch) return res.status(409).json({error:"Ask your Admin to assign a branch first."});
+  const leave = leaveDates(req.body);
+  if (!leave) return res.status(400).json({ error: "Choose a valid start and end date." });
   await pool.query(
     `INSERT INTO counselor_leave_requests (counselor_id, leave_type, start_date, end_date, reason, total_days, status, branch_id)
      VALUES ($1,$2,$3,$4,$5,$6,'pending',$7)`,
-    [sqlCounselorKey(req.user.id), req.body.leave_type, req.body.start_date, req.body.end_date, req.body.reason, req.body.total_days, branch],
+    [sqlCounselorKey(req.user.id), String(req.body.leave_type || "casual").slice(0, 40), leave.start, leave.end, String(req.body.reason || "").slice(0, 500), leave.days, branch],
   );
   res.json({ ok: true });
 });
@@ -1613,73 +1615,6 @@ router.get("/api/counselor/checklists", counselorAuth, async (_req, res) => {
     res.json(items);
   } catch (error) {
     failRequest(res, 500, "load", error);
-  }
-});
-
-router.post("/api/counselor/checklists", counselorAuth, async (req, res) => {
-  try {
-    const allowed = Array.isArray(req.body.allowed_file_types)
-      ? req.body.allowed_file_types
-      : String(req.body.allowed_file_types || "pdf,jpg,png")
-          .split(",")
-          .map((item) => item.trim())
-          .filter(Boolean);
-    const countries = Array.isArray(req.body.countries)
-      ? req.body.countries
-      : String(req.body.countries || req.body.country || "All")
-          .split(",")
-          .map((item) => item.trim())
-          .filter(Boolean);
-    const degreeTypes = Array.isArray(req.body.degree_types)
-      ? req.body.degree_types
-      : String(req.body.degree_types || req.body.degree_type || "All")
-          .split(",")
-          .map((item) => item.trim())
-          .filter(Boolean);
-    const payload = {
-      id: req.body.id || `dc-${crypto.randomUUID()}`,
-      document_type: String(req.body.document_type || "").trim(),
-      description: String(req.body.description || ""),
-      is_required: req.body.is_required !== false,
-      is_active: req.body.is_active !== false,
-      max_file_size_mb: Number(req.body.max_file_size_mb || 20),
-      allowed_file_types: allowed,
-      country: countries[0] || "All",
-      countries: countries.length ? countries : ["All"],
-      degree_type: degreeTypes[0] || "All",
-      degree_types: degreeTypes.length ? degreeTypes : ["All"],
-      display_order: Number(req.body.display_order || 99),
-    };
-    if (!payload.document_type) return res.status(400).json({ error: "Document type is required." });
-    try {
-      await withTransaction(async client => {
-        await checkDocumentName(client, payload.document_type, payload.countries, {setup:true});
-        await jsonUpsert("document_checklists", payload, {client});
-      });
-    } catch (error) {
-      if (error.status === 409) return failRequest(res,409,"request",error);
-      throw error;
-    }
-    res.json(payload);
-  } catch (error) {
-    failRequest(res, 500, "save", error);
-  }
-});
-
-router.patch("/api/counselor/checklists/:id", counselorAuth, async (req, res) => {
-  try {
-    const items = await jsonTable("document_checklists");
-    const found = items.find((row) => String(row.id) === String(req.params.id));
-    if (!found) return res.status(404).json({ error: "Document type not found." });
-    // Switch-style fields only; targeting (countries/students) goes through /api/counselor/document-setup.
-    const patch = {};
-    for (const field of ["is_active", "is_required"]) if (field in (req.body || {})) patch[field] = Boolean(req.body[field]);
-    if ("description" in (req.body || {})) patch.description = String(req.body.description || "").slice(0, 2000);
-    const next = { ...found, ...patch, id: found.id };
-    await jsonUpsert("document_checklists", next);
-    res.json(next);
-  } catch (error) {
-    failRequest(res, 500, "save", error);
   }
 });
 
