@@ -290,3 +290,6 @@ The reminder form omits unchanged due_date values, including overdue dates. Expl
 The builder reads the existing catalogue country options. Draft saves and publishing lock the template. Publication serializes by normalized country, checks mandatory items and requires confirmation for another active family. A revision in the same family keeps its existing version behavior. Global publication never grants upload permission. Document status remains derived by reconcileChecklistItems. The shared label helper formats the projection and staff badges only.
 
 25 Dec · PR #76 · Counselors can set or clear a request due date in India time. Check the date after reload in Student Documents and staff checklists. Bulk reminders preserve dates. No offer deadline changes.
+
+
+Word uploads · [c29a012](evidence.md#word-uploads). Shared extension and MIME definitions feed setup and both file checks. DOC uses the compound file signature. DOCX requires the exact Word XML member in the ZIP directory. Effective student requirements govern opt-in at storage and save.

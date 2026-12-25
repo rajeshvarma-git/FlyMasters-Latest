@@ -45,13 +45,21 @@ import { rowMatches } from "./postgres";
 import { branchAdminFolders, canUseFile, checkMutation, routingMutationError, isBranchAdmin, rowsForFilters, viewerFromRequest, visibleRows, visibleStorageListing } from "./dataPolicy";
 
 const API_PATHS = new Set(["/__local_db", "/__db_health", "/__auth", "/__auth/recovery-options", "/__session", "/__storage", "/__public_media", "/__branches", "/__branch_choice"]);
-import {matchesDocumentType} from "../lib/checklistFiles.mjs";
+import {documentFormats, normalizeFormat, supportedFormats} from "../../src/shared/documentFormats.mjs";
+import {allowsWord, matchesDocumentType} from "../lib/checklistFiles.mjs";
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
 const MAX_BODY_BYTES = 25 * 1024 * 1024;
-function checkStudentFile(path:string,bytes:Buffer,mime:string){
+async function checkStudentFile(path:string,bytes:Buffer,mime:string,owner:string){
   if(bytes.length>MAX_UPLOAD_BYTES) throw Object.assign(new Error("Maximum file size is 20 MB."),{code:"FILE_LIMIT"});
-  if(!matchesDocumentType(path.split(".").pop(),bytes,mime.toLowerCase()))
-    throw Object.assign(new Error("Choose a PDF, JPG or PNG file that matches its extension."),{code:"FILE_TYPE"});
+  const ext = normalizeFormat(path.split(".").pop());
+  if (!await matchesDocumentType(ext,bytes,mime.toLowerCase()))
+    throw Object.assign(new Error("Choose a file matching its extension: "+supportedFormats.join(", ")),{code:"FILE_TYPE"});
+  if (documentFormats[ext].word) {
+    // StudentDocuments stores files as userId/documentType_timestamp.ext.
+    const type = path.slice(owner.length+1).replace(/_\d{13}\.[^.]+$/, "");
+    if (!await allowsWord(getPool(),owner,type,ext,bytes.length))
+      throw Object.assign(new Error("Word files are not allowed for this document."),{code:"FILE_TYPE"});
+  }
 }
 
 
@@ -472,9 +480,9 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
           const meta=/^data:([^;,]+);base64,/i.exec(value);
           const encoded=meta ? value.slice(meta[0].length) : "";
           if(!meta || encoded.length%4 || /[^A-Za-z0-9+/]/.test(encoded.replace(/={1,2}$/,""))){
-            sendJson(res,415,{error:"Choose a valid PDF, JPG or PNG file."}); return;
+            sendJson(res,415,{error:"Choose a valid document file."}); return;
           }
-          checkStudentFile(body.path,Buffer.from(encoded,"base64"),meta[1]);
+          await checkStudentFile(body.path,Buffer.from(encoded,"base64"),meta[1],viewer.userId);
         }
         await writeStorageFile(body.path, body.dataUrl);
         sendJson(res, 200, { ok: true, path: body.path });
@@ -493,7 +501,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
 
       const buffer = await readRawBody(req,viewer?.role==="student"?MAX_UPLOAD_BYTES:MAX_BODY_BYTES);
       const mime = contentType.split(";")[0]?.trim() || "application/octet-stream";
-      if(viewer?.role==="student") checkStudentFile(filePath,buffer,mime);
+      if(viewer?.role==="student") await checkStudentFile(filePath,buffer,mime,viewer.userId);
       if (isPublicMediaPath(filePath) && !allowedPublicMediaType(mime)) {
         sendJson(res, 415, { error: "Unsupported public media format." }); return;
       }

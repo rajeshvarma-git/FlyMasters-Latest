@@ -1167,3 +1167,11 @@ Clean npm ci, Node 20, typecheck and web and student-native builds passed. Initi
 Initial suite reported 1,151 passes and four failures including the file-level failure. A signup connection timeout passed on retry. The alert fixture lacked a branch and the queue fixture expected unconditional rejection of unbranched conversions. Updated both to exercise the new branch rule, preserving rejected wrong callers and incomplete qualification. Focused reruns passed.
 
 Final verification with clean npm ci, Node 20.20.2 and NODE_ENV=test passed 1,154/1,154 with zero skips. Typecheck, build and build:student passed. The original failed file no longer counted separately.
+
+
+## Word uploads
+
+25 Dec 2026 · fix/word-uploads from clean main f7f4dee · c29a012. The old file check refused a Word signature. An initial integration fixture lacked the setup route. After enabling it the test caught an assumption that every setup item has a pinned row. The corrected local flow passed in both branches.
+
+Admin setup → counselor request → student raw or JSON upload → document save → assigned counselor file retrieval. Synthetic DOC header and DOCX archive fixtures returned identical bytes. Checked normal MIME, octet-stream, unrelated archives, mismatched extensions and prohibited request types. Existing 20 MB cap retained. No desktop Word rendering or production access. Hosted review and client acceptance pending.
+Node 20 passed 1,222 suite and 92 student tests with zero skips. Typecheck and both builds passed.

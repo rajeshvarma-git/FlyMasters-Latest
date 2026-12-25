@@ -236,3 +236,6 @@ Use it **before a batch** to compare the branch, baseline, evidence and affected
 22 Dec 2026 · [QA smoke fixes](evidence.md#qa-smoke-fixes). Recheck staff sign-in alongside a student, post-conversion navigation, mobile menus, caller attribution and live staff replies in browser.
 
 25 Dec · PR #76 · Counselors can set or clear a request due date in India time. Check the date after reload in Student Documents and staff checklists. Bulk reminders preserve dates. No offer deadline changes.
+
+
+25 Dec · S20 / T09 · c29a012 · Check opt-in Word uploads, PDF-only refusal and counselor download in both branches. Local checks passed, hosted QA pending.

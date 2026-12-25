@@ -1,3 +1,7 @@
+import JSZip from "jszip";
+import { documentFormats, normalizeFormat as normalize } from "../../src/shared/documentFormats.mjs";
+import { requirements } from "./studentRequirements.mjs";
+
 // Use the student's pinned version, including after revision or retirement.
 export async function syncChecklistFile(client, doc, { previous, remove = false, studentId } = {}) {
   const owner = doc.user_id;
@@ -14,18 +18,21 @@ export async function syncChecklistFile(client, doc, { previous, remove = false,
        JOIN app_records l ON l.id=c.student_id AND l.table_name='student_leads'
       WHERE (l.data->>'user_id'=$1 OR l.id=$1) AND lower(trim(i.pinned->>'name'))=lower(trim($2))`,
     [owner, doc.document_type]);
-  if (studentId && rows.length) {
+  const ext = normalize(doc.file_path?.split(".").pop());
+  const word = documentFormats[ext]?.word;
+  if (studentId && (rows.length || word)) {
     if (owner !== studentId)
       invalid("The document owner and type must match.");
-    doc.branch_id = rows[0].branch_id;
+    if (rows.length) doc.branch_id = rows[0].branch_id;
     if (!remove) {
       if (doc.status !== "uploaded" || !doc.file_path?.startsWith(studentId + "/"))
         invalid("Upload a file from your own folder.");
       const file = await client.query("SELECT data_url FROM app_storage WHERE path=$1 FOR SHARE", [doc.file_path]);
       const data = file.rows[0]?.data_url || "";
       const bytes = Buffer.from(data.split(";base64,")[1] || "", "base64");
-      const ext = normalize(doc.file_path.split(".").pop());
-      const validType = matchesDocumentType(ext,bytes);
+      const validType = await matchesDocumentType(ext,bytes);
+      if (word && (!validType || !(await allowsWord(client,owner,doc.document_type,ext,bytes.length))))
+        invalid("Word files are not allowed for this document.");
       for (const item of rows) {
         if (!validType || !item.accepted_formats.map(normalize).includes(ext))
           invalid("Invalid file type. Allowed formats: " + item.accepted_formats.join(", "));
@@ -114,19 +121,36 @@ export async function reconcileChecklistItems(client, owner, { names = null, pen
   return changes;
 }
 
-export function matchesDocumentType(extension,bytes,mime){
-  const ext=normalize(extension);
-  if(mime==="image/jpg" || mime==="image/pjpeg") mime="image/jpeg";
-  const format=new Map([
-    ["pdf",["application/pdf","255044462d"]],
-    ["jpg",["image/jpeg","ffd8ff"]],
-    ["png",["image/png","89504e470d0a1a0a"]]
-  ]).get(ext);
-  return !!format && (mime===undefined || mime===format[0] || mime==="application/octet-stream")
-    && bytes.subarray(0,8).toString("hex").startsWith(format[1]);
+export async function matchesDocumentType(extension, bytes, mime) {
+  const ext = normalize(extension);
+  if (!Object.hasOwn(documentFormats, ext)) return false;
+  const format = documentFormats[ext];
+  if (mime === 'image/jpg' || mime === 'image/pjpeg') mime = 'image/jpeg';
+  if (mime !== undefined && mime !== format.mime && mime !== 'application/octet-stream') return false;
+  if (!bytes.subarray(0,8).toString('hex').startsWith(format.prefix)) return false;
+  if (ext !== 'docx') return true;
+  // Inspect the archive directory only. Never extract user uploads.
+  try {
+    const archive = await JSZip.loadAsync(bytes);
+    const entry = archive.file('word/document.xml');
+    return entry?.unsafeOriginalName === 'word/document.xml';
+  } catch {
+    return false;
+  }
 }
 
-const normalize = value => String(value).toLowerCase().replace(/^\./, "").replace(/^jpeg$/, "jpg");
+export async function allowsWord(db, owner, type, ext, size) {
+  const {rows} = await db.query(`SELECT id,branch_id,data FROM app_records WHERE table_name='student_leads'
+    AND data->>'user_id'=$1 AND coalesce(data->>'merged_into','')=''`,[owner]);
+  for (const row of rows) {
+    const {lists} = await requirements(db,{...row.data,id:row.id,branch_id:row.branch_id});
+    const matches = lists.flatMap(list=>list.items).filter(item=>item.name.trim().toLowerCase()===type.trim().toLowerCase());
+    if (matches.length && matches.every(item=>item.upload_allowed && item.accepted_formats?.map(normalize).includes(ext)
+        && size <= Math.min(20,Number(item.max_size_mb || 20))*1048576)) return true;
+  }
+  return false;
+}
+
 function invalid(message) {
   throw Object.assign(new Error(message), { code: "INVALID_DOCUMENT" });
 }
