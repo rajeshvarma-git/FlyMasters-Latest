@@ -227,8 +227,14 @@ test('QA staff interrupted rotation returns one successor on both branches', {sk
   assert.equal(retry.code,200);
   assert.equal(retry.body.refreshToken,first.body.refreshToken);
   await pool.query("UPDATE auth_refresh_tokens SET used_at=now()-interval '20 seconds' WHERE used_at IS NOT NULL AND user_id=$1",[id]);
+  for(const seconds of [5,9,60,3600]){
+    await pool.query("UPDATE auth_refresh_tokens SET used_at=now()-$1::interval WHERE used_at IS NOT NULL AND user_id=$2",[seconds+' seconds',id]);
+    const wake=await run(h.refresh,{body});
+    assert.equal(wake.code,200);
+    assert.equal(wake.body.refreshToken,first.body.refreshToken);
+  }
+  assert.equal((await run(h.refresh,{body:{refreshToken:first.body.refreshToken}})).code,200);
   assert.equal((await run(h.refresh,{body})).code,401);
-  assert.equal((await run(h.refresh,{body:{refreshToken:first.body.refreshToken}})).code,401);
   const next=await staffMember("telecaller",branch);
   const refreshToken=next.signin.refreshToken;
   assert.equal((await run(h.refresh,{body:{...body,refreshToken}})).code,200);
@@ -236,4 +242,18 @@ test('QA staff interrupted rotation returns one successor on both branches', {sk
   assert.equal(different.code,401);
   assert.equal(different.locals.sessionEnd,"REFRESH_REUSED");
  }
+});
+
+test('QA temporary lookup failure is recoverable and safe',{skip},async t=>{
+ const {signin}=await staffMember();
+ const body={refreshToken:signin.refreshToken,retryId:randomBytes(16).toString('hex')};
+ const original=pool.query.bind(pool);
+ const mock=t.mock.method(pool,'query',(sql,...args)=>{
+  if(String(sql).includes('SELECT * FROM auth_users WHERE id::text'))throw Error('QA private database cause');
+  return original(sql,...args);
+ });
+ const result=await run(h.refresh,{body});
+ mock.mock.restore();
+ const retry=await run(h.refresh,{body});
+ assert.deepEqual([result.code,retry.code,JSON.stringify(result.body).includes('QA private')],[500,200,false]);
 });

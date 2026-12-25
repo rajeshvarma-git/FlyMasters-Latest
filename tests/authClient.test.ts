@@ -128,7 +128,7 @@ test("a network failure during refresh keeps the tokens: it is not a dead sessio
     return reply(401, {});
   });
   const res = await auth.fetchWithRefresh("/api/state", { headers: { Authorization: "Bearer access-old" } });
-  assert.equal(res.status, 401);
+  assert.equal(res.status, 503);
   assert.equal(await auth.getRefreshToken(), "refresh-1", "an offline moment signed the person out");
 });
 

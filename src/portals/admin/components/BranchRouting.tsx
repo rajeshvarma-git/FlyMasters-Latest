@@ -5,7 +5,7 @@ import {useAuth} from "@admin/context/AuthContext";
 
 type Item={id:string;branch_id?:string|null;home_city?:string|null};
 type Branch={id:string;name:string;city:string;is_head_office:boolean};
-type Queue={branches:Branch[];review:boolean;records:(Item & {name:string;source:string;created_at:string;suggested:string})[]};
+type Queue={branches:Branch[];review:boolean;records:(Item & {name:string;source:string;created_at:string;suggested:string;review_only?:boolean;phone?:string;email?:string;enquiries?:{created_at:string;message:string;country:string;level:string}[]})[]};
 const key=(city?:string|null)=>city?.replace(/\s/g,"").toLowerCase()||"";
 function useRouting(banner=false){
   const {user}=useAuth();
@@ -64,8 +64,11 @@ export function RoutingPanel({bannerOnly=false}:{bannerOnly?:boolean}){
     {!bannerOnly && <details className="rounded border bg-white p-4"><summary className="cursor-pointer font-semibold">To route ({state.records.length})</summary>
       {state.records.map(r=><article key={r.id} className="border-t py-3">
         <strong>{r.name||"Unnamed record"}</strong> · {r.source||"Default"} · {r.home_city||"City unknown"} · {new Date(r.created_at).toLocaleDateString()}
+        {r.enquiries?.map((e,i)=><p key={i}>{new Date(e.created_at).toLocaleString()} · {e.country} {e.level} {e.message}</p>)}
+        {r.review_only ? <p>{r.phone} · {r.email}</p> : <>
         <p>Suggested branch · {r.suggested||"No unique match"}</p>
         <Actions record={r} branches={state.branches} done={load} review/>
+        </>}
       </article>)}
     </details>}
   </>

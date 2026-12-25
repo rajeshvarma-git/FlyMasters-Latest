@@ -42,8 +42,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(data.user);
           await refreshStore();
         }
-      } catch {
-        setUser(null);
+      } catch (error) {
+        if (!(error instanceof Error && /Could not connect|Cannot reach/i.test(error.message))) setUser(null);
       } finally {
         setLoading(false);
       }

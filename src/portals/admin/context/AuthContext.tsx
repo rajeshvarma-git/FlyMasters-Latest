@@ -45,7 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setUser(allowed ? data.user : null);
         if (allowed) await sharedRefresh();
       } catch (error) {
-        const offline = error instanceof Error && /Cannot reach/i.test(error.message);
+        const offline = error instanceof Error && /Cannot reach|Could not connect/i.test(error.message);
         if (!offline || !storedOk) setUser(null);
       } finally {
         setLoading(false);

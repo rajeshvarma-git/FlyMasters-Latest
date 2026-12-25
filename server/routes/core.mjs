@@ -2052,7 +2052,7 @@ router.post("/api/auth/refresh", async (req, res) => {
       if(res.locals) res.locals.sessionEnd=error.code;
       return res.status(error.status).json({ error: error.message, code: error.code });
     }
-    return res.status(500).json({ error: "Could not refresh the session" });
+    return failRequest(res,500,"refresh",error);
   }
   try {
     const account = await accountForRefresh(rotated.userId);
@@ -2072,9 +2072,7 @@ router.post("/api/auth/refresh", async (req, res) => {
       user: account.user,
     });
   } catch (error) {
-    if(res.locals) res.locals.sessionEnd="REFRESH_FAILED";
-    await revokeFamily(pool, rotated.familyId, "refresh failed").catch(() => {});
-    res.status(500).json({ error: error.message || "Could not refresh the session" });
+    return failRequest(res,500,"refresh",error);
   }
 });
 
@@ -3127,7 +3125,7 @@ async function insertLead(client,payload,branchId) {
 }
 
 router.post("/api/public/contact",safely(async(req,res)=>{
-  if(!await allowedAttempt(pool,"public-contact",req.ip || req.socket?.remoteAddress || "unknown",5))
+  if(!await allowedAttempt(pool,"public-contact",req.ip || req.socket?.remoteAddress || "unknown",30))
     return res.status(429).json({error:"Please wait 15 minutes before sending another enquiry."});
   const field=key=>{
     const value=req.body?.[key] ?? req.body?.[key[0].toUpperCase()+key.slice(1)];
@@ -3140,16 +3138,48 @@ router.post("/api/public/contact",safely(async(req,res)=>{
     return res.status(400).json({error:"Check your name, email, phone and message."});
   const {rows:[{phone}]}=await pool.query("SELECT fm_mobile($1) phone",[mobile]);
   if(!phone)return res.status(400).json({error:"Enter a valid phone number with country code."});
+  const quotas=await Promise.all([
+    allowedAttempt(pool,"contact-phone",phone,5),
+    allowedAttempt(pool,"contact-email",email,5)
+  ]);
+  if(quotas.includes(false)) return res.status(429).json({error:"Please wait 15 minutes before sending another enquiry."});
   const lead=await withTransaction(async client=>{
-    if(await personMatch(client,{phone,email}))return null;
-    const routing=placement(await activeBranches(client));
+    const match=await personMatch(client,{phone,email});
     const now=new Date().toISOString();
+    const enquiry={country,level,message,created_at:now};
+    if(match?.ambiguous){
+      const office=placement(await activeBranches(client));
+      await jsonUpsert("contact_reviews",{id:crypto.randomUUID(),name,phone,email,...enquiry},
+        {client,branchId:office.branch_id});
+      return null;
+    }
+    if(match){
+      const {rows:[record]}=await client.query(`SELECT data,branch_id FROM app_records
+        WHERE table_name='student_leads' AND id=$1 FOR UPDATE`,[match.id]);
+      const {data}=record;
+      const history=data.enquiries || [];
+      if(history.some(e=>e.message===message && e.country===country && e.level===level &&
+          Date.now()-Date.parse(e.created_at)<60000)) return null;
+      const note=[now,"Website enquiry",country,level,message].filter(Boolean).join(" · ");
+      await client.query(`UPDATE app_records SET data=data||$2::jsonb,updated_at=now()
+        WHERE table_name='student_leads' AND id=$1`,[match.id,{
+          repeat_enquiry_at:now,enquiries:[...history,enquiry],notes:[data.notes,note].filter(Boolean).join("\n")
+        }]);
+      const owner=data.assigned_counselor_id || data.assigned_telecaller_id;
+      if(owner){
+        const login=await staffAuthId(client,owner) || owner;
+        await jsonUpsert("notifications",{id:crypto.randomUUID(),user_id:login,lead_id:match.id,
+          title:"New website enquiry",message:note,is_read:false,created_at:now},{client,branchId:record.branch_id});
+      }
+      return null;
+    }
+    const routing=placement(await activeBranches(client));
     const payload={...routing,id:crypto.randomUUID(),user_id:crypto.randomUUID(),
       email,phone,first_name:name,last_name:"",preferred_countries:country?[country]:[],
       field_of_interest:"",academic_score:"",preferences:{target_degree:level},
       lead_status:"warm",lead_stage:"warm",lead_source:"website",priority:"medium",
       assigned_telecaller_id:null,assigned_counselor_id:null,entity_type:"lead",status:"new",
-      notes:message,created_at:now,updated_at:now};
+      notes:message,enquiries:[enquiry],created_at:now,updated_at:now};
     return insertLead(client,payload,routing.branch_id);
   });
   if(lead) await fireLeadEvent("lead_created",lead,{telecallerId:null,counselorId:null});

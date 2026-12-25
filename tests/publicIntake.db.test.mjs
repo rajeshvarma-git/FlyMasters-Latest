@@ -36,8 +36,31 @@ test('QA public intake and portal continuity',{skip:!process.env.TEST_DATABASE_U
     }
    });
   }
+  await t.test('QA repeat contact keeps one lead and the new note',async()=>{
+    const contact=(phone,email,message)=>call('','/api/public/contact','POST',{name:'QA unchanged',phone,email,message});
+    const repeat=()=>contact('9911002230','qa-visitor0@example.test','QA next');
+    await pool.query("UPDATE app_records SET data=data||$1::jsonb WHERE table_name='student_leads' AND data->>'email'='qa-visitor0@example.test'",[{assigned_telecaller_id:teams[0].telecaller}]);
+    assert.equal((await repeat()).status,200);
+    assert.equal((await repeat()).status,200);
+    const {rows}=await pool.query("SELECT data FROM app_records WHERE table_name='student_leads' AND data->>'email'='qa-visitor0@example.test'");
+    assert.equal(rows.length,1);
+    assert.equal(rows[0].data.first_name,'QA visitor');
+    assert.equal(rows[0].data.enquiries.filter(e=>e.message==='QA next'&&e.created_at).length,1);
+    assert.equal((await contact('9911002230','qa-visitor1@example.test','QA review')).status,200);
+    assert.equal((await pool.query("SELECT id FROM app_records WHERE table_name='notifications' AND data->>'user_id'=$1 AND data->>'message' LIKE '%QA next%'",[teams[0].telecaller])).rowCount,1);
+    const queue=JSON.parse((await call(teams[1].tokens.admin,'/api/branch-routing')).text);
+    assert.ok(queue.records.some(r=>r.review_only && r.enquiries[0].message==='QA review'));
+    assert.equal((await contact('9911002230','qa-visitor0@example.test','QA limit')).status,429);
+    assert.equal((await contact('9911002240','qa-other@example.test','QA shared IP')).status,200);
+  });
+  for(let i=0;i<6;i++) {
+    const res=await call('','/api/public/contact','POST',{name:'QA repeat',phone:'991100225'+i,email:'qa-repeat@example.test',message:'QA note '+i});
+    assert.equal(res.status,i===5?429:200);
+  }
+  const screen=JSON.parse((await call(teams[1].tokens.admin,'/api/branch-routing')).text);
+  assert.ok(screen.records.some(r=>r.enquiries?.some(e=>e.message==='QA note 4')));
   const empty=()=>call('','/api/public/contact','POST',{});
-  assert.equal((await empty()).status,400);
+  for(let i=0;i<15;i++)assert.equal((await empty()).status,400);
   assert.equal((await empty()).status,429);
  });
 });

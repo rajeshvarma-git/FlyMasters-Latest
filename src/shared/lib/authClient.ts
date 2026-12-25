@@ -130,13 +130,31 @@ export async function fetchWithRefresh(url: string, init: RequestInit = {}): Pro
 async function sendWithRefresh(url: string, init: RequestInit): Promise<Response> {
   const headers: Record<string, string> = { ...((init.headers as Record<string, string>) || {}) };
   const hadAuth = Boolean(headers.Authorization);
-  const first = await fetch(url, { ...init, headers });
+  const temporaryFailure = () => {
+    const error = "Could not connect. Try again.";
+    if (typeof document !== "undefined" && !document.getElementById("staff-offline")) {
+      const notice = document.createElement("div");
+      notice.id = "staff-offline";
+      notice.setAttribute("role","alert");
+      notice.className = "fixed top-2 left-2 z-[9999] rounded bg-slate-900 p-3 text-white";
+      notice.textContent = error;
+      document.body.append(notice);
+      setTimeout(() => notice.remove(), 12000);
+    }
+    return new Response(JSON.stringify({error}),{status:503,headers:{"Content-Type":"application/json"}});
+  };
+  let first: Response;
+  try { first = await fetch(url, { ...init, headers }); }
+  catch (error) {
+    if (!hadAuth || init.signal?.aborted || (error as Error)?.name === "AbortError") throw error;
+    return temporaryFailure();
+  }
   if (first.status !== 401 || !hadAuth) return first;
 
   const current = getAccessToken();
   if (current && headers.Authorization !== "Bearer "+current) return first;
   const token = await refreshAccessToken();
-  if (!token) return first;
+  if (!token) return current && current === getAccessToken() && await getRefreshToken() ? temporaryFailure() : first;
   return fetch(url, { ...init, headers: { ...headers, Authorization: `Bearer ${token}` } });
 }
 

@@ -316,6 +316,7 @@ export default function Partners() {
               This lets an external person sign in. They will see only the students they referred.
             </p>
             <form key={activating.id} autoComplete="off" onSubmit={activate} className="space-y-3">
+              {activating.email && <p className="text-sm">Saved email · {activating.email}</p>}
               <div><Label>Email</Label><Input name="email" type="email" autoComplete="off" required /></div>
               <div><Label>Password</Label><Input name="password" type="password" autoComplete="new-password" minLength={8} required /></div>
               <label className="flex items-center gap-2 text-sm text-slate-700">

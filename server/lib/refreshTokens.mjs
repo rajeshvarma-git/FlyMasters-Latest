@@ -6,7 +6,7 @@
 //
 // Rotation with reuse detection, which is what makes this worth doing:
 //   * Every refresh returns a new refresh token and marks the presented one used.
-//   * A tab retrying the same operation for eight seconds can recover the still-unused successor.
+//   * A tab retrying the same operation can recover the still-unused successor.
 //     Other reuse ends the family, including every token descended from the sign-in.
 //   * Sign-out revokes the family, which is what makes sign-out mean something: before this, signing
 //     out only cleared the browser and a copied token kept working for its full seven days.
@@ -109,8 +109,8 @@ export async function rotateRefreshToken(db, presented, newTab = false, retry = 
       const {rows:[live]} = await tx.query(`SELECT id,expires_at FROM auth_refresh_tokens
         WHERE token_hash=$1 AND family_id=$2 AND user_id=$3 AND used_at IS NULL
         AND revoked_at IS NULL AND expires_at>clock_timestamp()
-        AND $4::timestamptz > clock_timestamp()-interval '8 seconds' FOR UPDATE`,
-        [hashToken(successor),existing.family_id,existing.user_id,existing.used_at]);
+        FOR UPDATE`,
+        [hashToken(successor),existing.family_id,existing.user_id]);
       if(live) return {ok:true,session:{id:live.id,token:successor,familyId:existing.family_id,
         userId:existing.user_id,expiresAt:new Date(live.expires_at),tab:null}};
     }

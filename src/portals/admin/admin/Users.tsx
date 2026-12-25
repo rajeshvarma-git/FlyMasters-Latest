@@ -424,7 +424,7 @@ export default function UsersPage() {
                   e.preventDefault();
                   void resetPassword(user.id,String(new FormData(e.currentTarget).get("newPassword")||""));
                 }}>
-                  <Input aria-label="New password" placeholder="New password (8+ characters)" type="password" name="newPassword" autoComplete="new-password" minLength={8} required />
+                  <Input autoFocus aria-label="New password" placeholder="New password (8+ characters)" type="password" name="newPassword" autoComplete="new-password" minLength={8} required />
                   <Button type="submit" disabled={resetting}>Save password</Button>
                   <Button type="button" disabled={resetting} variant="secondary" onClick={()=>setResetId(null)}>Cancel</Button>
                 </form>
