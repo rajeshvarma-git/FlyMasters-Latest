@@ -25,9 +25,9 @@ export async function syncChecklistFile(client, doc, { previous, remove = false,
       const data = file.rows[0]?.data_url || "";
       const bytes = Buffer.from(data.split(";base64,")[1] || "", "base64");
       const ext = normalize(doc.file_path.split(".").pop());
-      const magic = { pdf: "255044462d", jpg: "ffd8ff", png: "89504e470d0a1a0a" }[ext];
+      const validType = matchesDocumentType(ext,bytes);
       for (const item of rows) {
-        if (!magic || !bytes.subarray(0,8).toString("hex").startsWith(magic) || !item.accepted_formats.map(normalize).includes(ext))
+        if (!validType || !item.accepted_formats.map(normalize).includes(ext))
           invalid("Invalid file type. Allowed formats: " + item.accepted_formats.join(", "));
         if (bytes.length > Number(item.max_size_mb) * 1048576) invalid("Maximum file size is " + item.max_size_mb + " MB.");
       }
@@ -112,6 +112,18 @@ export async function reconcileChecklistItems(client, owner, { names = null, pen
       [item.id, next.status_code, next.document_record_id, next.rejection_reason, actor]);
   }
   return changes;
+}
+
+export function matchesDocumentType(extension,bytes,mime){
+  const ext=normalize(extension);
+  if(mime==="image/jpg" || mime==="image/pjpeg") mime="image/jpeg";
+  const format=new Map([
+    ["pdf",["application/pdf","255044462d"]],
+    ["jpg",["image/jpeg","ffd8ff"]],
+    ["png",["image/png","89504e470d0a1a0a"]]
+  ]).get(ext);
+  return !!format && (mime===undefined || mime===format[0] || mime==="application/octet-stream")
+    && bytes.subarray(0,8).toString("hex").startsWith(format[1]);
 }
 
 const normalize = value => String(value).toLowerCase().replace(/^\./, "").replace(/^jpeg$/, "jpg");

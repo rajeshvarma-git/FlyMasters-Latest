@@ -1,4 +1,5 @@
 import {FileGuidance} from '../../../redesign/Review';
+import {dueLabel} from "../../../../../shared/documentDue.mjs";
 import {documentRows} from '../../../redesign/documentRows.mjs';
 import {Link} from 'react-router-dom';
 import { useState, useEffect } from 'react';
@@ -55,6 +56,7 @@ function FileTimes({file}: {file: Document}) {
 }
 
 interface DocumentChecklist {
+  due_date?: string|null;
   id: string;
   document_type: string;
   description: string;
@@ -73,6 +75,7 @@ interface DocumentChecklist {
 }
 
 interface DocumentRequest {
+  due_date?: string|null;
   id: string;
   document_type: string;
   description: string;
@@ -595,6 +598,7 @@ export function StudentDocuments() {
               {items.map((item) => {
               const uploadedDoc = item.file;
               const isUploaded = !!uploadedDoc;
+              const due=item.due_date ?? requests.find(r=>r.id===item.request_id)?.due_date;
               const uploadsEnabled = !item.complete && canUploadType(item.document_type);
 
               return (
@@ -606,6 +610,7 @@ export function StudentDocuments() {
                     <div className="flex flex-wrap items-center gap-2">
                       <h4 className="font-medium text-sm md:text-base break-words">{item.document_type}</h4>
                       <span className="fm-chip" data-tone={item.complete?'success':item.label==='Needs a fix'?'danger':'neutral'}>{item.label}</span>
+                      {due && !item.complete && (!uploadedDoc || item.needsFix) && <time dateTime={due} className="text-sm">{dueLabel(due)}</time>}
                     </div>
                     <p className="text-xs md:text-sm text-muted-foreground mt-1 break-words">{item.description}</p>
 

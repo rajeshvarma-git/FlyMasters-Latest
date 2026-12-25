@@ -1,3 +1,6 @@
+import {useDocumentWords} from "../../../shared/useDocumentWords";
+import {dueLabel} from "../../../shared/documentDue.mjs";
+import {documentStatusLabel} from "../../../shared/documentStatus.mjs";
 import { ChangeBranch } from "../components/BranchRouting";
 import { LeadTimeline } from "@shared/LeadTimeline";
 import { useAuth as useAcademicRole } from "@admin/context/AuthContext";
@@ -1967,7 +1970,7 @@ import { buildTimeline, statusInfo, universitySubmitted } from "@shared/applicat
 interface ChecklistItem {
   document_type: string;
   description: string;
-  country?: string; waived?: boolean; is_required: boolean;
+  country?: string; waived?: boolean; is_required: boolean; due_date?: string|null;
   status: string;
   document_id: string | null;
   file_name: string | null;
@@ -2035,6 +2038,7 @@ export default function StudentDetail() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const store = useAdminStore();
+  const fileWord=useDocumentWords(store.documents,api);
   const tab = parseTab(searchParams.get("tab"));
   const [busyId, setBusyId] = useState<string | null>(null);
   const [checklist, setChecklist] = useState<ChecklistResponse | null>(null);
@@ -2491,11 +2495,12 @@ export default function StudentDetail() {
                   <div className="min-w-0">
                     <p className="text-sm font-medium">
                       {item.country} · {item.document_type} {item.waived && "(waived)"}
+                      {item.due_date && ["requested","rejected"].includes(item.status) && <time className="ml-2" dateTime={item.due_date}>{dueLabel(item.due_date)}</time>}
                       {!item.is_required && <span className="ml-2 text-xs text-slate-400">optional</span>}
                     </p>
                     {item.description && <p className="text-xs text-slate-500">{item.description}</p>}
                   </div>
-                  <Badge value={docBadge(item.status)} />
+                  <Badge value={docBadge(item.status)} className="normal-case">{documentStatusLabel(item.waived?"not_required":item.status,item.is_required)}</Badge>
                 </div>
               ))}
               {checklist.items.length === 0 && (
@@ -2529,7 +2534,7 @@ export default function StudentDetail() {
                     {doc.admin_comments && <p className="mt-0.5 text-xs text-rose-600">{doc.admin_comments}</p>}
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    <Badge value={docBadge(doc.status)} />
+                    <Badge value={docBadge(doc.status)} className="normal-case">{fileWord(doc.status)}</Badge>
                     <Button size="sm" variant="secondary" onClick={() => void openFile(doc.id)}>
                       View
                     </Button>

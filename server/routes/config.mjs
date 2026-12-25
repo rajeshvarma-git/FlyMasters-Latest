@@ -1,3 +1,6 @@
+import {catalogReads} from "../lib/catalog/reads.mjs";
+import {documentStatusLabel} from "../../src/shared/documentStatus.mjs";
+import {normalizeCountry} from "../lib/documentTargeting.mjs";
 import {isServerFault, fail as failRequest} from "../lib/operations.mjs";
 import { appLog } from "../lib/log.mjs";
 import { reconcileChecklistItems } from "../lib/checklistFiles.mjs";
@@ -412,6 +415,10 @@ router.post("/api/config/checklists", superOnly, async (req, res) => {
     const body = req.body || {};
     const name = String(body.name || "").trim();
     if (!name) throw new Error("Checklist name is required.");
+    const country=typeof body.country==="string" ? body.country.trim() : "";
+    const countries=await catalogReads(pool).catalogCountries();
+    if(!country || !countries.some(row=>normalizeCountry(row.name).toLowerCase()===normalizeCountry(country).toLowerCase()))
+      return res.status(400).json({error:"Choose a country from the catalogue."});
     const { rows } = await pool.query(
       `INSERT INTO checklist_templates
          (family_id, name, country, application_stage, visa_stage, course_level, intake,
@@ -419,7 +426,7 @@ router.post("/api/config/checklists", superOnly, async (req, res) => {
        VALUES (gen_random_uuid(), $1,$2,$3,$4,$5,$6,$7, 1, 'draft', $8, $9)
        RETURNING *`,
       [
-        name, String(body.country || "All"), String(body.application_stage || "All"),
+        name, country, String(body.application_stage || "All"),
         String(body.visa_stage || "All"), String(body.course_level || "All"),
         String(body.intake || "All"), String(body.institution_type || "All"),
         String(body.change_note || "First version."),
@@ -441,15 +448,14 @@ router.post("/api/config/checklists", superOnly, async (req, res) => {
 router.put("/api/config/checklists/version/:id/items", superOnly, async (req, res) => {
   const client = await pool.connect();
   try {
-    const template = (await client.query("SELECT * FROM checklist_templates WHERE id = $1", [req.params.id])).rows[0];
+    await client.query("BEGIN");
+    const template = (await client.query("SELECT * FROM checklist_templates WHERE id = $1 FOR UPDATE", [req.params.id])).rows[0];
     if (!template) throw Object.assign(new Error("Checklist version not found."), { status: 404 });
     if (template.status !== "draft") {
       throw new Error("Published versions cannot be edited. Create a new version instead.");
     }
     const before = await itemsFor(template.id);
     const items = Array.isArray(req.body?.items) ? req.body.items : [];
-
-    await client.query("BEGIN");
     await client.query("DELETE FROM checklist_template_items WHERE template_id = $1", [template.id]);
     let order = 0;
     for (const item of items) {
@@ -501,17 +507,24 @@ router.put("/api/config/checklists/version/:id/items", superOnly, async (req, re
 router.post("/api/config/checklists/version/:id/publish", superOnly, async (req, res) => {
   const client = await pool.connect();
   try {
-    const template = (await client.query("SELECT * FROM checklist_templates WHERE id = $1", [req.params.id])).rows[0];
+    await client.query("BEGIN");
+    const template = (await client.query("SELECT * FROM checklist_templates WHERE id = $1 FOR UPDATE", [req.params.id])).rows[0];
     if (!template) throw Object.assign(new Error("Checklist version not found."), { status: 404 });
     if (template.status === "active") throw new Error("This version is already live.");
     if (template.status === "inactive") throw new Error("A retired version cannot be republished. Create a new version from it.");
 
+    // Serialize publication by country, including country aliases and other families.
+    const country=normalizeCountry(template.country).toLowerCase();
+    await client.query("SELECT pg_advisory_xact_lock(hashtext($1))",["publish:"+country]);
     const itemCount = Number(
-      (await client.query("SELECT count(*) FROM checklist_template_items WHERE template_id = $1", [template.id])).rows[0].count,
+      (await client.query("SELECT count(*) FROM checklist_template_items WHERE template_id = $1 AND requirement = 'mandatory'" , [template.id])).rows[0].count,
     );
-    if (!itemCount) throw new Error("Add at least one document before publishing.");
-
-    await client.query("BEGIN");
+    if (!itemCount) throw new Error("Add at least one mandatory document before publishing.");
+    const live=await client.query("SELECT country FROM checklist_templates WHERE status='active' AND family_id<>$1",[template.family_id]);
+    if(!req.body?.confirmCountry || req.body.confirmCountry!==template.country){
+      if(live.rows.some(row=>normalizeCountry(row.country).toLowerCase()===country))
+        throw Object.assign(new Error("Another checklist is already live for this country. Check the course level before publishing another."),{status:409});
+    }
     const previous = (await client.query(
       "SELECT * FROM checklist_templates WHERE family_id = $1 AND status = 'active' FOR UPDATE",
       [template.family_id],
@@ -1095,6 +1108,7 @@ router.get("/api/student/checklists", anySession, async (req, res) => {
           country: list.country,
           student_ids: item.named ? [req.user.id] : [],
           request_id: item.request_id || null,
+          due_date: item.due_date ?? null,
           description: item.description,
           // the portal's existing shape, so its uploader keeps working
           is_required: item.requirement === "mandatory",
@@ -1106,7 +1120,7 @@ router.get("/api/student/checklists", anySession, async (req, res) => {
           expires_on: item.expires_on,
           document_id: item.document_record_id,
           status: item.status_code,
-          status_label: status?.label || item.status_code,
+          status_label: documentStatusLabel(item.satisfied_by_item_id?"available":item.status_code,item.requirement==="mandatory",status?.label),
           status_color: status?.color || "slate",
           next_step_note: item.next_step_note || "",
           rejection_reason: item.rejection_reason || "",

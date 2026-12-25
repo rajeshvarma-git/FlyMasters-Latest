@@ -308,6 +308,7 @@ export async function fetchStudentChecklist(studentId: string) {
       file_name: string | null;
       admin_comments: string;
       request_id: string | null;
+      due_date?: string | null;
       request_sent: boolean;
       request_sent_at: string | null;
     }>;
@@ -319,10 +320,10 @@ export async function fetchStudentChecklist(studentId: string) {
   }>(`/students/${studentId}/checklist`);
 }
 
-export async function requestStudentDocuments(studentId: string, documentTypes: string[]) {
+export async function requestStudentDocuments(studentId: string, documentTypes: string[], dueDate?:string|null) {
   return api<{ ok: boolean; requests: Array<{ id: string; document_type: string }>; skipped?: Array<{ document_type: string; reason: string }> }>(
     `/students/${studentId}/document-requests`,
-    { method: "POST", body: { document_types: documentTypes } },
+    { method: "POST", body: { document_types: documentTypes, due_date:dueDate } },
   );
 }
 

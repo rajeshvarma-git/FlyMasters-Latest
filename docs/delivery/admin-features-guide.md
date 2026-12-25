@@ -1,5 +1,7 @@
 # FlyMasters | Admin features and document guide
 
+Step 4 review · A counselor can remind a student without resetting an overdue document deadline.
+
 **18 December 2026 · Release 1 training draft** · [Reviewed version bc4c1cc](https://github.com/rajeshvarma-git/FlyMasters-Latest/tree/bc4c1cc) · [Client decisions](requirements.md#client-decisions-18-dec-2026) · [Evidence](evidence.md)
 
 Use this guide to choose a document source, train a team member or check who can take the next action. **In use** means available in the reviewed software and intended for Phase 1. It does not certify live settings or client acceptance. **Off in Phase 1** and **Phase 2** describe release decisions. See the [status tracker](#status-tracker) for evidence.
@@ -290,6 +292,11 @@ Communication, templates, chat oversight and automation. See [conversation and e
 8. **Release scope.** Q18 records website and Android. The later proposal adds iOS to R4. Confirm the addition before promising delivery. F1 supersedes the earlier partner status controls. The referral view shows names and, where permitted, overall stage only.
 
 ## Status tracker
+
+25 Dec · e35040d · PR #76 · Request dates, document words and catalogue selection tested locally. Browser and client re-review pending.
+
+
+25 Dec · d3bd0b5 · Country checklist builder and document labels built and tested locally. Super Admin chooses a catalogue country and includes a mandatory document. Check the level before confirming another live list. [Verification](evidence.md#step-4-documents-and-checklists). Local Chrome checked the builder and staff review labels using simulated data. Hosted browser and client acceptance pending.
 
 25 Dec · dd9bfce · Branches → To route · Choose a matching person and select **Link to this person**, or enter a reason and select **Dismiss**. Both close the review. Built and tested locally in both branches. Chrome checked with simulated responses. Hosted QA and client acceptance pending.
 

@@ -1,5 +1,7 @@
 # FlyMasters cross-portal delivery checklist
 
+25 Dec · [Step 4](evidence.md#step-4-documents-and-checklists) · Verify a requested upload, refusal of unrelated items, receipt after reload, status agreement and publication warnings in both branches. Hosted checks pending. Send an overdue reminder unchanged and verify “2 days late” after reload.
+
 25 Dec · [Step 2 local checks](evidence.md#step-2-sign-in-and-sign-up) · PR #75 carry-over · Check link, dismissal, reload and erasure of website reviews. PR #75 re-review · Check sleep and reload, prior work after verification, repeat enquiries and ambiguous matches. Live delivery and device QA pending.
 
 24 Dec · [Step 1](evidence.md#step-1-branches-and-dates) · Verify first placement, immediate Super Admin transfers, unchanged ownership on pending requests in both directions, a single unread student notice after approval and stable dates across three reloads. Hosted checks pending.
@@ -232,3 +234,5 @@ Use it **before a batch** to compare the branch, baseline, evidence and affected
 22 Dec · LAUNCH-B. Verify one popup per alert across devices, unread count until read, Admin loading and Retry, phone change audit and sign-in without worker registration. [Tests](evidence.md#launch-b).
 
 22 Dec 2026 · [QA smoke fixes](evidence.md#qa-smoke-fixes). Recheck staff sign-in alongside a student, post-conversion navigation, mobile menus, caller attribution and live staff replies in browser.
+
+25 Dec · PR #76 · Counselors can set or clear a request due date in India time. Check the date after reload in Student Documents and staff checklists. Bulk reminders preserve dates. No offer deadline changes.

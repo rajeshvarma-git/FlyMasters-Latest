@@ -45,7 +45,15 @@ import { rowMatches } from "./postgres";
 import { branchAdminFolders, canUseFile, checkMutation, routingMutationError, isBranchAdmin, rowsForFilters, viewerFromRequest, visibleRows, visibleStorageListing } from "./dataPolicy";
 
 const API_PATHS = new Set(["/__local_db", "/__db_health", "/__auth", "/__auth/recovery-options", "/__session", "/__storage", "/__public_media", "/__branches", "/__branch_choice"]);
-const MAX_UPLOAD_BYTES = 25 * 1024 * 1024;
+import {matchesDocumentType} from "../lib/checklistFiles.mjs";
+const MAX_UPLOAD_BYTES = 20 * 1024 * 1024;
+const MAX_BODY_BYTES = 25 * 1024 * 1024;
+function checkStudentFile(path:string,bytes:Buffer,mime:string){
+  if(bytes.length>MAX_UPLOAD_BYTES) throw Object.assign(new Error("Maximum file size is 20 MB."),{code:"FILE_LIMIT"});
+  if(!matchesDocumentType(path.split(".").pop(),bytes,mime.toLowerCase()))
+    throw Object.assign(new Error("Choose a PDF, JPG or PNG file that matches its extension."),{code:"FILE_TYPE"});
+}
+
 
 export function isApiPath(pathname: string) {
   return API_PATHS.has(pathname) || isWhatsAppPath(pathname);
@@ -97,8 +105,8 @@ function readBody(req: IncomingMessage): Promise<string> {
     let total = 0;
     req.on("data", (chunk: Buffer) => {
       total += chunk.length;
-      if (total > MAX_UPLOAD_BYTES) {
-        reject(new Error(`Request body too large (max ${MAX_UPLOAD_BYTES / 1024 / 1024}MB)`));
+      if (total > MAX_BODY_BYTES) {
+        reject(new Error(`Request body too large (max ${MAX_BODY_BYTES / 1024 / 1024}MB)`));
         req.destroy();
         return;
       }
@@ -109,15 +117,15 @@ function readBody(req: IncomingMessage): Promise<string> {
   });
 }
 
-function readRawBody(req: IncomingMessage): Promise<Buffer> {
+function readRawBody(req: IncomingMessage,limit:number): Promise<Buffer> {
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let total = 0;
     req.on("data", (chunk: Buffer) => {
       total += chunk.length;
-      if (total > MAX_UPLOAD_BYTES) {
-        reject(new Error(`Upload too large (max ${MAX_UPLOAD_BYTES / 1024 / 1024}MB)`));
-        req.destroy();
+      if (total > limit) {
+        if(chunks.length) chunks.length=0;
+        reject(Object.assign(new Error("Maximum file size is "+limit/1048576+" MB."),{code:"FILE_LIMIT"}));
         return;
       }
       chunks.push(chunk);
@@ -459,6 +467,15 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
         if (isPublicMediaPath(String(body.path || "")) && !allowedPublicMediaType(String(body.dataUrl || "").match(/^data:([^;]+);base64,/)?.[1] || "")) {
           sendJson(res, 415, { error: "Unsupported public media format. Use PNG, JPEG, WebP, GIF, AVIF, MP4, WebM, audio or PDF." }); return;
         }
+        if(viewer?.role==="student"){
+          const value=String(body.dataUrl||"");
+          const meta=/^data:([^;,]+);base64,/i.exec(value);
+          const encoded=meta ? value.slice(meta[0].length) : "";
+          if(!meta || encoded.length%4 || /[^A-Za-z0-9+/]/.test(encoded.replace(/={1,2}$/,""))){
+            sendJson(res,415,{error:"Choose a valid PDF, JPG or PNG file."}); return;
+          }
+          checkStudentFile(body.path,Buffer.from(encoded,"base64"),meta[1]);
+        }
         await writeStorageFile(body.path, body.dataUrl);
         sendJson(res, 200, { ok: true, path: body.path });
         return;
@@ -474,8 +491,9 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
         return;
       }
 
-      const buffer = await readRawBody(req);
+      const buffer = await readRawBody(req,viewer?.role==="student"?MAX_UPLOAD_BYTES:MAX_BODY_BYTES);
       const mime = contentType.split(";")[0]?.trim() || "application/octet-stream";
+      if(viewer?.role==="student") checkStudentFile(filePath,buffer,mime);
       if (isPublicMediaPath(filePath) && !allowedPublicMediaType(mime)) {
         sendJson(res, 415, { error: "Unsupported public media format." }); return;
       }
@@ -596,6 +614,9 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
 
     sendJson(res, 405, { error: "Method not allowed" });
   } catch (error: any) {
+    if(error?.code==="FILE_LIMIT" || error?.code==="FILE_TYPE"){
+      sendJson(res,error.code==="FILE_LIMIT"?413:415,{error:error.message}); return;
+    }
     if (databaseBusy(error)) return busyResponse(res);
     failRequest(res, 500, "request", error);
   }

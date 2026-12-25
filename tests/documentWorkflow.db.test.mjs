@@ -23,6 +23,7 @@ if (!skip) {
   ({ pool } = await import("../server/lib/db.mjs"));
   const { migrate } = await import("../server/lib/migrate.mjs");
   await migrate();
+  await pool.query("INSERT INTO app_records(id,table_name,data) SELECT 'qa-'||country,'universities',jsonb_build_object('name','QA School','country',country) FROM unnest(ARRAY['United Kingdom','Canada']) country");
   const core = (await import("../server/routes/core.mjs")).default;
   const counselor = (await import("../server/routes/counselor.mjs")).default;
   const config = (await import("../server/routes/config.mjs")).default;
@@ -107,6 +108,11 @@ for (const branch of ["Hyderabad", "Vizag"]) {
     await ok(h.items, SUPER, template, { items });
     assert.equal((await run(h.publishRole, { actor: admin })).code, 403);
     await ok(h.publish, SUPER, template);
+    const secondList=await ok(h.create,SUPER,{},{country:"United Kingdom",name:"QA alternative",course_level:"Masters"});
+    await ok(h.items,SUPER,secondList,{items});
+    const collision=await run(h.publish,{actor:SUPER,params:secondList});
+    assert.equal(collision.code,409);
+    assert.match(collision.body.error,/already live/i);
     for (const role of ["partner", "telecaller", "student"]) {
       for (const guard of [h.fileRole, h.adminFileRole]) {
         assert.equal((await run(guard, { actor: { role } })).code, 403);
@@ -274,4 +280,41 @@ test("separate individual requests and named documents stay scoped and staff-onl
   const doc = await save("documents", { id: randomUUID(), document_type: "Private", user_id: id, file_path: id + "/private.pdf" });
   assert.deepEqual(await policy.visibleRows(viewer, "documents", [doc]), []);
   assert.equal(await policy.canUseFile(viewer, doc.file_path, "read"), false);
+});
+
+test("QA publication requires a mandatory document", {skip}, async()=>{
+    const template=await ok(h.create,SUPER,{},{country:"Canada",name:"QA optional only"});
+    const {rows:[doc]}=await pool.query("INSERT INTO document_master(code,name) VALUES ('QA-OPT','QA optional') RETURNING id");
+    const items=[{document_master_id:doc.id}];
+    await ok(h.items, SUPER, template, { items:items.map(item=>({...item,requirement:"optional"})) });
+    const optional=await run(h.publish,{actor:SUPER,params:template});
+    assert.equal(optional.code,400);
+    assert.match(optional.body.error,/mandatory|required/i);
+    await ok(h.items,SUPER,template,{items:[{...items[0],requirement:"mandatory"}]});
+    await ok(h.publish,SUPER,template);
+    const extra=await ok(h.create,SUPER,{},{country:"Canada",name:"QA second level",course_level:"Masters"});
+    await ok(h.items,SUPER,extra,{items});
+    assert.equal((await run(h.publish,{actor:SUPER,params:extra})).code,409);
+    const confirmed=await ok(h.publish,SUPER,extra,{confirmCountry:"Canada"});
+    assert.equal(confirmed.status,"active");
+    assert.equal((await pool.query("SELECT id FROM checklist_templates WHERE country='Canada' AND status='active'")).rowCount,2);
+});
+
+test("QA new checklist requires a catalogue country", {skip}, async()=>{
+  for(const country of ["QA Narnia","","All"]){
+    const result=await run(h.create,{actor:SUPER,body:{country,name:"QA invalid"}});
+    assert.equal(result.code,400);
+    assert.match(result.body.error,/catalogue/i);
+  }
+});
+
+test('QA existing checklists remain usable after catalogue changes',{skip},async()=>{
+  const family=await ok(h.create,SUPER,{},{country:'Canada',name:'QA archived destination'});
+  const {rows:[doc]}=await pool.query("SELECT id FROM document_master LIMIT 1");
+  await ok(h.items,SUPER,family,{items:[{document_master_id:doc.id,requirement:'mandatory'}]});
+  await pool.query("DELETE FROM app_records WHERE table_name='universities' AND id='qa-Canada'");
+  await ok(h.publish,SUPER,family,{confirmCountry:'Canada'});
+  const revised=await ok(h.revise,SUPER,{familyId:family.family_id},{change_note:'QA revision'});
+  assert.equal(revised.version,2);
+  await ok(h.publish,SUPER,revised,{confirmCountry:'Canada'});
 });

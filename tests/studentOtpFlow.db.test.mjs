@@ -34,7 +34,7 @@ test(
       app.set("trust proxy",1);
       let testIp=1;
       app.use(
-        express.json({
+        express.json({limit:"32mb",
           verify: (req, res, buf) => {
             req.rawBody = buf;
           },
@@ -456,6 +456,76 @@ test(
             const expected = await pool.query("SELECT data FROM app_records WHERE table_name='student_leads' AND referred_by_partner_id=$1 ORDER BY created_at DESC",[partner.id]);
             assert.deepEqual(referrals.map(r=>r.name),expected.rows.map(({data})=>[data.first_name,data.last_name].filter(Boolean).join(" ").trim() || data.full_name || "Unnamed"));
             for (const r of referrals) assert.ok(Object.keys(r).every(key=>["name","stage"].includes(key)));
+          }
+          if(i<2){
+            const route="/api/counselor/students/"+lead.id+"/document-requests";
+            const document_type="QA Transcript";
+            token=staff[away][1].token;
+            assert.ok([403,404].includes(await call(route,{document_type},null)));
+            token=owner.token;
+            const readDue=async expected=>{
+              for(const [actor,url] of [[owner.token,'/api/counselor/students/'+lead.id+'/checklist'],[logins[home],'/api/students/'+lead.id+'/checklist'],[studentToken,'/__local_db?table=document_requests']]){
+                token=actor;
+                const fresh=await call(url);
+                const rows=(fresh.items||fresh.rows).filter(r=>r.document_type===document_type);
+                assert.ok(rows.length);
+                for(const row of rows)assert.equal(row.due_date??null,expected);
+              }
+              token=owner.token;
+            };
+            await call(route,{document_type});
+            await readDue(null);
+            for(const due_date of ['2001-01-01','2099-02-29','tomorrow'])await call(route,{document_type,due_date},400);
+            await call(route,{document_type,due_date:'2099-01-01'});
+            await readDue('2099-01-01');
+            token=staff[away][1].token;
+            await call(route,{document_type,due_date:null},403);
+            await readDue('2099-01-01');
+            await call(route,{document_type,due_date:'2099-01-02'});
+            await call(route,{document_type});
+            await readDue('2099-01-02');
+            await call(route,{document_type,due_date:null});
+            await readDue(null);
+            const yesterday=(await pool.query("SELECT ((now() AT TIME ZONE 'Asia/Kolkata')::date-1)::text d")).rows[0].d;
+            const changed=await pool.query("UPDATE app_records SET data=data||jsonb_build_object('due_date',$2::text) WHERE table_name='document_requests' AND data->>'student_id'=$1 AND data->>'document_type'=$3",[session.user.id,yesterday,document_type]);
+            assert.equal(changed.rowCount,1);
+            await readDue(yesterday);
+            assert.equal((await import('../src/shared/documentDue.mjs')).dueLabel(yesterday),'1 day late');
+            const overdue=new Date(Date.parse(yesterday)-86400000).toISOString().slice(0,10);
+            await pool.query("UPDATE app_records SET data=data||jsonb_build_object('due_date',$2::text) WHERE table_name='document_requests' AND data->>'student_id'=$1 AND data->>'document_type'=$3",[session.user.id,overdue,document_type]);
+            await call(route,{document_type});
+            await readDue(overdue);
+            assert.equal((await import('../src/shared/documentDue.mjs')).dueLabel(overdue),'2 days late');
+            await call(route,{document_type,due_date:yesterday},400);
+            await readDue(overdue);
+            token=studentToken;
+            const user_id=session.user.id;
+            const put=async(path,bytes,json=false,mime="application/pdf")=>realFetch(origin+"/__storage?path="+encodeURIComponent(path),{
+              method:"PUT",headers:{authorization:"Bearer "+token,"content-type":json?"application/json":mime},
+              body:json?JSON.stringify({path,dataUrl:"data:"+mime+";base64,"+bytes.toString("base64")}):bytes
+            });
+            for(const mime of ['image/jpg','image/pjpeg']){
+              const photo=await put(user_id+"/"+randomUUID()+".jpg",Buffer.from("ffd8ffe000104a46494600ffd9","hex"),i===1,mime);
+              assert.equal(photo.status,200);
+            }
+            const file_path=user_id+"/qa.pdf";
+            const pdf=Buffer.from("%PDF-1.4\n%%EOF");
+            const upload=await put(file_path,pdf,i===1);
+            assert.equal(upload.status,200,await upload.text());
+            const doc={id:randomUUID(),user_id,document_type,status:"uploaded",file_path};
+            const insert=rows=>({table:"documents",action:"insert",rows});
+            await call("/__local_db",insert([{...doc,document_type:"QA other"}]),403);
+            await call("/__local_db",insert([doc]));
+            assert.equal((await own("documents")).filter(r=>r.id===doc.id).length,1);
+            token=owner.token;
+            assert.equal((await call("/api/counselor/state")).documents.filter(r=>r.id===doc.id).length,1);
+            token=studentToken;
+            for(const bytes of [Buffer.from("QA text"),Buffer.from("PK03"),Buffer.from([0xff,0xd8,0xff]),Buffer.alloc(20*1024*1024+1)]){
+              const path=user_id+"/"+randomUUID()+".pdf";
+              const res=await put(path,bytes,i===1);
+              assert.equal(res.status,bytes.length>1024?413:415);
+              assert.equal((await pool.query("SELECT 1 FROM app_storage WHERE path=$1",[path])).rowCount,0);
+            }
           }
           token = studentToken;
           assert.equal((await call("/api/case/me")).conversation_id, thread.conversation_id);

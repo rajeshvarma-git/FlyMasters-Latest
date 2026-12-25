@@ -47,6 +47,8 @@ export function protectHttp(app, origins, limit="20mb", {enforce=process.env.CSP
 
   // Keep the raw bytes too: the WhatsApp webhook checks Meta's signature over
   // them, and once express.json has read the stream it cannot be read again.
+  // Leave room for the base64 envelope. Storage validates decoded bytes.
+  app.put('/__storage',express.json({limit:"27mb"}));
   app.use(express.json({ limit, verify: (req, _res, buf) => { req.rawBody = buf; } }));
 
   app.use((error, _req, res, next) => {

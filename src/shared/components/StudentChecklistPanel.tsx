@@ -1,3 +1,5 @@
+import {dueLabel} from "../documentDue.mjs";
+import {documentStatusLabel} from "../documentStatus.mjs";
 import { useCallback, useEffect, useState } from "react";
 import { ClipboardCheck, Plus, Info } from "lucide-react";
 import StatusBar, { StatusChip, type Progress } from "@shared/components/StatusBar";
@@ -21,6 +23,7 @@ type Item = {
   document_master_id: string;
   requirement: string;
   status_code: string;
+  due_date?: string|null;
   extra?: boolean;
   document_record_id: string | null;
   next_step_note: string;
@@ -67,6 +70,7 @@ export default function StudentChecklistPanel({
   const [reasons, setReasons] = useState<Reason[]>([]);
   const [progress, setProgress] = useState<Progress | null>(null);
   const [notes, setNotes] = useState<Record<string, string>>({});
+  const available=families.filter(family=>!lists.some(list=>list.family_id===family.family_id));
   const [chosen, setChosen] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
@@ -139,19 +143,23 @@ export default function StudentChecklistPanel({
           <div className="flex-1">
             <label className="mb-1.5 block text-sm font-medium text-slate-700">Activate a country checklist</label>
             <select
+              disabled={!available.length}
               value={chosen}
               onChange={(e) => setChosen(e.target.value)}
               className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm outline-none focus:border-sky-500"
             >
               <option value="">Choose…</option>
-              {families
-                .filter((family) => !lists.some((list) => list.family_id === family.family_id))
+              {available
                 .map((family) => (
                   <option key={family.family_id} value={family.family_id}>
                     {family.country} · {family.course_level} · v{family.version} · {family.name}
                   </option>
                 ))}
             </select>
+            {progress && !error && !available.length && <p className="mt-2 text-sm text-slate-600">
+              {families.length ? "All matching checklists are already activated." :
+                "No published checklist matches this student’s country and course level. Check their details or ask a Super Admin to publish a matching checklist."}
+            </p>}
           </div>
           <button
             onClick={activate}
@@ -197,6 +205,7 @@ export default function StudentChecklistPanel({
                   <div className="min-w-[200px] flex-1">
                     <p className="text-sm font-medium text-navy-900">
                       {item.name}
+                      {item.due_date && ["pending","resubmit","rejected"].includes(item.status_code) && <time className="ml-2" dateTime={item.due_date}>{dueLabel(item.due_date)}</time>}
                       {item.requirement !== "mandatory" && (
                         <span className="ml-2 text-xs font-normal text-slate-400">{item.requirement.replace("_", " ")}</span>
                       )}
@@ -207,10 +216,10 @@ export default function StudentChecklistPanel({
                   </div>
 
                   {item.satisfied_by_item_id ? (
-                    <StatusChip label="Already available" color="violet" />
-                  ) : readOnly || item.extra || item.document_record_id || item.status_code === "not_required" ? (
+                    <StatusChip label={documentStatusLabel("available")} color="violet" />
+                  ) : readOnly || item.extra || item.document_record_id || !["pending","resubmit"].includes(item.status_code) ? (
                     <StatusChip
-                      label={statuses.find((s) => s.code === item.status_code)?.label || item.status_code}
+                      label={documentStatusLabel(item.status_code,item.requirement==="mandatory",statuses.find(s=>s.code===item.status_code)?.label)}
                       color={statuses.find((s) => s.code === item.status_code)?.color}
                     />
                   ) : (
@@ -220,7 +229,7 @@ export default function StudentChecklistPanel({
                       className="w-48 rounded-xl border border-slate-200 px-3 py-2 text-sm"
                     >
                       {statuses.filter(s => ["pending","resubmit"].includes(s.code)).map((status) => (
-                        <option key={status.code} value={status.code}>{status.label}</option>
+                        <option key={status.code} value={status.code}>{documentStatusLabel(status.code,item.requirement==="mandatory")}</option>
                       ))}
                     </select>
                   )}

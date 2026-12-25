@@ -14,6 +14,7 @@ export function documentSummary(items) {
       mandatory_countries:[...new Set(required.map(r=>r.country).filter(Boolean))],
       country:[...new Set(rows.map(r=>r.country).filter(Boolean))].join(', '),
       request_id:rows.find(r=>r.request_id)?.request_id,
+      due_date:rows.find(r=>r.request_id)?.due_date,
       request_sent:rows.some(r=>r.request_sent)};
   });
 }

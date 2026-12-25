@@ -18,6 +18,7 @@ if (!skip) {
   ({ pool } = await import("../server/lib/db.mjs"));
   const { migrate } = await import("../server/lib/migrate.mjs");
   await migrate();
+  await pool.query("INSERT INTO app_records(id,table_name,data) SELECT 'qa-'||country,'universities',jsonb_build_object('name','QA School','country',country) FROM unnest(ARRAY['United Kingdom','Canada']) country");
   const counselor = (await import("../server/routes/counselor.mjs")).default;
   const config = (await import("../server/routes/config.mjs")).default;
   db = await import("../server/student/postgres.ts");
