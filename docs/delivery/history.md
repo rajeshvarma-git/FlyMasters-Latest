@@ -1,6 +1,6 @@
 # Change history
 
-Through [d3bd0b5](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/d3bd0b5a8ac98e56dc96b456436ff47ece03a106) · compared with [main 80b17a3](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/80b17a31141c2aa4a2399e16a315cd078da46af4) · 609 commits · 67 distinct PR numbers in commit titles.
+Through [e35040d](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e35040d6ae709e51623c8be2be222b0670f3a152) · compared with [main 80b17a3](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/80b17a31141c2aa4a2399e16a315cd078da46af4) · 611 commits · 67 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 372 | 14 |
+| 2026-12 | 374 | 14 |
 
 ## Areas changed
 
@@ -21,13 +21,13 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 271 |
-| tests | 229 |
-| docs | 163 |
-| src/portals/admin | 137 |
-| Other and shared files | 133 |
-| src/portals/student | 129 |
-| src/portals/counselor | 67 |
+| server | 272 |
+| tests | 230 |
+| docs | 164 |
+| src/portals/admin | 138 |
+| Other and shared files | 134 |
+| src/portals/student | 130 |
+| src/portals/counselor | 68 |
 | scripts | 58 |
 | src/portals/telecaller | 41 |
 | src/portals/partner | 14 |
@@ -36,6 +36,8 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
+| 2026-12-25 | [e35040d](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e35040d6ae709e51623c8be2be222b0670f3a152) |  | dev | PR 76 review - dated requests, document labels and catalogue checks |
+| 2026-12-25 | [e84e5b4](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e84e5b4fed9a2b28f8300bc7297949037e86c4a7) |  | dev | Record Step 4 document workflows and two-branch QA evidence |
 | 2026-12-25 | [d3bd0b5](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/d3bd0b5a8ac98e56dc96b456436ff47ece03a106) |  | dev | Step 4 - align document reviews and checklist publishing across portals |
 | 2026-12-25 | [80b17a3](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/80b17a31141c2aa4a2399e16a315cd078da46af4) | [#75](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/75) | shared | Merge pull request #75 from rajeshvarma-git/fix/step-2-sign-in-sign-up |
 | 2026-12-25 | [80b8258](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/80b8258a13a361638607373b6ca1bec3aa6ba325) |  | shared | Record contact review checks and workflow in delivery guides |

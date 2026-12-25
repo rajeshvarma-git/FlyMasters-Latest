@@ -317,3 +317,5 @@ Earlier isolated PostgreSQL 16 run passed 917 with zero failures or skips, inclu
 22 Dec · LAUNCH-B D10. Profile → Change number → send code to new WhatsApp → verify → update. The existing number stays active until confirmation. Real device verification pending.
 
 22 Dec 2026 · QA smoke fixes. Programme searches, student-only authentication and staff handoff suppression have automated coverage. Verify timed cross-tab behavior. [Evidence](delivery/evidence.md#qa-smoke-fixes).
+
+25 Dec · PR #76 · Counselors can set or clear a request due date in India time. Check the date after reload in Student Documents and staff checklists. Bulk reminders preserve dates. No offer deadline changes.

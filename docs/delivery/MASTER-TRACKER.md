@@ -88,7 +88,7 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | Step 0 | Monitoring BUG-117 through BUG-122 | Live QA reported | #73 · 11fe259 | Operations to confirm alert recipients |
 | Step 1 | Branches and dates · BUG-39, 43, 44, 64, 96, 105, 40 and 134 | Local 1,290/1,290 · both builds | bd5cbea, bf775ac, 9ad0fd7 | Merged #74 · production inventory and live checks tracked separately |
 | PR #75 carry-over | Contact review decisions and erasure | 1,303/1,303 · HYD and VZG · both builds | dd9bfce | Merged in PR #75. |
-| Step 4 | Documents and checklists · BUG-51, 74, 100, 31, 34, 104 | 1,308/1,308 · typecheck and both builds passed | d3bd0b5 | Review and hosted QA pending. No Step 5 work. |
+| Step 4 | Documents and checklists · BUG-51, 74, 100, 31, 34, 104 | 1,313/1,313 · local pool 3 · typecheck and both builds passed | e35040d | PR #76 re-review and hosted QA pending. No Step 5 work. |
 | Step 2 | BUG-48, BUG-52, BUG-67, BUG-25 server | Local 1,301/1,301 · Chrome 12/12 · typecheck and both builds | 3b08dfa | PR #75 merged, device and delivery QA pending. Public form wiring belongs to Step 3. |
 | FINAL-LAUNCH | Recovery availability and matched programme | Local 1,246/1,246 across two suites, 159 browser checkpoints | Merged #72 · 8ad3760 | [Evidence](evidence.md#final-launch) |
 | OPS-B and JOURNEY-9 | Restore, rollback, regression and client acceptance | Open | [Launch gates](GO-NO-GO.md) | Hold |

@@ -2,6 +2,14 @@
 
 ## Step 4 documents and checklists
 
+### PR #76 re-review · 25 Dec 2026 · e35040d
+
+Optional India calendar dates on individual requests. Omission preserves the prior value and explicit clearing removes it. Existing requests remain undated until edited. Fixed built-in words, custom vocabulary fallback, mobile file compatibility and catalogue checks on creation only. No migration or production changes.
+
+- studentOtpFlow covers HYD and Vizag requests, rereads across Student, Counselor and Admin, other-branch refusal, invalid and past dates, changes, reminders, clearing, overdue and mobile compatibility. step4 covers calendar boundaries and label behavior. documentWorkflow checks creation and existing revisions after catalogue changes.
+- Initial parallel and serial runs failed with local database busy and related errors. Six affected files passed 57/57 with PG_POOL_MAX=3. Full Node 20 rerun at that test-only setting passed 1,221/1,221, student tests 92/92, zero skipped. Typecheck and both builds passed. No application timeout changes. Default-pool stability and physical Android and screen acceptance remain to verify.
+
+
 25 Dec 2026 · d3bd0b5 · Initial run on a870698 passed 1,295 tests, typecheck and both builds. No new dependencies, migrations, production data changes or deployment. Rebased onto 80b17a3 after PR #75 merged.
 
 - Final run on 80b17a3 plus d3bd0b5 · Node 20.20.2 with loopback PostgreSQL. Main suite 1,216/1,216 and student suite 92/92, zero skipped. Typecheck, web build and student build passed.
