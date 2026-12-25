@@ -43,11 +43,11 @@ const guides = [
 const faqs = [
   {
     q: "How do I convert a lead to a student?",
-    a: "Open the lead from Leads, review the captured details, then use the convert action. After conversion, assign a country counselor from the Counselors page.",
+    a: "Open the lead from Leads, review the captured details, then use the convert action. After conversion, assign a country counselor in Students & counselors.",
   },
   {
     q: "How do I assign a telecaller to a lead?",
-    a: "Go to Leads or Lead Alerts, open the lead, and pick a telecaller from the assignment field. Unassigned leads also appear on the Lead Alerts page.",
+    a: "Go to Leads & applications or Assign work, open the lead, and pick a telecaller from the assignment field. Leads with no owner also appear in Assign work.",
   },
   {
     q: "Where do I review uploaded documents?",
@@ -55,11 +55,11 @@ const faqs = [
   },
   {
     q: "How do I send a notification to all students?",
-    a: "Open Notifications under System, choose the audience (students, counselors, everyone, or one person), write the message, and send.",
+    a: "Open Send announcement under System, choose the audience (students, counselors, everyone, or one person), write the message, and send.",
   },
   {
     q: "Who can access the admin portal?",
-    a: "Only users with the admin role can sign in. Manage accounts from Users under People.",
+    a: "Only users with the admin role can sign in. Manage accounts from Users & logins under Team.",
   },
   {
     q: "What should I do if a page fails to load?",
@@ -84,7 +84,7 @@ export default function Help() {
       <div className="mb-6 flex items-center gap-3">
         <HelpCircle className="h-6 w-6 text-sky-500" />
         <div>
-          <h1 className="text-2xl font-bold">Help & Support</h1>
+          <h1 className="text-2xl font-bold">Help</h1>
           <p className="text-slate-600">Guides, answers, and contact options for the Fly Masters admin portal.</p>
         </div>
       </div>

@@ -1,0 +1,139 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  activeItem, dashboard, groupOf, groupTotal, hrTab, menuGroups, openAfterMove, showsDashboard, visibleGroups,
+} from "../src/portals/admin/admin/adminMenu";
+
+const see = (role: string, extra: Partial<{ hrLive: boolean; developer: boolean }> = {}) => {
+  const viewer = { role, hrLive: true, developer: false, ...extra };
+  const groups = visibleGroups(viewer);
+  // HR used to be one item, /hr. Its two tabs are now two items, so compare by page address.
+  const pages = new Set(groups.flatMap((group) => group.items.map((item) => item.to.split("?")[0])));
+  if (showsDashboard(viewer)) pages.add("/");
+  return { groups, pages: [...pages].sort() };
+};
+
+// What each role saw in the menu before this change (AdminLayout.tsx at 6a39483).
+const branchHead = ["/", "/alerts", "/leads", "/telecallers", "/students", "/team-status", "/branch-coverage", "/users", "/partners",
+  "/hr", "/universities", "/documents-master", "/comms-log", "/student-chat", "/notifications", "/alert-settings", "/help"];
+const admin = [...branchHead, "/transfer-work", "/branches", "/checklist-builder", "/statuses", "/templates", "/knowledge",
+  "/automation", "/supervision", "/escalations"];
+const before: Record<string, string[]> = {
+  accountant: ["/hr"], branch_head: branchHead, admin, super_admin: [...admin, "/deletion-requests", "/controls"],
+};
+
+test("every role sees what it saw before, plus Documents to review for the roles that page allows", () => {
+  for (const [role, pages] of Object.entries(before)) {
+    const expected = role === "accountant" ? pages : [...pages, "/documents"];
+    assert.deepEqual(see(role).pages, [...expected].sort(), role);
+  }
+  assert.deepEqual(see("counselor").pages, []);
+});
+
+test("HR keeps its release check and Change history stays developer only", () => {
+  for (const role of Object.keys(before)) {
+    assert.ok(!see(role, { hrLive: false }).pages.includes("/hr"), role + " without HR");
+    assert.equal(see(role, { developer: true }).pages.includes("/change-history"), role !== "accountant", role);
+    assert.ok(!see(role).pages.includes("/change-history"), role);
+  }
+});
+
+test("a group with no visible items is hidden, and the accountant has one group", () => {
+  assert.deepEqual(see("accountant").groups.map((group) => group.title), ["HR"]);
+  assert.deepEqual(see("accountant", { hrLive: false }).groups, []);
+  assert.deepEqual(see("branch_head").groups.map((group) => group.title),
+    ["Leads & students", "Team", "Branches & partners", "HR", "Chats", "Messages & AI", "Setup", "System"]);
+  // A branch head keeps only Agents & freelancers, Student chats and Delivery log in those groups.
+  const titles = (title: string) => see("branch_head").groups.find((group) => group.title === title)!.items.map((item) => item.label);
+  assert.deepEqual(titles("Branches & partners"), ["Agents & freelancers"]);
+  assert.deepEqual(titles("Chats"), ["Student chats"]);
+  assert.deepEqual(titles("Messages & AI"), ["Delivery log"]);
+});
+
+test("names, order and addresses are the agreed ones, and no address is used twice", () => {
+  const flat = menuGroups.map((group) => group.title + ": " + group.items.map((item) => item.label + " " + item.to).join("; "));
+  assert.deepEqual(flat, [
+    "Leads & students: Leads & applications /leads; Assign work /alerts; Students & counselors /students; Documents to review /documents",
+    "Team: Team status /team-status; Telecallers /telecallers; Users & logins /users; Transfer work /transfer-work; Cover absent manager /branch-coverage",
+    "Branches & partners: Branches /branches; Agents & freelancers /partners",
+    "HR: Leave /hr?tab=leave; Attendance /hr?tab=attendance",
+    "Chats: Student chats /student-chat; Chat supervision /supervision; Reported chats /escalations",
+    "Messages & AI: Message templates /templates; Automation /automation; Delivery log /comms-log; AI answers /knowledge",
+    "Setup: Universities /universities; Documents setup /documents-master; Country checklists /checklist-builder; Status words /statuses",
+    "System: Send announcement /notifications; Alert settings /alert-settings; Deletion requests /deletion-requests; Controls & activity /controls; Change history /change-history; Help /help",
+  ]);
+  const all = menuGroups.flatMap((group) => group.items.map((item) => item.to));
+  assert.equal(new Set(all).size, all.length);
+  assert.equal(dashboard.to, "/");
+});
+
+test("every menu address is a route that already exists", () => {
+  const app = readFileSync(new URL("../src/portals/admin/App.tsx", import.meta.url), "utf8");
+  for (const group of menuGroups) for (const item of group.items) {
+    const path = item.to.split("?")[0].slice(1);
+    assert.ok(app.includes(`<Route path="${path}" `), item.to + " has no route");
+  }
+});
+
+const everyone = see("super_admin", { developer: true }).groups;
+const at = (pathname: string, search = "") => activeItem(everyone, pathname, search);
+
+test("exactly one item stands for the page, and detail pages count as their list", () => {
+  const expected: [string, string, string | null][] = [
+    ["/", "", "/"], ["/leads", "", "/leads"], ["/leads", "?view=applications", "/leads"], ["/leads/abc-123", "", "/leads"],
+    ["/students", "?view=assign", "/students"], ["/students/s1", "?tab=documents", "/students"], ["/counselors/c1", "", "/students"],
+    ["/telecallers/t1", "", "/telecallers"], ["/documents", "", "/documents"], ["/documents-master", "", "/documents-master"],
+    ["/alerts", "", "/alerts"], ["/alert-settings", "", "/alert-settings"], ["/branches", "", "/branches"],
+    ["/branch-coverage", "", "/branch-coverage"], ["/student-chat", "", "/student-chat"], ["/students/", "", "/students"],
+    ["/hr", "", "/hr?tab=leave"], ["/hr", "?tab=leave", "/hr?tab=leave"], ["/hr", "?tab=attendance", "/hr?tab=attendance"],
+    ["/hr", "?tab=payroll", "/hr?tab=leave"], ["/change-history", "", "/change-history"],
+    ["/shortlists", "", null], ["/finance", "", null], ["/leadsheet", "", null],
+  ];
+  for (const [pathname, search, to] of expected) assert.equal(at(pathname, search), to, pathname + search);
+  // Never two at once: for every address above, at most one item claims it.
+  for (const [pathname, search] of expected) {
+    const claimed = everyone.flatMap((group) => group.items).filter((item) => activeItem([{ title: "x", items: [item] }], pathname, search, false));
+    assert.ok(claimed.length <= 1, pathname + search + " claimed by " + claimed.map((item) => item.to).join(", "));
+  }
+  assert.equal(hrTab(""), "leave");
+  assert.equal(hrTab("?tab=attendance"), "attendance");
+});
+
+test("an item the role cannot see is never the current one", () => {
+  const head = see("branch_head").groups;
+  assert.equal(activeItem(head, "/branches"), null);
+  assert.equal(activeItem(see("accountant").groups, "/", "", false), null);
+});
+
+test("the page's group opens by itself and closes the others", () => {
+  const open = (pathname: string, search = "", previous: string | null = null) => openAfterMove(everyone, at(pathname, search), previous);
+  assert.equal(open("/leads/abc-123"), "Leads & students");
+  assert.equal(open("/students/s1", "?tab=chat", "System"), "Leads & students");
+  assert.equal(open("/telecallers/t1", "", "Setup"), "Team");
+  assert.equal(open("/hr", "?tab=attendance"), "HR");
+  assert.equal(open("/help", "", "HR"), "System");
+  // Dashboard is not in a group, and a page outside the menu changes nothing.
+  assert.equal(open("/", "", "Team"), "Team");
+  assert.equal(open("/shortlists", "", "Chats"), "Chats");
+  assert.equal(open("/shortlists"), null);
+  assert.equal(groupOf(everyone, "/knowledge"), "Messages & AI");
+});
+
+test("a role with one group sees it open, whatever page it is on", () => {
+  const only = see("accountant").groups;
+  assert.equal(openAfterMove(only, null, null), "HR");
+  assert.equal(openAfterMove(only, activeItem(only, "/hr", "?tab=attendance", false), null), "HR");
+  // A remembered group the role can no longer see is dropped.
+  assert.equal(openAfterMove(see("branch_head").groups, null, "Nope"), null);
+});
+
+test("counts belong to addresses and a closed group shows the total of what the role can see", () => {
+  const counts = { "/alerts": 3, "/students": 2, "/documents": 4, "/student-chat": 5, "/hr?tab=leave": 1 };
+  const total = (role: string, title: string) => groupTotal(see(role).groups.find((group) => group.title === title)!, counts);
+  assert.equal(total("super_admin", "Leads & students"), 9);
+  assert.equal(total("super_admin", "Chats"), 5);
+  assert.equal(total("accountant", "HR"), 1);
+  assert.equal(total("admin", "Team"), 0);
+  assert.equal(groupTotal({ title: "x", items: [] }, counts), 0);
+});

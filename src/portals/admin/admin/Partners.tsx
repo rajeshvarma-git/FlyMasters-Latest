@@ -132,7 +132,7 @@ export default function Partners() {
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="flex items-center gap-2 text-2xl font-bold text-navy-900">
-            <Handshake className="h-6 w-6 text-sky-600" /> Agents &amp; Freelancers
+            <Handshake className="h-6 w-6 text-sky-600" /> Agents &amp; freelancers
           </h1>
           <p className="mt-1 max-w-2xl text-sm text-slate-600">
             Partners who refer students. Each gets a referral link straight away; a login is separate and only a

@@ -75,7 +75,7 @@ export default function Documents() {
       <div className="mb-6 flex items-center gap-3">
         <FileText className="h-6 w-6 text-sky-500" />
         <div>
-          <h1 className="text-2xl font-bold">Document review</h1>
+          <h1 className="text-2xl font-bold">Documents to review</h1>
           <p className="text-slate-600">Approve or reject uploads from the student portal.</p>
         </div>
       </div>

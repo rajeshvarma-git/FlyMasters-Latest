@@ -1,12 +1,15 @@
 import { ScreenState, LoadFailure } from "@shared/ScreenState";
 import { ReleaseBadge, ReleaseGate } from "@shared/ReleaseUI";
-import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
 import {
   ArrowRightLeft,
   BookOpen,
   Bell,
   BellRing,
   Building2,
+  CalendarDays,
+  ChevronDown,
+  FileCheck2,
   FileText,
   Activity,
   Flag,
@@ -35,6 +38,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
+import { activeItem, dashboard, groupTotal, openAfterMove, showsDashboard, visibleGroups, type Counts } from "@admin/admin/adminMenu";
 import { api } from "@admin/lib/api";
 import { captureException } from "@sentry/react";
 import { useAuth } from "@admin/context/AuthContext";
@@ -46,93 +50,19 @@ import AlertCenter from "@shared/components/AlertCenter";
 import { useCaseUnread } from "@shared/lib/useCaseUnread";
 import { useFeature } from "@shared/ReleaseUI";
 
-/**
- * Menu visibility by role.
- *
- * Branch heads get the operational screens for their own branches (the data
- * itself is scoped server-side, this only hides what is irrelevant).
- * Accountants get HR and finance only — the CRM document limits them to
- * payroll, commissions, invoices and payouts.
- */
-const ALL = ["admin", "super_admin", "branch_head", "accountant"];
-const OPERATIONS = ["admin", "super_admin", "branch_head"];
-const ADMIN_ONLY = ["admin", "super_admin"];
-
-const groups = [
-  {
-    title: "Overview",
-    roles: OPERATIONS,
-    items: [
-      { to: "/", label: "Dashboard", icon: LayoutDashboard, end: true },
-      { to: "/alerts", label: "Lead Alerts", icon: AlarmClock, end: false },
-    ],
-  },
-  {
-    title: "CRM",
-    roles: OPERATIONS,
-    items: [
-      { to: "/leads", label: "Leads & Applications", icon: PhoneCall, end: false },
-      { to: "/telecallers", label: "Telecallers", icon: Phone, end: false },
-      { to: "/students", label: "Students & Counselors", icon: GraduationCap, end: false },
-      { to: "/team-status", label: "Team status", icon: Activity, end: false },
-      { to: "/branch-coverage", label: "Branch coverage", icon: Building2, end: false },
-      { to: "/transfer-work", label: "Transfer work", icon: ArrowRightLeft, end: false, roles: ADMIN_ONLY },
-    ],
-  },
-  {
-    title: "People",
-    roles: OPERATIONS,
-    items: [
-      { to: "/users", label: "Users", icon: Users, end: false },
-      { to: "/branches", label: "Branches", icon: Building2, end: false, roles: ADMIN_ONLY },
-      { to: "/partners", label: "Agents & Freelancers", icon: Handshake, end: false, roles: OPERATIONS },
-    ],
-  },
-  {
-    title: "HR",
-    roles: ALL,
-    items: [
-      { to: "/hr", label: "HR", icon: Wallet, end: false },
-    ],
-  },
-  {
-    // CRM 2.6 — what the Super Admin configures once and every branch then uses.
-    title: "Catalog & setup",
-    roles: OPERATIONS,
-    items: [
-      { to: "/universities", label: "Universities", icon: Plane, end: false },
-      { to: "/documents-master", label: "Documents setup", icon: FileText, end: false, roles: OPERATIONS },
-      { to: "/checklist-builder", label: "Country checklists", icon: ClipboardList, end: false, roles: ADMIN_ONLY },
-      { to: "/statuses", label: "Status words", icon: ListChecks, end: false, roles: ADMIN_ONLY },
-    ],
-  },
-  {
-    // CRM 2.7 — everything that leaves the platform as a message.
-    title: "Communication",
-    roles: OPERATIONS,
-    items: [
-      { to: "/templates", label: "Message templates", icon: MessageSquareText, end: false, roles: ADMIN_ONLY },
-      { to: "/knowledge", label: "AI FAQs & policies", icon: BookOpen, end: false, roles: ADMIN_ONLY },
-      { to: "/automation", label: "Automation", icon: Workflow, end: false, roles: ADMIN_ONLY },
-      { to: "/comms-log", label: "Delivery log", icon: ScrollText, end: false },
-      { to: "/student-chat", label: "Student chats", icon: Eye, end: false },
-      { to: "/supervision", label: "Chat supervision", icon: Eye, end: false, roles: ADMIN_ONLY },
-      { to: "/escalations", label: "Reported chats", icon: Flag, end: false, roles: ADMIN_ONLY },
-    ],
-  },
-  {
-    title: "System",
-    roles: OPERATIONS,
-    items: [
-      { to: "/notifications", label: "Notifications", icon: Bell, end: false },
-      { to: "/alert-settings", label: "Alerts", icon: BellRing, end: false },
-      { to: "/deletion-requests", label: "Deletion requests", icon: ShieldCheck, end: false, roles: ["super_admin"] },
-      { to: "/controls", label: "Controls & activity", icon: ShieldCheck, end: false, roles: ["super_admin"] },
-      { to: "/change-history", label: "Change history", icon: History, end: false, developerOnly: true },
-      { to: "/help", label: "Help", icon: HelpCircle, end: false },
-    ],
-  },
-];
+/** Icons by address. The items, their names and their role rules live in adminMenu.ts. */
+const icons: Record<string, typeof Shield> = {
+  "/": LayoutDashboard,
+  "/leads": PhoneCall, "/alerts": AlarmClock, "/students": GraduationCap, "/documents": FileCheck2,
+  "/team-status": Activity, "/telecallers": Phone, "/users": Users, "/transfer-work": ArrowRightLeft, "/branch-coverage": Building2,
+  "/branches": Building2, "/partners": Handshake,
+  "/hr?tab=leave": Wallet, "/hr?tab=attendance": CalendarDays,
+  "/student-chat": Eye, "/supervision": Eye, "/escalations": Flag,
+  "/templates": MessageSquareText, "/automation": Workflow, "/comms-log": ScrollText, "/knowledge": BookOpen,
+  "/universities": Plane, "/documents-master": FileText, "/checklist-builder": ClipboardList, "/statuses": ListChecks,
+  "/notifications": Bell, "/alert-settings": BellRing, "/deletion-requests": ShieldCheck, "/controls": ShieldCheck,
+  "/change-history": History, "/help": HelpCircle,
+};
 
 export default function AdminLayout() {
   const { user, signOut } = useAuth();
@@ -161,16 +91,40 @@ export default function AdminLayout() {
       .then((data) => setIsDeveloper(Boolean(data.developer)))
       .catch(() => setIsDeveloper(false));
   }, []);
-  const store = useAdminStore(useLocation().pathname);
+  const location = useLocation();
+  const store = useAdminStore(location.pathname);
   const pendingDocs = store.documents.filter((item) => item.status === "uploaded" || item.status === "pending").length;
   const pendingLeave = store.leave.filter((item) => item.status === "pending").length;
   const unassigned = store.leads.filter((item) => isConvertedStudent(item) && !item.assigned_counselor_id).length;
   const noTelecaller = store.leads.filter((item) => openLeadNeedsOwner(item)).length;
   const unreadChats = useCaseUnread(60000);
 
+  const viewer = { role: user?.role, hrLive: Boolean(hr && hr.status !== "coming_soon"), developer: isDeveloper };
+  const menu = visibleGroups(viewer);
+  const withDashboard = showsDashboard(viewer);
+  // Exactly one item stands for the current page. Detail pages count as their list.
+  const current = activeItem(menu, location.pathname, location.search, withDashboard);
+  // Tied to the address, never to the label, so a renamed item keeps its count.
+  const counts: Counts = {
+    "/alerts": noTelecaller, "/students": unassigned, "/documents": pendingDocs,
+    "/student-chat": unreadChats, "/hr?tab=leave": pendingLeave,
+  };
+  // The group of the current page opens by itself, also after a refresh or Back. One open at a time.
+  const [openGroup, setOpenGroup] = useState<string | null>(() => openAfterMove(menu, current, null));
+  const menuKey = menu.map((group) => group.title).join("|");
+  useEffect(() => {
+    setOpenGroup((previous) => openAfterMove(menu, current, previous));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location.pathname, location.search, current, menuKey]);
+  const badge = (count: number, label: string) => count > 0 && (
+    <span className="ml-auto rounded-full bg-rose-500 px-1.5 text-[11px] font-bold leading-5 text-white" aria-label={`${count} ${label}`}>{count}</span>
+  );
+  const itemClass = (active: boolean) =>
+    `mx-2 mb-1 flex !min-h-[44px] items-center gap-3 rounded-lg px-3 py-2 text-sm ${active ? "bg-white/10 font-semibold text-white" : "text-slate-300 hover:bg-white/5"}`;
+
   // Called as a function, not rendered as a nested component: a component defined inside render is a new type on
   // every render, which would reset the bell (and close its list) each time the store refreshes.
-  const renderNav = () => (
+  const renderNav = (place: "side" | "drawer") => (
     <>
       <div className="flex items-center gap-3 border-b border-white/10 p-4">
         <div className="flex h-9 w-9 items-center justify-center rounded-full bg-sky-500 text-white">
@@ -183,59 +137,47 @@ export default function AdminLayout() {
         {/* The one bell: at the top of the sidebar so it is always in view, never scrolled away. */}
         <NotificationBell placement="side" light />
       </div>
-      <nav className="flex-1 overflow-y-auto py-4">
-        {groups
-          .filter((group) => !group.roles || group.roles.includes(String(user?.role)))
-          .map((group) => ({
-            ...group,
-            items: group.items.filter(
-              (item: any) =>
-                (item.to !== "/hr" || (hr && hr.status !== "coming_soon")) &&
-                (!item.roles || item.roles.includes(String(user?.role))) &&
-                (!item.developerOnly || isDeveloper),
-            ),
-          }))
-          .filter((group) => group.items.length > 0)
-          .map((group) => (
-          <div key={group.title} className="mb-3">
-            <p className="px-4 pb-2 text-[11px] font-semibold uppercase tracking-wider text-slate-400">{group.title}</p>
-            {group.title==="System" && user?.role==="super_admin" && <div className="px-5 py-2 text-sm">
-              <button type="button" disabled={testing} onClick={testError}>{testing?"Sending…":"Send test error"}</button>
-              <div role="status">{testResult}</div>
-            </div>}
-            {group.items.map((item) => (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.end}
-                onClick={() => setOpen(false)}
-                className={({ isActive }) =>
-                  `mx-2 mb-1 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm ${
-                    isActive ? "bg-white/10 text-white" : "text-slate-300 hover:bg-white/5"
-                  }`
-                }
-              >
-                <item.icon className="h-4 w-4" />
-                {item.label}<ReleaseBadge portal={user?.role as import("@shared/releaseStatus").Portal} route={item.to}/>
-                {item.label === "Documents" && pendingDocs > 0 && (
-                  <span className="ml-auto rounded-full bg-sky-500 px-1.5 text-[10px] font-bold text-white">{pendingDocs}</span>
-                )}
-                {item.label === "Counselors" && unassigned > 0 && (
-                  <span className="ml-auto rounded-full bg-gold-500 px-1.5 text-[10px] font-bold text-navy-950">{unassigned}</span>
-                )}
-                {item.label === "Lead Alerts" && noTelecaller > 0 && (
-                  <span className="ml-auto rounded-full bg-rose-500 px-1.5 text-[10px] font-bold text-white">{noTelecaller}</span>
-                )}
-                {item.label === "Student chats" && unreadChats > 0 && (
-                  <span className="ml-auto rounded-full bg-violet-500 px-1.5 text-[10px] font-bold text-white">{unreadChats}</span>
-                )}
-                {item.label === "HR" && pendingLeave > 0 && (
-                  <span className="ml-auto rounded-full bg-gold-500 px-1.5 text-[10px] font-bold text-navy-950">{pendingLeave}</span>
-                )}
-              </NavLink>
-            ))}
-          </div>
-        ))}
+      <nav className="flex-1 overflow-y-auto py-3" aria-label="Admin menu">
+        {withDashboard && (
+          <Link to={dashboard.to} onClick={() => setOpen(false)} aria-current={current === dashboard.to ? "page" : undefined}
+            className={itemClass(current === dashboard.to)}>
+            <LayoutDashboard className="h-4 w-4 shrink-0" aria-hidden="true" />
+            {dashboard.label}
+          </Link>
+        )}
+        {menu.map((group, index) => {
+          const isOpen = openGroup === group.title;
+          const total = groupTotal(group, counts);
+          const panel = `${place}-menu-${index}`;
+          return (
+            <div key={group.title} className="mt-1">
+              <button type="button" id={`${panel}-button`} aria-expanded={isOpen} aria-controls={panel}
+                onClick={() => setOpenGroup(isOpen ? null : group.title)}
+                className="flex !min-h-[44px] w-full items-center gap-2 px-4 text-left text-sm font-semibold text-slate-200 hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-sky-400">
+                <span className="flex-1">{group.title}</span>
+                {!isOpen && badge(total, "waiting in " + group.title)}
+                <ChevronDown className={`h-4 w-4 shrink-0 text-slate-400 ${isOpen ? "rotate-180" : ""}`} aria-hidden="true" />
+              </button>
+              <div id={panel} role="group" aria-labelledby={`${panel}-button`} hidden={!isOpen} className="pb-1">
+                {group.items.map((item) => {
+                  const Icon = icons[item.to] || HelpCircle;
+                  return (
+                    <Link key={item.to} to={item.to} onClick={() => setOpen(false)}
+                      aria-current={current === item.to ? "page" : undefined} className={itemClass(current === item.to)}>
+                      <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                      {item.label}<ReleaseBadge portal={user?.role as import("@shared/releaseStatus").Portal} route={item.to}/>
+                      {badge(counts[item.to] || 0, "waiting")}
+                    </Link>
+                  );
+                })}
+                {group.title === "System" && user?.role === "super_admin" && <div className="px-5 py-2 text-sm text-slate-300">
+                  <button type="button" className="!min-h-[44px] underline" disabled={testing} onClick={testError}>{testing ? "Sending…" : "Send test error"}</button>
+                  <div role="status">{testResult}</div>
+                </div>}
+              </div>
+            </div>
+          );
+        })}
       </nav>
       <div className="border-t border-white/10 p-4">
         <div className="mb-3 flex items-center gap-3">
@@ -263,17 +205,17 @@ export default function AdminLayout() {
 
   return (
     <div className="flex min-h-screen bg-slate-50">
-      <Button variant="ghost" size="sm" className="fixed left-3 top-3 z-50 md:hidden" onClick={() => setOpen(!open)}>
+      <Button variant="ghost" size="sm" className="fixed left-3 top-3 z-50 md:hidden" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen(!open)}>
         {open ? <X /> : <Menu />}
       </Button>
       <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col bg-navy-950 md:flex">
-        {renderNav()}
+        {renderNav("side")}
       </aside>
       {open && (
         <>
           <div className="fixed inset-0 z-40 bg-black/50 md:hidden" onClick={() => setOpen(false)} />
           <aside className="fixed left-0 top-0 z-50 flex h-full w-64 flex-col bg-navy-950 md:hidden">
-            {renderNav()}
+            {renderNav("drawer")}
           </aside>
         </>
       )}

@@ -108,7 +108,7 @@ export default function KnowledgeBase() {
       <div className="flex items-start gap-3">
         <BookOpen className="mt-1 h-6 w-6 text-sky-600" />
         <div>
-          <h1 className="text-2xl font-semibold text-navy-900">AI FAQs &amp; policies</h1>
+          <h1 className="text-2xl font-semibold text-navy-900">AI answers</h1>
           <p className="max-w-3xl text-sm text-slate-500">
             The AI checks active entries first. It can also give general guidance on applications, costs and visa preparation.
             Fly Masters policies and university-specific claims need an active source. When the AI cannot answer,

@@ -211,7 +211,7 @@ export default function UsersPage() {
   };
   const setRole = async (id: string, role: string) => {
     if (role === "telecaller" && store.users.some(row => row.id === id && row.role === "counselor")
-        && !window.confirm("Changing this login to Telecaller removes counselor access. To assign calls and keep counseling access, cancel and use Lead alerts. Change login role?")) return;
+        && !window.confirm("Changing this login to Telecaller removes counselor access. To assign calls and keep counseling access, cancel and use Assign work. Change login role?")) return;
     try {
       await api(`/users/${id}/role`, { method: "PUT", body: { role } });
     } catch (error) {
@@ -256,13 +256,13 @@ export default function UsersPage() {
       <div className="mb-6 flex items-center gap-3">
         <Users className="h-6 w-6 text-sky-500" />
         <div>
-          <h1 className="text-2xl font-bold">User management</h1>
+          <h1 className="text-2xl font-bold">Users &amp; logins</h1>
           <p className="mt-1 text-sm text-slate-600">Counselors can call leads with their existing login. <Link className="font-semibold text-sky-700 underline" to="/alerts">Assign calling work</Link></p>
         </div>
       </div>
 
       {isSuperAdmin && <details className="mb-4 rounded-xl border p-4">
-        <summary className="cursor-pointer font-semibold">Admin branch coverage {coverage && (' · '+coverage.summary.unassigned+' without a branch')}</summary>
+        <summary className="cursor-pointer font-semibold">Admin branch access {coverage && (' · '+coverage.summary.unassigned+' without a branch')}</summary>
         {coverage ? <>
           <p>{coverage.summary.scoped ? 'Assigned branches only' : 'Global Admin access'} · {coverage.summary.total} Admins · {coverage.summary.missingMembership} without explicit memberships</p>
           <ul>{coverage.admins.map(a=><li key={a.id} className="border-t py-2">

@@ -74,7 +74,7 @@ export default function ChangeHistory() {
     <div className="space-y-6">
       <div className="flex items-center gap-2">
         <History className="h-5 w-5 text-sky-600" />
-        <h1 className="text-xl font-semibold text-navy-900">Configuration history</h1>
+        <h1 className="text-xl font-semibold text-navy-900">Change history</h1>
       </div>
       <p className="max-w-3xl text-sm text-slate-600">
         Every change to a checklist, template, status word, automation rule or alert — what it was, what it

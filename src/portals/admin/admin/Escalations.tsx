@@ -60,7 +60,7 @@ export default function Escalations() {
     <div className="space-y-6">
       <div className="flex items-center gap-2">
         <Flag className="h-5 w-5 text-sky-600" />
-        <h1 className="text-xl font-semibold text-navy-900">Reported conversations</h1>
+        <h1 className="text-xl font-semibold text-navy-900">Reported chats</h1>
       </div>
       <p className="max-w-3xl text-sm text-slate-600">
         What students have flagged, and what was done about it. Every change here is recorded against the
