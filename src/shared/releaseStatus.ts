@@ -33,9 +33,9 @@ group(ops,`
 /telecallers|Telecallers|Redirect to Staff filtered by calling role.
 /telecallers/:id|Caller detail|Inspect calls and transfers.
 /shortlists|Shortlists|Inspect student choices and consent.
-/chat|Chat monitor|Read permitted conversations.
+/chat|Chat monitor shortcut|Redirect to Student chats.
 /student-chat|Student chats|Handle student questions.
-/ai-chat|Advisor chat|Inspect advisor conversations.
+/ai-chat|Advisor chat shortcut|Redirect to the dashboard.
 /notifications|Notifications|Read account updates.
 /team-status|Team status|Redirect to Staff.
 
@@ -175,15 +175,15 @@ export function resolveFeature(portal:Portal, route:string, switches:Partial<Swi
 const replacements = new Map<string,string>([
   ["bulk-lead-assignment","leads"],["lead-lifecycle","leads"],["document-review","documents"],
   ["unassigned-students","students?view=assign"],["shortlist","shortlists"],["favorites","shortlists"],
-  ["chat-history","chat"],["marketing","automation"],["marketing/templates","templates"],
+  ["chat-history","student-chat"],["chat","student-chat"],["marketing","automation"],["marketing/templates","templates"],
   ["marketing/flows","automation"],["marketing/upload","leads"],["marketing/engagement","comms-log"],
   ["outreach/conversations","comms-log"],["outreach/templates","templates"],
-  ...["leads","students","users","hr","universities","counselors","shortlists","documents","whatsapp","chat"]
+  ...["leads","students","users","hr","universities","counselors","shortlists","documents","whatsapp"]
     .map((path):[string,string]=>[path,path]),
 ]);
 export function legacyAdminTarget(path:string) {
   const key=path.toLowerCase().replace(/^\/(dashboard|student)(\/admin)?\/?/,"").replace(/\/+$/,"");
-  const target=key.startsWith("chat/") ? "chat" : replacements.get(key);
+  const target=key.startsWith("chat/") ? "student-chat" : replacements.get(key);
   return target ? "/admin/"+target : "/admin";
 }
 const oldRoutes = [

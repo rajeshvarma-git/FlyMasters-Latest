@@ -32,8 +32,6 @@ const CounselorDetail = lazy(() => import("@admin/admin/Counselordetail"));
 const StudentDetail = lazy(() => import("@admin/admin/Studentdetail"));
 const Documents = lazy(() => import("@admin/admin/Documents"));
 const Shortlists = lazy(() => import("@admin/admin/Shortlists"));
-const ChatMonitor = lazy(() => import("@admin/admin/ChatMonitor"));
-const AiChat = lazy(() => import("@admin/admin/AiChat"));
 const WhatsAppChat = lazy(() => import("@admin/admin/WhatsAppChat"));
 const UsersPage = lazy(() => import("@admin/admin/Users"));
 const Branches = lazy(() => import("@admin/admin/Branches"));
@@ -87,9 +85,10 @@ export default function App() {
               <Route path="documents" element={<Documents />} />
               <Route path="applications" element={<Navigate to="/leads?view=applications" replace />} />
               <Route path="shortlists" element={<Shortlists />} />
-              <Route path="chat" element={<ChatMonitor />} />
+              {/* Retired pages. Old bookmarks land on the page that replaced them. */}
+              <Route path="chat" element={<Navigate to="/student-chat" replace />} />
               <Route path="whatsapp" element={<WhatsAppChat />} />
-              <Route path="ai-chat" element={<AiChat />} />
+              <Route path="ai-chat" element={<Navigate to="/" replace />} />
               <Route path="users" element={<UsersPage />} />
               <Route path="branch-coverage" element={<BranchCoverage />} />
               <Route path="branches" element={<Branches />} />
