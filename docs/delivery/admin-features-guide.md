@@ -295,6 +295,8 @@ Communication, templates, chat oversight and automation. See [conversation and e
 
 25 Dec 2026 · f86c48b · One-task Home and reply-date alerts included.  [Applications](evidence.md#step-5-applications-and-journey) built and tested locally. Isolated Chrome components checked. Hosted QA and client approval pending.
 
+25 Dec · Document setup Word formats · c29a012 built and tested locally. Hosted browser verification and client approval pending.
+
 25 Dec · e35040d · PR #76 · Request dates, document words and catalogue selection tested locally. Browser and client re-review pending.
 
 

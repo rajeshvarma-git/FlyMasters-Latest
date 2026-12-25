@@ -321,3 +321,6 @@ Earlier isolated PostgreSQL 16 run passed 917 with zero failures or skips, inclu
 22 Dec 2026 · QA smoke fixes. Programme searches, student-only authentication and staff handoff suppression have automated coverage. Verify timed cross-tab behavior. [Evidence](delivery/evidence.md#qa-smoke-fixes).
 
 25 Dec · PR #76 · Counselors can set or clear a request due date in India time. Check the date after reload in Student Documents and staff checklists. Bulk reminders preserve dates. No offer deadline changes.
+
+
+25 Dec · S20 / T09 · c29a012 · Check opt-in Word uploads, PDF-only refusal and counselor download in both branches. Local checks passed, hosted QA pending.

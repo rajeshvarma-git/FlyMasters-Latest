@@ -1,3 +1,4 @@
+import { defaultFormats, supportedFormats } from "../documentFormats.mjs";
 import { getAccessToken, fetchWithRefresh } from "@shared/lib/authClient";
 import { FormEvent, useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { CheckCircle2, ClipboardList, EyeOff, Search, Users } from "lucide-react";
@@ -160,7 +161,7 @@ export default function DocumentSetup({ title = "Documents setup", backSlot }: {
   // form
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
-  const [types, setTypes] = useState("pdf,jpg,png");
+  const [types, setTypes] = useState(defaultFormats.join(","));
   const [size, setSize] = useState(20);
   const [required, setRequired] = useState(true);
   const [staffOnly, setStaffOnly] = useState(false);
@@ -205,7 +206,7 @@ export default function DocumentSetup({ title = "Documents setup", backSlot }: {
   const resetForm = () => {
     setName("");
     setDescription("");
-    setTypes("pdf,jpg,png");
+    setTypes(defaultFormats.join(","));
     setSize(20);
     setRequired(true);
     setStaffOnly(false);
@@ -323,7 +324,7 @@ export default function DocumentSetup({ title = "Documents setup", backSlot }: {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className={labelClass}>File types</label>
+              <label className={labelClass}>File types ({supportedFormats.join(", ")})</label>
               <input className={inputClass} value={types} onChange={(e) => setTypes(e.target.value)} />
             </div>
             <div>

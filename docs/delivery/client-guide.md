@@ -517,3 +517,13 @@ Select a country from the catalogue and include at least one mandatory item. If 
 An individual request allows that file even when general uploads are off. Follow the file from **In review** to **Accepted** or **Needs a fix**. A corrected upload returns to **In review**.
 
 25 Dec · PR #76 · Counselors can set or clear a request due date in India time. Check the date after reload in Student Documents and staff checklists. Bulk reminders preserve dates. No offer deadline changes.
+
+
+### Word documents
+
+```mermaid
+flowchart LR
+  A[Setup allows DOC or DOCX] --> B[Counselor requests file]
+  B --> C[Student uploads permitted file up to 20 MB]
+  C --> D[Counselor downloads for review]
+```

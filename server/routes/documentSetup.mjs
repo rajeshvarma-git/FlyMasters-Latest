@@ -1,3 +1,4 @@
+import { defaultFormats, normalizeFormat, supportedFormats } from "../../src/shared/documentFormats.mjs";
 import { isServerFault, fail as failRequest, readOr } from "../lib/operations.mjs";
 import { checkDocumentName } from "../lib/documentName.mjs";
 /**
@@ -397,6 +398,10 @@ router.post(["/api/document-setup", "/api/counselor/document-setup"], docAuth, a
     const targeted = studentGroup(requested.map((id) => byId.get(id)));
 
     const now = new Date().toISOString();
+    const formats = [...new Set(asList(body.allowed_file_types).map(normalizeFormat))];
+    if (formats.some(ext => !supportedFormats.includes(ext))) {
+      throw new Error("Choose file types from " + supportedFormats.join(", ") + ".");
+    }
     const row = {
       id: `dc-${crypto.randomUUID()}`,
       document_type: documentType,
@@ -405,7 +410,7 @@ router.post(["/api/document-setup", "/api/counselor/document-setup"], docAuth, a
       is_active: true,
       staff_only: Boolean(body.staff_only),
       max_file_size_mb: Math.min(Math.max(Number(body.max_file_size_mb || 20), 1), 100),
-      allowed_file_types: asList(body.allowed_file_types).length ? asList(body.allowed_file_types).map((t) => t.toLowerCase().replace(/^\./, "")) : ["pdf", "jpg", "png"],
+      allowed_file_types: formats.length ? formats : defaultFormats,
       country: countries[0] || "All",
       countries,
       degree_type: "All",

@@ -2,6 +2,19 @@ import { activityActor, withTransaction, jsonUpsert } from "./db.mjs";
 import { syncChecklistFile } from "./checklistFiles.mjs";
 import { staffOnlyForStudentRef } from "./staffOnlyDocuments.mjs";
 
+/**
+ * The student update for a review. Always a full sentence that names the document.
+ * The reviewer's comment follows as a note or a reason. A blank comment adds nothing.
+ */
+export function reviewMessage(documentType, status, comments, via) {
+  const comment = String(comments ?? "").trim();
+  if (status === "approved") {
+    const from = via === "admin" ? "Note from Fly Masters" : "Note from your counselor";
+    return `${documentType} was approved.` + (comment ? ` ${from}: ${comment}` : "");
+  }
+  return `${documentType} was rejected. Please upload a corrected file.` + (comment ? ` Reason: ${comment}` : "");
+}
+
 export async function reviewDocument(req, res, document, via, status, comments) {
   if (status === "rejected" && !comments?.trim()) return res.status(400).json({ error: "Enter a rejection reason." });
   const quiet = await staffOnlyForStudentRef(document.user_id, document.document_type);
@@ -47,10 +60,7 @@ export async function reviewDocument(req, res, document, via, status, comments) 
       id: crypto.randomUUID(),
       user_id: found.user_id,
       title: status === "approved" ? "Document approved" : "Document rejected",
-      message: comments
-        || (status === "approved"
-          ? `${found.document_type} was approved.`
-          : `${found.document_type} was rejected. Please upload a corrected file.`),
+      message: reviewMessage(found.document_type, status, comments, via),
       type: status === "approved" ? "success" : "error",
       action_url: "/student/documents",
       created_at: now,
