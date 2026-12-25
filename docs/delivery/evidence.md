@@ -1212,3 +1212,14 @@ Staff uses the scoped team roster and existing workload records. Assign work kee
 - Node 20 with isolated local PostgreSQL. Main suite 1,246 passed, student suite 99 passed, zero failed or skipped. Typecheck, build and build:student passed.
 - adminMenu and adminMenuLayout verify redirects, role visibility, detail highlights and badge totals. teamStatus uses scoped route fixtures to verify roster and detail access for Super Admin, Admin and Branch Head in both Hyderabad and Vizag.
 - Local headless Chrome with synthetic API responses passed all six role and branch combinations. Checked Staff filtering, dual-role links, selected assignment request and switching back to leads. No hosted browser or production writes. Hosted verification and sign-off pending.
+
+
+## Approvals and messages
+
+25 Dec 2026 · fix/approvals-count-and-error-messages · 244e1bc03c394c41799de0e044f57a287f670b9b from main fda5996. Owner reports #83, #84 and #85 live.
+
+- Controls & activity counts pending transfers and account deletions once per request. Both lists refresh after a decision. A partial read leaves the available queue usable without showing a misleading total. Super Admin access is unchanged.
+- Shared server handling keeps intentional messages and HTTP statuses. Unexpected failures retain scrubbed stack and cause diagnostics on the server. No schema, package, student screen or website changes.
+- Node 20.20.2 and isolated local PostgreSQL. First main run 1,257/1,258. Catalogue timing was 1,090.3 ms against a 1,000 ms threshold. Rerun with the same threshold and data size passed in 731.9 ms separately, and all remaining main tests passed 1,257/1,257. Student tests 99/99. Total 1,357 passed across runs, none skipped. Typecheck, build and build:student passed.
+- approvalCounts.test.mjs and requestErrors.test.mjs cover queue totals, partial failure, pagination, response contracts and diagnostics. Local headless Chrome component check with synthetic responses showed 3 → 2 → 1 → 0 after transfer acceptance, decline and permanent deletion approval. No real account affected.
+- Review, hosted verification and acceptance pending. No merge or deployment.

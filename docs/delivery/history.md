@@ -1,6 +1,6 @@
 # Change history
 
-Through [847cceb](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/847cceba01c769947bd27fc12d665fada7cc750a) · compared with [main b75ef16](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b75ef16f9ec5152ecd7fac6bab10f3ab99307422) · 634 commits · 74 distinct PR numbers in commit titles.
+Through [244e1bc](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/244e1bc03c394c41799de0e044f57a287f670b9b) · compared with [main fda5996](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fda5996b779908047385e1cb626e98589edadec7) · 641 commits · 77 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 397 | 14 |
+| 2026-12 | 404 | 14 |
 
 ## Areas changed
 
@@ -21,12 +21,12 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 277 |
-| tests | 237 |
-| docs | 171 |
-| src/portals/admin | 142 |
-| Other and shared files | 137 |
-| src/portals/student | 134 |
+| server | 279 |
+| tests | 239 |
+| docs | 172 |
+| src/portals/admin | 143 |
+| Other and shared files | 138 |
+| src/portals/student | 135 |
 | src/portals/counselor | 71 |
 | scripts | 58 |
 | src/portals/telecaller | 42 |
@@ -36,7 +36,14 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
-| 2026-12-25 | [847cceb](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/847cceba01c769947bd27fc12d665fada7cc750a) |  | dev | Consolidate Admin staff, work queues, dashboard activity and approvals |
+| 2026-12-25 | [244e1bc](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/244e1bc03c394c41799de0e044f57a287f670b9b) |  | dev | Refresh Super Admin approval totals and standardize unexpected request failures |
+| 2026-12-25 | [fda5996](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fda5996b779908047385e1cb626e98589edadec7) | [#83](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/83) | shared | Merge pull request #83 from rajeshvarma-git/feat/original-public-site |
+| 2026-12-25 | [e76e166](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e76e16680049512e27bde7e747fa6335e546cbef) | [#84](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/84) | shared | Merge pull request #84 from rajeshvarma-git/feat/admin-merge-repeats |
+| 2026-12-25 | [83fcf0b](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/83fcf0b79c4ab2a8a4bbc2fd6a476eacd5156f30) | [#85](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/85) | shared | Merge pull request #85 from rajeshvarma-git/chore/remove-unused-packages |
+| 2026-12-25 | [dd4fd87](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/dd4fd87acc7117fe2f2aefe3f41a6e3b6b5dccaf) |  | shared | chore: remove 33 npm packages that nothing uses |
+| 2026-12-25 | [edfb2f4](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/edfb2f409cbd05b218fd87b0f41b5dd8ca593bdc) |  | shared | Record Admin checks and reconcile releases #77 through #82 |
+| 2026-12-25 | [3180e09](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3180e091104bf8d50d9bbe5bd2478e4b39582768) |  | shared | Restore the original public website and search the real catalogue |
+| 2026-12-25 | [847cceb](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/847cceba01c769947bd27fc12d665fada7cc750a) |  | shared | Consolidate Admin staff, work queues, dashboard activity and approvals |
 | 2026-12-25 | [b75ef16](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b75ef16f9ec5152ecd7fac6bab10f3ab99307422) | [#82](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/82) | shared | Merge pull request #82 from rajeshvarma-git/feat/admin-collapsible-menu |
 | 2026-12-25 | [d8b58af](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/d8b58af4cb5cc182ec58dd0c0c80b387815c0061) |  | shared | Make the Admin left menu collapsible |
 | 2026-12-25 | [7990f89](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/7990f895e2bca95fa96d851dc5c81304a5d755f7) | [#78](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/78) | shared | Merge pull request #78 from rajeshvarma-git/fix/step-5-applications-journey |
