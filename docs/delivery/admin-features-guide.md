@@ -293,6 +293,8 @@ Communication, templates, chat oversight and automation. See [conversation and e
 
 ## Status tracker
 
+25 Dec 2026 · ddd58f2 · [Applications](evidence.md#step-5-applications-and-journey) built and tested locally. Isolated Chrome components checked. Hosted QA and client approval pending.
+
 25 Dec · e35040d · PR #76 · Request dates, document words and catalogue selection tested locally. Browser and client re-review pending.
 
 
@@ -399,7 +401,7 @@ Communication, templates, chat oversight and automation. See [conversation and e
 | Review and progress | Counselor approval, Admin waiver and unified summary | R3 evidence and count projection | T09 pending | Pending |
 | Feature visibility | Simplified menus and retired dashboard redirects | Registry coverage, routing and server refusal | Pending | Pending |
 | Student record | One academic editor and URL tabs | Tab key checks and shared loader tests | Save, request count and one-click checks pending | Pending |
-| Applications | Release 1 through offer acceptance | R3 no-file and extra requirement checks | T08 pending | Pending |
+| Applications | Active offers, submission checks and correction history | Step 5 two-branch tests | Chrome components passed, hosted T08 pending | Pending |
 | Academic edits and conversion | Five fields, degree required | R3 scope, conflicts and audit | Pending | Pending |
 | Counselor loading | Filtered reads and shared timer | Local timings only | Railway pending | Pending |
 | Status words | Configurable groups | Permission checks | Pending | Pending |

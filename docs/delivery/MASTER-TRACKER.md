@@ -12,8 +12,8 @@ Read this file first. Detailed history stays in [README.md](README.md) (changelo
 | Item | Value |
 |---|---|
 | Production URL | https://flymasters-latest-production.up.railway.app |
-| Main | 80b17a3 · #75 merged. Production revision not independently verified. |
-| Development | fix/step-4-documents-checklists · [Step 4 evidence](evidence.md#step-4-documents-and-checklists) · overdue reminder 6523c00 · re-review pending |
+| Main | f7f4dee · PR #76 merged. Owner reports live. |
+| Development | fix/step-5-applications-journey · ddd58f2 · [Step 5 evidence](evidence.md#step-5-applications-and-journey) · review pending |
 | Student and public redesign | Merged in #64, #67, #68 and #71 |
 | Launch | **HOLD** · prior target 25 Dec 2026, 10:00 IST — web portals + signed Android APK download link |
 | Not in this launch | Google Play / App Store listing, iOS app (January) |
@@ -88,7 +88,8 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | Step 0 | Monitoring BUG-117 through BUG-122 | Live QA reported | #73 · 11fe259 | Operations to confirm alert recipients |
 | Step 1 | Branches and dates · BUG-39, 43, 44, 64, 96, 105, 40 and 134 | Local 1,290/1,290 · both builds | bd5cbea, bf775ac, 9ad0fd7 | Merged #74 · production inventory and live checks tracked separately |
 | PR #75 carry-over | Contact review decisions and erasure | 1,303/1,303 · HYD and VZG · both builds | dd9bfce | Merged in PR #75. |
-| Step 4 | Documents and checklists · BUG-51, 74, 100, 31, 34, 104 | 1,313/1,313 · local pool 3 · typecheck and both builds passed | e35040d | PR #76 re-review and hosted QA pending. No Step 5 work. |
+| Step 4 | Documents and checklists · BUG-51, 74, 100, 31, 34, 104 | 1,313/1,313 | f7f4dee | PR #76 merged, owner reports live. |
+| Step 5 | Applications · BUG-30, 56, 65, 81, 82 · reply dates and next action | 1,320/1,320 · typecheck and both builds passed | ddd58f2 | Review and live QA pending. |
 | Step 2 | BUG-48, BUG-52, BUG-67, BUG-25 server | Local 1,301/1,301 · Chrome 12/12 · typecheck and both builds | 3b08dfa | PR #75 merged, device and delivery QA pending. Public form wiring belongs to Step 3. |
 | FINAL-LAUNCH | Recovery availability and matched programme | Local 1,246/1,246 across two suites, 159 browser checkpoints | Merged #72 · 8ad3760 | [Evidence](evidence.md#final-launch) |
 | OPS-B and JOURNEY-9 | Restore, rollback, regression and client acceptance | Open | [Launch gates](GO-NO-GO.md) | Hold |
@@ -102,6 +103,8 @@ Earlier test counts and failures remain in [dated evidence](evidence.md). Dated 
 **BUG-135 · Medium · Step 9 · Staff admin · Open · Deferred from Step 2**
 
 In Controls → Approvals and Branch Head → Recent handovers, show the student or lead name linked to their record and the requester's name. Replace the browser decline prompt with an inline reason field. QA should verify both screens with a lead and a student, confirm each link opens the correct record and check that the decline reason is saved.
+
+25 Dec · Step 5 includes offer reply dates and next-action ordering by request. No migration or historical edits. Pending review, hosted T08 and owner sign-off.
 
 25 Dec · Step 4 rebased onto PR #75 after review changes merged. Global checklists still require manual activation. Client lists (BUG-54) and Low items BUG-14 and BUG-85 remain pending.
 
