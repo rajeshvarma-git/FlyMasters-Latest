@@ -41,7 +41,7 @@ test(
         }),
       );
       app.use((await import("../server/lib/identityInput.mjs")).identityInput);
-      for (const file of ["student", "cases", "core", "partner", "config", "counselor"])
+      for (const file of ["student", "cases", "core", "partner", "config", "counselor", "documentSetup"])
         app.use((await import("../server/routes/" + file + ".mjs")).default);
       app.use((err,req,res,next)=> res.locals.manualTest ? res.status(500).json({signal:res.getHeader("X-FM-Test")}) : next(err));
       server = app.listen(0, "127.0.0.1");
@@ -504,6 +504,33 @@ test(
               method:"PUT",headers:{authorization:"Bearer "+token,"content-type":json?"application/json":mime},
               body:json?JSON.stringify({path,dataUrl:"data:"+mime+";base64,"+bytes.toString("base64")}):bytes
             });
+            const JSZip=(await import('jszip')).default;
+            const zip=new JSZip();
+            zip.file('word/document.xml','<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body/></w:document>');
+            const word=await zip.generateAsync({type:'nodebuffer',compression:'DEFLATE'});
+            for (const [ext,bytes,mime] of [
+              ['doc',Buffer.from('d0cf11e0a1b11ae10000','hex'),'application/msword'],
+              ['docx',word,'application/vnd.openxmlformats-officedocument.wordprocessingml.document']
+            ]) {
+              const name='QA Word '+i+' '+ext;
+              token=logins[home];
+              await call('/api/document-setup',{document_type:name,all_countries:true,student_ids:[lead.id],allowed_file_types:['doc','docx']});
+              token=owner.token;
+              await call(route,{document_type:name});
+              token=studentToken;
+              const path=user_id+'/'+name+'_'+Date.now()+'.'+ext;
+              const label=i===1?'application/octet-stream':mime;
+              const result=await put(path,bytes,i===1,label);
+              assert.equal(result.status,200,await result.text());
+              const record={id:randomUUID(),user_id,document_type:name,status:'uploaded',file_path:path,file_name:'QA.'+ext};
+              await call('/__local_db',{table:'documents',action:'insert',rows:[{...record,document_type}]},400);
+              await call('/__local_db',{table:'documents',action:'insert',rows:[record]});
+              token=owner.token;
+              const opened=await call('/api/counselor/documents/'+record.id+'/file');
+              assert.deepEqual(Buffer.from(opened.dataUrl.split(',')[1],'base64'),bytes);
+              token=studentToken;
+              assert.equal((await put(user_id+'/'+document_type+'_'+Date.now()+'.'+ext,bytes,i===1,label)).status,415);
+            }
             for(const mime of ['image/jpg','image/pjpeg']){
               const photo=await put(user_id+"/"+randomUUID()+".jpg",Buffer.from("ffd8ffe000104a46494600ffd9","hex"),i===1,mime);
               assert.equal(photo.status,200);

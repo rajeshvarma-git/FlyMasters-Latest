@@ -51,7 +51,24 @@ test('QA India calendar and due labels',async()=>{
 test('QA Android image labels',async()=>{
  const {matchesDocumentType}=await import('../server/lib/checklistFiles.mjs');
  for(const label of ['image/jpg','image/pjpeg']){
-   assert.equal(matchesDocumentType('jpg',Buffer.from('ffd8ffe0','hex'),label),true);
-   assert.equal(matchesDocumentType('jpg',Buffer.from('QA'),label),false);
+   assert.equal(await matchesDocumentType('jpg',Buffer.from('ffd8ffe0','hex'),label),true);
+   assert.equal(await matchesDocumentType('jpg',Buffer.from('QA'),label),false);
  }
+});
+
+test('Word formats require their actual header, MIME and DOCX archive member',async()=>{
+  const {matchesDocumentType}=await import('../server/lib/checklistFiles.mjs');
+  const JSZip=(await import('jszip')).default;
+  const archive=new JSZip();
+  archive.file('other.txt','word/document.xml');
+  const zip=await archive.generateAsync({type:'nodebuffer'});
+  archive.file('word/document.xml','<document/>');
+  const docx=await archive.generateAsync({type:'nodebuffer'});
+  const doc=Buffer.from('d0cf11e0a1b11ae1','hex');
+  for (const [ext,bytes,mime] of [['doc',doc,'application/msword'],['docx',docx,'application/vnd.openxmlformats-officedocument.wordprocessingml.document']]){
+    for (const label of [mime,'application/octet-stream']) assert.equal(await matchesDocumentType(ext,bytes,label),true);
+    assert.equal(await matchesDocumentType(ext,bytes,'image/png'),false);
+    for(const bad of [zip,Buffer.from('%PDF-1.4'),ext==='doc'?docx:doc,Buffer.from('504b0304','hex')])
+      assert.equal(await matchesDocumentType(ext,bad,mime),false);
+  }
 });
