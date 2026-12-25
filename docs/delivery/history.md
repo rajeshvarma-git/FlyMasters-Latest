@@ -1,6 +1,6 @@
 # Change history
 
-Through [ddd58f2](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/ddd58f2501f06bc0a91fe3f2aae0f9648ae349e6) · compared with [main f7f4dee](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/f7f4deefee2c6069375e96dc686d96482d5257fa) · 616 commits · 68 distinct PR numbers in commit titles.
+Through [f86c48b](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/f86c48b3153f835245f9244c766f18f63a25cb13) · compared with [main f7f4dee](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/f7f4deefee2c6069375e96dc686d96482d5257fa) · 618 commits · 68 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 379 | 14 |
+| 2026-12 | 381 | 14 |
 
 ## Areas changed
 
@@ -21,12 +21,12 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 273 |
-| tests | 232 |
-| docs | 166 |
+| server | 274 |
+| tests | 233 |
+| docs | 167 |
 | src/portals/admin | 139 |
 | Other and shared files | 135 |
-| src/portals/student | 131 |
+| src/portals/student | 132 |
 | src/portals/counselor | 70 |
 | scripts | 58 |
 | src/portals/telecaller | 41 |
@@ -36,6 +36,8 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
+| 2026-12-25 | [f86c48b](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/f86c48b3153f835245f9244c766f18f63a25cb13) |  | dev | Step 5 review: select one actionable task and alert once per offer date change |
+| 2026-12-25 | [cb92ec9](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/cb92ec9a54086509df4561816217560f30c1c52b) |  | dev | Record Step 5 application checks and pending hosted acceptance |
 | 2026-12-25 | [ddd58f2](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/ddd58f2501f06bc0a91fe3f2aae0f9648ae349e6) |  | dev | Step 5: validate applications, retain decision history and order student deadlines |
 | 2026-12-25 | [f7f4dee](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/f7f4deefee2c6069375e96dc686d96482d5257fa) | [#76](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/76) | shared | Merge pull request #76 from rajeshvarma-git/fix/step-4-documents-checklists |
 | 2026-12-25 | [252f9cb](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/252f9cba79e37f1d57af1f10b8fd84103e1fefd4) |  | shared | Record PR 76 overdue reminder verification |

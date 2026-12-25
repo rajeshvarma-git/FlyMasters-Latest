@@ -1,6 +1,6 @@
 # FlyMasters student journey
 
-25 Dec · [Step 5](delivery/evidence.md#step-5-applications-and-journey) · S18/T08 local checks passed. Hosted QA pending for course, intake, correction history, accepted offers, reply dates and document priority after reload.
+25 Dec · [Step 5](delivery/evidence.md#step-5-applications-and-journey) · S18/T08 local checks passed. Hosted QA pending for course, intake, correction history, accepted offers, reply dates and single-task priority after reload. Verify one alert per date edit and no locked uploads on Home.
 
 25 Dec · [Step 4](delivery/evidence.md#step-4-documents-and-checklists) · Verify a requested upload, refusal of unrelated items, receipt after reload, status agreement and publication warnings in both branches. Hosted checks pending. Send an overdue reminder unchanged and verify “2 days late” after reload.
 

@@ -492,7 +492,7 @@ To change WhatsApp, open Profile → Change number. Enter the new number with it
 
 ## Step 5 · Applications and journey · 25 Dec 2026
 
-Open Applications to see active cases, including accepted offers. Use All for closed cases. A correction after an unsuccessful decision needs a reason. On Home, overdue or returned work comes first, then dated tasks, then undated tasks.
+Open Applications to see active cases, including accepted offers. Use All for closed cases. A correction after an unsuccessful decision needs a reason. Home shows one task. Overdue or returned work comes first, then the nearest date, then undated tasks. Locked uploads wait until enabled. Changing or clearing an offer reply date sends one student alert.
 
 ```mermaid
 flowchart TD
@@ -503,7 +503,7 @@ flowchart TD
   D --> F[Not successful]
   F -->|Record reason for correction| E
   E --> G[Counselor can set, change or clear reply date]
-  G --> H[Student sees offer and outstanding documents]
+  G --> H[Student sees one next task on Home]
   H --> I[Accepted offer stays in staff Active]
 ```
 

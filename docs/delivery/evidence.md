@@ -2,6 +2,12 @@
 
 ## Step 5 applications and journey
 
+**25 Dec · [PR #78](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/78) review · f86c48b supersedes the Home and date-alert behavior below.** Started at cb92ec9. Five focused checks failed before this change. Home now shows a single unlocked task with one short detail. Late or returned work takes priority, then the closest deadline, then undated work. Accepted offers cannot complete a journey with another application open. Isolated headless Chrome rendered the actual card with a dated offer and an undated document. Only the dated offer appeared. No visual redesign.
+
+In Hyderabad and Vizag local PostgreSQL, concurrent date edits and retries yielded one notification and one independent history entry per effective set, change or clear. An initial ID collision was caught by the test and fixed by giving notifications a distinct ID. Focused tests passed 17/17. Node 20 passed 1,224 suite tests and 96 student tests with zero skips. Typecheck and both builds passed. The previous tests for multi-task text and locked tasks were replaced to match the new single-task requirement. Hosted QA and client approval pending.
+
+**Initial implementation before review**
+
 25 Dec 2026 · Started with a clean working tree at main f7f4dee (#76), branch fix/step-5-applications-journey · implementation ddd58f2.
 
 - BUG-30/65. Counselor Active and Admin All active include accepted offers. The Admin tab counts active rows and the filter shows the matching result count. The explicit review link retains its narrower scope.
