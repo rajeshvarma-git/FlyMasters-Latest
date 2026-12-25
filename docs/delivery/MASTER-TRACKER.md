@@ -1,6 +1,6 @@
 # FlyMasters — Master Tracker (single source of truth)
 
-24 Dec 2026 · [Launch checks and owners](GO-NO-GO.md) · Update on each batch, merge, release or decision.
+25 Dec 2026 · [Launch checks and owners](GO-NO-GO.md) · Update on each batch, merge, release or decision.
 
 
 Read this file first. Detailed history stays in [README.md](README.md) (changelog) and [evidence.md](evidence.md) (test proof).
@@ -12,8 +12,8 @@ Read this file first. Detailed history stays in [README.md](README.md) (changelo
 | Item | Value |
 |---|---|
 | Production URL | https://flymasters-latest-production.up.railway.app |
-| Production (main) | 11fe259 · #73 deployed and tested per release lead. |
-| Development | fix/step-1-branches-dates · [Step 1 evidence](evidence.md#step-1-branches-and-dates) · [PR #74](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/74) awaiting re-review |
+| Main | a870698 · #74 merged. Hosted version not independently verified in Step 2. |
+| Development | fix/step-2-sign-in-sign-up · [Step 2 evidence](evidence.md#step-2-sign-in-and-sign-up) · awaiting PR #75 re-review |
 | Student and public redesign | Merged in #64, #67, #68 and #71 |
 | Launch | **HOLD** · prior target 25 Dec 2026, 10:00 IST — web portals + signed Android APK download link |
 | Not in this launch | Google Play / App Store listing, iOS app (January) |
@@ -86,13 +86,21 @@ Fallback (decide 23 Dec 14:00 only): if R5/R6 are not solid, ship new design for
 | QA and BUG-09 | Head Office, routing, catalogue search and sessions | Done | #70 18b2a84 | Branch API checked |
 | Student QA | Signup picker, city and recovery | Done | #71 fcbfbcd | Delivery pending |
 | Step 0 | Monitoring BUG-117 through BUG-122 | Live QA reported | #73 · 11fe259 | Operations to confirm alert recipients |
-| Step 1 | Branches and dates · BUG-39, 43, 44, 64, 96, 105, 40 and 134 | Local 1,290/1,290 · both builds | bd5cbea, bf775ac, 9ad0fd7 | PR #74 re-review, read-only production inventory and live QA pending |
+| Step 1 | Branches and dates · BUG-39, 43, 44, 64, 96, 105, 40 and 134 | Local 1,290/1,290 · both builds | bd5cbea, bf775ac, 9ad0fd7 | Merged #74 · production inventory and live checks tracked separately |
+| PR #75 carry-over | Contact review decisions and erasure | 1,303/1,303 · HYD and VZG · both builds | dd9bfce | Re-review pending. Step 4 awaits instruction. |
+| Step 2 | BUG-48, BUG-52, BUG-67, BUG-25 server | Local 1,301/1,301 · Chrome 12/12 · typecheck and both builds | 3b08dfa | PR #75 re-review, device and delivery QA pending. Public form wiring belongs to Step 3. |
 | FINAL-LAUNCH | Recovery availability and matched programme | Local 1,246/1,246 across two suites, 159 browser checkpoints | Merged #72 · 8ad3760 | [Evidence](evidence.md#final-launch) |
 | OPS-B and JOURNEY-9 | Restore, rollback, regression and client acceptance | Open | [Launch gates](GO-NO-GO.md) | Hold |
 
 Earlier test counts and failures remain in [dated evidence](evidence.md). Dated notes below describe their original revisions.
 
 ## 6. Pending — by owner
+
+25 Dec · Stop after the Step 2 PR. Keep the launch on hold for review and live QA.
+
+**BUG-135 · Medium · Step 9 · Staff admin · Open · Deferred from Step 2**
+
+In Controls → Approvals and Branch Head → Recent handovers, show the student or lead name linked to their record and the requester's name. Replace the browser decline prompt with an inline reason field. QA should verify both screens with a lead and a student, confirm each link opens the correct record and check that the decline reason is saved.
 
 24 Dec · PR #74 review supersedes the separate-review rule for Super Admin moves. Initial placement is immediate. Confirmed Admin and Branch Head moves still require approval. Step 1 includes BUG-134 for network alerts on navigation. BUG-42 stays deferred until the final step. Stop after the Step 1 PR for review, approval and hosted QA. Do not repair old rows as part of this release step.
 

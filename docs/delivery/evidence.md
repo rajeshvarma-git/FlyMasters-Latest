@@ -1,5 +1,34 @@
 # Dated development and verification log
 
+## Step 2 sign-in and sign-up
+
+### PR #75 contact review carry-over · 25 Dec 2026 · dd9bfce
+
+- Admin → Branches → To route. publicIntake.db covers scoped match selection and refusal in both directions, Super Admin visibility, reason requirement, two competing decisions, one audit, owner notification only on link and queue reload. erasure.db checks normalized phone, case-insensitive email and an unrelated review. Both reproduced missing behavior first.
+- Node 20 · 1,211/1,211 main and 92/92 student tests, zero skipped. Typecheck and both builds passed.
+- The route inventory flagged the new handler. Added an explicit access classification and verified the matrix. Chrome against the local build with mocked responses checked both actions, the empty reason guard and reload. Hosted QA and owner acceptance pending. No schema changes or production operations.
+
+### PR #75 re-review · 25 Dec 2026 · 3b08dfa
+
+- BUG-52 · studentOtpFlow, isolated Hyderabad and Vizag. Staff creation, conversion, bulk assignment, shortlist, request and case message preceded signup. Simulated WhatsApp verification initially left references under the generated identity. Injecting a request update failure now rolls back the lead and conversation. Retry, onboarding and two reads preserve the shortlist and original thread on both sides. The student reads each request and notice once. The counselor retains the assignment. Staff do not receive copies of private student notifications. An unconverted case also retains its earlier notice.
+- Ownership inventory · app_records keys user_id, student_id, student_user_id, owner_id, recipient_id, sender_id, receiver_id, studentId, studentUserId, userId, subject_id, applicant_id, profile_user_id, student_ids and additional_data.student_id. This includes lead, profile, application, document, request, shortlist, notification and chat rows. Case messages follow conversation_id. The original staff thread wins when combining conversations. Stable lead IDs, staff actors, timestamps and branch ownership stay in place.
+- SQL inventory · student_leads, documents and notifications (user_id), university_shortlists, private_conversations, student_checklists, student_payments and chat_escalations (student_id), private_messages (sender_id and receiver_id), communication_log (student_id and recipient_id), communication_consent (subject_id), alert_queue (user_id and entity_id), chat_supervision_events and chat_escalations (conversation_id). Login credentials and staff audit history are separate.
+- BUG-48 · refreshRoutes, authClient and scripts/staff-refresh-browser.mjs. Local Chrome against built assets with simulated responses. Before changes, eight temporary failures redirected and four reload tests passed. After changes, 12/12 passed across Admin, Counselor, Telecaller queue and Partner. Tested 503, disconnected refresh and interrupted reload. Server tests include simulated sleep up to one hour and a temporary lookup failure. No physical sleep or hosted QA.
+- BUG-25 · publicIntake tests simultaneous first contacts, changed text, owner notification, unowned and ambiguous matches in To route, and separate contact and IP budgets. BUG-67 · adminEntry checks password focus markup and saved email text. Saved password manager testing remains pending.
+
+
+- Final verification · Node 20.20.2 on loopback PostgreSQL passed 1,209/1,209 plus 92/92 student tests, zero skipped. Typecheck, web and student builds passed. The final Chrome rerun passed all 12 checks.
+
+### Initial submission
+
+25 Dec 2026 · 1ed7191 on fix/step-2-sign-in-sign-up from a870698 (#74). BUG-135 carried forward for Step 9 only. No migration, dependency, product setting, real message or deployment.
+
+- BUG-48 · refreshRoutes, authClient and publicIntake. Interrupted exchange initially returned 401. Retry, expiry, sign-out, suspension and independent tab tests passed. Concurrent refresh checked for Admin, Super Admin, Branch Head, telecaller, counselor, partner and accountant in Hyderabad and Vizag.
+- BUG-52 · studentOtpFlow. Converted case signup previously returned 409. Simulated WhatsApp now links one case on verification with original counselor and branch. Wrong number and existing login rejected in both branches.
+- BUG-67 · adminEntry. Credential hints failed on both original pages. Headless local Chrome rendered all three forms with synthetic data and verified blank fields and hints. A loopback stub interrupted refresh across a reload and the browser recovered. No saved-password profile, physical sleep, browser restart or live WhatsApp test. Hosted acceptance pending.
+- BUG-25 server · publicIntake and routeMatrix. Both initial public submissions failed before implementation. Duplicate concurrent enquiries now create one record per contact, visible on the receiving queue after reload. Validation and visitor limit tested. Public page unchanged.
+- Final Node 20.20.2 loopback PostgreSQL suite 1,207/1,207. Student suite 92/92. Zero skipped. Typecheck and web and student builds passed. Next check normal reload, sleep and restart across staff portals, saved-login behavior in Chrome and real OTP delivery with approved QA numbers.
+
 ## Step 1 branches and dates
 
 ### PR #74 re-review · 24 Dec 2026

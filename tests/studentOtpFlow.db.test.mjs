@@ -41,7 +41,7 @@ test(
         }),
       );
       app.use((await import("../server/lib/identityInput.mjs")).identityInput);
-      for (const file of ["student", "cases", "core", "partner", "config"])
+      for (const file of ["student", "cases", "core", "partner", "config", "counselor"])
         app.use((await import("../server/routes/" + file + ".mjs")).default);
       app.use((err,req,res,next)=> res.locals.manualTest ? res.status(500).json({signal:res.getHeader("X-FM-Test")}) : next(err));
       server = app.listen(0, "127.0.0.1");
@@ -556,6 +556,89 @@ test(
         const password = "local-test-password";
         for (const email of ["a@b","bad email@test.in"])
           await call("/__auth",{action:"signup",email,password},400);
+        for(const [i,branch] of ids.slice(0,2).entries()){
+          const email='qa-converted-'+i+'@example.test',phone='+91991122334'+i;
+          const [caller,advisor]=staff[i];
+          token=logins[3];
+          const {id,user_id:old}=await call('/api/leads',{email,phone,firstName:'QA Student',field:'Math',countries:'UK',branchId:branch,telecallerId:caller.id});
+          token=caller.token;
+          await call('/api/telecaller/leads/'+id+'/convert',{target_degree:'Masters'});
+          token=logins[3];
+          await call('/api/leads/bulk-assign',{ids:[id],counselorId:advisor.counselorId});
+          token=advisor.token;
+          await call('/api/counselor/shortlists',{student_id:old,university_name:'QA Academy',course_name:'QA Masters'});
+          await call('/api/counselor/students/'+id+'/document-requests',{document_type:'QA Transcript'});
+          await call('/api/case/lead/'+id+'/messages',{message:'QA earlier message'});
+          const prior=await call('/api/case/lead/'+id);
+          token=null;
+          const signup=(mobile)=>call("/__auth",{action:"signup",email,password,user_metadata:{phone:mobile}},mobile===phone?200:409);
+
+          await signup('+919900001122');
+          const made=await signup(phone);
+          token=made.session.access_token;
+          const read=async()=>(await pool.query("SELECT branch_id,data FROM app_records WHERE id=$1",[id])).rows[0];
+          assert.equal((await read()).data.user_id,old);
+          await call(wa+"send-otp",{phone_number:'+919900001122',change_number:true},400);
+          await call(wa+"send-otp",{phone_number:phone});
+          await pool.query(`CREATE OR REPLACE FUNCTION qa_link_failure() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN RAISE EXCEPTION 'QA rollback'; END $$;
+            CREATE TRIGGER qa_link_failure BEFORE UPDATE ON app_records FOR EACH ROW
+            WHEN (OLD.table_name='document_requests') EXECUTE FUNCTION qa_link_failure()`);
+          try {
+            assert.equal(await call(wa+"verify-otp",{phone_number:phone,code},null),500);
+            assert.equal((await read()).data.user_id,old);
+            assert.equal((await pool.query("SELECT data->>'student_user_id' uid FROM app_records WHERE table_name='case_conversations' AND id=$1",[prior.conversation_id])).rows[0].uid,old);
+          } finally {
+            await pool.query("DROP TRIGGER qa_link_failure ON app_records");
+          }
+          await call(wa+"verify-otp",{phone_number:phone,code});
+          const saved=await read();
+          assert.equal(saved.data.user_id,made.session.user.id);
+          assert.equal(saved.branch_id,branch);
+          assert.ok([advisor.id,advisor.counselorId].includes(saved.data.assigned_counselor_id));
+          const uid=made.session.user.id;
+          const beforeReload=await pool.query(`SELECT id,table_name FROM app_records
+            WHERE table_name IN ('document_requests','university_shortlists','notifications')
+              AND (data->>'user_id'=$1 OR data->>'student_id'=$1)`,[uid]);
+          for(const table of ['document_requests','university_shortlists','notifications'])
+            assert.ok(beforeReload.rows.some(r=>r.table_name===table),table);
+          const stale=await pool.query("SELECT table_name FROM app_records WHERE data->>'student_id'=$1 OR data->>'user_id'=$1 OR data->>'student_user_id'=$1",[old]);
+          assert.deepEqual(stale.rows,[]);
+          const answers={home_city:'Hyderabad',country:'UK',target_degree:'Masters',budget:'INR 20 lakhs',
+            field:'Computer Science',intake:'September 2027',qualification:'BTech',score:'80%',
+            completion_year:'2025',english_test:'Not sure',confirm:'Confirm'};
+          for(let step=0;step<14;step++){
+            const current=await call('/api/case/me');
+            if(current.intake_complete)break;
+            const field=current.intake_field;
+            assert.ok(answers[field],String(field));
+            await call('/api/case/me/messages',{message:answers[field],expected_field:field,
+              client_message_id:'qa-existing-answer-'+step,summary_version:current.summary_version});
+          }
+          for(const session of [token,advisor.token]){
+            token=session;
+            const path=session===advisor.token?'/api/case/lead/'+id:'/api/case/me';
+            for(let reload=0;reload<2;reload++){
+              const view=await call(path);
+              assert.equal(view.conversation_id,prior.conversation_id);
+              if(session===advisor.token){
+                const state=await call('/api/counselor/state');
+                const item=beforeReload.rows.find(r=>r.table_name==='university_shortlists');
+                assert.equal(state.shortlists.filter(s=>s.id===item.id).length,1);
+              } else {
+                for(const table of ['document_requests','university_shortlists','notifications']){
+                  const {rows}=await call('/__local_db?table='+table);
+                  for(const item of beforeReload.rows.filter(r=>r.table_name===table))
+                    assert.equal(rows.filter(r=>r.id===item.id).length,1,table);
+                }
+              }
+              assert.equal(view.messages.filter(m=>m.body==='QA earlier message').length,1);
+            }
+          }
+          token=made.session.access_token;
+          assert.equal((await pool.query("SELECT 1 FROM app_records WHERE table_name='student_leads' AND data->>'user_id'=$1",[made.session.user.id])).rowCount,1);
+          await call("/__auth",{action:"signup",email,password,user_metadata:{phone}},409);
+        }
         const email = "existing-contact@example.test";
         const id = randomUUID();
         const phone_number = "+919900009991";
@@ -574,10 +657,13 @@ test(
         const laterId = randomUUID();
         const laterPhone = "+919900009993";
         await pool.query("INSERT INTO app_records (id,table_name,data) VALUES ($1,'student_leads',$2)",[laterId,{id:laterId,user_id:randomUUID(),phone:laterPhone,entity_type:"lead",assigned_telecaller_id:"caller"}]);
+        const noteId=randomUUID();
+        await pool.query("INSERT INTO app_records (id,table_name,data) SELECT $1,'notifications',jsonb_build_object('user_id',data->>'user_id') FROM app_records WHERE id=$2",[noteId,laterId]);
         const late = await call("/__auth",{action:"signup",email:"late@example.test",password});
         token = late.session.access_token;
         await call(wa+"send-otp",{phone_number:laterPhone});
         await call(wa+"verify-otp",{phone_number:laterPhone,code});
+        assert.equal((await pool.query("SELECT data->>'user_id' uid FROM app_records WHERE id=$1",[noteId])).rows[0].uid,late.session.user.id);
         const linked = await pool.query("SELECT id,data->>'assigned_telecaller_id' AS caller FROM app_records WHERE table_name='student_leads' AND data->>'user_id'=$1",[late.session.user.id]);
         assert.deepEqual(linked.rows,[{id:laterId,caller:"caller"}]);
         testIp=70;

@@ -6,15 +6,14 @@
 //
 // Rotation with reuse detection, which is what makes this worth doing:
 //   * Every refresh returns a new refresh token and marks the presented one used.
-//   * Presenting a token that has already been used means two parties hold it — the real one and
-//     whoever copied it. There is no way to tell which is which, so the whole family (every token
-//     descended from that sign-in) is revoked and both are forced to sign in again.
+//   * A tab retrying the same operation can recover the still-unused successor.
+//     Other reuse ends the family, including every token descended from the sign-in.
 //   * Sign-out revokes the family, which is what makes sign-out mean something: before this, signing
 //     out only cleared the browser and a copied token kept working for its full seven days.
 //
 // Hashing is SHA-256, not scrypt: the token is 32 bytes of randomness, so there is nothing to brute
 // force, and a refresh runs on every page load where a slow hash would be felt.
-import { createHash, randomBytes, randomUUID } from "crypto";
+import { createHmac, createHash, randomBytes, randomUUID } from "crypto";
 
 /** How long a refresh token lives. The session ends when this does, unless it is used before then. */
 export const REFRESH_TTL_DAYS = Number(process.env.REFRESH_TOKEN_TTL_DAYS || 30);
@@ -34,8 +33,7 @@ const newToken = () => randomBytes(32).toString("base64url");
  * Issues a refresh token. Without `familyId` this starts a new family, which is what a fresh sign-in
  * does; a rotation passes the existing family so the chain stays linked.
  */
-export async function issueRefreshToken(db, { userId, familyId = null, ttlDays = REFRESH_TTL_DAYS }) {
-  const token = newToken();
+export async function issueRefreshToken(db, { userId, familyId = null, ttlDays = REFRESH_TTL_DAYS }, token = newToken()) {
   const id = randomUUID();
   const family = familyId || randomUUID();
   const expiresAt = new Date(Date.now() + ttlDays * 24 * 60 * 60 * 1000);
@@ -70,14 +68,18 @@ export async function revokeAllForUser(db, userId, reason) {
 /**
  * Exchanges a refresh token for the next one.
  *
- * Throws RefreshRejected on anything that is not a clean, single, first use. The reuse case revokes the
+ * Rejects reuse outside the short retry window or with a different operation ID. The reuse case revokes the
  * family before throwing, so a stolen token costs the thief and the victim the session rather than
  * silently granting the thief a rolling one.
  */
-export async function rotateRefreshToken(db, presented, newTab = false) {
+export async function rotateRefreshToken(db, presented, newTab = false, retry = null) {
   const value = String(presented || "");
   if (!value) throw new RefreshRejected("No refresh token was given.");
   const hash = hashToken(value);
+  // Only an identical tab operation can recover a lost response. Persist hashes only.
+  const successor = !newTab && retry?.key && typeof retry.id==="string" && /^[a-f0-9]{32}$/.test(retry.id)
+    ? createHmac("sha256",retry.key).update("staff-rotation/v1:"+hash+":"+retry.id).digest("base64url")
+    : undefined;
 
   // The transaction only decides. Acting on a rejection — revoking a reused family — happens after it
   // commits, because a throw inside a transaction rolls the revocation back with it.
@@ -93,7 +95,7 @@ export async function rotateRefreshToken(db, presented, newTab = false) {
     );
     const row = claimed.rows[0];
     if (row) {
-      const next = await issueRefreshToken(tx, { userId: row.user_id, familyId: row.family_id });
+      const next = await issueRefreshToken(tx, { userId: row.user_id, familyId: row.family_id },successor);
       // Consume the seed and issue the independent tab family in the same transaction.
       const tab = newTab ? await issueRefreshToken(tx, {userId:row.user_id}) : null;
       return { ok: true, session: { ...next, userId: row.user_id, tab } };
@@ -103,6 +105,15 @@ export async function rotateRefreshToken(db, presented, newTab = false) {
     const { rows } = await tx.query("SELECT * FROM auth_refresh_tokens WHERE token_hash = $1", [hash]);
     const existing = rows[0];
     if (!existing) return { ok: false, message: "That session is no longer valid. Sign in again." };
+    if (existing.used_at && !existing.revoked_at && successor) {
+      const {rows:[live]} = await tx.query(`SELECT id,expires_at FROM auth_refresh_tokens
+        WHERE token_hash=$1 AND family_id=$2 AND user_id=$3 AND used_at IS NULL
+        AND revoked_at IS NULL AND expires_at>clock_timestamp()
+        FOR UPDATE`,
+        [hashToken(successor),existing.family_id,existing.user_id]);
+      if(live) return {ok:true,session:{id:live.id,token:successor,familyId:existing.family_id,
+        userId:existing.user_id,expiresAt:new Date(live.expires_at),tab:null}};
+    }
     if (existing.used_at) {
       // Two holders of the same one-use token. Which one is the thief cannot be known, so end the
       // sign-in for both and make them prove who they are again.

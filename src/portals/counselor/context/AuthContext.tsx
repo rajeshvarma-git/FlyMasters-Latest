@@ -83,7 +83,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch (error) {
         // Offline: keep the stored counselor. Anything else (not signed in,
         // not a counselor) shows the sign-in page instead of the portal.
-        const offline = error instanceof Error && /Cannot reach/i.test(error.message);
+        const offline = error instanceof Error && /Cannot reach|Could not connect/i.test(error.message);
         if (!offline || !storedOk) {
           setUser(null);
           setRole(null);

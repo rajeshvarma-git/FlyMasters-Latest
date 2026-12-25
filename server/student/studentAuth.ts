@@ -313,7 +313,7 @@ export async function signUpUser(input: {
       linkedLater = true;
       const contact = match.data.whatsapp_number || match.data.phone;
       const expected = normalizePhone(contact) || normalizePhone("+"+contact);
-      if (match.ambiguous || !expected || (phone && expected !== phone) || match.data.entity_type === "student" ||
+      if (match.ambiguous || !expected || (phone && expected !== phone) ||
           (await client.query("SELECT id FROM auth_users WHERE id=$1",[match.data.user_id])).rowCount) {
         await client.query("ROLLBACK");
         return {status:409,error:"This email or phone is already registered. Sign in or reset your password."};

@@ -111,7 +111,7 @@ export function observe({log,key,notify,stats}) {
       const fields={method:req.method,status:String(status),role:actor.role,portal,branch:actor.branchId || 'none'};
       res.locals.opsFinish?.({...fields,route,ref:requestId});
       const report=signal=>notify(signal,requestId,route,{...fields,userHash:actor.userHash,error:signal==='api_failure'||signal==='manual_test'?res.locals.opsError:undefined});
-      log.info({requestId,route,status,durationMs,...actor});
+      log.info({requestId,route,status,durationMs,...actor,...(res.locals.sessionEnd && {sessionEnd:res.locals.sessionEnd})});
       if (!['/ready','/health','/api/health'].includes(route) && req.method !== 'OPTIONS') stats.add(status,durationMs,branchDenied,{route,requestId,fields},report);
       const failed=res.locals.opsError;
       if(status>=500 && failed?.readName){

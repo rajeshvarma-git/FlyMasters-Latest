@@ -1,5 +1,24 @@
 # FlyMasters · Client walkthrough and training guide
 
+## Step 2 · review preview
+
+```mermaid
+flowchart LR
+  A[Converted student without login] --> B[Sign up with phone on file]
+  B --> C{WhatsApp verified?}
+  C -->|Yes| D[Continue with original case and counselor]
+  C -->|No| E[Stay at verification]
+  F[Website enquiry API] --> G{Existing contact?}
+  G -->|No| H[To route]
+  G -->|One| I[Add dated enquiry to the existing case]
+  I --> J[Notify owner or show in To route]
+  G -->|Several| K[Staff review in To route]
+  K -->|Link to this person| I
+  K -->|Dismiss with reason| L[Close without changing the person]
+```
+
+The public website form still needs the Step 3 connection.
+
 ## Branch routing · 23 Dec 2026 · development
 
 The existing Head Office stays selected. If none is marked or the office changes, Super Admin opens **Branches** and chooses **Mark as Head Office** on one active branch. To change it, mark the replacement first.

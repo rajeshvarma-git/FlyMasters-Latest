@@ -65,7 +65,7 @@ test.after(async () => {
 const SUPER = { id: "boss", role: "super_admin", email: "boss@x.test", scope: { allBranches: true, branchIds: [] } };
 
 async function run(handler, { body = {}, params = {}, actor } = {}) {
-  const res = { code: 200, body: null, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
+  const res = { locals:{}, code: 200, body: null, status(c) { this.code = c; return this; }, json(b) { this.body = b; return this; } };
   const req = { body, params, headers: {}, ip: `t-${Math.random()}` };
   if (actor) { req.user = { id: actor.id, role: actor.role, email: actor.email }; req.scope = actor.scope; }
   await handler(req, res);
@@ -73,12 +73,12 @@ async function run(handler, { body = {}, params = {}, actor } = {}) {
 }
 
 let seq = 0;
-async function staffMember(role = "counselor") {
+async function staffMember(role = "counselor",branchId=B1) {
   seq += 1;
   const email = `refresh.${seq}.${randomBytes(3).toString("hex")}@x.test`;
   const made = await run(h.createUser, {
     actor: SUPER,
-    body: { email, password: PASSWORD, firstName: "Asha", lastName: "Rao", phone: String(++mobileSequence), role, branchId: B1 },
+    body: { email, password: PASSWORD, firstName: "Asha", lastName: "Rao", phone: String(++mobileSequence), role, branchId },
   });
   assert.equal(made.code, 200, JSON.stringify(made.body));
   const signedIn = await run(h.signin, { body: { email, password: PASSWORD } });
@@ -128,6 +128,7 @@ test("the refresh token is single-use, and reusing it ends the session", { skip 
   const replay = await run(h.refresh, { body: { refreshToken: signin.refreshToken } });
   assert.equal(replay.code, 401, "a used refresh token was accepted a second time");
   assert.equal(replay.body.code, "REFRESH_REUSED");
+  assert.equal(replay.locals.sessionEnd,"REFRESH_REUSED");
 
   const afterTheft = await run(h.refresh, { body: { refreshToken: first.body.refreshToken } });
   assert.equal(afterTheft.code, 401, "the live token still worked after a reuse was detected");
@@ -213,4 +214,46 @@ test("a seeded tab rotates independently and signout-everywhere revokes both", {
   }
   await run(h.signoutEverywhere,{actor:{id,email,role:"counselor",scope:{allBranches:false,branchIds:[B1]}}});
   assert.equal((await run(h.refresh,{body:{refreshToken:sibling.body.tabSeed,newTab:true}})).code,401);
+});
+
+test('QA staff interrupted rotation returns one successor on both branches', {skip}, async()=>{
+ const other=(await pool.query("INSERT INTO branches(name,code) VALUES ('QA Vizag','QAV') RETURNING id")).rows[0].id;
+ for(const branch of [B1,other]){
+  const {signin,id}=await staffMember('counselor',branch);
+  const body={refreshToken:signin.refreshToken,retryId:randomBytes(16).toString('hex')};
+  const first=await run(h.refresh,{body});
+  const retry=await run(h.refresh,{body});
+  assert.equal(first.code,200);
+  assert.equal(retry.code,200);
+  assert.equal(retry.body.refreshToken,first.body.refreshToken);
+  await pool.query("UPDATE auth_refresh_tokens SET used_at=now()-interval '20 seconds' WHERE used_at IS NOT NULL AND user_id=$1",[id]);
+  for(const seconds of [5,9,60,3600]){
+    await pool.query("UPDATE auth_refresh_tokens SET used_at=now()-$1::interval WHERE used_at IS NOT NULL AND user_id=$2",[seconds+' seconds',id]);
+    const wake=await run(h.refresh,{body});
+    assert.equal(wake.code,200);
+    assert.equal(wake.body.refreshToken,first.body.refreshToken);
+  }
+  assert.equal((await run(h.refresh,{body:{refreshToken:first.body.refreshToken}})).code,200);
+  assert.equal((await run(h.refresh,{body})).code,401);
+  const next=await staffMember("telecaller",branch);
+  const refreshToken=next.signin.refreshToken;
+  assert.equal((await run(h.refresh,{body:{...body,refreshToken}})).code,200);
+  const different=await run(h.refresh,{body:{refreshToken,retryId:randomBytes(16).toString("hex")}});
+  assert.equal(different.code,401);
+  assert.equal(different.locals.sessionEnd,"REFRESH_REUSED");
+ }
+});
+
+test('QA temporary lookup failure is recoverable and safe',{skip},async t=>{
+ const {signin}=await staffMember();
+ const body={refreshToken:signin.refreshToken,retryId:randomBytes(16).toString('hex')};
+ const original=pool.query.bind(pool);
+ const mock=t.mock.method(pool,'query',(sql,...args)=>{
+  if(String(sql).includes('SELECT * FROM auth_users WHERE id::text'))throw Error('QA private database cause');
+  return original(sql,...args);
+ });
+ const result=await run(h.refresh,{body});
+ mock.mock.restore();
+ const retry=await run(h.refresh,{body});
+ assert.deepEqual([result.code,retry.code,JSON.stringify(result.body).includes('QA private')],[500,200,false]);
 });

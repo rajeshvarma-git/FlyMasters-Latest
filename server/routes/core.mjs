@@ -1688,7 +1688,8 @@ const whatsapp = createWhatsAppService({
   },
 });
 
-import {activeBranches,staffPlacement} from "../lib/branchRouting.mjs";
+import {activeBranches,staffPlacement,placement} from "../lib/branchRouting.mjs";
+import {appendEnquiry,closeReview} from "../lib/contactReviews.mjs";
 import {markOffice,routingInfo,moveRecord} from "../lib/branchMoves.mjs";
 const router = express.Router();
 router.get("/api/public/branches",safely(async(req,res)=>{
@@ -1701,6 +1702,13 @@ router.post("/api/branches/:id/head-office",superAdminAuth,safely(async(req,res)
   const result=await withTransaction(db=>markOffice(db,req));
   res.status(result.status||200).json(result);
 }));
+router.post("/api/contact-reviews/:id",[session,requireRole(["admin","super_admin"],"Branch management"),branchScope],safely(async(req,res)=>{
+  if(!req.scope || (req.user.role!=="super_admin" && !req.scope.allBranches && !req.scope.branchIds?.length))
+    return res.status(403).json({error:"Branch access required."});
+  const result=await withTransaction(db=>closeReview(db,req));
+  res.status(result.status||200).json(result);
+}));
+
 router.get("/api/branch-routing",[session,requireRole(BRANCH_ADMIN_ROLES,"Branch management"),branchScope],safely(async(req,res)=>{
   if(!req.scope.allBranches && !req.scope.branchIds?.length) return res.status(403).json({error:"Branch coverage required."});
   res.json(await routingInfo(pool,req));
@@ -2046,14 +2054,18 @@ async function accountForRefresh(userId) {
 router.post("/api/auth/refresh", async (req, res) => {
   let rotated;
   try {
-    rotated = await rotateRefreshToken(pool, req.body?.refreshToken, req.body?.newTab === true);
+    rotated = await rotateRefreshToken(pool, req.body?.refreshToken, req.body?.newTab === true, {key:JWT_SECRET,id:req.body?.retryId});
   } catch (error) {
-    if (error instanceof RefreshRejected) return res.status(error.status).json({ error: error.message, code: error.code });
-    return res.status(500).json({ error: "Could not refresh the session" });
+    if (error instanceof RefreshRejected) {
+      if(res.locals) res.locals.sessionEnd=error.code;
+      return res.status(error.status).json({ error: error.message, code: error.code });
+    }
+    return failRequest(res,500,"refresh",error);
   }
   try {
     const account = await accountForRefresh(rotated.userId);
     if (!account.ok) {
+      if(res.locals) res.locals.sessionEnd=account.code==="ACCOUNT_DISABLED"?"ACCOUNT_DISABLED":"ACCOUNT_UNAVAILABLE";
       // The rotation already minted the next token. An account that may no longer sign in must not
       // keep one, so the sign-in ends here rather than at the next refresh.
       await revokeFamily(pool, rotated.familyId, account.code === "ACCOUNT_DISABLED" ? "account disabled" : "account unavailable");
@@ -2068,8 +2080,7 @@ router.post("/api/auth/refresh", async (req, res) => {
       user: account.user,
     });
   } catch (error) {
-    await revokeFamily(pool, rotated.familyId, "refresh failed").catch(() => {});
-    res.status(500).json({ error: error.message || "Could not refresh the session" });
+    return failRequest(res,500,"refresh",error);
   }
 });
 
@@ -3102,6 +3113,73 @@ async function openLeadCaller(req, res, counselorId) {
   return login;
 }
 
+async function insertLead(client,payload,branchId) {
+  const {user_id:studentId,preferred_countries:countries,assigned_telecaller_id:telecallerId}=payload;
+    await client.query(
+      `INSERT INTO student_leads (
+        id, user_id, email, phone, first_name, last_name, preferred_countries, field_of_interest,
+        academic_score, lead_status, lead_stage, lead_source, assigned_telecaller_id, assigned_counselor_id, entity_type, status, notes, branch_id
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'warm','warm',$10,$11,$12,'lead',$13,$14,$15)
+      ON CONFLICT (id) DO NOTHING`,
+      [
+        payload.id, studentId, payload.email, payload.phone, payload.first_name, payload.last_name, countries,
+        payload.field_of_interest, payload.academic_score, payload.lead_source,
+        staffSqlKey(telecallerId),
+        null,
+        payload.status, payload.notes, branchId,
+      ],
+    );
+    return jsonUpsert("student_leads", payload, { client, branchId });
+}
+
+router.post("/api/public/contact",safely(async(req,res)=>{
+  if(!await allowedAttempt(pool,"public-contact",req.ip || req.socket?.remoteAddress || "unknown",30))
+    return res.status(429).json({error:"Please wait 15 minutes before sending another enquiry."});
+  const field=key=>{
+    const value=req.body?.[key] ?? req.body?.[key[0].toUpperCase()+key.slice(1)];
+    return typeof value==="string" ? value.trim() : "";
+  };
+  const name=field("name"),email=field("email").toLowerCase(),mobile=field("phone");
+  const country=field("country"),level=field("level"),message=field("message");
+  if(!name || name.length>120 || email.length>254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+      || mobile.length>30 || country.length>80 || level.length>80 || message.length>2000)
+    return res.status(400).json({error:"Check your name, email, phone and message."});
+  const {rows:[{phone}]}=await pool.query("SELECT fm_mobile($1) phone",[mobile]);
+  if(!phone)return res.status(400).json({error:"Enter a valid phone number with country code."});
+  const quotas=await Promise.all([
+    allowedAttempt(pool,"contact-phone",phone,5),
+    allowedAttempt(pool,"contact-email",email,5)
+  ]);
+  if(quotas.includes(false)) return res.status(429).json({error:"Please wait 15 minutes before sending another enquiry."});
+  const lead=await withTransaction(async client=>{
+    const match=await personMatch(client,{phone,email});
+    const now=new Date().toISOString();
+    const enquiry={country,level,message,created_at:now};
+    if(match?.ambiguous){
+      const office=placement(await activeBranches(client));
+      await jsonUpsert("contact_reviews",{id:crypto.randomUUID(),name,phone,email,...enquiry},
+        {client,branchId:office.branch_id});
+      return null;
+    }
+    if(match){
+      const {rows:[record]}=await client.query(`SELECT data,branch_id FROM app_records
+        WHERE table_name='student_leads' AND id=$1 FOR UPDATE`,[match.id]);
+      await appendEnquiry(client,{...record,id:match.id},enquiry);
+      return null;
+    }
+    const routing=placement(await activeBranches(client));
+    const payload={...routing,id:crypto.randomUUID(),user_id:crypto.randomUUID(),
+      email,phone,first_name:name,last_name:"",preferred_countries:country?[country]:[],
+      field_of_interest:"",academic_score:"",preferences:{target_degree:level},
+      lead_status:"warm",lead_stage:"warm",lead_source:"website",priority:"medium",
+      assigned_telecaller_id:null,assigned_counselor_id:null,entity_type:"lead",status:"new",
+      notes:message,enquiries:[enquiry],created_at:now,updated_at:now};
+    return insertLead(client,payload,routing.branch_id);
+  });
+  if(lead) await fireLeadEvent("lead_created",lead,{telecallerId:null,counselorId:null});
+  res.json({ok:true});
+}));
+
 router.post("/api/leads", auth, safely(async (req, res) => {
   const studentId = crypto.randomUUID();
   const countries = String(req.body.countries || "").split(",").map((item) => item.trim()).filter(Boolean);
@@ -3156,21 +3234,7 @@ router.post("/api/leads", auth, safely(async (req, res) => {
       await auditOn(client, req, "lead.preselect", "student_leads", payload.id, plan.pending);
     }
     const branchId = payload.branch_id || (req.scope?.allBranches ? null : req.scope?.branchId);
-    await client.query(
-      `INSERT INTO student_leads (
-        id, user_id, email, phone, first_name, last_name, preferred_countries, field_of_interest,
-        academic_score, lead_status, lead_stage, lead_source, assigned_telecaller_id, assigned_counselor_id, entity_type, status, notes, branch_id
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'warm','warm',$10,$11,$12,'lead',$13,$14,$15)
-      ON CONFLICT (id) DO NOTHING`,
-      [
-        payload.id, studentId, payload.email, payload.phone, payload.first_name, payload.last_name, countries,
-        payload.field_of_interest, payload.academic_score, payload.lead_source,
-        staffSqlKey(telecallerId),
-        null,
-        payload.status, payload.notes, branchId,
-      ],
-    );
-    return jsonUpsert("student_leads", payload, { client, branchId });
+    return insertLead(client,payload,branchId);
   });
   if (saved.error) return res.status(saved.status).json({ error: saved.error, link: saved.link });
   if (telecallerId) {

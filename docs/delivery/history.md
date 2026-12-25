@@ -1,6 +1,6 @@
 # Change history
 
-Through [9ad0fd7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/9ad0fd79d954d6a2b50eca89a48e937a5068ff5e) · compared with [main 11fe259](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/11fe2598ac8657b04dd5fbe5b11917fe8352c750) · 598 commits · 65 distinct PR numbers in commit titles.
+Through [dd9bfce](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/dd9bfcef1db3ac2dd1fd834b5ebbc39834cf63a5) · compared with [main a870698](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a870698201855988e405349a56f576f2dab3ba0c) · 606 commits · 66 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -13,7 +13,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 361 | 13 |
+| 2026-12 | 369 | 14 |
 
 ## Areas changed
 
@@ -21,25 +21,33 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 267 |
-| tests | 225 |
-| docs | 158 |
-| src/portals/admin | 133 |
-| Other and shared files | 130 |
+| server | 270 |
+| tests | 228 |
+| docs | 162 |
+| src/portals/admin | 136 |
+| Other and shared files | 132 |
 | src/portals/student | 129 |
-| src/portals/counselor | 65 |
-| scripts | 57 |
-| src/portals/telecaller | 40 |
+| src/portals/counselor | 66 |
+| scripts | 58 |
+| src/portals/telecaller | 41 |
 | src/portals/partner | 14 |
 
 ## 2026-12
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
-| 2026-12-24 | [9ad0fd7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/9ad0fd79d954d6a2b50eca89a48e937a5068ff5e) |  | dev | Separate placement from handovers, apply owner decisions atomically and preserve saves with multiple cases |
-| 2026-12-24 | [701d529](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/701d529a04b77d6f3f9b7524a8128fb3d2f1aefa) |  | dev | Record Step 1 verification, handover workflow and BUG-134 in the delivery tracker |
-| 2026-12-24 | [bf775ac](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/bf775ac7bef388a8f22db11b73515c21ddec7181) |  | dev | Keep unplaced casework together and verify approval before reassignment |
-| 2026-12-24 | [bd5cbea](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/bd5cbea4de57947e6a641a7553c446e4508a09be) |  | dev | Step 1 - keep casework together, require transfer approval and preserve dates and genuine alerts |
+| 2026-12-25 | [dd9bfce](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/dd9bfcef1db3ac2dd1fd834b5ebbc39834cf63a5) |  | dev | Close contact reviews with an audited decision and include them in erasure |
+| 2026-12-25 | [bb6aefd](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/bb6aefdd4f79cda7a3043c8e0d48cb21af9a2cb1) |  | dev | Record PR 75 re-review checks and ownership inventory |
+| 2026-12-25 | [3b08dfa](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3b08dfaae610df031e3681b7b58de13b4f1d3b66) |  | dev | Step 2 review - preserve existing case work, staff continuity and repeat enquiries |
+| 2026-12-25 | [3758f72](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3758f728782a29504ab535525147ab878436aefb) |  | dev | Track Step 2 checks and public intake contract |
+| 2026-12-25 | [1ed7191](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/1ed71913f701541cf0fe913da3540b288d7604c9) |  | dev | Step 2 - preserve staff sessions, link verified conversions and route website enquiries |
+| 2026-12-24 | [a7a4b3b](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a7a4b3bc99d3f996a68ec433b639fd5e5b1f6372) |  | dev | Track BUG-135 for Step 9 staff administration |
+| 2026-12-24 | [a870698](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a870698201855988e405349a56f576f2dab3ba0c) | [#74](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/74) | shared | Merge pull request #74 from rajeshvarma-git/fix/step-1-branches-dates |
+| 2026-12-24 | [1135af5](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/1135af54cbde5031376e9dc78b25d4ae27c82328) |  | shared | Update Step 1 handover guide, tracker and PR 74 test evidence |
+| 2026-12-24 | [9ad0fd7](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/9ad0fd79d954d6a2b50eca89a48e937a5068ff5e) |  | shared | Separate placement from handovers, apply owner decisions atomically and preserve saves with multiple cases |
+| 2026-12-24 | [701d529](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/701d529a04b77d6f3f9b7524a8128fb3d2f1aefa) |  | shared | Record Step 1 verification, handover workflow and BUG-134 in the delivery tracker |
+| 2026-12-24 | [bf775ac](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/bf775ac7bef388a8f22db11b73515c21ddec7181) |  | shared | Keep unplaced casework together and verify approval before reassignment |
+| 2026-12-24 | [bd5cbea](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/bd5cbea4de57947e6a641a7553c446e4508a09be) |  | shared | Step 1 - keep casework together, require transfer approval and preserve dates and genuine alerts |
 | 2026-12-24 | [11fe259](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/11fe2598ac8657b04dd5fbe5b11917fe8352c750) | [#73](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/73) | shared | Merge pull request #73 from rajeshvarma-git/fix/step-0-monitoring |
 | 2026-12-24 | [7726836](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/77268364570db97c313bfffa32933d5a49cf185b) |  | shared | Step 0 Record PR 73 read audit and review verification |
 | 2026-12-24 | [82cf39e](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/82cf39ee46bde7357618fe49d07a89442266844f) |  | shared | Step 0 Preserve legacy message edits, check stored dates and report scrubbed failure causes |

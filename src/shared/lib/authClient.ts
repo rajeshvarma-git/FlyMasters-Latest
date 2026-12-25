@@ -22,6 +22,7 @@ export const REFRESH_KEY = "fm_refresh";
 
 /** Kept in memory as well as in storage: a retry must not wait on a native plugin round-trip. */
 let refreshInMemory: string | null = null;
+const RETRY_KEY = "fm_rotation_id";
 let inFlight: Promise<string | null> | null = null;
 
 export const getAccessToken = (): string => readToken(TOKEN_KEY) || "";
@@ -49,7 +50,10 @@ export function saveTokens(data: SignInTokens): void {
     try { localStorage.setItem("fm_latest", JSON.stringify({owner, seed:data.tabSeed})); } catch {}
   }
   setAccessToken(data.token || null);
-  if (data.refreshToken !== undefined) setRefreshToken(data.refreshToken || null);
+  if (data.refreshToken !== undefined) {
+    setRefreshToken(data.refreshToken || null);
+    writeToken(RETRY_KEY,null);
+  }
 }
 
 /** Clears the browser only. Use `signOut` to end the session on the server too. */
@@ -64,6 +68,7 @@ export function clearTokens(): void {
   }
   setAccessToken(null);
   setRefreshToken(null);
+  writeToken(RETRY_KEY,null);
   writeToken(USER_KEY, null);
 }
 
@@ -79,21 +84,20 @@ export async function refreshAccessToken(): Promise<string | null> {
     const refreshToken = await getRefreshToken();
     if (!refreshToken) return null;
     try {
+      const retryId=readToken(RETRY_KEY) || crypto.randomUUID().replaceAll("-","");
+      writeToken(RETRY_KEY,retryId);
       const res = await fetch(`${apiBase()}/api/auth/refresh`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ refreshToken }),
+        body: JSON.stringify({ refreshToken, retryId }),
       });
       if (getAccessToken() !== previous) return null;
       if (!res.ok) {
-        clearTokens();
+        if(res.status===401 || res.status===403) clearTokens();
         return null;
       }
       const data = (await res.json()) as SignInTokens & { user?: unknown };
-      if (!data?.token) {
-        clearTokens();
-        return null;
-      }
+      if (!data?.token || getAccessToken()!==previous) return null;
       saveTokens(data);
       if (data.user) writeToken(USER_KEY, JSON.stringify(data.user));
       return data.token;
@@ -126,13 +130,31 @@ export async function fetchWithRefresh(url: string, init: RequestInit = {}): Pro
 async function sendWithRefresh(url: string, init: RequestInit): Promise<Response> {
   const headers: Record<string, string> = { ...((init.headers as Record<string, string>) || {}) };
   const hadAuth = Boolean(headers.Authorization);
-  const first = await fetch(url, { ...init, headers });
+  const temporaryFailure = () => {
+    const error = "Could not connect. Try again.";
+    if (typeof document !== "undefined" && !document.getElementById("staff-offline")) {
+      const notice = document.createElement("div");
+      notice.id = "staff-offline";
+      notice.setAttribute("role","alert");
+      notice.className = "fixed top-2 left-2 z-[9999] rounded bg-slate-900 p-3 text-white";
+      notice.textContent = error;
+      document.body.append(notice);
+      setTimeout(() => notice.remove(), 12000);
+    }
+    return new Response(JSON.stringify({error}),{status:503,headers:{"Content-Type":"application/json"}});
+  };
+  let first: Response;
+  try { first = await fetch(url, { ...init, headers }); }
+  catch (error) {
+    if (!hadAuth || init.signal?.aborted || (error as Error)?.name === "AbortError") throw error;
+    return temporaryFailure();
+  }
   if (first.status !== 401 || !hadAuth) return first;
 
   const current = getAccessToken();
   if (current && headers.Authorization !== "Bearer "+current) return first;
   const token = await refreshAccessToken();
-  if (!token) return first;
+  if (!token) return current && current === getAccessToken() && await getRefreshToken() ? temporaryFailure() : first;
   return fetch(url, { ...init, headers: { ...headers, Authorization: `Bearer ${token}` } });
 }
 
@@ -174,7 +196,7 @@ export async function startStaffTab() {
     if (prior && await reserve(prior)) return;
     const id = crypto.randomUUID();
     if (!await reserve(id)) return;
-    for (const key of [TOKEN_KEY,USER_KEY,REFRESH_KEY,"fm_seed_owner"]) sessionStorage.removeItem(key);
+    for (const key of [TOKEN_KEY,USER_KEY,REFRESH_KEY,RETRY_KEY,"fm_seed_owner"]) sessionStorage.removeItem(key);
     sessionStorage.setItem("fm_tab",id);
     await locks.request("fm-tab-seed",async ()=>{
       const raw = localStorage.getItem("fm_latest");

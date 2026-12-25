@@ -503,6 +503,53 @@ async function patchOtp(db: Pick<PoolClient, "query">, id: string, patch: Record
   if (!result.rowCount) throw new Error("Verification record unavailable.");
 }
 
+// Only replace exact identity references. Lead IDs, historic actors, timestamps,
+// conversation IDs and free text are deliberately independent of login ownership.
+async function linkCaseWork(client: PoolClient, lead: string, old: string, uid: string) {
+  if (!old || old===uid || old===lead) return;
+  const shared=await client.query(`SELECT 1 FROM app_records WHERE table_name='student_leads'
+    AND id<>$1 AND data->>'user_id'=$2 AND coalesce(data->>'merged_into','')=''
+    UNION ALL SELECT 1 FROM student_leads WHERE user_id::text=$2 AND id::text<>$1`,[lead,old]);
+  if(shared.rowCount) throw Object.assign(new Error("Ask staff to review the matching records."),{status:409});
+
+  const threads=await client.query(`SELECT id FROM app_records WHERE table_name='case_conversations'
+    AND (data->>'student_user_id'=ANY($1) OR (data->>'lead_id'=$2 AND data->>'student_user_id' IS NULL))
+    ORDER BY (data->>'student_user_id' IS NOT DISTINCT FROM $3) DESC,created_at,id FOR UPDATE`,[[old,uid],lead,old]);
+  if(threads.rowCount){
+    const [primary,...extra]=threads.rows;
+    for(const thread of extra){
+      await client.query(`UPDATE app_records SET data=jsonb_set(data,'{conversation_id}',to_jsonb($2::text))
+        WHERE data->>'conversation_id'=$1 AND table_name LIKE 'case_%'`,[thread.id,primary.id]);
+      for(const table of ['chat_supervision_events','chat_escalations'])
+        await client.query('UPDATE '+table+' SET conversation_id=$2 WHERE conversation_id=$1',[thread.id,primary.id]);
+      await client.query("DELETE FROM app_records WHERE table_name='case_conversations' AND id=$1",[thread.id]);
+    }
+    await client.query(`UPDATE app_records SET data=data||jsonb_build_object('student_user_id',$2::text,'lead_id',$3::text)
+      WHERE table_name='case_conversations' AND id=$1`,[primary.id,uid,lead]);
+  }
+  const fields=['user_id','student_id','student_user_id','owner_id','recipient_id','sender_id','receiver_id',
+    'studentId','studentUserId','userId','subject_id','applicant_id','profile_user_id'];
+  await client.query(`UPDATE app_records r SET data=r.data ||
+      coalesce((SELECT jsonb_object_agg(k,$2::text) FROM unnest($3::text[]) k WHERE r.data->>k=$1),'{}') ||
+      CASE WHEN r.data->'student_ids' ? $1 THEN jsonb_build_object('student_ids',
+        ((r.data->'student_ids') - $1::text) || to_jsonb($2::text)) ELSE '{}'::jsonb END ||
+      CASE WHEN r.data->'additional_data'->>'student_id'=$1 THEN jsonb_build_object('additional_data',
+        jsonb_set(r.data->'additional_data','{student_id}',to_jsonb($2::text))) ELSE '{}'::jsonb END
+    WHERE (r.data ?| $3::text[] AND EXISTS(SELECT FROM unnest($3::text[]) k WHERE r.data->>k=$1))
+      OR r.data->'student_ids' ? $1 OR r.data->'additional_data'->>'student_id'=$1`,[old,uid,fields]);
+  const columns=[
+    'documents.user_id','notifications.user_id','university_shortlists.student_id',
+    'private_conversations.student_id','private_messages.sender_id','private_messages.receiver_id',
+    'student_checklists.student_id','student_payments.student_id','chat_escalations.student_id',
+    'communication_log.student_id','communication_log.recipient_id','communication_consent.subject_id',
+    'alert_queue.user_id','alert_queue.entity_id'
+  ];
+  for(const entry of columns){
+    const [table,key]=entry.split('.');
+    await client.query('UPDATE '+table+' SET '+key+'=$2 WHERE '+key+'::text=$1',[old,uid]);
+  }
+}
+
 async function markVerified(client: PoolClient, user: PublicUser, phone: string, now: string) {
   const account = (await client.query("SELECT user_metadata FROM auth_users WHERE id=$1 FOR UPDATE",[user.id])).rows[0];
   let pending = account?.user_metadata?.pending_case;
@@ -515,8 +562,8 @@ async function markVerified(client: PoolClient, user: PublicUser, phone: string,
     if (initial.length===1 && draft.data.lead_source==="student_site" && !draft.data.whatsapp_verified) {
       const match = await personMatch(client,{phone:"+"+phone},draft.id);
       // WhatsApp-only rows already have a conversation-aware merge after commit.
-      if (match?.ambiguous || (match?.data.user_id && match.data.user_id!==match.id)) {
-        if (match.ambiguous || match.data.entity_type==="student" || draft.data.entity_type!=="lead" ||
+      if (match?.ambiguous || match?.data.entity_type==="student" || (match?.data.user_id && match.data.user_id!==match.id)) {
+        if (match.ambiguous || draft.data.entity_type!=="lead" ||
             draft.data.assigned_telecaller_id || draft.data.assigned_counselor_id || draft.data.referral_code_submitted ||
             (match.data.email && match.data.email.trim().toLowerCase()!==user.email.trim().toLowerCase()))
           throw Object.assign(new Error("This number matches an existing case. Ask staff to review it."),{status:409});
@@ -529,13 +576,20 @@ async function markVerified(client: PoolClient, user: PublicUser, phone: string,
     }
   }
   if (pending) {
+    const mirror=await client.query("SELECT user_id FROM student_leads WHERE id::text=$1 FOR UPDATE",[pending]);
+    const original=await client.query("SELECT data->>'user_id' AS uid FROM app_records WHERE id=$1 AND table_name='student_leads' FOR UPDATE",[pending]);
+    const previous=original.rows[0]?.uid || mirror.rows[0]?.user_id;
+    if(mirror.rows[0]?.user_id && mirror.rows[0].user_id!==previous ||
+        (previous && (await client.query('SELECT 1 FROM auth_users WHERE id=$1',[previous])).rowCount))
+      throw Object.assign(new Error("Ask staff to review the matching records."),{status:409});
     const linked = await client.query(`UPDATE app_records SET data=data||jsonb_build_object('user_id',$1::text)
       || CASE WHEN $4::text<>'' AND coalesce(data->>'referral_code_submitted','')='' THEN jsonb_build_object('referral_code_submitted',$4::text) ELSE '{}'::jsonb END
-      WHERE id=$2 AND table_name='student_leads' AND coalesce(data->>'merged_into','')='' AND coalesce(data->>'entity_type','lead')='lead'
+      WHERE id=$2 AND table_name='student_leads' AND coalesce(data->>'merged_into','')='' AND coalesce(data->>'entity_type','lead') IN ('lead','student')
       AND fm_mobile(coalesce(nullif(data->>'whatsapp_number',''),data->>'phone'))=$3
       AND NOT EXISTS(SELECT 1 FROM auth_users WHERE id=app_records.data->>'user_id')`,[user.id,pending,"+"+phone,account.user_metadata.pending_referral || ""]);
     if (!linked.rowCount) throw Object.assign(new Error("Contact changed. Ask staff to review the match."),{status:409});
     await client.query("UPDATE student_leads SET user_id=$1 WHERE id::text=$2",[user.id,pending]);
+    await linkCaseWork(client,pending,previous,user.id);
     await client.query("UPDATE auth_users SET user_metadata=user_metadata-'pending_case'-'pending_mobile'-'pending_referral' WHERE id=$1",[user.id]);
   }
   const { rows } = await client.query(
