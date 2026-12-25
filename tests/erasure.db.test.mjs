@@ -56,6 +56,10 @@ test("Deletion by profile and public verified phone, revocation, Super Admin app
     const branch=(await q("INSERT INTO branches(name,code) VALUES($1,$2) RETURNING id",index?"Vizag":"Hyderabad",index?"VIZ":"HYD")).rows[0].id;
     await q("INSERT INTO auth_sessions(token,user_id,expires_at) VALUES ($1,$2,now()+interval '1 day'),($3,$2,now()+interval '1 day')",uid,uid,"tab"+uid);
     await q("INSERT INTO auth_refresh_tokens(id,token_hash,user_id,family_id,expires_at) VALUES($1,$1,$1,$1,now()+interval '1 day')",uid);
+    await add("review-phone"+uid,"contact_reviews",{phone:"+"+phone});
+    await add("review-email"+uid,"contact_reviews",{email:person.email.toUpperCase(),closed_at:new Date()});
+    const unrelated=randomUUID();
+    await add(unrelated,"contact_reviews",{email:"qa-other@example.test"});
     await add("p"+uid,"profiles",{user_id:uid,first_name:"QA",last_name:"Student",whatsapp_verified:true,whatsapp_number:phone});
     await add(lead,"student_leads",{user_id:uid,first_name:"Private",branch_id:branch});
     await q("UPDATE app_records SET branch_id=$1 WHERE id=$2",branch,lead);
@@ -99,6 +103,7 @@ test("Deletion by profile and public verified phone, revocation, Super Admin app
     assert.equal((await call(approve,boss,{confirm:"DELETE"})).confirmed,true);
     assert.equal(emails[index],person.email);
     await call(approve,boss,{confirm:"DELETE"},409);
+    assert.deepEqual((await q("SELECT id FROM app_records WHERE table_name='contact_reviews' AND (id LIKE $1 OR id=$2)","%"+uid,unrelated)).rows,[{id:unrelated}]);
     assert.equal(emails.length,index+1);
     await call("/api/case/lead/"+lead,boss,null,404);
     assert.equal((await q("SELECT 1 FROM auth_users WHERE id=$1",uid)).rowCount,0);

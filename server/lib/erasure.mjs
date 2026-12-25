@@ -101,6 +101,15 @@ async function erase(c,id,actor){
   const {user_id:uid,email}=target;
   const leadIds=(await c.query(`SELECT id FROM app_records WHERE table_name='student_leads' AND data->>'user_id'=$1
     UNION SELECT id::text FROM student_leads WHERE user_id::text=$1`,[uid])).rows.map(r=>r.id);
+  // Resolve all contact keys before the account, lead and profile are removed.
+  await c.query(`WITH contacts AS (
+    SELECT email,normalized_phone AS phone FROM auth_users WHERE id=$1
+    UNION ALL SELECT data->>'email',number FROM app_records
+      CROSS JOIN LATERAL unnest(ARRAY[data->>'phone',data->>'whatsapp_number']) number
+      WHERE table_name IN ('profiles','student_leads') AND data->>'user_id'=$1
+  ) DELETE FROM app_records r WHERE r.table_name='contact_reviews' AND EXISTS (
+    SELECT 1 FROM contacts WHERE nullif(lower(trim(email)),'')=lower(trim(r.data->>'email'))
+      OR fm_mobile(phone)=fm_mobile(r.data->>'phone'))`,[uid]);
   const keys=[uid,...leadIds];
   // A draft merged during OTP verification no longer has a user_id.
   const drafts=await c.query(`SELECT id FROM app_records WHERE table_name='student_leads'

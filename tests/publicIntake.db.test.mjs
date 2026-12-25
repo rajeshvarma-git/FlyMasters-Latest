@@ -59,6 +59,40 @@ test('QA public intake and portal continuity',{skip:!process.env.TEST_DATABASE_U
   }
   const screen=JSON.parse((await call(teams[1].tokens.admin,'/api/branch-routing')).text);
   assert.ok(screen.records.some(r=>r.enquiries?.some(e=>e.message==='QA note 4')));
+  for(const [index,team] of teams.entries()){
+    await t.test("QA close contact reviews "+team.code,async()=>{
+      const other=teams[1-index];
+      await pool.query("UPDATE branches SET is_head_office=false");
+      await pool.query("UPDATE branches SET is_head_office=true WHERE id=$1",[team.branch]);
+      const {rows:[target]}=await pool.query("UPDATE app_records SET data=data||$1::jsonb WHERE table_name='student_leads' AND data->>'email'=$2 RETURNING id",[{assigned_telecaller_id:team.telecaller},'qa-visitor'+index+'@example.test']);
+      const queue=async token=>JSON.parse((await call(token,'/api/branch-routing')).text).records;
+      for(const action of ['link','dismiss']){
+        const id=randomUUID(),message='QA '+id;
+        await pool.query("INSERT INTO app_records(id,table_name,data,branch_id) VALUES($1,'contact_reviews',$2,$3)",[id,{name:'QA visitor',phone:'+91991100223'+index,email:'qa-visitor'+(1-index)+'@example.test',message},team.branch]);
+        const review=(await queue(team.tokens.admin)).find(r=>r.id===id);
+        assert.deepEqual(review.matches.map(m=>m.id),[target.id]);
+        const all=(await queue(team.tokens.super_admin)).find(r=>r.id===id);
+        assert.equal(all.matches.length,2);
+        const close=(token,body)=>call(token,'/api/contact-reviews/'+id,'POST',body);
+        const body={action,leadId:target.id,reason:'QA duplicate'};
+        assert.equal((await close(other.tokens.admin,body)).status,403);
+        assert.equal((await close(team.tokens.admin,{action:'link',leadId:all.matches.find(m=>m.id!==target.id).id})).status,403);
+        assert.equal((await close(team.tokens.admin,{action:'dismiss'})).status,400);
+        const results=await Promise.all([close(team.tokens.admin,body),close(team.tokens.admin,body)]);
+        assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);
+        assert.ok(!(await queue(team.tokens.admin)).some(r=>r.id===id));
+        const {rows:[closed]}=await pool.query("SELECT data FROM app_records WHERE table_name='contact_reviews' AND id=$1",[id]);
+        assert.equal(closed.data.closed_by,team.admin);
+        assert.equal(closed.data.action,action);
+        if(action==='dismiss')assert.equal(closed.data.reason,body.reason);
+        else assert.equal(closed.data.linked_id,target.id);
+        assert.equal((await pool.query("SELECT 1 FROM audit_log WHERE entity_id=$1 AND actor_id=$2",[id,team.admin])).rowCount,1);
+        assert.equal((await pool.query("SELECT 1 FROM app_records WHERE table_name='notifications' AND data->>'user_id'=$1 AND data->>'message' LIKE $2",[team.telecaller,'%'+message])).rowCount,action==='link'?1:0);
+        const lead=(await pool.query("SELECT data FROM app_records WHERE id=$1",[target.id])).rows[0];
+        assert.equal(lead.data.enquiries.filter(e=>e.message===message).length,action==='link'?1:0);
+      }
+    });
+  }
   const empty=()=>call('','/api/public/contact','POST',{});
   for(let i=0;i<15;i++)assert.equal((await empty()).status,400);
   assert.equal((await empty()).status,429);

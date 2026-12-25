@@ -1,3 +1,4 @@
+import {canReview,openReviews} from './contactReviews.mjs';
 import {activeBranches,canMove,placement} from './branchRouting.mjs';
 import {staffAuthId} from './scopeGuards.mjs';
 import {staffBranches} from './studentConversion.mjs';
@@ -24,7 +25,7 @@ export async function routingInfo(db,req){
   const office=all.find(b=>b.is_head_office);
   const role=req.user.role;
   const superUser=role==='super_admin';
-  const review=superUser || (role==='admin' && office && (req.scope.allBranches || req.scope.branchIds.includes(office.id)));
+  const review=canReview(req,office);
   const branches=all.filter(b=>superUser || req.scope.allBranches || req.scope.branchIds.includes(b.id)
     || (role==='branch_head' && b.is_head_office));
   if(review && req.query?.summary==="1") return {branches,review:true,records:[]};
@@ -36,11 +37,8 @@ export async function routingInfo(db,req){
       OR (data->>'repeat_enquiry_at' IS NOT NULL AND data->>'assigned_counselor_id' IS NULL
         AND data->>'assigned_telecaller_id' IS NULL AND data->>'merged_into' IS NULL))
     AND ($1 OR branch_id=ANY($2::uuid[])) ORDER BY created_at`,[superUser||req.scope.allBranches,req.scope.branchIds]);
-  const reviews=await db.query(`SELECT id,created_at,data->>'name' name, 'Website · check possible matches' source,
-    data->>'phone' phone,data->>'email' email,true AS review_only,jsonb_build_array(data) enquiries
-    FROM app_records WHERE table_name='contact_reviews' AND ($1 OR branch_id=ANY($2::uuid[]))`,
-    [superUser||req.scope.allBranches,req.scope.branchIds]);
-  return {branches,review:true,records:rows.concat(reviews.rows).map(row=>{
+  const reviews=await openReviews(db,req);
+  return {branches,review:true,records:rows.concat(reviews).map(row=>{
     const match=placement(all,{home_city:row.home_city});
     return {...row,suggested:match.branch_source==='city_match'?branches.find(b=>b.id===match.branch_id)?.name:null};
   })};

@@ -1689,6 +1689,7 @@ const whatsapp = createWhatsAppService({
 });
 
 import {activeBranches,staffPlacement,placement} from "../lib/branchRouting.mjs";
+import {appendEnquiry,closeReview} from "../lib/contactReviews.mjs";
 import {markOffice,routingInfo,moveRecord} from "../lib/branchMoves.mjs";
 const router = express.Router();
 router.get("/api/public/branches",safely(async(req,res)=>{
@@ -1701,6 +1702,13 @@ router.post("/api/branches/:id/head-office",superAdminAuth,safely(async(req,res)
   const result=await withTransaction(db=>markOffice(db,req));
   res.status(result.status||200).json(result);
 }));
+router.post("/api/contact-reviews/:id",[session,requireRole(["admin","super_admin"],"Branch management"),branchScope],safely(async(req,res)=>{
+  if(!req.scope || (req.user.role!=="super_admin" && !req.scope.allBranches && !req.scope.branchIds?.length))
+    return res.status(403).json({error:"Branch access required."});
+  const result=await withTransaction(db=>closeReview(db,req));
+  res.status(result.status||200).json(result);
+}));
+
 router.get("/api/branch-routing",[session,requireRole(BRANCH_ADMIN_ROLES,"Branch management"),branchScope],safely(async(req,res)=>{
   if(!req.scope.allBranches && !req.scope.branchIds?.length) return res.status(403).json({error:"Branch coverage required."});
   res.json(await routingInfo(pool,req));
@@ -3156,21 +3164,7 @@ router.post("/api/public/contact",safely(async(req,res)=>{
     if(match){
       const {rows:[record]}=await client.query(`SELECT data,branch_id FROM app_records
         WHERE table_name='student_leads' AND id=$1 FOR UPDATE`,[match.id]);
-      const {data}=record;
-      const history=data.enquiries || [];
-      if(history.some(e=>e.message===message && e.country===country && e.level===level &&
-          Date.now()-Date.parse(e.created_at)<60000)) return null;
-      const note=[now,"Website enquiry",country,level,message].filter(Boolean).join(" · ");
-      await client.query(`UPDATE app_records SET data=data||$2::jsonb,updated_at=now()
-        WHERE table_name='student_leads' AND id=$1`,[match.id,{
-          repeat_enquiry_at:now,enquiries:[...history,enquiry],notes:[data.notes,note].filter(Boolean).join("\n")
-        }]);
-      const owner=data.assigned_counselor_id || data.assigned_telecaller_id;
-      if(owner){
-        const login=await staffAuthId(client,owner) || owner;
-        await jsonUpsert("notifications",{id:crypto.randomUUID(),user_id:login,lead_id:match.id,
-          title:"New website enquiry",message:note,is_read:false,created_at:now},{client,branchId:record.branch_id});
-      }
+      await appendEnquiry(client,{...record,id:match.id},enquiry);
       return null;
     }
     const routing=placement(await activeBranches(client));
