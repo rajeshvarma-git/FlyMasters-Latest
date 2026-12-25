@@ -34,7 +34,12 @@ jobs:
       - run: npm run typecheck
       - run: npm test
         env:
-          TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+          # 127.0.0.1, not localhost: the two-branch tests only run against this address.
+          TEST_DATABASE_URL: postgresql://postgres:postgres@127.0.0.1:5432/postgres
+      - run: node --import tsx --test src/portals/student/redesign/*.test.mjs
+        env:
+          NODE_ENV: test
+      - run: npm run build:student -- --outDir /tmp/student-build
       - run: npm run build
         env:
           VITE_SENTRY_DSN_WEB: ${{ secrets.VITE_SENTRY_DSN_WEB }}
