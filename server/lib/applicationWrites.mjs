@@ -1,5 +1,5 @@
 import { applicationField } from "../../src/shared/applicationFields.mjs";
-import { validDueDate } from "../../src/shared/documentDue.mjs";
+import { replyLabel, validDueDate } from "../../src/shared/documentDue.mjs";
 import { requirements } from "./studentRequirements.mjs";
 import { sameCountry } from "./documentTargeting.mjs";
 import { jsonUpsert, withTransaction } from "./db.mjs";
@@ -113,6 +113,16 @@ export function saveCounselorApplication({ id, actor, aliases, scope, status, co
         id: applicationNotificationId(application.id, student.userId), user_id: student.userId,
         title: "Application started", message: "Your counselor has started your application to " + university + ".",
         type: "info", action_url: "/student/applications", is_read: false, created_at: now,
+      }, opts);
+    }
+    // The application row is locked. A retry observes the saved date and cannot alert twice.
+    if (status === "offer_received" && row.status === status && (row.reply_by ?? null) !== application.reply_by) {
+      const university = application.university_name || "Your offer";
+      const detail = application.reply_by ? replyLabel(application.reply_by) : "Reply date cleared";
+      await jsonUpsert("notifications", {
+        id: "offer-date:" + event.id, user_id: student.userId, title: "Offer reply date changed",
+        message: university + " · " + detail, type: "info",
+        action_url: "/student/applications", is_read: false, created_at: now,
       }, opts);
     }
     return {application, statusChanged: row.status !== status};

@@ -209,7 +209,16 @@ test("R2 Hyderabad and Vizag application lifecycle, consent, serialized starts, 
       await assert.rejects(offer("2000-01-01"),/date/i);
       await assert.rejects(offer("2099-01-01",away),{httpStatus:403});
       for (const date of ["2099-01-01","2099-01-02",null]) {
+        const historyCount=(await list("application_status_updates")).length;
+        const before=(await list("notifications")).length;
+        await Promise.all([offer(date),offer(date)]);
         await offer(date);
+        const notices=await list("notifications");
+        assert.equal(notices.length,before+1);
+        assert.equal((await list("application_status_updates")).length,historyCount+1);
+        const alert=notices.find(n=>n.title==="Offer reply date changed" && n.message.includes(date ? "Reply by" : "cleared"));
+        assert.equal(alert.user_id,viewer.userId);
+        assert.equal(alert.action_url,"/student/applications");
         const reread=(await list("applications")).find(a=>a.id===app.id);
         assert.equal((await visibleRows(viewer,"applications",[reread]))[0].reply_by,date);
         assert.equal((await state('admin',branch)).applications.find(a=>a.id===app.id).reply_by,date);

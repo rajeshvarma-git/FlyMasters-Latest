@@ -21,35 +21,48 @@ test('Journey retains all stages including unavailable visa',()=>{
  assert.match(html,/Step 4 of 5/);assert.match(html,/Coming soon/);
 });
 
-test('Offers never hide missing or returned work. Urgent, dated and undated documents sort in that order',()=>{
+test('One task only: late or returned, then soonest date, then undated',()=>{
   const data=docs(true);
   const items=data.checklists[0].items;
   const item=(document_type,due_date,status='pending')=>({...items[0],document_type,due_date,status});
   items.push(item('Transcript','2099-02-01'),item('English','2099-01-01'),item('ID','2000-01-01'));
-  for(const status of ['offer_received','offer_accepted']){
-    const step=nextStep(data,[status],false);
-    assert.equal(step.to,'/student/documents');
-    assert.match(step.detail,/ID.*English.*Transcript.*Passport/);
-  }
+  const task=()=>nextStep(data,['offer_accepted'],false);
+  assert.equal(task().title,'Upload ID');
+  assert.match(task().detail,/days late$/);
+  assert.doesNotMatch(JSON.stringify(task()),/English|Passport|Transcript/);
+  items.pop();
   items.push(item('Photo',null,'resubmit'));
-  assert.match(nextStep(data,['offer_received'],false).title,/Photo/);
+  assert.equal(task().title,'Re-upload Photo');
+  assert.equal(task().detail,'Cut off');
+  items.at(-1).rejection_reason='QA line\n'.repeat(30);
+  assert.ok(task().detail.length<=80);
+  assert.doesNotMatch(task().detail,/\n/);
+  items.pop();
+  assert.equal(task().title,'Upload English');
+  items.pop();
+  assert.equal(task().title,'Upload Transcript');
+  items.pop();
+  assert.equal(task().title,'Upload Passport');
 });
 
-test('A dated offer and an undated document are both visible, soonest deadline first',()=>{
-  const step=nextStep(docs(true),['offer_received'],false,false,[{status:'offer_received',reply_by:'2099-01-08',university_name:'QA College'}]);
-  assert.match(step.detail,/QA College.*Reply by.*Passport/);
-});
-
-test('Locked requests remain visible with offers without prompting an upload',()=>{
-  const step=nextStep(docs(false),['offer_accepted'],false);
-  assert.match(step.detail,/Passport.*Waiting for upload access/);
-  assert.doesNotMatch(step.title,/upload/i);
-});
-test('An overdue document precedes a future offer and an overdue offer precedes an undated task',()=>{
+test('A dated offer precedes an undated document. Only the selected task appears',()=>{
   const data=docs(true);
   const step=date=>nextStep(data,['offer_received'],false,false,[{status:'offer_received',reply_by:date,university_name:'QA College'}]);
+  assert.match(step('2099-01-08').detail,/Reply by/);
+  assert.doesNotMatch(JSON.stringify(step('2099-01-08')),/Passport/);
   assert.equal(step('2000-01-01').to,'/student/applications');
   data.checklists[0].items[0].due_date='2000-01-01';
-  assert.match(step('2099-01-01').detail,/Passport.*QA College/);
-  assert.equal(step('2099-01-01').to,'/student/documents');
+  assert.equal(step('2099-01-01').title,'Upload Passport');
+  assert.doesNotMatch(JSON.stringify(step('2099-01-01')),/QA College/);
+});
+test('Locked requests are omitted even with an offer',()=>{
+  for(const status of ['offer_received','offer_accepted','in_progress'])
+    assert.deepEqual(nextStep(docs(false,'resubmit'),[status],false),nextStep(null,[status],false));
+});
+test('An accepted offer cannot complete another open application',()=>{
+  for(const status of ['draft','in_progress','waitlisted','submitted_to_university','offer_received']){
+    const statuses=['offer_accepted',status];
+    assert.doesNotMatch(nextStep(null,statuses,false).detail,/completed/);
+    assert.doesNotMatch(render(React.createElement(Journey,{statuses})),/Offer ✓/);
+  }
 });
