@@ -132,9 +132,9 @@ export default function SuperControls() {
         <h1 className="flex items-center gap-2 text-2xl font-bold text-navy-900"><ShieldCheck className="h-6 w-6" /> Controls & activity</h1>
         <p className="mt-1 text-sm text-slate-500">Your switches for what protects the business, and a record of everything that happens. Only you see this.</p>
       </div>
-      <div className="flex gap-2">
+      <div className="flex gap-2 overflow-x-auto">
         {([["switches", "Switches", ShieldCheck], ["approvals", approvalCount === undefined ? "Approvals" : `Approvals (${approvalCount})`, Undo2], ["activity", "Activity log", ScrollText]] as const).map(([k, t, Icon]) => (
-          <button key={k} onClick={() => setTab(k)} className={`flex items-center gap-2 rounded-lg px-4 py-2 text-sm font-medium ${tab === k ? "bg-navy-900 text-white" : "bg-white text-slate-600 border border-slate-200"}`}>
+          <button key={k} onClick={() => setTab(k)} className={`flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium ${tab === k ? "bg-navy-900 text-white" : "bg-white text-slate-600 border border-slate-200"}`}>
             <Icon className="h-4 w-4" /> {t}
           </button>
         ))}

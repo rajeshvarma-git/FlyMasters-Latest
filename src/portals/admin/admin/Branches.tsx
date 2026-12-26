@@ -195,7 +195,8 @@ export default function Branches() {
           <h2 className="text-base font-semibold text-navy-900">All branches</h2>
           {listError && <p role="alert" className="text-sm font-medium text-rose-700">{listError}</p>}
         </div>
-        <div className="overflow-x-auto">
+        {/* relative: screen-reader-only labels inside the table stay inside this scroll area, so the page itself never slides. */}
+        <div className="relative overflow-x-auto">
           <table className="w-full min-w-[720px] text-sm">
             <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>
