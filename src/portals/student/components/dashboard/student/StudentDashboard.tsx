@@ -5,6 +5,8 @@ import {useAuth} from '@student/hooks/useAuth';
 import {ActionCard,CounselorCard,DoneCard,Journey} from '../../../redesign/Journey';
 import {journeyStages,useCounselor,useSummary} from '../../../redesign/summary';
 import {Loading,Logo,when} from '../../../redesign/ui';
+import {Guide} from '../../../redesign/Guide';
+import {isStoreReview} from '../../../lib/studentPreviewMock';
 import {studentFirstName} from './studentIdentity';
 
 function greeting(){
@@ -20,6 +22,7 @@ export function StudentDashboard(){
   const name=studentFirstName(user,userProfile);
   if(!summary)return failed?<section className="st-screen"><LoadFailure message="Your progress could not be loaded." retry={reload}/></section>:<Loading label="Loading your progress"/>;
   return <section className="st-screen">
+    {user&&!isStoreReview()&&<Guide user={user.id} summary={summary}/>}
     <div className="st-head st-only-phone-flex"><Logo/></div>
     <h1>{greeting()}{name?', '+name:''}</h1>
     {summary.step.done?<DoneCard counselor={Who} app={summary.apps.find(app=>['enrolled','offer_accepted'].includes(app.status))}/>:<ActionCard step={summary.step}/>}

@@ -30,6 +30,7 @@ export function Me(){
           <Go title="Passport and marks" sub={p?(p.passport_number?'Passport added':'Passport not added yet'):'For your applications'} to="/student/profile?section=marks"/>
           <Go title="Contact details" sub="WhatsApp number and email" to="/student/profile?section=contact"/>
           <Go title="My branch" sub={branch||'Your Fly Masters office'} to="/student/profile?section=branch"/>
+          <Go title="App guide" sub="Where everything is, and why" to="/student?guide=1"/>
         </nav>
         <h2>Talk to Fly Masters</h2>
         <div className="st-two">
