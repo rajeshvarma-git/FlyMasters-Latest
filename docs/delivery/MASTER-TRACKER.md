@@ -40,7 +40,7 @@
 
 ## 3. Pull requests
 
-#102, student phone: one sliding quick menu and polish. #103, staff layout on phones. The pull request that carries this page: offer answers and the store preview. Merge #102 first. From Codex: #104 AI suggestions, #105 branch privacy tests, #106 password reset tests, #107 workbook packages, #109 duplicate USA universities (local script), #110 country check (local script), #111 speed, #112 build tools.
+The pull request that carries this page: search, updates and me at the top of the student phone pages.
 
 Merged since 23 Dec:
 
@@ -76,6 +76,11 @@ Merged since 23 Dec:
 | #101 | 477ecfc | Counselor documents show their own countries |
 | #96 | d5c4d84 | Step 8, leads and calls |
 | #100 | 0ebca55 | Step 6, university search and speed |
+| #102 | 844d7ce | Student phone: one sliding quick menu, and polish |
+| #103 | f116df1 | Staff layout on phones |
+| #108 | 18f643e | Offer answers, store preview, repeat document notices |
+| #104 to #107 | aa352a5 | AI suggestions, branch privacy tests, password reset tests, workbook packages |
+| #109 to #112 | 0364f21 | Duplicate and country scripts, faster pages, build tools |
 
 Earlier work: [tracker to 25 Dec](../archive/2026-12-delivery/master-tracker-to-2026-12-25.md) and [history](history.md).
 
@@ -103,7 +108,7 @@ A change to the architecture needs a row in section 5 first.
 
 | Date | Decision | By |
 |---|---|---|
-| 26 Dec | A student can say yes or no to an offer in the app. It is an answer to the counselor, who replies to the university and records the outcome (BUG-57) | Lead's proposal, final when Shiva approves the merge |
+| 26 Dec | A student can say yes or no to an offer in the app. It is an answer to the counselor, who replies to the university and records the outcome (BUG-57) | Lead's proposal, approved by Shiva with #108 |
 | 26 Dec | Phones have one quick menu button that slides anywhere. No bottom bar | Shiva |
 | 26 Dec | Super Admin, Admin and Branch Head can edit staff phone and profile. Admin and Branch Head only for ordinary staff of their own branches | Shiva |
 | 26 Dec | A page outside a role's menu shows only a message (BUG-41) | Lead, from the QA sheet |

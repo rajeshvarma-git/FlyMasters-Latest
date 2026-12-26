@@ -77,7 +77,7 @@ screen('Sign in','Auth',{},['Sign in','signin-password','Phone, email or student
 screen('Create account','Auth',{},['Create account','signup-password','WhatsApp number','Country calling code','I have a referral code','as it is on your passport'],{location:'/auth?mode=signup'});
 screen('Forgot password','Auth',{},['Forgot password?','Checking reset options'],{location:'/auth?mode=reset',never:['reset-email']});
 screen('Enter the code','CodeBoxes',{value:'407',onChange(){}},['one-time-code','<span aria-hidden="true">4</span>']);
-screen('Home','StudentDashboard',{},[', Anika','Do this next','Upload Transcripts','Your journey','2 choices, 1 new suggestion','1 to upload','1 waiting, 1 being prepared','Opens after your first offer','Passport approved','1 unread']);
+screen('Home','StudentDashboard',{},[', Anika','Do this next','Upload Transcripts','Your journey','2 choices, 1 new suggestion','1 to upload','1 waiting, 1 being prepared','Opens after your first offer','Passport approved']);
 screen('Courses','StudentUniversities',{},['Courses','My list (2)','MSc Robotics','Example College','CAD 28,400','2 more courses here','Save to my list','Ask Priya'],{never:['Safe','Stretch','Good fit']});
 screen('My list','UniversityShortlists',{},['My list','Favourite first. Your counselor applies in this order.','Priya suggests','Add to my list','No, thanks','Ask Priya to apply','This gives Priya permission to apply for you.']);
 screen('Documents','StudentDocuments',{},['1 of 4 approved','Send again','Page 3 is blurred','Upload again','To upload','Bank statement','Also needed','Approved files are locked. Ask Priya','PDF or photo, up to 20 MB.']);
@@ -100,6 +100,9 @@ test('The phone has one quick menu button and no bottom bar',()=>{
   const html=draw('StudentNavigation',{unread:0,chats:2});
   assert.equal(html.match(/aria-label="Quick menu"/g)?.length,1);
   assert.doesNotMatch(html,/fm-tabs/);
+  assert.match(draw('StudentNavigation',{unread:1,chats:0}),/aria-label="Updates, 1 unread"/);
+  // Search, updates and me are at the top, so the menu does not repeat them.
+  for(const name of ['Search','Updates','Me'])assert.match(html,new RegExp('class="st-top"[\\s\\S]*aria-label="'+name+'"'));
   // First time: bottom right. After that it is wherever the student left it.
   assert.match(draw('QuickButton',{badge:3}),/--x:1;--y:1[\s\S]*>3</);
 });

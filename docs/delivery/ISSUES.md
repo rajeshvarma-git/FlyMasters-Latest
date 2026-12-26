@@ -1,6 +1,6 @@
 # Issues
 
-Every known issue, once. Updated 26 Dec 2026 against main `0ebca55` (#100).
+Every known issue, once. Updated 26 Dec 2026 against main `0364f21` (#112).
 
 Only the Lead (Claude) edits this file. Everyone else reports an issue in chat or in the pull request. Access and security issues are described in general words here, because this repository is public.
 
@@ -8,11 +8,11 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 |---|---|---|---|
 | Open | Not started, or not finished | 3 | 2 |
 | Recheck | May have changed. Check again | 0 | 0 |
-| In review | Built and in an open pull request | 6 | 0 |
+| In review | Built and in an open pull request | 0 | 0 |
 | Waiting | Needs something from a person | 7 | 3 |
 | Decision | Needs an answer | 0 | 0 |
 | On hold | Part of the student UI work | 0 | 0 |
-| Fixed, on live | Merged and tested automatically. Not checked by hand on live | 91 | 29 |
+| Fixed, on live | Merged and tested automatically. Not checked by hand on live | 97 | 29 |
 | Fixed, checked on live | Merged and seen working | 45 | 21 |
 | After launch | Planned for later | 0 | 0 |
 | **Total** | | **152** | **55** |
@@ -87,7 +87,7 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 |---|---|---|---|---|
 | BUG-85 | Low | Fixed, on live | A New Zealand document says "All countries" to the counselor | #101 |
 | BUG-54 | High | Waiting | Real document lists are missing. 8 countries use a QA list with only a Resume | Rajesh |
-| BUG-152 | Low | In review | "New document needed" is sent for a document the student already sent or has approved | Found on live, 26 Dec |
+| BUG-152 | Low | Fixed, on live | "New document needed" is sent for a document the student already sent or has approved | #108. Found on live, 26 Dec |
 | BUG-100 | High | Fixed, on live | A checklist can be published with nothing required, or twice for one country | #76. Automated tests only |
 | BUG-31 | Medium | Fixed, on live | The checklist dropdown is empty with no reason | #76. Automated tests only |
 | BUG-16 | High | Fixed, checked on live | Approved Resume did not count for a new country | Passed in the 23–24 Dec QA |
@@ -101,9 +101,9 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 
 | Issue | Severity | Status | What happens | Note |
 |---|---|---|---|---|
-| BUG-57 | Medium | In review | Student cannot accept or decline an offer in the app | The student answers yes or no. The counselor replies to the university and records the outcome |
+| BUG-57 | Medium | Fixed, on live | Student cannot accept or decline an offer in the app | #108. The student answers yes or no. The counselor replies to the university and records the outcome |
 | BUG-126 | Medium | Fixed, on live | Two ranked lists: My preferences and My list | #97. One list now, My list |
-| BUG-151 | Medium | In review | Changing the order in My list can be refused for courses saved long ago | #102 |
+| BUG-151 | Medium | Fixed, on live | Changing the order in My list can be refused for courses saved long ago | #102 |
 | BUG-93 | High | Fixed, on live | My list ignores the student's ranking | #97. |
 | BUG-124 | High | Fixed, on live | Home says "You have completed the application journey" while another application is open | #97. |
 | BUG-55 | Medium | Fixed, on live | "Add" is the button for consent | #97. |
@@ -126,7 +126,7 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 | BUG-87 | High | Fixed, on live | Normal searches return nothing | #100 |
 | BUG-89 | High | Fixed, on live | Counselors scroll a list of 1,758 names | #100 |
 | BUG-127 | High | Fixed, on live | Safe, Good fit and Stretch are always empty. Canada + Masters took 67 seconds | The groups were removed in #97 because there are no approved marks. Canada + Masters now takes 5.6 s on a cold start and about 10 ms after that, on local full-size data |
-| BUG-08 | Medium | In review | AI picks appear as the student's own choice | #104 |
+| BUG-08 | Medium | Fixed, on live | AI picks appear as the student's own choice | #104 |
 | BUG-71 | Medium | Fixed, on live | No university search in Admin | #100 |
 | BUG-88 | Medium | Fixed, on live | MIT, UCL and Oxford are not first | #100 |
 | BUG-91 | Medium | Fixed, on live | Fee exists but the card says "Contact your counselor" | #100 |
@@ -145,7 +145,7 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 |---|---|---|---|---|
 | BUG-148 | Low | Fixed, on live | Message and document popups do not follow the quiet hours and shift settings | #96 |
 | BUG-149 | Medium | Fixed, checked on live | On a wide screen the student pages sit on the left. Closed applications come before the accepted offer. A fee per semester was called yearly | #99 |
-| BUG-150 | Medium | In review | On a phone the telecaller menu breaks words. The Branches and Partners pages slide sideways. Some staff labels take two lines | #103. The rest of the layout report follows |
+| BUG-150 | Medium | Fixed, on live | On a phone the telecaller menu breaks words. The Branches and Partners pages slide sideways. Some staff labels take two lines | #103. The rest of the layout report follows |
 | BUG-116 | High | Fixed, on live | What a telecaller sees after handover | Checked in the code. After handover: name, status and date only, plus the caller's own call history |
 | BUG-113 | High | Fixed, on live | The keyboard covers the chat on Android | #97. Test on a real phone |
 | BUG-101 | Medium | Fixed, on live | "Check your email for offer letters" leads nowhere | #97. |
@@ -221,5 +221,5 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 | BUG-115 | Medium | Fixed, on live | Android status bar is purple and Load more is hard to read | #97. The phone app needs a new build |
 | BUG-130 | Medium | Fixed, on live | The floating menu offers Travel to students | #97. |
 | BUG-131 | Medium | Fixed, on live | No "Ask advisor" button on every page | Chat is in the menu on every page since #97 |
-| BUG-133 | Medium | In review | Play Store reviewer preview stops at sign-in | Sign-in and all pages work with fictional data. Courses opens the real public list |
+| BUG-133 | Medium | Fixed, on live | Play Store reviewer preview stops at sign-in | #108. Sign-in and all pages work with fictional data. Courses opens the real public list |
 | BUG-132 | Low | Fixed, on live | Preference chips fill the top of Home | #97. Home no longer has them |

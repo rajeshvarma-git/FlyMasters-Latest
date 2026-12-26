@@ -83,13 +83,23 @@ export function QuickButton({badge=0,open=false,onOpen}:{badge?:number;open?:boo
     <LayoutGrid size={24} aria-hidden/><Count n={badge} label="waiting for you"/></button>;
 }
 
-export function QuickMenu({open,at,onClose,onSearch,pathname,unread,chats}:{open:boolean;at?:DOMRect|null;onClose:()=>void;onSearch:()=>void;pathname:string;unread:number;chats:number}){
+/** Phone: search, updates and the student's own page, at the top right of every page except Chat. */
+export function TopIcons({pathname,unread,onSearch}:{pathname:string;unread:number;onSearch?:()=>void}){
+  const section=sectionOf(pathname);
+  if(section==='messages')return null;
+  return <nav className="st-top" aria-label="Search, updates and me">
+    <button type="button" aria-label="Search" onClick={onSearch}><Search size={20} aria-hidden/></button>
+    <Link className={unread?'st-dot':undefined} to="/student/notifications" aria-current={section==='notifications'?'page':undefined} aria-label={unread?'Updates, '+unread+' unread':'Updates'}><Bell size={20} aria-hidden/></Link>
+    <Link to="/student/profile" aria-current={section==='profile'?'page':undefined} aria-label="Me"><UserRound size={20} aria-hidden/></Link>
+  </nav>;
+}
+
+export function QuickMenu({open,at,onClose,pathname,chats}:{open:boolean;at?:DOMRect|null;onClose:()=>void;pathname:string;chats:number}){
   const {summary}=useSummary();
   const section=sectionOf(pathname);
   const places=[
     ['Home','',House,0,''],['Courses','universities',GraduationCap,0,''],['My list','shortlists',Heart,summary?.suggestions||0,'new suggestions'],
     ['Documents','documents',FileText,summary?.toUpload||0,'to upload'],['Applications','applications',Send,0,''],['Chat','messages',MessageSquare,chats,'new messages'],
-    ['Updates','notifications',Bell,unread,'unread'],['Me','profile',UserRound,0,''],
   ] as const;
   // Turning the phone moves the button, so the menu closes.
   useEffect(()=>{
@@ -111,7 +121,6 @@ export function QuickMenu({open,at,onClose,onSearch,pathname,unread,chats}:{open
         <nav className="st-menu-panel" aria-label="Quick menu">
           {places.map(([label,path,Icon,n,what])=><Link key={label} to={href(path)} onClick={onClose} aria-current={section===path?'page':undefined}>
             <span><Icon size={24} aria-hidden/><Count n={n} label={what}/></span><span>{label}</span></Link>)}
-          <button type="button" onClick={()=>{onClose();onSearch();}}><span><Search size={24} aria-hidden/></span><span>Search</span></button>
         </nav>
         <Dialog.Close className="st-menu-close" aria-label="Close quick menu"><X size={24} aria-hidden/></Dialog.Close>
       </Dialog.Content>
@@ -147,7 +156,8 @@ export function StudentNavigation({unread,chats}:{unread:number;chats:number}){
       <Link to="/student/profile" className="st-me" aria-current={section==='profile'?'page':undefined}><span className="st-avatar" aria-hidden>{studentInitials(name)}</span>{name}</Link>
     </aside>
     <GlobalSearch open={search} onOpenChange={setSearch} userRole="student" userId={user?.id}/>
-    <QuickMenu open={!!menu} at={menu} onClose={()=>setMenu(null)} onSearch={()=>setSearch(true)} pathname={pathname} unread={unread} chats={chats}/>
+    <TopIcons pathname={pathname} unread={unread} onSearch={()=>setSearch(true)}/>
+    <QuickMenu open={!!menu} at={menu} onClose={()=>setMenu(null)} pathname={pathname} chats={chats}/>
     <QuickButton badge={(summary?.toUpload||0)+(summary?.suggestions||0)+chats} open={!!menu} onOpen={setMenu}/>
   </>;
 }
