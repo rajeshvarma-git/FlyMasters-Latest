@@ -16,7 +16,9 @@ function journeyComplete(statuses: string[]) {
 }
 
 export function nextStep(assigned: Awaited<ReturnType<typeof fetchAssignedChecklists>> | null, statuses: string[], consent: boolean, waiting=false,
-  applications: {status:string; reply_by?:string|null; university_name?:string|null}[] = []): Step {
+  applications: {status:string; reply_by?:string|null; university_name?:string|null; student_offer_answer?:string|null}[] = []): Step {
+  // An offer the student has answered is with the counselor now.
+  const offerOpen = applications.length ? applications.some(app => app.status === 'offer_received' && !app.student_offer_answer) : statuses.includes('offer_received');
   const track = { action: 'Open applications', to: '/student/applications' };
   const today = indiaDate();
   const tasks: {urgent:boolean; date?:string|null; step:Step}[] = [];
@@ -37,22 +39,22 @@ export function nextStep(assigned: Awaited<ReturnType<typeof fetchAssignedCheckl
     });
   }
   for (const offer of applications) {
-    if (offer.status !== 'offer_received') continue;
+    if (offer.status !== 'offer_received' || offer.student_offer_answer) continue;
     tasks.push({
       urgent: Boolean(offer.reply_by && offer.reply_by < today),
       date: offer.reply_by,
       step: {
         ...track,
         title: offer.university_name ? 'Review your offer from ' + offer.university_name : 'Review your offer',
-        detail: replyLabel(offer.reply_by,today) || 'Tell your counselor your decision.'
+        detail: replyLabel(offer.reply_by,today) || 'Say yes or no to this offer.'
       }
     });
   }
   tasks.sort((a,b)=>Number(b.urgent)-Number(a.urgent) || (a.date || 'undated').localeCompare(b.date || 'undated'));
   const first = tasks[0];
-  if (first && (first.urgent || first.date || !consent || statuses.includes('offer_received'))) return first.step;
-  if (statuses.includes('offer_received'))
-    return { ...track, title:'Review your offer', detail:'Tell your counselor your decision.' };
+  if (first && (first.urgent || first.date || !consent || offerOpen)) return first.step;
+  if (offerOpen)
+    return { ...track, title:'Review your offer', detail:'Say yes or no to this offer.' };
   if (consent) return { title:'Check your list', detail:'Your counselor needs your permission before applying.', action:'Open my list', to:'/student/shortlists' };
   if (journeyComplete(statuses)) return { ...track, title:'Offer accepted', detail:'You have completed the application journey.' };
   if (statuses.some(s => !['withdrawn','rejected'].includes(s)))

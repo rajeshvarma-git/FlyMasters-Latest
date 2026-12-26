@@ -58,7 +58,7 @@ export const studentPreviewSession = {
 const tables: Record<string, Row[]> = {
   profiles: [{
     id: "preview-profile-1", user_id: ASHA_ID, first_name: "Asha", last_name: "Example", full_name: "Asha Example",
-    phone: "+00 000 000 0001", country: "India", interested_countries: ["Canada", "Ireland"], degree_level: "Masters",
+    phone: "+00 000 000 0001", country: "India", interested_countries: ["Canada", "Ireland"], degree_level: "Masters", target_degree: "Masters", highest_qualification: "Bachelors", preferred_intake: "September 2027", study_budget: "25 lakh rupees",
     course_preferences: "Computer Science", bachelors_degree: "B.Tech Computer Science", bachelors_score: "8.1 CGPA",
     whatsapp_number: null, whatsapp_verified: false, created_at: daysAgo(40), updated_at: NOW,
   }, {
@@ -247,6 +247,12 @@ function handleApi(path: string, init?: RequestInit): Response {
   if (path === "/api/case/me/applications" && method === "POST") {
     return json({ error: "Your counselor starts applications. Tick the university on My Shortlists and they will take it forward." }, 403);
   }
+  if (/^\/api\/case\/me\/applications\/[^/]+\/answer$/.test(path)) {
+    const row = tables.applications.find((item) => item.id === decodeURIComponent(path.split("/")[5]) && ownedByViewer(item));
+    if (row?.status !== "offer_received") return json({ error: "This offer is no longer waiting for your answer." }, 409);
+    Object.assign(row, { student_offer_answer: body.answer ?? null, student_offer_answered_at: body.answer ? new Date().toISOString() : null });
+    return json({ ok: true, application: row });
+  }
   if (path.startsWith("/api/case/me/applications/")) {
     const id = decodeURIComponent(path.split("/").pop() || "");
     const row = tables.applications.find((item) => item.id === id);
@@ -381,12 +387,16 @@ export function installStudentPreview() {
         return handleApi(path, init);
       }
     }
+    // The public course catalogue holds no student data, so a reviewer may browse the real one.
+    if (reviewing && url.pathname.startsWith("/api/public/universities") && (init?.method || "GET").toUpperCase() === "GET") return realFetch(input, init);
+    if (reviewing && url.pathname.startsWith("/api/university-info/")) return json({ info: null });
+    if (reviewing && url.pathname.startsWith("/api/alerts/")) return json({ alerts: [], items: [] });
     if (reviewing) return json({error:"Unavailable in store review"},403);
     return realFetch(input, init);
   };
 
   const badge = document.createElement("div");
   badge.textContent = reviewing ? "Review account · fictional data" : `Local preview · fictional data · nothing is saved · viewing as ${IDENTITY.label}`;
-  badge.setAttribute("style", "position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:2147483647;background:#fef3c7;color:#92400e;border:1px solid #f59e0b;border-radius:9999px;padding:2px 12px;font:12px system-ui,sans-serif;pointer-events:none");
+  badge.setAttribute("style", "position:fixed;left:50%;top:calc(2px + env(safe-area-inset-top));transform:translateX(-50%);white-space:nowrap;z-index:2147483647;background:#fef3c7;color:#92400e;border:1px solid #f59e0b;border-radius:9999px;padding:1px 10px;font:11px system-ui,sans-serif;pointer-events:none");
   document.body.appendChild(badge);
 }

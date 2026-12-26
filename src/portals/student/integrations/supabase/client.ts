@@ -185,28 +185,6 @@ async function saveSession(session: Session | null) {
   notifyListeners();
 }
 
-async function loadDb() {
-  if (isStudentPreview()) return {};
-  return fetchJson(apiUrl("/__local_db"));
-}
-
-async function saveDb(db: any) {
-  if (isStudentPreview()) {
-    notifyListeners();
-    return;
-  }
-  const res = await fetch(apiUrl("/__local_db"), {
-    method: "PUT",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(db),
-  });
-  if (!res.ok) {
-    const payload = await res.json().catch(() => ({ error: "Failed to save to PostgreSQL" }));
-    throw new Error(payload.error || "Failed to save to PostgreSQL");
-  }
-  notifyListeners();
-}
-
 async function mutateDb(body: Record<string, any>) {
   if (isStudentPreview()) {
     const payload = mutatePreview(body);

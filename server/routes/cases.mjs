@@ -54,6 +54,7 @@ import { anySession, branchScope, ROLES, auditOn } from "../lib/auth.mjs";
 import { geminiJson, geminiConfigured } from "../lib/gemini.mjs";
 import { sendWhatsAppText, sendWhatsAppOutreach, outreachTemplateName, outreachButtonText, whatsappSendConfigured, normalizeWaPhone } from "../lib/waSend.mjs";
 import { applicationNotificationId } from "../lib/applicationWorkflow.mjs";
+import { answerOffer } from "../lib/offerAnswer.mjs";
 
 import { studentPortalAccess, confirmedIntake, hasVerifiedChatPhone, CHAT_VERIFICATION_REQUIRED } from "../lib/studentChatVerification.mjs";
 
@@ -2160,6 +2161,29 @@ router.post("/api/case/me/applications", anySession, requireStudent, (_req, res)
 
 router.patch("/api/case/me/applications/:id", anySession, requireStudent, (_req, res) => {
   res.status(403).json({ error: "Ask your counselor to withdraw this application" });
+});
+
+// The student says yes or no to an offer. The counselor is told and replies to the university.
+router.post("/api/case/me/applications/:id/answer", anySession, requireStudent, async (req, res) => {
+  try {
+    const answer = req.body?.answer ?? null;
+    const { application, already } = await answerOffer({ userId: req.user.id, id: req.params.id, answer });
+    if (!already) {
+      const lead = await leadForStudent(req.user.id);
+      const who = [lead?.first_name, lead?.last_name].filter(Boolean).join(" ") || "A student";
+      const offer = [application.course_name, application.university_name].filter(Boolean).join(" at ") || "an offer";
+      await notifyStaffAboutStudent(req.user.id, lead, {
+        title: answer === "accept" ? "Student wants to accept an offer" : answer === "decline" ? "Student wants to decline an offer" : "Student took back an offer answer",
+        message: who + " · " + offer + (answer ? ". Reply to the university, then record the outcome." : ". Wait for the new answer."),
+        counselorUrl: "/counselor/applications",
+      }).catch((error) => appLog.error("[offer] staff notify failed:", error));
+    }
+    const { counselor_comments, notes, university_reference, ...visible } = application;
+    res.json({ ok: true, application: visible });
+  } catch (error) {
+    if (error.httpStatus) return res.status(error.httpStatus).json({ error: clientMessage(error) });
+    failRequest(res, 500, "save", error);
+  }
 });
 
 router.post("/api/case/me/shortlists/:id/decision", anySession, requireStudent, async (req, res) => {

@@ -1,6 +1,6 @@
 import { applicationField } from "@shared/applicationFields.mjs";
 import { replyLabel } from "@shared/documentDue.mjs";
-import { activeApplication, applicationFilter, STATUS_INFO } from "@shared/applicationJourney";
+import { activeApplication, applicationFilter, STATUS_INFO, offerAnswerText } from "@shared/applicationJourney";
 import { useAuth } from "@admin/context/AuthContext";
 import { buildTimeline, decisionNeedsReason, statusInfo } from "@shared/applicationJourney";
 import { useMemo, useState } from "react";
@@ -98,7 +98,7 @@ export default function Applications() {
           <Card key={app.id} className="p-5">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <p className="font-semibold">{app.university_name} — {app.course_name} {app.status === "offer_received" && replyLabel(app.reply_by)}</p>
+                <p className="font-semibold">{app.university_name} — {app.course_name} {app.status === "offer_received" && [replyLabel(app.reply_by), offerAnswerText(app)].filter(Boolean).join(" · ")}</p>
                 <p className="text-sm text-slate-500">{personName(store.leads, app.user_id)} · Counselor: <span className="font-medium text-slate-700">{counselorOf(app)}</span> · {app.country} {app.intake_term && `· ${app.intake_term}`}</p>
                 {app.created_at && <p className="text-xs text-slate-400">{format(new Date(app.created_at), "PP p")}</p>}
               </div>

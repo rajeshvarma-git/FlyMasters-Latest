@@ -4,8 +4,10 @@ import { ChevronLeft } from 'lucide-react';
 import { LoadFailure } from '@shared/ScreenState';
 import { useAuth } from '@student/hooks/useAuth';
 import { supabase } from '@student/integrations/supabase/client';
-import { useCounselor } from '../../../redesign/summary';
-import { Chip, Empty, Loading, Pair, Screen, Steps, shortDate, type StepItem, type Tone } from '../../../redesign/ui';
+import { useToast } from '@student/hooks/use-toast';
+import { answerOffer } from '@student/lib/shortlistDecisions';
+import { useCounselor, useSummary } from '../../../redesign/summary';
+import { Chip, Empty, Loading, Pair, Screen, Sheet, Steps, shortDate, type StepItem, type Tone } from '../../../redesign/ui';
 import {
   buildTimeline,
   journeyStepIndex,
@@ -42,6 +44,8 @@ type Application = {
   started_by?: string | null;
   submitted_at?: string | null;
   status_changed_at?: string | null;
+  student_offer_answer?: string | null;
+  student_offer_answered_at?: string | null;
 };
 
 const notSuccessful = ['rejected', 'withdrawn'];
@@ -78,7 +82,11 @@ const statusText = (status: string) => shortStatus[status] || statusInfo(status)
 export function StudentApplications() {
   const { user } = useAuth();
   const { who, Who } = useCounselor();
+  const { reload } = useSummary();
+  const { toast } = useToast();
   const location = useLocation();
+  const [asking, setAsking] = useState<{ app: Application; answer: 'accept' | 'decline' } | null>(null);
+  const [saving, setSaving] = useState(false);
   const [applications, setApplications] = useState<Application[]>([]);
   const [events, setEvents] = useState<JourneyEvent[]>([]);
   const [loading, setLoading] = useState(true);
@@ -133,6 +141,32 @@ export function StudentApplications() {
   const needed = (app: Application) => neededFor(app).length > 0 && <div className="st-between" style={{ flexWrap: 'wrap' }}>
     <span className="fm-help">Still needed: {neededFor(app).join(', ')}</span><Link className="st-link" to="/student/documents">Upload</Link></div>;
 
+  async function answer(app: Application, value: 'accept' | 'decline' | null) {
+    if (saving) return;
+    setSaving(true);
+    try {
+      await answerOffer(app.id, value);
+      toast({ title: value ? Who + ' has your answer' : 'Your answer was taken back' });
+      setAsking(null);
+    } catch (error) {
+      toast({ title: 'Not saved', description: error instanceof Error ? error.message : 'Please try again.', variant: 'destructive' });
+    } finally {
+      await load(true);
+      reload();
+      setSaving(false);
+    }
+  }
+  /** Yes or no, or the answer already given. */
+  const offerAnswer = (app: Application) => app.student_offer_answer ? <>
+    <p className="st-note" data-tone={app.student_offer_answer === 'accept' ? 'success' : undefined}>You said {app.student_offer_answer === 'accept' ? 'yes' : 'no'} on {shortDate(app.student_offer_answered_at)}. {Who} replies to the university for you.</p>
+    {talk(app, 'Talk to ' + who, true)}
+    <button type="button" className="st-link" disabled={saving} onClick={() => void answer(app, null)}>Change my answer</button>
+  </> : <>
+    <button type="button" className="st-btn" disabled={saving} onClick={() => setAsking({ app, answer: 'accept' })}>Accept offer</button>
+    <button type="button" className="st-btn st-line" disabled={saving} onClick={() => setAsking({ app, answer: 'decline' })}>Decline offer</button>
+    {talk(app, 'Talk to ' + who, true)}
+  </>;
+
   const detail = (app: Application) => {
     const next = nextAction(app, latestFor(app));
     const timeline = timelines.get(app.id) || [];
@@ -150,10 +184,10 @@ export function StudentApplications() {
       </div>}
       {!offer && app.status !== 'withdrawn' && <Steps items={applicationSteps(app, events)} label="Application progress"/>}
       {!offer && (app.intake_term || app.application_deadline) && <p className="fm-help">{[starts(app), shortDate(app.application_deadline) && 'Apply by ' + shortDate(app.application_deadline)].filter(Boolean).join('. ')}</p>}
-      <p>{offer ? 'Read your offer letter first. ' + Who + ' will explain the conditions and reply to the university with you.' : next?.text || statusInfo(app.status).summary}</p>
+      <p>{offer ? 'Read your offer letter first. ' + Who + ' can explain the conditions.' : next?.text || statusInfo(app.status).summary}</p>
       {['offer_accepted', 'enrolled'].includes(app.status) && <p className="fm-help">Visa tracking is coming soon.</p>}
       {needed(app)}
-      {talk(app, 'Talk to ' + who, !offer)}
+      {offer ? offerAnswer(app) : talk(app, 'Talk to ' + who, true)}
       {timeline.length > 0 && <details className="st-more"><summary className="st-link">All updates</summary>
         <ol className="st-list" data-testid="application-timeline">{timeline.map((item) => <li key={item.id} className="st-item"><span className="st-grow st-tight"><span className="st-strong">{item.title}</span>
           {item.detail && <span className="fm-help">{item.detail}</span>}<span className="fm-help">{[shortDate(item.at), item.actorName].filter(Boolean).join(', ')}</span></span></li>)}</ol></details>}
@@ -175,10 +209,15 @@ export function StudentApplications() {
           <div className="st-tight"><h2>{courseName(app)}</h2><p>{app.university_name || 'University'}</p><p className="fm-help">{[place(app), starts(app)].filter(Boolean).join('. ')}</p></div>
           {waiting(app) && app.status !== 'offer_received' ? <Steps items={applicationSteps(app, events)} label="Application progress"/> : <Chip tone={toneOf(app.status)}>{statusText(app.status)}</Chip>}
           {needed(app)}
-          <Link className={'st-btn' + (app.status === 'offer_received' ? '' : ' st-soft')} to={link(app)}>{app.status === 'offer_received' ? 'See my offer' : 'See details'}</Link>
+          <Link className={'st-btn' + (app.status === 'offer_received' && !app.student_offer_answer ? '' : ' st-soft')} to={link(app)}>{app.status === 'offer_received' ? (app.student_offer_answer ? 'See my answer' : 'See my offer') : 'See details'}</Link>
         </article>)}</div>
       </div>
     </Screen></div>
     {chosen && <div className="st-only-phone"><section className="st-screen"><Link className="st-link st-back" to="/student/applications"><ChevronLeft size={18} aria-hidden/>Applications</Link>{detail(chosen)}</section></div>}
+    <Sheet open={!!asking} onClose={() => setAsking(null)} title={asking?.answer === 'decline' ? 'Decline this offer?' : 'Accept this offer?'} sub={asking ? [courseName(asking.app), asking.app.university_name].filter(Boolean).join(', ') : undefined}>
+      <p>{Who} gets your answer now and replies to the university. You can change it until then.</p>
+      <button type="button" className="st-btn" disabled={saving} onClick={() => asking && void answer(asking.app, asking.answer)}>{asking?.answer === 'decline' ? 'Yes, decline' : 'Yes, accept'}</button>
+      <button type="button" className="st-btn st-line" disabled={saving} onClick={() => setAsking(null)}>Not now</button>
+    </Sheet>
   </>;
 }

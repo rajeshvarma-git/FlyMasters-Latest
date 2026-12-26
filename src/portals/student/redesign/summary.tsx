@@ -9,7 +9,7 @@ import {documentRows} from './documentRows.mjs';
 import {nextStep,type Step} from './Journey';
 import {plural,type StepItem} from './ui';
 
-type App={id:string;status:string;university_name?:string|null;reply_by?:string|null};
+type App={id:string;status:string;university_name?:string|null;reply_by?:string|null;student_offer_answer?:string|null};
 export type Summary={
   step:Step; apps:App[]; choices:number; suggestions:number; toUpload:number; required:number; approved:number;
   planReady:boolean; counselor:string;
@@ -30,6 +30,7 @@ export function journeyStages(s:Summary):StepItem[]{
   const open=s.apps.filter(app=>!closed.includes(app.status));
   const count=(list:string[])=>open.filter(app=>list.includes(app.status)).length;
   const preparing=count(applying),waiting=count(['submitted_to_university','waitlisted']),offers=count(['offer_received']),accepted=count(['offer_accepted','enrolled']);
+  const toAnswer=open.filter(app=>app.status==='offer_received'&&!app.student_offer_answer).length;
   const applications=[offers+accepted && plural(offers+accepted,'offer'),waiting && waiting+' waiting',preparing && preparing+' being prepared'].filter(Boolean).join(', ');
   const listText=[s.choices && plural(s.choices,'choice'),s.suggestions && plural(s.suggestions,'new suggestion')].filter(Boolean).join(', ');
   return [
@@ -39,7 +40,7 @@ export function journeyStages(s:Summary):StepItem[]{
       sub:s.toUpload?s.toUpload+' to upload':s.required?(s.approved>=s.required?'All approved':s.approved+' of '+s.required+' approved'):'Your counselor will tell you which',to:'/student/documents'},
     {state:!open.length?'next':preparing||waiting||offers?'now':'done',title:'Applications',sub:applications||'Your counselor applies for you',to:'/student/applications'},
     {state:offers?'now':accepted&&!preparing&&!waiting?'done':'next',title:'Offer and visa',
-      sub:offers?plural(offers,'offer')+' to review':accepted?'Offer accepted. Visa tracking is coming soon':'Opens after your first offer',to:offers||accepted?'/student/applications':undefined},
+      sub:toAnswer?plural(toAnswer,'offer')+' to answer':offers?'Answered. Your counselor replies':accepted?'Offer accepted. Visa tracking is coming soon':'Opens after your first offer',to:offers||accepted?'/student/applications':undefined},
   ];
 }
 
@@ -47,7 +48,7 @@ async function read(user:{id:string;email?:string|null}):Promise<Summary>{
   const [choices,saved,apps,lead,profile,assigned,requests,documents]=await Promise.all([
     supabase.from('university_shortlists').select('*'),
     supabase.from('user_favorites').select('*').eq('user_id',user.id),
-    supabase.from('applications').select('id, university_name, status, reply_by').eq('user_id',user.id),
+    supabase.from('applications').select('id, university_name, status, reply_by, student_offer_answer').eq('user_id',user.id),
     supabase.from('student_leads').select('*').eq('user_id',user.id).maybeSingle(),
     supabase.from('profiles').select('*').eq('user_id',user.id).maybeSingle(),
     fetchAssignedChecklists().catch(()=>null),

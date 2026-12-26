@@ -158,6 +158,7 @@ export function actorLabel(role: string | null | undefined, name?: string | null
 
 export function eventTitle(event: JourneyEvent): string {
   if (event.event_type === 'started') return 'Application started by your counselor';
+  if (event.event_type === 'offer_answer') return event.notes === 'accept' ? 'Student said yes to the offer' : event.notes === 'decline' ? 'Student said no to the offer' : 'Student took back the answer';
   if (event.event_type === 'note' || event.status === event.from_status) return 'Note from your counselor';
   return statusInfo(event.status).label;
 }
@@ -175,8 +176,8 @@ export function buildTimeline(
   const items: TimelineItem[] = mine.map((e) => ({
     id: e.id,
     at: e.updated_at || e.created_at || null,
-    title: viewer === 'staff' && e.event_type === 'started' ? 'Application started' : eventTitle(e),
-    detail: [opts.forStudent ? "" : e.notes, e.next_action_required ? `Next: ${e.next_action_required}` : '', e.documents_required?.length ? `Needed: ${e.documents_required.join(', ')}` : '']
+    title: viewer === 'staff' && e.event_type === 'started' ? 'Application started' : viewer === 'student' ? eventTitle(e).replace(/^Student (said|took)/, 'You $1').replace('the answer', 'your answer') : eventTitle(e),
+    detail: [opts.forStudent || e.event_type === 'offer_answer' ? "" : e.notes, e.next_action_required ? `Next: ${e.next_action_required}` : '', e.documents_required?.length ? `Needed: ${e.documents_required.join(', ')}` : '']
       .filter(Boolean).join(' - '),
     phase: statusInfo(e.status).phase,
     actorRole: (['student', 'counselor', 'admin', 'system'].includes(String(e.updated_by_role)) ? e.updated_by_role : 'system') as JourneyActorRole,
@@ -198,6 +199,12 @@ export function buildTimeline(
     });
   }
   return items.sort((a, b) => String(a.at || '').localeCompare(String(b.at || '')));
+}
+
+/** What the student answered to the offer that is open now, for staff lists. */
+export function offerAnswerText(app: { status?: string | null; student_offer_answer?: string | null }): string {
+  if (app.status !== 'offer_received') return '';
+  return app.student_offer_answer === 'accept' ? 'Student says yes' : app.student_offer_answer === 'decline' ? 'Student says no' : 'Student has not answered';
 }
 
 /** The one sentence about what happens next, and who does it. */

@@ -311,11 +311,18 @@ router.put(["/api/document-setup/students/:id/document-upload-authorization", "/
 });
 
 /** Tell named students a document is needed: bell + their chat (which reaches WhatsApp). */
-async function notifyTargeted(row, students) {
+export async function notifyTargeted(row, students) {
   if (row.staff_only || row.is_active === false) return;
   const now = new Date().toISOString();
   const portalUrl = String(process.env.PUBLIC_APP_URL || "").trim().replace(/\/$/, "");
+  // A student who already sent this document, or has it approved, is not asked again.
+  const { rows: sent } = await pool.query(`SELECT DISTINCT data->>'user_id' AS id FROM app_records WHERE table_name='documents'
+    AND data->>'user_id'=ANY($1::text[]) AND lower(trim(data->>'document_type'))=lower(trim($2))
+    AND coalesce(data->>'archived','false')<>'true' AND lower(coalesce(data->>'status','')) IN ('approved','accepted','verified','pending','uploaded','under_review')`,
+    [students.map(student => String(student.id)), String(row.document_type || "")]);
+  const done = new Set(sent.map(item => item.id));
   for (const student of students) {
+    if (done.has(String(student.id))) continue;
     await inboxNotification({
       id: crypto.randomUUID(),
       user_id: student.id,

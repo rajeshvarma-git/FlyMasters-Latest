@@ -125,6 +125,8 @@ export function applyApplicationStatus(application, status, { comments = "", act
     status,
     counselor_comments: comments,
     reply_by: status === "offer_received" ? application.reply_by ?? null : null,
+    // An answer belongs to one offer. A new offer starts without one.
+    ...(status === "offer_received" && application.status !== status ? { student_offer_answer: null, student_offer_answered_at: null } : {}),
     reviewed_by: actor?.id ? String(actor.id) : application.reviewed_by || null,
     reviewed_at: at,
     status_changed_at: status === application.status ? application.status_changed_at || at : at,
