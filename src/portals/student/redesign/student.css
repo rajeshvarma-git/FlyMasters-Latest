@@ -437,3 +437,27 @@ body:has(.fm) .st-toast button{top:50%;translate:0 -50%;right:6px;display:grid;p
 .fm .st-quick{translate:0 var(--aside,0px)}
 @media (prefers-reduced-motion:no-preference){.fm .st-quick:not([data-sliding]){transition:translate .22s ease,transform .12s ease}}
 .fm .st-quick[data-sliding]{transition:none;transform:scale(1.06)}
+
+/* The first-time guide: one part of the page is lit, and a card says what it is and why it is there. */
+.st-guide-shade{position:fixed;inset:0;z-index:92;overflow:hidden}
+.st-guide-shade:not([data-lit]){background:rgba(9,17,30,.66)}
+.st-guide-light{position:absolute;border-radius:20px;box-shadow:0 0 0 3px #fff,0 0 0 200vmax rgba(9,17,30,.66)}
+.fm.st-guide{position:fixed;z-index:93;left:var(--gutter);right:var(--gutter);min-height:0;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;margin:0 auto;max-width:440px;display:flex;flex-direction:column;gap:12px;padding:10px 18px 18px;border-radius:20px;background:var(--surface);box-shadow:0 18px 48px rgba(9,17,30,.35)}
+.fm.st-guide>*{flex:none}
+.fm.st-guide[data-place=bottom]{bottom:calc(12px + env(safe-area-inset-bottom))}
+.fm.st-guide[data-place=top]{top:calc(12px + env(safe-area-inset-top))}
+.fm.st-guide[data-place=middle]{top:50%;translate:0 -50%}
+.fm.st-guide h2{font-size:20px;font-weight:800}
+.fm .st-guide-icon{display:grid;place-items:center;width:44px;height:44px;flex:none;border-radius:50%;background:var(--ink);color:#fff}
+.fm .st-guide-why{padding:10px 12px;border-radius:var(--radius);background:var(--blue-tint);color:#143E8A;font-size:14px}
+.fm .st-guide-menu{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+@media (min-width:900px){.fm.st-guide:not([data-place=middle]){left:auto;right:24px;width:440px}}
+.fm .st-guide-menu span{display:grid;justify-items:center;gap:4px;padding:8px 2px;border-radius:var(--radius);font-size:12px;font-weight:700;color:var(--muted-ink)}
+.fm .st-guide-menu [data-on]{background:var(--ink);color:#fff}
+.fm .st-guide-go{display:flex;gap:8px}
+.fm .st-guide-go .st-btn{flex:1}
+@media (prefers-reduced-motion:no-preference){
+  .st-guide-light{transition:left .26s ease,top .26s ease,width .26s ease,height .26s ease}
+  .fm.st-guide{animation:st-appear .2s ease-out}
+}
+@media (max-height:480px){.fm .st-guide-menu{display:none}.fm.st-guide{gap:8px;padding-bottom:12px}}
