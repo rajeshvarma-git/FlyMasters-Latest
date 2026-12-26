@@ -1239,7 +1239,9 @@ async function applyLeadPatch(id, patch, assignmentLead = null, client = pool) {
   }
 
   if (isUuid(id)) {
-    const keys = Object.keys(patch).filter((key) => key !== "preferred_countries" || Array.isArray(patch.preferred_countries));
+    // The cold-lead details live only in the JSON record. student_leads has no columns for them.
+    const keys = Object.keys(patch).filter((key) => !["cooled_at", "cooled_reason"].includes(key)
+      && (key !== "preferred_countries" || Array.isArray(patch.preferred_countries)));
     if (keys.length) {
       const sets = keys.map((key, index) => `${key} = $${index + 2}`);
       const values = keys.map((key) =>
@@ -5092,7 +5094,7 @@ async function autoAssignTelecallers(req={user:{id:"system",role:"system"}}) {
   return assigned;
 }
 
-async function coolStaleLeads(startedAt) {
+export async function coolStaleLeads(startedAt) {
   if (COLD_AFTER_DAYS <= 0) return 0;
   const leads = await jsonTable("student_leads");
   const cutoffHours = COLD_AFTER_DAYS * 24;
