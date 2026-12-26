@@ -38,7 +38,7 @@ export function PWAInstallPrompt() {
         <div className="flex items-start justify-between">
           <div className="flex items-center gap-3">
             <img
-              src="/icon-192.png"
+              src="/logo-mark.png"
               alt="Fly Masters"
               className="h-10 w-10 rounded-xl object-cover shadow-sm"
             />

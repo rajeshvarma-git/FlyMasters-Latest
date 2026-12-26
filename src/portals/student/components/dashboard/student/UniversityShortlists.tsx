@@ -154,18 +154,6 @@ export function UniversityShortlists() {
   }, [shortlists, saved]);
 
   const universityOf = (item: Item) => item.kind === 'saved' ? item.uni.id : String(item.row.university_id || '');
-  const groups = useMemo(() => {
-    const mine: Item[] = [], suggested: Item[] = [], declined: Item[] = [];
-    for (const item of items) {
-      const state = item.kind === 'saved' ? 'pending' : decisionOf(item.row);
-      if (state === 'declined') declined.push(item);
-      else if (item.kind === 'saved' || item.row.source === 'student' || state !== 'pending') mine.push(item);
-      else suggested.push(item);
-    }
-    const place = (item: Item) => { const at = order.indexOf(universityOf(item)); return at < 0 ? order.length : at; };
-    return { mine: mine.sort((x, y) => place(x) - place(y)), suggested, declined };
-  }, [items, order]);
-
   const applicationFor = (row: ShortlistRow) => {
     const linked = applications.find((app) =>
       (row.application_id && app.id === row.application_id)
@@ -178,6 +166,21 @@ export function UniversityShortlists() {
     const matches = applications.filter((app) => String(app.university_id || '') === String(row.university_id));
     return matches.length === 1 ? matches[0] : null;
   };
+
+  const isOver = (item: Item) => item.kind === 'shortlist' && ['rejected', 'withdrawn'].includes(applicationFor(item.row)?.status || item.row.application_status || '');
+  const groups = useMemo(() => {
+    const mine: Item[] = [], suggested: Item[] = [], declined: Item[] = [];
+    for (const item of items) {
+      const state = item.kind === 'saved' ? 'pending' : decisionOf(item.row);
+      if (state === 'declined') declined.push(item);
+      else if (item.kind === 'saved' || item.row.source === 'student' || state !== 'pending') mine.push(item);
+      else suggested.push(item);
+    }
+    const place = (item: Item) => { const at = order.indexOf(universityOf(item)); return at < 0 ? order.length : at; };
+    // A choice whose application is over no longer needs a rank.
+    const mineSorted = mine.sort((x, y) => Number(isOver(x)) - Number(isOver(y)) || place(x) - place(y));
+    return { mine: mineSorted, suggested, declined };
+  }, [items, order, applications]);
 
   const run = async (key: string, action: () => Promise<unknown>, done: string) => {
     setBusyKey(key);
@@ -234,7 +237,7 @@ export function UniversityShortlists() {
 
   // Moves one choice past its neighbour on this page. Choices that are not shown keep their place.
   const move = async (item: Item, delta: number) => {
-    const ranked = groups.mine.map(universityOf).filter((id) => order.includes(id));
+    const ranked = groups.mine.filter((item) => !isOver(item)).map(universityOf).filter((id) => order.includes(id));
     const from = universityOf(item), to = ranked[ranked.indexOf(from) + delta];
     if (!to || busyKey) return;
     const next = [...order];
@@ -254,7 +257,7 @@ export function UniversityShortlists() {
   const back = { to: '/student/universities', label: 'Courses' };
   if (failed && !items.length) return <Screen title="My list" back={back}><LoadFailure message="Your list could not be loaded." retry={() => void load()}/></Screen>;
 
-  function courseOf(item: Item) { return item.kind === 'saved' ? item.uni.course_name || '' : programTitle(item.row, catalog[item.row.id]); }
+  function courseOf(item: Item) { return item.kind === 'saved' ? item.uni.course_name || '' : programTitle(item.row, catalog[item.row.id]).split(' · ')[0].trim(); }
   const schoolOf = (item: Item) => item.kind === 'saved' ? item.uni.name : item.row.university_name || 'University';
   const placeOf = (item: Item) => item.kind === 'saved' ? [item.uni.city, item.uni.country].filter(Boolean).join(', ') : locationLine(item.row, catalog[item.row.id]);
   const titleOf = (item: Item) => courseOf(item) || schoolOf(item);
@@ -267,7 +270,7 @@ export function UniversityShortlists() {
     return { app, status, decision, waiting: !app && !status && decision === 'pending' };
   };
   const unasked = groups.mine.filter((item) => stateOf(item).waiting);
-  const ranked = groups.mine.filter((item) => order.includes(universityOf(item)));
+  const ranked = groups.mine.filter((item) => order.includes(universityOf(item)) && !isOver(item));
   const opened = items.find((item) => item.key === openKey);
   const names = [...new Set(groups.suggested.map(nameOfCounselor).filter(Boolean))];
   const suggestTitle = groups.suggested.every((item) => item.kind === 'shortlist' && item.row.source === 'ai') ? 'The AI advisor suggests' : (names.length === 1 ? names[0] : Who) + ' suggests';

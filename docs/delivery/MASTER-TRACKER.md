@@ -28,19 +28,19 @@
 | 0 | Monitoring and safety | Live. Backup still missing |
 | 1 | Branches and dates | Live. Old records without a branch wait for the backup |
 | 2 | Sign-in and sign-up | Live. Shiva tests sign-up of a converted lead |
-| 3 | Public website | Original site restored in #83. Three issues came back or remain: BUG-19, BUG-23, BUG-25 |
+| 3 | Public website | Live. Country pages, contact form and search fixed in #98 |
 | 4 | Documents and checklists | Live. Real country lists wait for Rajesh |
 | 5 | Applications | Live |
 | 9 | Staff admin and HR | Live. Real clicks by staff still to be tested |
 | 7 | Notifications and chat | Live. Sound and WhatsApp on real phones still to be tested |
-| 8 | Leads and calls | **Next** |
-| 6 | Universities | After step 8. Merging duplicates needs the backup |
-| 10 | Student screens | On hold until Shiva starts it |
+| 8 | Leads and calls | In review, #96. One change needed first |
+| 6 | Universities | **Next**, Codex. Merging duplicates needs the backup |
+| 10 | Student screens | Live in #97. Real phones and a new app build still to come |
 | 11 | Structure clean-up: split `core.mjs`, one portal kit, old branches | After launch |
 
 ## 3. Pull requests
 
-None open for code.
+#96, step 8, leads and calls. The student UI fixes found on live are in the pull request that carries this page.
 
 Merged since 23 Dec:
 
@@ -70,6 +70,8 @@ Merged since 23 Dec:
 | #93 | 577b2ad | Edit staff profiles and lead contact details |
 | #94 | this page | One tracker, issue list, test log and architecture page |
 | #95 | afa19ec | Step 9 part 2, staff admin fixes |
+| #97 | f04a173 | New student screens for phone and web, company logo |
+| #98 | 480f5e5 | Public website fixes. Tests no longer clash over database extensions |
 
 Earlier work: [tracker to 25 Dec](../archive/2026-12-delivery/master-tracker-to-2026-12-25.md) and [history](history.md).
 

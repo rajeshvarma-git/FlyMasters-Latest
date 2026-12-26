@@ -101,7 +101,9 @@ export function StudentUniversities(){
     const controller=new AbortController();
     setLoading(true);setFailed('');
     searchUniversities({...filters,field:''},offset,controller.signal).then(page=>{
-      setRows(old=>offset&&shown.current===query?[...old,...page.rows]:page.rows);
+      // Names that only look alike ignore the filters, so they are offered only when there are none.
+      const rows=page.similar&&(filters.country||filters.level)?[]:page.rows;
+      setRows(old=>offset&&shown.current===query?[...old,...rows]:rows);
       shown.current=query;
       setTotal(page.total);setMore(page.more);setSimilar(page.similar);setCurrency(page.currency);
       if(page.options)setOptions(page.options);
@@ -180,7 +182,7 @@ export function StudentUniversities(){
           <optgroup label="All countries">{[...new Set([...(draft.country?[draft.country]:[]),...known])].filter(name=>!preferred.includes(name)||!known.includes(name)).map(name=><option key={name}>{name}</option>)}</optgroup>
         </select></div>
       <Choices label="Level" value={draft.level} onChange={level=>setDraft({...draft,level})} options={[{value:'',label:'Any'},...[...new Set([...(draft.level?[draft.level]:[]),...options.levels])].map(value=>({value,label:levelName(value)}))]}/>
-      {draft.country&&draft.country===filters.country&&currency?<Choices label="Fee a year" value={draft.max_fee} onChange={max_fee=>setDraft({...draft,max_fee})}
+      {draft.country&&draft.country===filters.country&&currency?<Choices label="Fee" value={draft.max_fee} onChange={max_fee=>setDraft({...draft,max_fee})}
         options={[{value:'',label:'Any'},...steps.map(step=>({value:String(step),label:'Under '+currency+' '+step.toLocaleString('en')}))]}/>:<p className="fm-help">Choose a country and show its courses to filter by fee.</p>}
       <button type="button" className="st-btn" onClick={()=>{setSheet(false);change(draft);}}>Show courses</button>
       <button type="button" className="st-btn st-line" onClick={()=>{setSheet(false);change({country:'',level:'',max_fee:''});}}>Clear all</button>

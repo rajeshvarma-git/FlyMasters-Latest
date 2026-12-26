@@ -351,3 +351,9 @@ body:has(.fm-shell .fm-tabs) #fm-error-ref{bottom:calc(84px + env(safe-area-inse
 .fm .st-tile{align-self:flex-start;padding:12px 18px;border-radius:var(--radius);background:#fff}
 .fm .st-tile .st-logo{height:52px}
 @media (min-width:900px){.fm .st-side .st-brand{margin-bottom:16px}.fm .st-side .st-logo{height:44px}}
+@media (min-width:900px){
+  .fm .st-stack.st-only-wide{display:flex}
+  .fm .st-screen{max-width:1200px;margin-inline:auto}
+  .fm .st-screen[data-width=read]{max-width:824px}
+  .fm-chat-shell .st-chat{max-width:1000px;margin-inline:auto}
+}

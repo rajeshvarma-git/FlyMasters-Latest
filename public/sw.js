@@ -1,7 +1,8 @@
-const CACHE_NAME = 'flymasters-v1.2.3';
+const CACHE_NAME = 'flymasters-v1.2.4';
 const STATIC_ASSETS = [
   '/manifest.json',
   '/logo.png',
+  '/logo-mark.png',
   '/icon-192.png',
   '/icon-512.png',
   '/icon-maskable-192.png',
@@ -78,8 +79,8 @@ self.addEventListener('fetch', (event) => {
 self.addEventListener('push', (event) => {
   const options = {
     body: event.data ? event.data.text() : 'New notification from Fly Masters',
-    icon: '/icon-192.png',
-    badge: '/icon-192.png',
+    icon: '/logo-mark.png',
+    badge: '/logo-mark.png',
     vibrate: [100, 50, 100],
     data: {
       dateOfArrival: Date.now(),
@@ -89,12 +90,12 @@ self.addEventListener('push', (event) => {
       {
         action: 'explore',
         title: 'Open App',
-        icon: '/icon-192.png'
+        icon: '/logo-mark.png'
       },
       {
         action: 'close',
         title: 'Close',
-        icon: '/icon-192.png'
+        icon: '/logo-mark.png'
       }
     ]
   };

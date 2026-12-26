@@ -22,7 +22,7 @@ export function MobileHeader() {
       <div className="flex items-center justify-between px-4 py-3 max-w-full overflow-hidden">
         {/* Logo */}
         <div className="flex items-center gap-2">
-          <img src="/icon-192.png" alt="" className="w-8 h-8 rounded-full" />
+          <img src="/logo-mark.png" alt="" className="w-8 h-8 rounded-full" />
           <span className="font-bold text-lg">FlyMasters</span>
         </div>
 
