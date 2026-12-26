@@ -100,3 +100,7 @@ test("the approver is told which way a deleted student was informed", () => {
   assert.match(deletionMessage({ confirmed: false, channel: null }), /No confirmation was sent/);
   assert.match(deletionMessage({ confirmed: true }), /email sent/);
 });
+
+test("recent assignments on the dashboard never show a bare staff ID", () => {
+  assert.doesNotMatch(read("admin/Dashboard.tsx"), /person\.email : id \|\|/);
+});
