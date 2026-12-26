@@ -72,6 +72,15 @@ export function VerifiedStudentCaseChat({ onboarding }: StudentCaseChatProps) {
   const [intakeDone, setIntakeDone] = useState(false);
   const [sending, setSending] = useState(false);
   const [starter, setStarter] = useState('');
+  // The quick menu button stays above the message box, however tall it is.
+  const composer = useCallback((el: HTMLDivElement | null) => {
+    const root = document.documentElement;
+    watch.current?.disconnect();
+    if (!el) { root.style.removeProperty('--fm-low'); return; }
+    watch.current = new ResizeObserver(() => root.style.setProperty('--fm-low', el.offsetHeight + 'px'));
+    watch.current.observe(el);
+  }, []);
+  const watch = useRef<ResizeObserver | null>(null);
   const scroll=useChatScroll("student",messages.at(-1)?.id);
 
   const summary = useRef<string | null>(null);
@@ -185,7 +194,7 @@ export function VerifiedStudentCaseChat({ onboarding }: StudentCaseChatProps) {
       </div>
       {scroll.unseen && <button type="button" className="st-choice st-new" onClick={scroll.jump}>New messages ↓</button>}
       {/* Discard a draft if polling replaces the question or summary in another tab. */}
-      <div className="fm-chat-composer">
+      <div className="fm-chat-composer" ref={composer}>
         {requested && <CallReceipt/>}
         {intakeDone && !draft && !starter && !messages.some(m => m.sender_role === 'student') && <div className="st-choices st-starters" role="group" aria-label="Questions to start with">
           {STARTERS.map(text => <button key={text} type="button" className="st-choice" onClick={()=>setStarter(text)}>{text}</button>)}</div>}
