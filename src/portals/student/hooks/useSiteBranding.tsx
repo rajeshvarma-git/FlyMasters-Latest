@@ -11,7 +11,7 @@ export const useSiteBranding = () => {
   const [branding, setBranding] = useState<SiteBranding>({
     siteName: 'Fly Masters',
     siteDescription: 'AI based University & Course selection platform.',
-    logoUrl: '/icon-192.png'
+    logoUrl: '/logo-mark.png'
   });
   const [loading, setLoading] = useState(true);
 
@@ -32,7 +32,7 @@ export const useSiteBranding = () => {
         setBranding({
           siteName: data.title || 'Fly Masters',
           siteDescription: data.subtitle || 'AI based University & Course selection platform.',
-          logoUrl: data.image_url || '/icon-192.png'
+          logoUrl: data.image_url || '/logo-mark.png'
         });
       }
     } catch (error) {
