@@ -104,11 +104,11 @@ export default function CommsLog() {
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-100 text-left text-xs uppercase tracking-wide text-slate-500">
-                <th className="py-2 pr-4">When</th>
-                <th className="py-2 pr-4">Channel</th>
-                <th className="py-2 pr-4">To</th>
-                <th className="py-2 pr-4">Message</th>
-                <th className="py-2 pr-4">Outcome</th>
+                <th className="whitespace-nowrap py-2 pr-4">When</th>
+                <th className="whitespace-nowrap py-2 pr-4">Channel</th>
+                <th className="whitespace-nowrap py-2 pr-4">To</th>
+                <th className="whitespace-nowrap py-2 pr-4">Message</th>
+                <th className="whitespace-nowrap py-2 pr-4">Outcome</th>
               </tr>
             </thead>
             <tbody>

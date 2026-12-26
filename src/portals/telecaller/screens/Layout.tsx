@@ -1,10 +1,10 @@
 import { MobileMenu } from "@shared/MobileMenu";
 import { ScreenState, LoadFailure } from "@shared/ScreenState";
 import { ReleaseBadge, ReleaseGate } from "@shared/ReleaseUI";
-import { NavLink, Outlet } from "react-router-dom";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useEffect, useState } from "react";
 import {
-  Bell, CalendarDays, CheckCircle2, Clock, IndianRupee, LogOut, MessageCircle, PhoneCall, User,
+  Bell, CalendarDays, CheckCircle2, Clock, IndianRupee, LogOut, MessageCircle, MoreHorizontal, PhoneCall, User,
 } from "lucide-react";
 import { useAuth } from "@telecaller/context/AuthContext";
 import { displayName, initials, isConvertedStudent } from "@telecaller/lib/utils";
@@ -12,6 +12,7 @@ import { useStore, refreshStore } from "@telecaller/lib/store";
 import AlertCenter from "@shared/components/AlertCenter";
 import { useCaseUnread } from "@shared/lib/useCaseUnread";
 import { api } from "@telecaller/lib/api";
+import { phoneMenu } from "@telecaller/lib/phoneMenu";
 
 const work = [
   { to: "/queue", label: "My queue", icon: PhoneCall },
@@ -92,6 +93,13 @@ export default function Layout() {
     );
   };
 
+  // Phone bottom bar: four work pages, the rest under More. More closes when the page changes.
+  const phoneItems = phoneMenu(work, me);
+  const [moreOpen, setMoreOpen] = useState(false);
+  const { pathname } = useLocation();
+  useEffect(() => { setMoreOpen(false); }, [pathname]);
+  const moreActive = phoneItems.more.some((item) => pathname === item.to || pathname.startsWith(item.to + "/"));
+
   const [phone, setPhone] = useState(()=>window.matchMedia("(max-width: 767px)").matches);
   useEffect(()=>{
     const media=window.matchMedia("(max-width: 767px)");
@@ -146,30 +154,62 @@ export default function Layout() {
         </div>
       </main>
 
-      {/* Phones: one scrollable bar under the thumb, plus sign out. */}
-      <nav className="fixed bottom-0 left-0 right-0 z-30 flex overflow-x-auto border-t border-slate-200 bg-white md:hidden">
-        {all.map((item) => {
+      {/* Phones: four work pages and More. Every other page, and Sign out, is inside More. */}
+      {moreOpen && <div className="fixed inset-0 z-20 md:hidden" aria-hidden="true" onClick={() => setMoreOpen(false)} />}
+      <nav aria-label="Main menu" className="fixed bottom-0 left-0 right-0 z-30 grid grid-cols-5 border-t border-slate-200 bg-white md:hidden">
+        {phoneItems.bar.map((item) => {
           const b = badge(item.label);
           return (
             <NavLink
               key={item.to}
               to={item.to}
+              onClick={() => setMoreOpen(false)}
               className={({ isActive }) =>
-                `relative flex min-w-[76px] flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-semibold ${
+                `relative flex min-w-0 flex-col items-center gap-1 whitespace-nowrap px-0.5 py-2.5 text-[11px] font-semibold tracking-tight ${
                   isActive ? "text-sky-600" : "text-slate-500"
                 }`
               }
             >
               <item.icon className="h-5 w-5" />
-              {item.label}<ReleaseBadge portal="telecaller" route={item.to}/>
+              {item.label}
               {b && <span className={`absolute right-3 top-1 rounded-full ${b.tone} px-1 text-[9px] font-bold text-white`}>{b.n}</span>}
             </NavLink>
           );
         })}
-        <button onClick={signOut} className="flex min-w-[76px] flex-1 flex-col items-center gap-1 py-2.5 text-[11px] font-semibold text-slate-500">
-          <LogOut className="h-5 w-5" />
-          Sign out
+        <button
+          type="button"
+          aria-expanded={moreOpen} aria-controls="telecaller-more"
+          onClick={() => setMoreOpen((value) => !value)}
+          className={`flex min-w-0 flex-col items-center gap-1 whitespace-nowrap px-0.5 py-2.5 text-[11px] font-semibold tracking-tight ${
+            moreOpen || moreActive ? "text-sky-600" : "text-slate-500"
+          }`}
+        >
+          <MoreHorizontal className="h-5 w-5" />
+          More
         </button>
+        {moreOpen && (
+          <div id="telecaller-more" data-more-menu className="absolute bottom-full right-2 mb-2 w-56 rounded-xl border border-slate-200 bg-white p-1 shadow-lg">
+            {phoneItems.more.map((item) => (
+              <NavLink
+                key={item.to}
+                to={item.to}
+                onClick={() => setMoreOpen(false)}
+                className={({ isActive }) =>
+                  `flex min-h-[44px] items-center gap-3 whitespace-nowrap rounded-lg px-3 text-sm font-medium ${
+                    isActive ? "bg-sky-50 text-sky-700" : "text-slate-700"
+                  }`
+                }
+              >
+                <item.icon className="h-5 w-5 shrink-0" />
+                <span>{item.label}<ReleaseBadge portal="telecaller" route={item.to}/></span>
+              </NavLink>
+            ))}
+            <button type="button" onClick={signOut} className="flex min-h-[44px] w-full items-center gap-3 whitespace-nowrap rounded-lg border-t border-slate-100 px-3 text-sm font-medium text-slate-700">
+              <LogOut className="h-5 w-5 shrink-0" />
+              Sign out
+            </button>
+          </div>
+        )}
       </nav>
     </div>
   );

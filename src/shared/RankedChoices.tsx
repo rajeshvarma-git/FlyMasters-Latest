@@ -28,8 +28,8 @@ function ChoicePanel({ leadId, request, collapsed }: Props) {
   return (
     <section className="my-3 rounded-lg border border-slate-200 p-3 text-sm">
       <div className="flex items-center justify-between gap-2">
-        <h3 className="font-semibold">Student’s university preferences</h3>
-        <button type="button" className="text-xs font-medium text-sky-700"
+        <h3 className="min-w-0 font-semibold">Student’s university preferences</h3>
+        <button type="button" className="shrink-0 whitespace-nowrap text-xs font-medium text-sky-700"
           onClick={() => open ? setReload(n => n + 1) : setOpen(true)}>
           {!open ? "Show ranking" : failed ? "Retry" : "Refresh"}
         </button>
