@@ -1,3 +1,5 @@
+> **Closed on 26 Dec 2026.** Kept for history. Current: [tracker](MASTER-TRACKER.md) · [issues](ISSUES.md) · [test log](TEST-LOG.md) · [architecture](../ARCHITECTURE.md).
+
 # FlyMasters feature status
 
 - **live** — Works within current permissions and switches. QA may still be pending.

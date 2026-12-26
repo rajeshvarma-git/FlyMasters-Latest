@@ -1,3 +1,5 @@
+> **Closed on 26 Dec 2026.** Kept for history. Current: [tracker](MASTER-TRACKER.md) · [issues](ISSUES.md) · [test log](TEST-LOG.md) · [architecture](../ARCHITECTURE.md).
+
 # Change history
 
 Through [794d9d9](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/794d9d92273ebccc7dd1e43f8bf3768765636ba3) · compared with [main 648c4b6](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/648c4b6e6250cf3a50cab9abc0b3826b4b9bd881) · 654 commits · 81 distinct PR numbers in commit titles.

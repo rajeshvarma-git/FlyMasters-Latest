@@ -1,20 +1,20 @@
-## Scope and behavior
+## What changes for people
 
-- Requirement or decision ID, reason and affected journey
-- Previous behavior → new behavior
-- Screens, API, records, role permissions and downstream portals
-- Revision tested, comparison base and rollback considerations
+<!-- Issue numbers, who is affected, before and after. General words only for access or security issues: this repository is public. -->
 
-## Evidence
+## Tested
 
-- Automated checks and pass, fail and skip counts
-- Sender and recipient after refresh, permission denial, failure and retry
-- Browser and device results, provider evidence and remaining blockers
-- Client decision or pending acceptance, with date and version
+<!-- Automated: passed, failed, skipped. Browser: which roles and branches. Not tested: say so. -->
 
-## Continuity
+## Found, not fixed
 
-- [ ] Updated affected [workflow diagrams](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/fix/student-atomic-intake/docs/delivery/client-guide.md), task and acceptance rows, and both checklists where evidence changed
-- [ ] Appended dated evidence, measured effort if available, and the next pass condition
-- [ ] Refreshed the Git history index for the implementation revision and reviewed the diff
-- [ ] Removed secrets, personal data and private screenshots
+<!-- Anything else you noticed. The Lead adds it to the issue list. -->
+
+## Check
+
+- [ ] One step only, from the latest `main`
+- [ ] A test fails without this change and passes with it
+- [ ] Two branches that are not Head Office, and every role it touches
+- [ ] Full suite with zero skipped, type check, both builds
+- [ ] No edits in `docs/delivery`, no secrets, no personal data
+- [ ] Database change: none, or described above with how to undo it
