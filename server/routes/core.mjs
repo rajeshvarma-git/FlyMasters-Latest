@@ -803,6 +803,15 @@ async function notifyFormerOwners(groups) {
   }
 }
 
+/** The person's name for a record others will read, or their email when no name is saved. */
+async function staffFullName(db, user) {
+  const { rows } = await db.query(`SELECT coalesce(
+      nullif(trim(concat_ws(' ',u.user_metadata->>'first_name',u.user_metadata->>'last_name')),''),
+      (SELECT nullif(trim(p.data->>'full_name'),'') FROM app_records p WHERE p.table_name='profiles' AND p.data->>'user_id'=u.id::text LIMIT 1),
+      u.email) AS name FROM auth_users u WHERE u.id::text=$1`, [String(user.id)]);
+  return rows[0]?.name || user.email;
+}
+
 async function syncOwnershipOnAssignment(before, after, { req, reason, batch = false, formerOwners, counselorNotified = false } = {}) {
   if (!before || !after) return;
   const counselorChanged =
@@ -4301,7 +4310,7 @@ async function submitTransfer(req,res,sourceId) {
       await checkedStaff(db,to.id,[to.role],destination);
       const row={id,status:"pending",kind:plan.kind,from_id:from.id,from_name:from.name,to_id:to.id,to_name:to.name,
         source,destination,source_name:branches.find(b=>b.id===source).name,destination_name:branches.find(b=>b.id===destination).name,
-        lead_ids,count:lead_ids.length,reason:plan.reason,requested_by:req.user.id,requested_by_name:req.user.email};
+        lead_ids,count:lead_ids.length,reason:plan.reason,requested_by:req.user.id,requested_by_name:await staffFullName(db,req.user)};
       await jsonUpsert("transfer_requests",row,{client:db});
       await auditOn(db,req,"transfer.request","transfer_requests",id,row);
       if(req.user.role===ROLES.SUPER_ADMIN){

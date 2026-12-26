@@ -63,6 +63,7 @@ One row for each test run, newest first. Only the Lead edits it. Details are in 
 | Full journey, new lead to offer, Hyderabad (student accepts) and Vizag (student declines) | Passed. The counselor sees both answers |
 | 91 issues marked "Fixed, on live" | 61 pass, 2 failed (BUG-116, BUG-33, both corrected), 10 need live services or a phone, 18 not checked |
 | New faults | BUG-153 to BUG-162 |
+| Second pass, `c78ad3a` | 91 issues: 76 pass, 1 fail (BUG-96, corrected), 9 need live services or a phone, 5 not checked (BUG-58, 79, 109, 147, 148) |
 
 ## Still to run
 

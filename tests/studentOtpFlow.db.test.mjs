@@ -668,7 +668,7 @@ test(
           await call('/api/case/lead/'+id+'/messages',{message:'QA earlier message'});
           const prior=await call('/api/case/lead/'+id);
           token=null;
-          const signup=(mobile)=>call("/__auth",{action:"signup",email,password,user_metadata:{phone:mobile}},mobile===phone?200:409);
+          const signup=(mobile)=>call("/__auth",{action:"signup",email,password,user_metadata:{phone:mobile},home_city:'QA Town'},mobile===phone?200:409);
 
           await signup('+919900001122');
           const made=await signup(phone);
@@ -691,6 +691,9 @@ test(
           await call(wa+"verify-otp",{phone_number:phone,code});
           const saved=await read();
           assert.equal(saved.data.user_id,made.session.user.id);
+          // BUG-159: the city given at sign-up reaches the lead staff made, and is not asked again.
+          assert.equal(saved.data.home_city,'QA Town');
+          assert.equal(made.session.user.user_metadata.pending_city,undefined);
           assert.equal(saved.branch_id,branch);
           assert.ok([advisor.id,advisor.counselorId].includes(saved.data.assigned_counselor_id));
           const uid=made.session.user.id;
@@ -701,7 +704,7 @@ test(
             assert.ok(beforeReload.rows.some(r=>r.table_name===table),table);
           const stale=await pool.query("SELECT table_name FROM app_records WHERE data->>'student_id'=$1 OR data->>'user_id'=$1 OR data->>'student_user_id'=$1",[old]);
           assert.deepEqual(stale.rows,[]);
-          const answers={home_city:'Hyderabad',country:'UK',target_degree:'Masters',budget:'INR 20 lakhs',
+          const answers={country:'UK',target_degree:'Masters',budget:'INR 20 lakhs',
             field:'Computer Science',intake:'September 2027',qualification:'BTech',score:'80%',
             completion_year:'2025',english_test:'Not sure',confirm:'Confirm'};
           for(let step=0;step<14;step++){

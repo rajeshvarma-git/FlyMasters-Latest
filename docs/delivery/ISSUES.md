@@ -1,19 +1,19 @@
 # Issues
 
-Every known issue, once. Updated 26 Dec 2026 against main `a397669` (#114).
+Every known issue, once. Updated 26 Dec 2026 against main `27b6742` (#118).
 
 Only the Lead (Claude) edits this file. Everyone else reports an issue in chat or in the pull request. Access and security issues are described in general words here, because this repository is public.
 
 | Status | Meaning | All | Blocker or High |
 |---|---|---|---|
-| Open | Not started, or not finished | 5 | 2 |
+| Open | Not started, or not finished | 3 | 2 |
 | Recheck | May have changed. Check again | 0 | 0 |
 | In review | Built and in an open pull request | 0 | 0 |
 | Waiting | Needs something from a person | 7 | 3 |
 | Decision | Needs an answer | 0 | 0 |
 | On hold | Part of the student UI work | 0 | 0 |
-| Fixed, on live | Merged and tested automatically. Not checked by hand on live | 106 | 29 |
-| Fixed, checked on live | Merged and seen working | 45 | 21 |
+| Fixed, on live | Merged and tested automatically. Not checked by hand on live | 107 | 29 |
+| Fixed, checked on live | Merged and seen working | 46 | 21 |
 | After launch | Planned for later | 0 | 0 |
 | **Total** | | **163** | **55** |
 
@@ -38,7 +38,7 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 | BUG-137 | High | Waiting | Five documents and one leave request on live have no branch (saved before the Step 1 fix) | Needs a verified backup first |
 | BUG-43 | High | Fixed, on live | Attendance did not follow branch rules | #74. Not checked on live |
 | BUG-64 | High | Fixed, on live | Branch Heads cannot see counselor leave requests | #74. Not checked on live |
-| BUG-96 | High | Fixed, on live | A document request for all students did not follow branch rules | #74. Not checked on live |
+| BUG-96 | High | Fixed, on live | A document request for all students did not follow branch rules | #74. Not checked on live. "All my students" in all countries now reaches every student of that counselor (Round 3) |
 | BUG-40 | Medium | Fixed, on live | A branch move removes the counselor and the student is not told | #74. Not checked on live |
 | BUG-134 | Medium | Fixed, on live | Network alerts were sent when a person simply changed page | #74 |
 | BUG-42 | Low | Fixed, on live | The timeline shows long branch IDs | #92 |
@@ -107,7 +107,7 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 | BUG-126 | Medium | Fixed, on live | Two ranked lists: My preferences and My list | #97. One list now, My list |
 | BUG-151 | Medium | Fixed, on live | Changing the order in My list can be refused for courses saved long ago | #102 |
 | BUG-93 | High | Fixed, on live | My list ignores the student's ranking | #97. |
-| BUG-162 | Low | Open | The counselor's cards are not in the student's order until Show ranking is pressed | Fable, next |
+| BUG-162 | Low | Fixed, on live | The counselor's cards are not in the student's order until Show ranking is pressed | Round 3, 26 Dec |
 | BUG-124 | High | Fixed, on live | Home says "You have completed the application journey" while another application is open | #97. |
 | BUG-55 | Medium | Fixed, on live | "Add" is the button for consent | #97. |
 | BUG-125 | Medium | Fixed, on live | Students see raw codes such as counselor_approved in My list | #97. |
@@ -129,7 +129,7 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 | BUG-87 | High | Fixed, on live | Normal searches return nothing | #100 |
 | BUG-89 | High | Fixed, on live | Counselors scroll a list of 1,758 names | #100 |
 | BUG-127 | High | Fixed, on live | Safe, Good fit and Stretch are always empty. Canada + Masters took 67 seconds | The groups were removed in #97 because there are no approved marks. Canada + Masters now takes 5.6 s on a cold start and about 10 ms after that, on local full-size data |
-| BUG-163 | Medium | Open | The first course search after a restart takes 6 to 8 seconds | Codex, next. Later searches are instant |
+| BUG-163 | Medium | Fixed, checked on live | The first course search after a restart takes 6 to 8 seconds | #116. 0.17 seconds after the deploy |
 | BUG-08 | Medium | Fixed, on live | AI picks appear as the student's own choice | #104 |
 | BUG-71 | Medium | Fixed, on live | No university search in Admin | #100 |
 | BUG-88 | Medium | Fixed, on live | MIT, UCL and Oxford are not first | #100 |
@@ -149,7 +149,7 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 |---|---|---|---|---|
 | BUG-148 | Low | Fixed, on live | Message and document popups do not follow the quiet hours and shift settings | #96 |
 | BUG-149 | Medium | Fixed, checked on live | On a wide screen the student pages sit on the left. Closed applications come before the accepted offer. A fee per semester was called yearly | #99 |
-| BUG-159 | Low | Fixed, on live | Home city is asked at sign-up and again in the first questions | Staff round 2, 26 Dec |
+| BUG-159 | Low | Fixed, on live | Home city is asked at sign-up and again in the first questions | Staff round 2, 26 Dec. Round 3: also for a lead added by staff |
 | BUG-161 | Medium | Fixed, on live | The offer page says to read the offer letter, but shows none | Staff round 2, 26 Dec. It now says to ask the counselor for it |
 | BUG-150 | Medium | Fixed, on live | On a phone the telecaller menu breaks words. The Branches and Partners pages slide sideways. Some staff labels take two lines | #103. The rest of the layout report follows |
 | BUG-116 | High | Fixed, on live | What a telecaller sees after handover | Found again in the 26 Dec retest and corrected with the staff round 2 pull request. After handover: name, status and date only, plus the caller's own call history |
