@@ -98,21 +98,21 @@ export default function AlertCenter({
       if (request !== version.current) return;
       const active = new Set(data.alerts.map(row => row.id));
       const fresh = data.alerts.filter(row => row.popup && !seen.current.has(row.id));
-      seen.current = active;
+      seen.current = new Set([...seen.current,...fresh.map(row=>row.id)].filter(id=>active.has(id)));
       setQueue(current => {
         const pinned = current.filter(row => pending.current.has(row.id));
         const retained = current.filter(row => !pending.current.has(row.id) && active.has(row.id));
         return [...pinned, ...fresh.filter(row => !pending.current.has(row.id)), ...retained].slice(0, 4);
       });
-      const loudest = fresh.find((alert) => alert.sound);
-      if (loudest) playTone(loudest.sound);
+      fresh.filter(row=>row.sound).forEach((row,i)=>window.setTimeout(()=>playTone(row.sound),i*500));
     } catch {
       // A failed poll is not worth a message. The next one will succeed.
     }
   }, [fetchJson]);
 
   useEffect(() => {
-    void poll();
+    // StrictMode repeats the mount effect. Cancel its first poll before claiming delivery.
+    const initial = setTimeout(poll, 0);
     const timer = setInterval(poll, pollMs);
     const converted = (event: Event) => {
       const id = (event as CustomEvent<string>).detail;
@@ -126,6 +126,7 @@ export default function AlertCenter({
     };
     window.addEventListener("fm:converted", converted);
     return () => {
+      clearTimeout(initial);
       clearInterval(timer);
       window.removeEventListener("fm:converted", converted);
     };

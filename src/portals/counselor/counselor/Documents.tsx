@@ -4,7 +4,7 @@ import {documentStatusLabel} from "../../../shared/documentStatus.mjs";
 import { frameFile } from "@shared/lib/frameFiles";
 import { useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ClipboardList, Download, FileText, Search } from "lucide-react";
 import { useAuth } from "@counselor/context/AuthContext";
 import { displayName } from "@counselor/lib/utils";
@@ -35,7 +35,13 @@ export default function Documents() {
   const store = useLocalStore();
   const fileWord=useDocumentWords(store.documents,api);
   const [query, setQuery] = useState("");
-  const [studentId, setStudentId] = useState("all");
+  const [params] = useSearchParams();
+  const selected = params.get("student");
+  const [studentId, setStudentId] = useState(selected || "all");
+  useEffect(()=>{
+    setStudentId(selected || "all");
+    if (selected) { setStatusFilter("all"); setQuery(""); }
+  },[selected]);
   const [statusFilter, setStatusFilter] = useState("uploaded");
   const [reviewId, setReviewId] = useState<string | null>(null);
   const [preview, setPreview] = useState<{id:string; data:string} | null>(null);

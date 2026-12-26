@@ -82,7 +82,9 @@ function caseWorld() {
     if (/^(INSERT|UPDATE|DELETE)/.test(text)) { writes.push({ text: text.slice(0, 60), params }); return { rows: [], rowCount: 1 }; }
     return { rows: [], rowCount: 0 };
   };
-  return { store, writes, restore() { pool.query = original; } };
+  const connect = pool.connect;
+  pool.connect = async () => ({query:pool.query, release() {}});
+  return { store, writes, restore() { pool.query = original; pool.connect = connect; } };
 }
 
 /** Runs the scope middleware and the handler of a staff case route, as Express would. */

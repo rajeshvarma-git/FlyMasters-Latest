@@ -23,6 +23,7 @@ type Conversation = {
   student_id: string;
   student_name: string;
   staff_id: string;
+  staff_name?: string;
   staff_role: string;
   last_message_at: string;
 };
@@ -30,6 +31,7 @@ type Conversation = {
 type Message = {
   id: string;
   sender_id: string;
+  sender_name?: string;
   sender_role: string;
   body: string;
   created_at: string;
@@ -104,9 +106,9 @@ export default function ChatSupervision() {
               <button key={`${conversation.kind}-${conversation.id}`} onClick={() => view(conversation)}
                 className={`w-full rounded-xl border p-3 text-left transition ${
                   open?.id === conversation.id ? "border-sky-400 bg-sky-50" : "border-slate-100 hover:bg-slate-50"}`}>
-                <p className="text-sm font-medium text-navy-900">{conversation.student_name || conversation.student_id || "Unknown student"}</p>
+                <p className="text-sm font-medium text-navy-900">{conversation.student_name || "Unknown student"}</p>
                 <p className="mt-1 text-xs text-slate-500">
-                  {conversation.kind} · {conversation.staff_role}
+                  {conversation.kind} · {conversation.staff_name || conversation.staff_role}
                   {conversation.last_message_at ? ` · ${new Date(conversation.last_message_at).toLocaleDateString()}` : ""}
                 </p>
               </button>
@@ -129,7 +131,7 @@ export default function ChatSupervision() {
                   <div key={message.id} className={`rounded-xl p-3 text-sm ${
                     message.is_system ? "bg-amber-50 text-amber-900" : "bg-slate-50 text-slate-800"}`}>
                     <p className="mb-1 text-xs text-slate-500">
-                      {message.sender_role || message.sender_id} · {message.created_at ? new Date(message.created_at).toLocaleString() : ""}
+                      {message.sender_name || message.sender_role || "Unknown sender"} · {message.created_at ? new Date(message.created_at).toLocaleString() : ""}
                     </p>
                     {message.body}
                   </div>

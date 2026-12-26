@@ -11,7 +11,8 @@ import { Link, Navigate, Routes, Route, useLocation, useNavigate } from 'react-r
 import { User } from 'lucide-react';
 import { ensureStudentCounselorLink } from '@student/lib/ensureStudentCounselorLink';
 import { loadStudentInbox } from '@student/lib/studentInbox';
-import { getMyCaseUnread } from '@student/lib/caseChatApi';
+import AlertCenter from "../../../../../shared/components/AlertCenter";
+import { getMyCaseUnread, studentAlerts } from '@student/lib/caseChatApi';
 const StudentContent = lazy(() => import("./StudentContent").then(module => ({ default: module.StudentContent })));
 const StudentProfileForm = lazy(() => import("./StudentProfileForm").then(module => ({ default: module.StudentProfileForm })));
 const UniversityShortlists = lazy(() => import("./UniversityShortlists").then(module => ({ default: module.UniversityShortlists })));
@@ -94,6 +95,7 @@ export function StudentLayout() {
 
   return (
     <div className={`fm fm-shell${/\/messages\/?$/.test(location.pathname) ? ' fm-chat-shell' : ''}`}>
+      <AlertCenter fetchJson={studentAlerts} />
       <StudentNavigation unread={unreadCount} chats={chatUnread}/>
       <main>
 

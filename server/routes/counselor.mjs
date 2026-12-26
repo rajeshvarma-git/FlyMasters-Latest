@@ -1,3 +1,4 @@
+import { inboxNotification } from "../lib/inboxEvents.mjs";
 import {validDueDate} from "../../src/shared/documentDue.mjs";
 import { fail as failRequest, readOr } from "../lib/operations.mjs";
 import {databaseBusy,busyResponse} from "../lib/dbCapacity.mjs";
@@ -1165,6 +1166,7 @@ router.post("/api/counselor/shortlists/:id/start-application", counselorAuth, (r
   writeApplication(req, res));
 
 router.post("/api/counselor/notifications/read", counselorAuth, async (req, res) => {
+  if (req.body?.all !== true) return res.status(400).json({error:"Select notifications to mark as read."});
   return acknowledgeNotifications(req, res, null);
 });
 
@@ -1249,13 +1251,13 @@ router.post("/api/counselor/messages", counselorAuth, async (req, res) => {
     }
   }
 
-  await jsonUpsert("notifications", {
+  await inboxNotification({
     id: crypto.randomUUID(),
     user_id: receiverId,
     title: "New message from your counselor",
     message: text.length > 140 ? `${text.slice(0, 137)}...` : text,
     type: "info",
-    action_url: "/student/chat",
+    action_url: "/student/messages",
     created_at: now,
     is_read: false,
   });
@@ -1558,7 +1560,7 @@ router.post("/api/counselor/students/:id/document-requests", counselorAuth, asyn
       created_at: now,
       is_read: false,
     });
-    await jsonUpsert("notifications", {
+    await inboxNotification({
       id: crypto.randomUUID(),
       user_id: studentUserId,
       title,

@@ -1,3 +1,14 @@
+import { annualBudget } from "../annualBudget";
+
+const factLabels: Record<string,string> = {
+  phone:"Phone", home_city:"Home city", target_degree:"Next degree", completion_year:"Completion year",
+  english_test:"English test", field:"Subject", country:"Destination", qualification:"Completed qualification",
+  intake:"Intake", score:"Score", budget:"Study budget",
+};
+export function factLabel(key:string) {
+  return factLabels[key] || "Other detail";
+}
+
 import {useChatScroll} from "@shared/components/useChatScroll";
 import { getAccessToken } from "@shared/lib/authClient";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -248,7 +259,7 @@ export default function CaseInbox({ title = "Student Chat" }: { title?: string }
   };
 
   const knownFacts = thread
-    ? Object.entries(thread.known || {}).filter(([k, v]) => k !== "name" && String(v || "").trim())
+    ? Object.entries(thread.known || {}).filter(([k, v]) => k !== "name" && k !== "guided" && String(v || "").trim())
     : [];
 
   return (
@@ -371,7 +382,7 @@ export default function CaseInbox({ title = "Student Chat" }: { title?: string }
                             title={unclear ? "This answer is unclear — confirm it with the student" : undefined}
                             className={`rounded px-1.5 py-0.5 text-[11px] ${unclear ? "bg-amber-100 text-amber-800" : "bg-slate-100 text-slate-600"}`}
                           >
-                            {k}: {v}
+                            {factLabel(k)}: {k === "budget" ? annualBudget(v) : v}
                             {unclear ? " ⚠ check" : ""}
                           </span>
                         );

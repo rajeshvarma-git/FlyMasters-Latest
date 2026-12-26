@@ -279,6 +279,25 @@ async function sendWhatsAppText(to: string, text: string) {
 }
 
 export async function sendWhatsAppOtpTemplate(to: string, code: string) {
+  let accepted = false;
+  try {
+    const response = await deliverOtp(to, code);
+    accepted = !!response?.messages?.[0]?.id?.trim();
+    return response;
+  } finally {
+    // Log one final outcome, including template retries. Never persist the payload or provider error.
+    try {
+      const {logCommunication} = await import("../lib/automation.mjs");
+      await logCommunication({channel:"whatsapp", recipientType:"user", recipientAddr:"••••"+to.slice(-4),
+        body:"WhatsApp verification code", status:accepted ? "sent" : "failed",
+        error:accepted ? "" : "Code delivery failed."});
+    } catch {
+      appLog.error("[whatsapp] Could not record code delivery.");
+    }
+  }
+}
+
+async function deliverOtp(to:string, code:string) {
   const phoneNumberId = getPhoneNumberId();
   const includeButton = String(process.env.WHATSAPP_OTP_TEMPLATE_BUTTON || "true").toLowerCase() !== "false";
   const buttonType = normalizeSecret(process.env.WHATSAPP_OTP_BUTTON_TYPE || "url").toLowerCase();

@@ -513,7 +513,7 @@ test("concurrent portal reads leave accounts, routing, profiles, shortlists and 
   assert.deepEqual(await fingerprint(), before);
   const [first, other] = fixtures;
   await run(h.readOne, { actor: first.actor, params: { id: other.note } });
-  await run(h.readAll, { actor: first.actor });
+  await run(h.readAll, { actor: first.actor, body: {all:true} });
   const read = async id => (await pool.query("SELECT data->>'is_read' AS flag FROM app_records WHERE id=$1", [id])).rows[0].flag;
   assert.equal(await read(first.note), "true");
   assert.equal(await read(other.note), "false");
