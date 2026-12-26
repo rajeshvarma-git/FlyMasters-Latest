@@ -1,4 +1,5 @@
 import {clientMessage, UserFacingError} from "./UserFacingError.mjs";
+import { indiaClock } from "./indiaClock.mjs";
 import {reportFailure} from "../lib/operations.mjs";
 import { appLog } from "./log.mjs";
 import { studentUpdatesEnabled } from "../lib/studentUpdates.mjs";
@@ -105,7 +106,7 @@ export function inQuietHours(rule, now = new Date()) {
   const start = minutesOf(rule?.quiet_start);
   const end = minutesOf(rule?.quiet_end);
   if (start === null || end === null) return false;
-  const current = now.getHours() * 60 + now.getMinutes();
+  const current = indiaClock(now).minutes;
   return start <= end ? current >= start && current < end : current >= start || current < end;
 }
 

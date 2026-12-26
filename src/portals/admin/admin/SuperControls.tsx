@@ -8,6 +8,8 @@ import { ShieldCheck, ScrollText, Undo2, AlertTriangle } from "lucide-react";
 import { api } from "@admin/lib/api";
 import { Card } from "@admin/components/ui/Card";
 import { askConfirm } from "@shared/dialogs";
+import { activityLine } from "@shared/activityWords";
+import { displayRole } from "@shared/timelineWords";
 
 /**
  * The owner's control room: the few switches that protect the business, and a log of everything that happens.
@@ -34,7 +36,7 @@ const label = (action: string) => WORDS[action] || action.replace(/[._]/g, " ");
 const when = (iso: string) => new Date(iso).toLocaleString("en-IN", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
 const bad = (a: string) => a === "auth.signin_failed" || a === "auth.code_failed" || a === "auth.signin_blocked";
 
-function summary(it: Item) {
+function summary(it: Item, names: Record<string, string>) {
   const d = it.detail || {};
   if (it.action.startsWith("coverage.")) return [d.branch,d.route,d.target,d.role,d.cover,d.reason].filter(Boolean).join(" · ");
   if (it.action === "switch.change") return `${d.label}: ${d.from ? "on" : "off"} → ${d.to ? "on" : "off"}`;
@@ -43,8 +45,7 @@ function summary(it: Item) {
     const before = Array.isArray(d.previousBranches) ? d.previousBranches.join(", ") : "";
     return [d.email, (before || "Unassigned") + " → " + d.branches.join(", "), "Primary: " + d.branches[0], d.reason].join(" · ");
   }
-  if (d.reason) return String(d.reason);
-  return Object.entries(d).filter(([, v]) => v !== null && typeof v !== "object").slice(0, 3).map(([k, v]) => `${k}: ${v}`).join(" · ");
+  return activityLine(d, names);
 }
 
 export default function SuperControls() {
@@ -60,6 +61,7 @@ export default function SuperControls() {
   const [switches, setSwitches] = useState<Switch[]>([]);
   const [ready, setReady] = useState<Readiness | null>(null);
   const [items, setItems] = useState<Item[]>([]);
+  const [names, setNames] = useState<Record<string, string>>({});
   const [next, setNext] = useState<string | null>(null);
   const [q, setQ] = useState("");
   const [kind, setKind] = useState(account ? "user.branches" : coverage ? "coverage." : "");
@@ -77,7 +79,7 @@ export default function SuperControls() {
     if (q.trim()) p.set("q", q.trim());
     if (account && kind === "user.branches") p.set("account", account);
     if (kind) p.set("action", kind);
-    api<{ items: Item[]; next: string | null }>(`/super/activity?${p}`).then((d) => { setItems((cur) => (more ? [...cur, ...d.items] : d.items)); setNext(d.next); }).catch((e) => setMsg(e.message));
+    api<{ items: Item[]; next: string | null; names?: Record<string, string> }>(`/super/activity?${p}`).then((d) => { setItems((cur) => (more ? [...cur, ...d.items] : d.items)); setNames((cur) => ({ ...cur, ...d.names })); setNext(d.next); }).catch((e) => setMsg(e.message));
   }, [q, kind, account]);
 
   const loadRequests = useCallback(async () => {
@@ -220,9 +222,9 @@ export default function SuperControls() {
               <div key={it.id} className="flex items-start justify-between gap-3 p-4">
                 <div className="min-w-0">
                   <p className={`text-sm font-semibold ${bad(it.action) ? "text-red-700" : "text-navy-900"}`}>{label(it.action)}{it.undone ? " (undone)" : ""}</p>
-                  <p className="text-sm text-slate-600">{summary(it)}</p>
+                  <p className="text-sm text-slate-600">{summary(it, names)}</p>
                   <p className="mt-0.5 text-xs text-slate-400">
-                    {when(it.at)} · {it.actorName || it.actorEmail || "unknown / not signed in"}{it.actorRole ? ` (${it.actorRole})` : ""}{it.branch ? ` · ${it.branch}` : ""}{it.ip ? ` · ${it.ip}` : ""}
+                    {when(it.at)} · {it.actorName || it.actorEmail || "unknown / not signed in"}{it.actorRole ? ` (${displayRole(it.actorRole)})` : ""}{it.branch ? ` · ${it.branch}` : ""}{it.ip ? ` · ${it.ip}` : ""}
                   </p>
                 </div>
                 {it.canUndo && (

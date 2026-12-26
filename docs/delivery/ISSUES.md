@@ -1,6 +1,6 @@
 # Issues
 
-Every known issue, once. Updated 26 Dec 2026 against main `27b6742` (#118).
+Every known issue, once. Updated 27 Dec 2026 against main `eae0e3d` (#120).
 
 Only the Lead (Claude) edits this file. Everyone else reports an issue in chat or in the pull request. Access and security issues are described in general words here, because this repository is public.
 
@@ -12,10 +12,10 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 | Waiting | Needs something from a person | 7 | 3 |
 | Decision | Needs an answer | 0 | 0 |
 | On hold | Part of the student UI work | 0 | 0 |
-| Fixed, on live | Merged and tested automatically. Not checked by hand on live | 107 | 29 |
+| Fixed, on live | Merged and tested automatically. Not checked by hand on live | 109 | 29 |
 | Fixed, checked on live | Merged and seen working | 46 | 21 |
 | After launch | Planned for later | 0 | 0 |
-| **Total** | | **163** | **55** |
+| **Total** | | **165** | **55** |
 
 ## Step 0 · Monitoring and safety
 
@@ -159,7 +159,7 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 | BUG-101 | Medium | Fixed, on live | "Check your email for offer letters" leads nowhere | #97. |
 | BUG-102 | Medium | Fixed, on live | Student search shows old chats before pages | #97. |
 | BUG-32 | Low | Fixed, on live | Chat details fill the panel | #97. |
-| BUG-79 | High | Fixed, on live | "Notes for counselor" never reach staff | #91 |
+| BUG-79 | High | Fixed, on live | "Notes for counselor" never reach staff | #91. The student got a place to write it in #121 |
 | BUG-97 | High | Fixed, on live | "New student document" opens the chat | #91 |
 | BUG-98 | High | Fixed, on live | No popup or sound for new documents and messages | #91 |
 | BUG-99 | High | Fixed, on live | Telecaller "Mark all read" comes back unread | #91 |
@@ -190,6 +190,8 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 | BUG-72 | Low | Fixed, on live | One call shows three times | #96 |
 | BUG-76 | Low | Fixed, on live | A reassigned lead says "Timeline unavailable" | #96 |
 | BUG-141 | Medium | Fixed, on live | No manager could correct the phone of a lead who has not signed up | #93 |
+| BUG-164 | Medium | Fixed, on live | Quiet hours for alerts and automatic messages follow the server clock, not Indian time | #121 |
+| BUG-165 | Low | Fixed, on live | The Super Admin's Activity log and the Timeline show stored codes and IDs | #121 |
 | BUG-153 | Medium | Fixed, on live | The telecaller lead page slides sideways on a phone | Staff round 2, 26 Dec |
 | BUG-157 | Medium | Fixed, on live | The status box goes back to the old status after a call is saved | Staff round 2, 26 Dec |
 | BUG-158 | Low | Fixed, on live | The English test question accepts any text | Staff round 2, 26 Dec |

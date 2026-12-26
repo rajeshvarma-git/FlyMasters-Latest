@@ -1,7 +1,7 @@
 import {useEffect,useState} from "react";
 import {apiBase} from "./lib/apiBase";
 import {fetchWithRefresh,getAccessToken} from "./lib/authClient";
-import {describeEvent,displayRole} from "./timelineWords";
+import {describeEvent,displayKind,displayRole,eventHeading,plainWords} from "./timelineWords";
 
 export function displayEvents<T extends {source_key?:string|null}>(events:T[]){
  const keys=new Set(events.map(event=>event.source_key));
@@ -59,15 +59,15 @@ export function LeadTimeline({leadId,inline=false,callsOnly=false,notes,handedOv
     {(record.former||tab==="Timeline")&&<>
       <label>Event type <select className="my-2 rounded border p-2" value={type} onChange={e=>setType(e.target.value)}>
         <option value="">All events</option>
-        {[...new Set(record.events.map(e=>e.kind))].map(k=><option key={k}>{k}</option>)}
+        {[...new Set(record.events.map(e=>e.kind))].map(k=><option key={k} value={k}>{displayKind(k)}</option>)}
       </select></label>
       {!events.length&&<p>No recorded activity.</p>}
       <ol className="max-h-96 divide-y overflow-auto">{events.map(e=><li key={e.id} className="break-words py-3">
-        <strong>{e.actor_name}</strong> · {displayRole(e.actor_role||"")} · {e.kind}
+        {eventHeading(e.actor_name,e.actor_role||"",e.kind).map((part,i)=>i?<span key={i}> · {part}</span>:<strong key={i}>{part}</strong>)}
         <p>{describe(e)}</p><time className="text-xs text-slate-600">{when(e.occurred_at)}</time>
       </li>)}</ol>
     </>}
-    {!record.former&&tab==="Profile summary"&&<p className="py-3">{[record.profile.name,record.profile.stage,record.profile.degree,record.profile.field,record.profile.countries?.join(", ")].filter(Boolean).join(" · ")}</p>}
+    {!record.former&&tab==="Profile summary"&&<p className="py-3">{[record.profile.name,plainWords(record.profile.stage),record.profile.degree,record.profile.field,record.profile.countries?.join(", ")].filter(Boolean).join(" · ")}</p>}
     {!record.former&&tab==="Chat thread"&&<ol className="max-h-96 divide-y overflow-auto">{!record.chat.length&&<li>No case messages.</li>}
       {record.chat.map(m=><li key={m.id} className="break-words py-2"><strong>{displayRole(m.sender_role)}</strong> · {when(m.created_at)}<p>{m.message}</p></li>)}</ol>}
    </>)}
