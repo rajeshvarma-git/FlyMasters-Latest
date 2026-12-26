@@ -304,3 +304,6 @@ Word uploads · [c29a012](evidence.md#word-uploads). Shared extension and MIME d
 25 Dec 2026 · 847cceb · Admin consolidation, pending review. Staff combines working status and workload. Assign work includes both queues. Super Admin reviews deletion requests in Controls & activity → Approvals.
 
 Admin keeps the scoped team list as its roster. Existing store records supply calling and counseling metrics. Old list URLs redirect through adminRedirect. Profile routes, server permissions and persistence are unchanged.
+
+
+**26 Dec 2026 · Step 7 in review.** Document and message events use the existing alert queue. Only the polling client that claims delivery plays the tone. A conversation can group unread messages in the bell while individual messages trigger separate alerts. Verification logs record a masked destination and outcome.

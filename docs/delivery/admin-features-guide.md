@@ -293,6 +293,8 @@ Communication, templates, chat oversight and automation. See [conversation and e
 
 ## Status tracker
 
+26 Dec 2026 · [Step 7](evidence.md#step-7-notifications-and-chat) in review. Check document links, read state, chat names and verification delivery outcomes after deployment.
+
 25 Dec 2026 · 244e1bc · Controls & activity → Approvals counts both pending queues. Built and tested locally, including Chrome with simulated data. Hosted QA and client approval pending. [Evidence](evidence.md#approvals-and-messages).
 
 25 Dec 2026 · 847cceb · Admin consolidation, pending review. Staff combines working status and workload. Assign work includes both queues. Super Admin reviews deletion requests in Controls & activity → Approvals.

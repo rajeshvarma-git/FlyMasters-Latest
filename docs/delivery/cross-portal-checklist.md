@@ -248,3 +248,6 @@ Use it **before a batch** to compare the branch, baseline, evidence and affected
 25 Dec 2026 · 847cceb · Admin consolidation, pending review. Staff combines working status and workload. Assign work includes both queues. Super Admin reviews deletion requests in Controls & activity → Approvals.
 
 Hosted check pending for Hyderabad and Vizag. Follow old bookmarks and verify role filters, profile links, both queues, handovers and Super Admin approvals.
+
+
+**26 Dec 2026 · Step 7 in review.** [ ] Hosted QA in two branches. Check document links, one popup and sound per recipient, read state after reload, student notes and scores, chat labels, supervision and delivery outcomes.
