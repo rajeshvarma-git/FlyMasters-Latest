@@ -78,10 +78,13 @@ function playTone(name: string) {
 export default function AlertCenter({
   fetchJson,
   pollMs = 30000,
+  aboveBottomMenu = false,
 }: {
   /** the portal's own api helper, so this component carries no auth logic */
   fetchJson: <T>(path: string, options?: { method?: string; body?: unknown }) => Promise<T>;
   pollMs?: number;
+  /** The student phone screens have a menu at the bottom. Popups sit above it. */
+  aboveBottomMenu?: boolean;
 }) {
   const navigate = useNavigate();
   const path = useRef("");
@@ -177,7 +180,7 @@ export default function AlertCenter({
 
   return (
     <>
-      <div className="pointer-events-none fixed bottom-4 right-4 z-[60] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2">
+      <div className={`pointer-events-none fixed right-4 z-[60] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2 ${aboveBottomMenu ? "bottom-24" : "bottom-4"}`}>
         {queue.map((alert) => {
           const saving = states[alert.id] === "saving";
           const tone = TONE[alert.color] || TONE.sky;

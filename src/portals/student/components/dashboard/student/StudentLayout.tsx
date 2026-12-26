@@ -95,7 +95,7 @@ export function StudentLayout() {
 
   return (
     <div className={`fm fm-shell${/\/messages\/?$/.test(location.pathname) ? ' fm-chat-shell' : ''}`}>
-      <AlertCenter fetchJson={studentAlerts} />
+      <AlertCenter fetchJson={studentAlerts} aboveBottomMenu />
       <StudentNavigation unread={unreadCount} chats={chatUnread}/>
       <main>
 
