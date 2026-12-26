@@ -18,13 +18,22 @@ for(const [label,args,match] of [
 test('A received offer takes priority over outstanding shortlist consent',()=>{
   assert.equal(nextStep(null,['offer_received'],true).to,'/student/applications');
 });
-test('The journey shows five parts with their state in words',()=>{
- const stages=['Profile','My list','Documents','Applications','Offer and visa'].map((title,i)=>({title,sub:'',state:i<2?'done':i===2?'now':'next',to:i<4?'/student':undefined}));
- const html=render(React.createElement(MemoryRouter,null,React.createElement(Journey,{stages})));
- assert.equal(html.match(/<li/g).length,5);
- assert.equal(html.match(/aria-label="Done"/g).length,2);
+const journey=done=>render(React.createElement(MemoryRouter,null,React.createElement(Journey,{stages:['Profile','My list','Documents','Applications','Offer and visa']
+  .map((title,i)=>({title,sub:'',state:i<done?'done':i===done?'now':'next',to:i<4?'/student':undefined}))})));
+test('Finished parts at the start of the journey fold into one line, open parts stay',()=>{
+ const html=journey(2);
+ assert.match(html,/aria-expanded="false"[\s\S]*2 steps done[\s\S]*Profile, My list/);
+ assert.equal(html.match(/<li/g).length,3);
  assert.equal(html.match(/aria-current="step"/g).length,1);
- assert.equal(html.match(/<a /g).length,4);
+ // One finished part is not worth folding.
+ assert.equal(journey(1).match(/<li/g).length,5);
+ assert.doesNotMatch(journey(1),/steps done/);
+ assert.match(journey(5),/All 5 steps done/);
+ assert.equal(journey(5).match(/<li/g),null);
+});
+test('A finished journey is marked done, so Home shows what was won and no task',()=>{
+ assert.equal(nextStep(null,['offer_accepted','withdrawn'],false).done,true);
+ assert.equal(nextStep(null,['offer_accepted','in_progress'],false).done,undefined);
 });
 
 test('One task only: late or returned, then soonest date, then undated',()=>{
