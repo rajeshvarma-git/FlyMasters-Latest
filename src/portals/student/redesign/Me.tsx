@@ -1,5 +1,6 @@
 import React from 'react';
 import {Link} from 'react-router-dom';
+import {ChevronLeft} from 'lucide-react';
 import {useAuth} from '@student/hooks/useAuth';
 import {whatsappLink} from '@student/lib/contact';
 import {studentDisplayName,studentInitials} from '../components/dashboard/student/studentIdentity';
@@ -15,6 +16,7 @@ export function Me(){
   const p=state.profile;
   const plan=p?[p.target_degree,p.course_preferences,p.interested_countries.join(', ')].filter(Boolean).join(', '):'';
   return <section className="st-screen">
+    <Link className="st-link st-back st-only-phone-flex" to="/student"><ChevronLeft size={18} aria-hidden/>Home</Link>
     <header className="st-row">
       <span className="st-avatar" aria-hidden>{studentInitials(name)}</span>
       <div><h1>{name}</h1>{(p?.phone||userProfile?.phone)&&<p className="fm-help" dir="ltr">{p?.phone||userProfile?.phone}</p>}</div>

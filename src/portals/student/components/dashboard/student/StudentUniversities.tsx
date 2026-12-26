@@ -152,14 +152,14 @@ export function StudentUniversities(){
 
   return <>
     <section className={'st-screen'+(opened&&current?' st-only-wide-flex':'')}>
-      <header className="st-head"><h1>Courses</h1><div className="st-head-side st-only-phone"><Link className="st-link" to="/student/shortlists">My list{listCount?' ('+listCount+')':''}</Link></div></header>
+      <header className="st-head"><h1>Courses</h1></header>
       <div className="st-search"><Search size={18} aria-hidden/><input type="search" enterKeyHint="search" aria-label="Search courses or universities" placeholder="Course or university" maxLength={120} value={text} onChange={event=>setText(event.target.value)}/></div>
       <div className="st-choices">
         <button type="button" className="st-choice" data-on={!!filters.country||undefined} onClick={openFilters}>{filters.country||'Any country'}</button>
         <button type="button" className="st-choice" data-on={!!filters.level||undefined} onClick={openFilters}>{filters.level?levelName(filters.level):'Any level'}</button>
         <button type="button" className="st-choice" data-on={!!filters.max_fee||undefined} onClick={openFilters}>{filters.max_fee?'Under '+[currency,Number(filters.max_fee).toLocaleString('en')].filter(Boolean).join(' '):'More filters'}</button>
       </div>
-      {failed?<LoadFailure message={failed} retry={()=>setAgain(n=>n+1)}/>:<p className="fm-help" role="status">{loading&&!offset?'Looking for courses…':!rows.length?'':similar?'No exact match. These names are close.':plural(total,'university','universities')+', best match first'}</p>}
+      {failed?<LoadFailure message={failed} retry={()=>setAgain(n=>n+1)}/>:<div className="st-between st-results"><p className="fm-help" role="status">{loading&&!offset?'Looking for courses…':!rows.length?'':similar?'No exact match. These names are close.':plural(total,'university','universities')+', best match first'}</p><Link className="st-link st-only-phone" to="/student/shortlists">My list{listCount?' ('+listCount+')':''}</Link></div>}
       {loading&&!rows.length&&<div className="st-stack">{[1,2,3].map(n=><div key={n} className="st-skeleton" style={{height:132}}/>)}</div>}
       {!!rows.length&&<div className="st-cols st-cols-pane" aria-busy={loading}>
         <div className="st-stack">

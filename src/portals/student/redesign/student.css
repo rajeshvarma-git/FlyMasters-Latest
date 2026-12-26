@@ -384,3 +384,18 @@ body:has(.fm) .st-toast[data-tone=danger]{background:#8E1C13}
 body:has(.fm) .st-toast button{top:50%;translate:0 -50%;right:6px;display:grid;place-items:center;width:36px;height:36px;padding:0;color:#fff;opacity:1}
 @media (min-width:900px){body:has(.fm) .st-toasts{inset:auto 24px 24px auto;margin:0;padding:0;width:380px}}
 .fm.st-menu:focus{outline:none}
+
+/* Phone: search, updates and me share the first line of every page with the logo, the title or the way back. */
+.fm .st-top{position:absolute;z-index:5;top:calc(14px + env(safe-area-inset-top));right:calc(max(0px,(100% - 680px)/2) + var(--gutter));display:flex;gap:6px}
+.fm .st-top :is(a,button){position:relative;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid var(--line);border-radius:50%;background:var(--surface);color:var(--ink);cursor:pointer}
+.fm .st-top [aria-current]{background:var(--ink);border-color:var(--ink);color:#fff}
+.fm .st-top .st-dot::after{top:9px;right:10px}
+.fm .st-results{min-height:0}
+.fm .st-results .st-link{flex:none;margin-block:-14px}
+@media (max-width:899px){
+  .fm-shell{position:relative}
+  .fm .st-screen>.st-head:first-child{padding-right:156px}
+}
+@media (max-width:339px){.fm .st-top{gap:4px}.fm .st-top :is(a,button){width:40px;height:40px}.fm .st-screen>.st-head:first-child{padding-right:134px}}
+@media (min-width:900px){.fm .st-top{display:none}}
+@media (max-height:430px) and (min-width:560px) and (max-width:899px){.fm .st-menu-panel{grid-template-columns:repeat(6,1fr);max-width:640px}}
