@@ -49,6 +49,16 @@ export async function enrichAdminActivity(state){
   state.leads=[...leads.values()];
 }
 
+/** Branch moves are stored by id. Show people the branch names. */
+async function nameBranches(events){
+  const moves=events.filter(e=>e.detail?.field==="branch");
+  if(!moves.length)return;
+  const names=new Map((await pool.query("SELECT id::text,name FROM branches")).rows.map(b=>[b.id,b.name]));
+  for(const e of moves)e.detail={...e.detail,
+    fromName:e.detail.from?names.get(e.detail.from)||"Former branch":"No branch",
+    toName:e.detail.to?names.get(e.detail.to)||"Former branch":"No branch"};
+}
+
 export async function timeline(req,res){
   try{
     const {id,role}=req.user;
@@ -70,6 +80,7 @@ export async function timeline(req,res){
     const events=(await pool.query(`SELECT id,kind,actor_id,actor_name,actor_role,occurred_at,detail,calling
       FROM lead_activity WHERE lead_id=$1 AND ($2 OR (actor_id=$3 AND calling))
       ORDER BY occurred_at DESC,id DESC`,[row.id,live,id])).rows;
+    await nameBranches(events);
     if(!live&&!events.length)return deny();
     const chat=(await pool.query(threads,[[row.id]])).rows.map(({id,sender_role,message,created_at})=>({id,sender_role,message,created_at}));
     res.set?.("Cache-Control","private, no-store");

@@ -211,3 +211,12 @@ export function nextAction(
   const text = stated || info.next;
   return text ? { text, owner: info.owner } : null;
 }
+
+const OFFER_ORDER = ['offer_received', 'offer_accepted', 'enrolled'];
+/** Undoing a university decision needs a written reason: leaving "Not successful", or going back from an offer. */
+export function decisionNeedsReason(from: string, to: string) {
+  if (from === to) return false;
+  if (from === 'rejected') return true;
+  const step = OFFER_ORDER.indexOf(from);
+  return step >= 0 && OFFER_ORDER.indexOf(to) < step;
+}

@@ -25,6 +25,11 @@ test('122 two non-office branches, counts rise once and failed checks report onc
     await pool.query("INSERT INTO app_records(id,table_name,data,branch_id) VALUES ($1,'student_leads',$2,$3),($4,'applications',$5,$6)",
       ['QA'+i,{name:'QA',phone:''},b.id,'QAapp'+i,{lead_id:'QA'+i,status:'submitted_to_university'},rows[1-i].id]);
   }
+  // A document with no branch is invisible to its Branch Head, so it must be counted.
+  const wrong=async()=>Number((await pool.query(rules.work_branch)).rows[0].count), before=await wrong();
+  await pool.query("INSERT INTO app_records(id,table_name,data) VALUES ('QAdoc','documents',$1)",[{user_id:'QA0',document_type:'Resume'}]);
+  assert.equal(await wrong(),before+1);
+  await pool.query("DELETE FROM app_records WHERE id='QAdoc'");
   await pool.query('ALTER TABLE app_records ENABLE TRIGGER fm_assign_work');
   await pool.query(`UPDATE app_records SET data=data||'{"user_id":"QA-linked"}'::jsonb WHERE id IN ('QA0','QA1')`);
   assert.equal(Number((await pool.query(rules.ambiguous_branch)).rows[0].count),1);

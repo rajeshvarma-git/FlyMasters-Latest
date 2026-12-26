@@ -45,7 +45,7 @@ import { documentAppliesToStudent, studentForTargeting } from "../lib/documentTa
 import { applyRoleChange } from "../lib/roleChange.mjs";
 import { staffOnlyForStudentRef } from "../lib/staffOnlyDocuments.mjs";
 import { applyApplicationStatus, buildApplicationEvent } from "../lib/applicationWorkflow.mjs";
-import { STATUS_INFO } from "../../src/shared/applicationJourney.ts";
+import { STATUS_INFO, decisionNeedsReason } from "../../src/shared/applicationJourney.ts";
 import { leadsCalledBy, studentsCounseledBy } from "../../src/shared/workload.ts";
 import {
   ROOT as root,
@@ -1240,7 +1240,9 @@ async function applyLeadPatch(id, patch, assignmentLead = null, client = pool) {
   }
 
   if (isUuid(id)) {
-    const keys = Object.keys(patch).filter((key) => key !== "preferred_countries" || Array.isArray(patch.preferred_countries));
+    // The cold-lead details live only in the JSON record. student_leads has no columns for them.
+    const keys = Object.keys(patch).filter((key) => !["cooled_at", "cooled_reason"].includes(key)
+      && (key !== "preferred_countries" || Array.isArray(patch.preferred_countries)));
     if (keys.length) {
       const sets = keys.map((key, index) => `${key} = $${index + 2}`);
       const values = keys.map((key) =>
@@ -3673,7 +3675,7 @@ router.patch("/api/applications/:id", auth, coverScope, async (req, res) => {
   }
   const now = new Date().toISOString();
   const actor = { id: req.user.id, role: req.user.role, name: "" };
-  const changed = applyApplicationStatus(found, status, { comments: comments || (found.status === "rejected" ? "" : found.counselor_comments || ""), actor, at: now });
+  const changed = applyApplicationStatus(found, status, { comments: comments || (decisionNeedsReason(found.status, status) ? "" : found.counselor_comments || ""), actor, at: now });
   if (changed.error) return res.status(409).json({ error: changed.error });
   const intake = String(req.body?.intake_term || "").trim().slice(0,40);
   if (intake) changed.next.intake_term=intake;
@@ -5091,7 +5093,7 @@ async function autoAssignTelecallers(req={user:{id:"system",role:"system"}}) {
   return assigned;
 }
 
-async function coolStaleLeads(startedAt) {
+export async function coolStaleLeads(startedAt) {
   if (COLD_AFTER_DAYS <= 0) return 0;
   const leads = await jsonTable("student_leads");
   const cutoffHours = COLD_AFTER_DAYS * 24;
