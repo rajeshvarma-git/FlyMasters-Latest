@@ -22,6 +22,12 @@ test('LAUNCH-A HYD and VZG staff reads, updates, HR and partner boundaries',{ski
       assert.doesNotMatch(list.text,new RegExp(other.code+'(Caller|Scholar|Doc)'));
       if(role!=='accountant')assert.match(list.text,new RegExp(team.code+(role==='telecaller'?'Caller':'Scholar')));
       if(role==='partner')assert.deepEqual(Object.keys(JSON.parse(list.text).referrals[0]).filter(k=>k!=='stage'),['name']);
+      // Search and downloaded reports use the same staff datasets.
+      for(const suffix of ['?q='+other.code,'?format=csv']){
+        const filtered=await request(path+suffix);
+        assert.equal(filtered.status,200);
+        assert.doesNotMatch(filtered.text,new RegExp(other.code+'(Caller|Scholar|Doc)'));
+      }
       const denied=async(url,method,body)=>{
         const r=await request(url,method,body);
         assert.ok([403,404].includes(r.status),role+' '+url+' '+r.status);
@@ -56,6 +62,11 @@ test('LAUNCH-A HYD and VZG staff reads, updates, HR and partner boundaries',{ski
         await denied('/api/documents/'+team.doc+'/file');
       }
     }
+    // Restore the synthetic owner before checking the next branch.
+    await pool.query("UPDATE app_records SET data=data||$2 WHERE id=$1",[team.studentLead,{assigned_counselor_id:null}]);
+    const former=await call(team.tokens.counselor,'/api/counselor/documents/'+team.doc+'/file');
+    assert.ok([403,404].includes(former.status));
+    await pool.query("UPDATE app_records SET data=data||$2 WHERE id=$1",[team.studentLead,{assigned_counselor_id:team.counselor}]);
     const notice=team.code+'-notice';
     await pool.query("INSERT INTO app_records(id,table_name,data,branch_id) VALUES($1,'notifications',$2,$3)",[notice,{id:notice,user_id:team.telecaller,is_read:false},team.branch]);
     const mark=await call(team.tokens.telecaller,'/api/telecaller/notifications/read','POST',{all:true});
