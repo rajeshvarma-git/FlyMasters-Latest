@@ -264,7 +264,7 @@ export function UniversityShortlists() {
   const schoolOf = (item: Item) => item.kind === 'saved' ? item.uni.name : item.row.university_name || 'University';
   const placeOf = (item: Item) => item.kind === 'saved' ? [item.uni.city, item.uni.country].filter(Boolean).join(', ') : locationLine(item.row, catalog[item.row.id]);
   const titleOf = (item: Item) => courseOf(item) || schoolOf(item);
-  const underOf = (item: Item) => [courseOf(item) && schoolOf(item), placeOf(item), (item.kind==='saved'?item.uni.source:item.row.source)==='ai'?'Suggested by AI':item.kind==='saved'&&!item.uni.source?'Saved · source unknown':''].filter(Boolean).join(', ');
+  const underOf = (item: Item) => [courseOf(item) && schoolOf(item), placeOf(item), (item.kind==='saved'?item.uni.source:item.row.source)==='ai'?'Suggested by AI':''].filter(Boolean).join(', ');
   const nameOfCounselor = (item: Item) => item.kind === 'shortlist' ? counselorNames[String(item.row.source_counselor_id || item.row.counselor_id || '')]?.split(/\s+/)[0] || '' : '';
   const stateOf = (item: Item) => {
     const app = item.kind === 'shortlist' ? applicationFor(item.row) : null;
