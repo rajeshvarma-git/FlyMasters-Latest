@@ -36,6 +36,16 @@ export function searchWords(text) {
 }
 
 
+/**
+ * Import files write one level in many ways: "'bachelors'", "bachelors", "accelerated bachelors", "postgraduate".
+ * A visitor who picks Bachelors means all of them, so each is filed under one short name. Anything else keeps its own.
+ */
+const LEVELS = [["bachelors", /\b(bachelors?|undergraduate|ug)\b/], ["masters", /\b(masters?|postgraduate|pg)\b/], ["phd", /\b(ph\.? ?d|doctora(l|te))\b/]];
+export function levelGroup(value) {
+  const text = clean(value).toLowerCase();
+  return LEVELS.find(([, pattern]) => pattern.test(text))?.[0] || text;
+}
+
 const RECHECK = 60000;
 
 /** Lower-case words with a space before and after each, so ' ' + word matches the start of a word and ' ' + word + ' ' a whole word. */
@@ -85,8 +95,8 @@ async function build(pool) {
       const school = byId.get(row.public_id);
       if (!school) continue;
       school.courses.push({ id: row.id, words: plain(row.name, row.course, row.specialization, row.level), title: String(row.name || "").toLowerCase(),
-        level: row.level || "", field: row.course || "", fee: row.fee > 0 ? row.fee : 0, currency: row.currency || "" });
-      add(levels, row.level);
+        level: levelGroup(row.level), field: row.course || "", fee: row.fee > 0 ? row.fee : 0, currency: row.currency || "" });
+      add(levels, levelGroup(row.level));
       add(fields, row.course);
       if (row.fee > 0 && row.currency) add(money, school.country + "|" + row.currency);
     }
@@ -136,7 +146,7 @@ export function readFilters(query = {}) {
   const offset = Number(query.offset || 0);
   if (!Number.isSafeInteger(offset) || offset < 0 || offset > 100000)
     throw Object.assign(new UserFacingError("Invalid page."), { status: 400 });
-  return { q: text(query.q, 120), words: searchWords(text(query.q, 120)), country: text(query.country), level: text(query.level),
+  return { q: text(query.q, 120), words: searchWords(text(query.q, 120)), country: text(query.country), level: levelGroup(text(query.level)),
     field: text(query.field, 160), maxFee: Number.isFinite(max) && max > 0 ? max : null, offset };
 }
 

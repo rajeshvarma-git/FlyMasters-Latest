@@ -46,6 +46,8 @@ type Application = {
 
 const notSuccessful = ['rejected', 'withdrawn'];
 const place = (app: Application) => [app.city, app.country].filter(Boolean).join(', ');
+/** Older records hold the course, its field and its subject in one line. The first part is the course. */
+const courseName = (app: Application) => app.course_name?.split(' · ')[0].trim() || 'Course not set';
 const starts = (app: Application) => app.intake_term ? (/^starts/i.test(app.intake_term) ? app.intake_term : 'Starts ' + app.intake_term) : '';
 
 /** The four steps of one application, with the day each one happened. */
@@ -118,7 +120,9 @@ export function StudentApplications() {
   if (loading) return <Loading label="Loading your applications"/>;
 
   const waiting = (app: Application) => !['offer_accepted', 'enrolled', ...notSuccessful].includes(app.status);
-  const sorted = [...applications].sort((x, y) => Number(y.status === 'offer_received') - Number(x.status === 'offer_received') || Number(waiting(y)) - Number(waiting(x)));
+  // An offer to answer first, then work in progress, then accepted offers. Closed ones come last.
+  const group = (app: Application) => app.status === 'offer_received' ? 0 : waiting(app) ? 1 : notSuccessful.includes(app.status) ? 3 : 2;
+  const sorted = [...applications].sort((x, y) => group(x) - group(y));
   const chosen = sorted.find((app) => app.id === focusId);
   const latestFor = (app: Application) => events.filter((e) => String(e.application_id) === app.id && e.is_visible_to_student !== false)
     .sort((x, y) => String(y.updated_at || '').localeCompare(String(x.updated_at || '')))[0];
@@ -136,8 +140,8 @@ export function StudentApplications() {
     return <div className="st-stack" key={app.id}>
       <Chip tone={toneOf(app.status)}>{statusText(app.status)}</Chip>
       <div className="st-tight">
-        <h2 className="fm-title">{offer ? (app.university_name || 'The university') + ' has offered you a place' : app.course_name || 'Course not set'}</h2>
-        <p>{offer ? app.course_name : app.university_name || 'University'}</p>
+        <h2 className="fm-title">{offer ? (app.university_name || 'The university') + ' has offered you a place' : courseName(app)}</h2>
+        <p>{offer ? courseName(app) : app.university_name || 'University'}</p>
         {place(app) && <p className="fm-help">{place(app)}</p>}
       </div>
       {offer && <div className="st-list">
@@ -165,10 +169,10 @@ export function StudentApplications() {
     <div className={chosen ? 'st-only-wide' : undefined}><Screen title="Applications" sub={Who + ' applies for you. You see every step here.'} back={{ to: '/student', label: 'Home' }}>
       <div className="st-cols st-cols-pane">
         <div className="st-list st-only-wide">{sorted.map((app) => <Link key={app.id} className="st-item st-pick" to={link(app)} aria-current={(chosen || sorted[0]).id === app.id || undefined}>
-          <span className="st-grow st-stack" style={{ gap: 6 }}><span className="st-tight"><span className="st-strong">{app.course_name || 'Course not set'}</span><span className="fm-help">{app.university_name}</span></span><Chip tone={toneOf(app.status)}>{statusText(app.status)}</Chip></span></Link>)}</div>
+          <span className="st-grow st-stack" style={{ gap: 6 }}><span className="st-tight"><span className="st-strong">{courseName(app)}</span><span className="fm-help">{app.university_name}</span></span><Chip tone={toneOf(app.status)}>{statusText(app.status)}</Chip></span></Link>)}</div>
         <div className="st-card st-only-wide">{detail(chosen || sorted[0])}</div>
         <div className="st-stack st-only-phone">{sorted.map((app) => <article key={app.id} id={'application-' + app.id} className="st-card st-stack">
-          <div className="st-tight"><h2>{app.course_name || 'Course not set'}</h2><p>{app.university_name || 'University'}</p><p className="fm-help">{[place(app), starts(app)].filter(Boolean).join('. ')}</p></div>
+          <div className="st-tight"><h2>{courseName(app)}</h2><p>{app.university_name || 'University'}</p><p className="fm-help">{[place(app), starts(app)].filter(Boolean).join('. ')}</p></div>
           {waiting(app) && app.status !== 'offer_received' ? <Steps items={applicationSteps(app, events)} label="Application progress"/> : <Chip tone={toneOf(app.status)}>{statusText(app.status)}</Chip>}
           {needed(app)}
           <Link className={'st-btn' + (app.status === 'offer_received' ? '' : ' st-soft')} to={link(app)}>{app.status === 'offer_received' ? 'See my offer' : 'See details'}</Link>
