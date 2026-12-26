@@ -184,7 +184,7 @@ export default function AdminLayout() {
             {initials(user?.firstName, user?.lastName, user?.email)}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-white">{displayName(user?.firstName, user?.lastName)}</p>
+            <p className="break-words text-sm font-medium text-white">{displayName(user?.firstName, user?.lastName)}</p>
             <p className="text-xs capitalize text-slate-400">{user?.role?.replace("_", " ")}</p>
           </div>
         </div>

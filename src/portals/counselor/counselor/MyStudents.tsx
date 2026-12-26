@@ -552,7 +552,7 @@ export default function MyStudents() {
               </div>
             )}
 
-            <div className="mt-6 flex justify-end gap-2">
+            <div className="mt-6 flex flex-wrap justify-end gap-2 [&_button]:whitespace-nowrap">
               <Button variant="secondary" onClick={() => setSelectedId(null)}>Close</Button>
               <Link to={`/documents`}>
                 <Button variant="secondary">Documents</Button>

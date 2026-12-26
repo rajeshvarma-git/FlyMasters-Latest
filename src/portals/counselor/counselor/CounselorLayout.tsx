@@ -140,7 +140,7 @@ export default function CounselorLayout() {
             {initials(user?.firstName, user?.lastName, user?.email)}
           </div>
           <div className="min-w-0">
-            <p className="truncate text-sm font-medium text-white">{displayName(user?.firstName, user?.lastName)}</p>
+            <p className="break-words text-sm font-medium text-white">{displayName(user?.firstName, user?.lastName)}</p>
             <p className="text-xs text-slate-400">Counselor</p>
           </div>
         </div>

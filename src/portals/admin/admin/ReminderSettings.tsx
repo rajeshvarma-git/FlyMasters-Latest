@@ -68,7 +68,7 @@ export default function ReminderSettings() {
             <input type="checkbox" checked={s.documents.enabled} onChange={(e) => setS({ ...s, documents: { ...s.documents, enabled: e.target.checked } })} />
             Remind about documents still missing
           </label>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-3 items-end gap-3">
             <div><Label>First reminder after (days)</Label><Input type="number" min={1} max={30} value={s.documents.afterDays} onChange={(e) => setS({ ...s, documents: { ...s.documents, afterDays: num(e.target.value) } })} /></div>
             <div><Label>Then every (days)</Label><Input type="number" min={1} max={30} value={s.documents.repeatDays} onChange={(e) => setS({ ...s, documents: { ...s.documents, repeatDays: num(e.target.value) } })} /></div>
             <div><Label>At most (times)</Label><Input type="number" min={1} max={10} value={s.documents.maxReminders} onChange={(e) => setS({ ...s, documents: { ...s.documents, maxReminders: num(e.target.value) } })} /></div>
@@ -81,7 +81,7 @@ export default function ReminderSettings() {
             <input type="checkbox" checked={s.intake.enabled} onChange={(e) => setS({ ...s, intake: { ...s.intake, enabled: e.target.checked } })} />
             Nudge students who stopped halfway through the questions
           </label>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 items-end gap-3">
             <div><Label>First nudge after (hours)</Label><Input type="number" min={1} max={72} value={s.intake.firstHours} onChange={(e) => setS({ ...s, intake: { ...s.intake, firstHours: num(e.target.value) } })} /></div>
             <div><Label>Second nudge after (hours)</Label><Input type="number" min={2} max={240} value={s.intake.secondHours} onChange={(e) => setS({ ...s, intake: { ...s.intake, secondHours: num(e.target.value) } })} /></div>
           </div>
@@ -96,7 +96,7 @@ export default function ReminderSettings() {
           (Marketing about ₹0.86, Utility about ₹0.15 — set the rate that matches your template).
           Over a limit, messages wait in the chat and are sent free when the student replies.
         </p>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 items-end gap-3 lg:grid-cols-6">
           <div><Label>Monthly budget ₹ (0 = none)</Label><Input type="number" min={0} value={s.whatsapp.monthlyBudgetInr} onChange={(e) => setS({ ...s, whatsapp: { ...s.whatsapp, monthlyBudgetInr: num(e.target.value) } })} /></div>
           <div><Label>Cost per template ₹</Label><Input type="number" min={0.01} step="0.01" value={s.whatsapp.costPerTemplateInr} onChange={(e) => setS({ ...s, whatsapp: { ...s.whatsapp, costPerTemplateInr: num(e.target.value) } })} /></div>
           <div><Label>Max templates per hour</Label><Input type="number" min={1} value={s.whatsapp.maxPerHour} onChange={(e) => setS({ ...s, whatsapp: { ...s.whatsapp, maxPerHour: num(e.target.value) } })} /></div>

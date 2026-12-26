@@ -143,7 +143,7 @@ export default function Automation() {
 
       <Card className="p-5">
         <h2 className="mb-4 text-sm font-semibold text-navy-900">New rule</h2>
-        <form onSubmit={create} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <form onSubmit={create} className="grid gap-4 lg:grid-cols-2 xl:grid-cols-4">
           <div className="lg:col-span-2">
             <Label>Name</Label>
             <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Nudge when a document is sent back" required />
@@ -200,7 +200,7 @@ export default function Automation() {
                     {rule.delay_minutes ? ` after ${rule.delay_minutes} min` : ""}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2 [&_button]:whitespace-nowrap">
                   <span className="text-xs text-slate-500">{rule.sent_24h} sent in 24h · cap {rule.max_per_day}/day</span>
                   <Button size="sm" variant="ghost" onClick={() => test(rule)}><FlaskConical className="h-3.5 w-3.5" /> Test</Button>
                   <Button size="sm" variant={rule.is_active ? "secondary" : "primary"} onClick={() => toggle(rule)}>

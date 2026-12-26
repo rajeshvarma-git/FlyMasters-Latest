@@ -256,7 +256,7 @@ export default function TeamStatus() {
       </div>
 
       {selected && (
-        <div className="fixed inset-0 z-40 flex justify-end bg-slate-900/30" onClick={() => setSelected(null)}>
+        <div className="fixed inset-0 z-[60] flex justify-end bg-slate-900/30" onClick={() => setSelected(null)}>
           <aside
             role="dialog"
             aria-label="Employee details"
