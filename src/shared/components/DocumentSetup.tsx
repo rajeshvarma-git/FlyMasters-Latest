@@ -132,7 +132,7 @@ function StudentPicker({
         {choices.map((student) => (
           <label key={student.id} className="flex items-center gap-2 text-sm text-slate-700">
             <input type="checkbox" checked={selected.includes(student.id)} onChange={(e) => toggle(student.id, e.target.checked)} />
-            <span className="truncate">
+            <span className="min-w-0 break-words">
               {student.name}
               <span className="text-xs text-slate-400">
                 {student.countries.length ? ` · ${student.countries.join(", ")}` : ""}

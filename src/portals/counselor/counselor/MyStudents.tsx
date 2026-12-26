@@ -24,7 +24,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@counselor/context/AuthContext";
 import { refreshStore, ensureConversation, fetchCountryDocumentsApproval, fetchDocumentUploadAuthorization, fetchStudentChecklist, requestStudentDocuments, setCountryDocumentsApproval, setDocumentUploadAuthorization, useLocalStore, type DocumentUploadAuthorization } from "@counselor/lib/store";
-import { displayName, initials } from "@counselor/lib/utils";
+import { countWord, displayName, initials } from "@counselor/lib/utils";
 import { Badge } from "@counselor/components/ui/Badge";
 import { Button } from "@counselor/components/ui/Button";
 import { Card } from "@counselor/components/ui/Card";
@@ -211,7 +211,8 @@ export default function MyStudents() {
           return (
             <Card key={student.id} className="p-5">
               <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="flex min-w-0 flex-1 gap-4">
+                {/* On a phone the details take the full row and the buttons go below, so nothing is squeezed. */}
+                <div className="flex min-w-0 grow basis-full gap-4 sm:basis-0">
                   <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-sky-50 text-sm font-semibold text-sky-700">
                     {initials(student.first_name, student.last_name, student.email)}
                   </div>
@@ -235,14 +236,14 @@ export default function MyStudents() {
                         </span>
                       )}
                       {student.preferred_countries.map((country) => (
-                        <span key={country} className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1">
+                        <span key={country} className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-1">
                           <Target className="h-3 w-3" />{country}
                         </span>
                       ))}
-                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1">
-                        <FileText className="h-3 w-3" />{docs} documents
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-1">
+                        <FileText className="h-3 w-3" />{countWord(docs, "document")}
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1">
+                      <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-1">
                         <Target className="h-3 w-3" />{lists} shortlists
                       </span>
                     </div>
