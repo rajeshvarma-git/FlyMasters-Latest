@@ -34,7 +34,8 @@ test("an Admin is not offered pages that only a Super Admin can save",()=>{
 test("history uses words, not codes",()=>{
   assert.deepEqual(["ai","system","student","counselor","super_admin"].map(displayRole),["AI advisor","Fly Masters","Student","Counselor","Super Admin"]);
   assert.equal(describeEvent({outcome:"connected",note:"Wants Canada"}),"Connected · Wants Canada");
-  assert.equal(describeEvent({from:"warm",to:"hot",field:"status"}),"status · warm → hot");
+  // The change line is plain words now, with the name of what changed.
+  assert.equal(describeEvent({from:"warm",to:"hot",field:"lead_status"}),"Lead status: Warm → Hot");
 });
 test("leave that ends before it starts is explained; one day reads '1 day'",()=>{
   assert.equal(leaveProblem("2027-03-10","2027-03-08"),"The last day is before the first day. Check the dates.");
