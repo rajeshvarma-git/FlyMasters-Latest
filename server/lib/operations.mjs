@@ -155,7 +155,7 @@ export function createNotifier(log,sdk){
   };
 }
 
-export async function installOperations(app,db,env,key) {
+export async function installOperations(app,db,env,key,started=()=>true) {
   const stage = environment(env);
   const commit = env.RAILWAY_GIT_COMMIT_SHA || env.GITHUB_SHA || 'local';
   const log = pino({base:{version,commit,environment:stage}});
@@ -179,7 +179,7 @@ export async function installOperations(app,db,env,key) {
   });
   app.get('/health',(_req,res)=>res.json({ok:true}));
   app.get('/ready',async (_req,res)=>{
-    const ok = await ready(db);
+    const ok = started() && await ready(db);
     res.status(ok ? 200 : 503).json({ok});
   });
   setInterval(()=>{

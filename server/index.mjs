@@ -55,8 +55,11 @@ import { appliedMigrations, resolveBuildInfo } from "./lib/buildInfo.mjs";
 
 assertBootConfig();
 
+import {busyResponse,prepareConnections,databaseBusy} from './lib/dbCapacity.mjs';
+import {getPool} from './student/postgres.ts';
 const app = express();
-const checkDeadlines = await installOperations(app,pool,process.env,JWT_SECRET);
+let starting = true;
+const checkDeadlines = await installOperations(app, pool, process.env, JWT_SECRET, () => !starting);
 if (process.env.PERF_LOG === "1") app.use(requestTiming);
 app.set("trust proxy", 1);
 
@@ -68,6 +71,10 @@ const ALLOWED_ORIGINS = String(process.env.ALLOWED_ORIGINS || "")
   .filter(Boolean);
 
 protectHttp(app, ALLOWED_ORIGINS);
+app.use((req, res, next) => {
+  if (starting && /^\/(api\/|__)/i.test(req.path)) return busyResponse(res);
+  next();
+});
 
 app.get("/api/health", async (_req, res) => {
   try {
@@ -164,6 +171,7 @@ if (existsSync(distDir)) {
 app.use((error, _req, res, _next) => {
   res.locals.opsError = error;
   appLog.exception(error, res.getHeader("X-Request-Id"));
+  if (!res.headersSent && databaseBusy(error)) return busyResponse(res);
   if (!res.headersSent) res.status(500).json({ error: res.locals.manualTest ? "Manual monitoring test" : "Server error" });
 });
 
@@ -180,6 +188,8 @@ async function start() {
 
   try {
     const applied = await migrate();
+    await prepareConnections(pool,getPool(),{warn:(message)=>appLog.warn(message)});
+    starting=false;
     const coverage = await adminCoverage(pool);
     appLog.log("Admin branch coverage " + JSON.stringify(coverage.summary));
     setInterval(scheduled("integrity",900000,integrityCheck(pool,reportFailure)),900000).unref();
@@ -190,6 +200,7 @@ async function start() {
   } catch (error) {
     appLog.error("Migration failed:", error.message || error);
     if (IS_PRODUCTION) process.exit(1);
+    starting=false;
   }
 
   try {
