@@ -5,7 +5,7 @@ import {LoadFailure} from '@shared/ScreenState';
 import {useAuth} from '@student/hooks/useAuth';
 import {ActionCard,Journey} from '../../../redesign/Journey';
 import {journeyStages,useSummary} from '../../../redesign/summary';
-import {Loading,when} from '../../../redesign/ui';
+import {Loading,Logo,when} from '../../../redesign/ui';
 import {studentFirstName} from './studentIdentity';
 
 function greeting(){
@@ -21,10 +21,10 @@ export function StudentDashboard(){
   const unread=inbox.filter(item=>!item.is_read).length;
   if(!summary)return failed?<section className="st-screen"><LoadFailure message="Your progress could not be loaded." retry={reload}/></section>:<Loading label="Loading your progress"/>;
   return <section className="st-screen">
-    <header className="st-head">
-      <h1>{greeting()}{name?', '+name:''}</h1>
+    <div className="st-head st-only-phone-flex"><Logo/>
       <Link className={'st-icon st-only-phone'+(unread?' st-dot':'')} to="/student/notifications" aria-label={unread?'Updates, '+unread+' unread':'Updates'}><Bell size={20} aria-hidden/></Link>
-    </header>
+    </div>
+    <h1>{greeting()}{name?', '+name:''}</h1>
     <ActionCard step={summary.step}/>
     <div className="st-cols">
       <Journey stages={journeyStages(summary)}/>

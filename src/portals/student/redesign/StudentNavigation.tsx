@@ -7,6 +7,7 @@ import {useAuth} from '@student/hooks/useAuth';
 import {GlobalSearch} from '@student/components/GlobalSearch';
 import {studentDisplayName,studentInitials} from '../components/dashboard/student/studentIdentity';
 import {useSummary} from './summary';
+import {Logo} from './ui';
 
 /** The menu entry each address belongs to. */
 export function sectionOf(pathname:string){
@@ -76,7 +77,7 @@ export function StudentNavigation({unread,chats}:{unread:number;chats:number}){
   ] as const;
   return <>
     <aside className="st-side" aria-label="Student menu">
-      <Link to="/student" className="st-brand">Fly Masters</Link>
+      <Link to="/student" className="st-brand" aria-label="Fly Masters home"><Logo/></Link>
       <nav aria-label="Student pages">{side.map(([label,path,Icon,badge])=><Link key={label} to={href(path)} aria-current={section===path?'page':undefined}>
         <Icon size={18} aria-hidden/>{label}{badge?<span className="st-chip" data-tone="warning">{badge}</span>:null}</Link>)}</nav>
       <button type="button" onClick={()=>setSearch(true)}><Search size={18} aria-hidden/>Search everything</button>

@@ -3,6 +3,9 @@ import * as Dialog from '@radix-ui/react-dialog';
 import {Link} from 'react-router-dom';
 import {Check,ChevronLeft,ChevronRight,X} from 'lucide-react';
 
+/** The company logo. The page around it says what it links to. */
+export const Logo=()=><img src="/logo.png" alt="Fly Masters" width={809} height={228} className="st-logo"/>;
+
 type Kids={children?:React.ReactNode};
 
 /** One screen: a way back, a title, the content and the main action at the end. */

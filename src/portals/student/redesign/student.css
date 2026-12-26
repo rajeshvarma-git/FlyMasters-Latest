@@ -346,3 +346,8 @@ body:has(.fm-shell .fm-tabs) #fm-error-ref{bottom:calc(84px + env(safe-area-inse
   .fm .st-move{flex-direction:column}
   .fm .st-compose>.st-icon{display:none}
 }
+.fm .st-logo{display:block;width:auto;height:38px;max-width:100%;object-fit:contain}
+.fm .st-access .st-logo{height:46px}
+.fm .st-tile{align-self:flex-start;padding:12px 18px;border-radius:var(--radius);background:#fff}
+.fm .st-tile .st-logo{height:52px}
+@media (min-width:900px){.fm .st-side .st-brand{margin-bottom:16px}.fm .st-side .st-logo{height:44px}}
