@@ -41,7 +41,7 @@ export default function Converted() {
                 </p>
               )}
             </div>
-            <Badge value="converted" /><div className="w-full"><LeadTimeline leadId={lead.id}/></div>
+            <Badge value="converted" /><div className="w-full"><LeadTimeline leadId={lead.id} handedOver/></div>
           </div>
         ))}
         {converted.length === 0 && (

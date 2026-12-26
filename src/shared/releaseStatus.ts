@@ -56,7 +56,6 @@ group(ops,`
 group(managers,`
 
 /branches|Branches|Maintain branch information.
-/statuses|Status words|Manage permitted workflow wording.
 
 /templates|Message templates|Review communication templates.
 /knowledge|AI FAQs and policies|Maintain advisor knowledge.
@@ -64,7 +63,8 @@ group(managers,`
 /escalations|Reported chats|Review escalations.
 
 `)
-group(managers,"/checklist-builder|Country checklists|Build and version country requirements.","live","")
+group(["super_admin"],"/statuses|Status words|Manage permitted workflow wording.","live","")
+group(["super_admin"],"/checklist-builder|Country checklists|Build and version country requirements.","live","")
 group(managers,"/automation|Automation|Configure event-based communication.","live","")
 group(["super_admin"],`
 /deletion-requests|Deletion requests|Review erasure requests under Controls & activity → Approvals.

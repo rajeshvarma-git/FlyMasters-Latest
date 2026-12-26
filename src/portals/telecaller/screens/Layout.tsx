@@ -115,7 +115,7 @@ export default function Layout() {
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-white">Telecaller</p>
-            <p className="truncate text-xs text-slate-400">{displayName(user?.firstName, user?.lastName, user?.email)}</p>
+            <p className="break-words text-xs text-slate-400">{displayName(user?.firstName, user?.lastName, user?.email)}</p>
           </div>
         </div>
         <nav className="flex-1 space-y-1 overflow-y-auto px-3 pb-3">

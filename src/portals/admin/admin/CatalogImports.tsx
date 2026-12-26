@@ -3,6 +3,7 @@ import {api,getToken} from "@admin/lib/api";
 import {fetchWithRefresh} from "@shared/lib/authClient";
 import {apiBase} from "@shared/lib/apiBase";
 import {Button} from "@admin/components/ui/Button";
+import { askConfirm } from "@shared/dialogs";
 
 type Mapping=Record<string,string[]>;
 type Sheet={width?:number;sheet:string;status:string;rows:number;headers:string[];signature:string;mapping:string[];template:boolean;headerRow:number};
@@ -146,18 +147,18 @@ export function CatalogImports({changed}:{changed:()=>Promise<void>}){
               {r.program_id&&<Button onClick={()=>run(async()=>setRows(await api<Row[]>("/catalog/programs/"+r.program_id+"/sources")))}>Trace alternatives</Button>}</details>)}
           </div>}
           {job.sheets.some(s=>/^deleted universities$/i.test(s.sheet.trim()))&&<p role="alert" className="font-semibold text-red-700">This workbook includes Deleted Universities. Skip this file and upload a cleaned copy to exclude those rows.</p>}
-          {previewed&&<Button variant="secondary" onClick={()=>{if(rejected(job)||confirm("Skip this entire file, including usable rows? The catalogue will stay unchanged."))void action("skip",{});}}>Skip file</Button>}
-          {previewed&&!rejected(job)&&<Button disabled={JSON.stringify(retire)!==JSON.stringify(job.options.retire)} onClick={()=>{if(confirm("Apply this preview, including the displayed retirement counts?"))void action("apply",{approve:true,retire});}}>5. Approve and apply</Button>}
+          {previewed&&<Button variant="secondary" onClick={async()=>{if(rejected(job)||(await askConfirm("Skip this entire file, including usable rows? The catalogue will stay unchanged.")))void action("skip",{});}}>Skip file</Button>}
+          {previewed&&!rejected(job)&&<Button disabled={JSON.stringify(retire)!==JSON.stringify(job.options.retire)} onClick={async()=>{if((await askConfirm("Apply this preview, including the displayed retirement counts?")))void action("apply",{approve:true,retire});}}>5. Approve and apply</Button>}
           {job.purged_at && <p>Raw file purged. Undo is disabled.</p>}
           {current==="applied"&&!job.purged_at && job.applied_at && Date.parse(job.applied_at)<Date.now()-14*86400000 &&
             <Button disabled={busy} variant="secondary" onClick={()=>void run(async()=>{
               const url="/imports/"+job.id+"/purge";
               const result=await post(url,{dryRun:true}) as {bytes:number;preview:string};
-              if(!confirm("Preview: "+result.bytes.toLocaleString()+" bytes of raw file data become reusable after cleanup. Disk space may not shrink. Purging disables Undo permanently. Continue?"))return;
+              if(!(await askConfirm("Preview: "+result.bytes.toLocaleString()+" bytes of raw file data become reusable after cleanup. Disk space may not shrink. Purging disables Undo permanently. Continue?")))return;
               await post(url,{preview:result.preview,confirm:true});
               await open(job.id);
             })}>Preview raw file purge</Button>}
-          {current==="applied"&&!job.purged_at&&<Button variant="secondary" onClick={()=>{if(confirm("Undo this import? Undo newer batches first."))void action("rollback",{});}}>Undo import</Button>}
+          {current==="applied"&&!job.purged_at&&<Button variant="secondary" onClick={async()=>{if((await askConfirm("Undo this import? Undo newer batches first.")))void action("rollback",{});}}>Undo import</Button>}
         </>}
       </section>}
       <details><summary>University aliases and ranking visibility</summary>
@@ -167,7 +168,7 @@ export function CatalogImports({changed}:{changed:()=>Promise<void>}){
           <select className={input} aria-label="Canonical university" value={target} onChange={e=>setTarget(e.target.value)}>
             <option value="">Choose university</option>{schools.map(s=><option value={s.id} key={s.id}>{s.name} · {s.country}</option>)}</select>
           <input className={input} placeholder="Alternative university name" value={alias} onChange={e=>setAlias(e.target.value)}/>
-          <Button disabled={!target||!alias.trim()} onClick={()=>{if(confirm("Merge this name into the selected university?"))void run(async()=>{await post("/aliases",{target,name:alias});setAlias("");await changed();});}}>Merge alias</Button>
+          <Button disabled={!target||!alias.trim()} onClick={async()=>{if((await askConfirm("Merge this name into the selected university?")))void run(async()=>{await post("/aliases",{target,name:alias});setAlias("");await changed();});}}>Merge alias</Button>
           <label><input type="checkbox" checked={summary.showQS} onChange={e=>run(()=>post("/ranking-visibility",{showQS:e.target.checked}))}/> Show verified QS rankings with a year to students. Other sources stay internal.</label>
         </div>
       </details>

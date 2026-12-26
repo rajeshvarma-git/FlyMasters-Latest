@@ -188,12 +188,12 @@ export default function ChecklistBuilder() {
         <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-navy-900">
           <Plus className="h-4 w-4" /> New checklist
         </h2>
-        <form onSubmit={create} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+        <form onSubmit={create} className="grid gap-4 lg:grid-cols-2 xl:grid-cols-6">
           <div className="lg:col-span-2">
             <Label>Name</Label>
             <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Canada — Masters" required />
           </div>
-          <div>
+          <div className="xl:col-span-2">
             <Label>Country</Label>
             <select required aria-label="Country" className="w-full rounded-lg border p-2" value={form.country}
               onChange={e=>setForm({...form,country:e.target.value})}>

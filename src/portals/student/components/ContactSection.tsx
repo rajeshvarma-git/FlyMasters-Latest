@@ -8,12 +8,20 @@ import { MapPin, Phone, Mail, Clock, Send } from 'lucide-react';
 import ChatButton from '@student/components/ChatButton';
 import WhatsAppButton from '@student/components/WhatsAppButton';
 import { sendContact, type ContactResult } from '@student/lib/publicContact';
+import { contactCountries, loadContactCountries } from '@student/lib/contactCountries';
 
 const ContactSection = () => {
   const [sending, setSending] = React.useState(false);
   const [result, setResult] = React.useState<ContactResult | null>(null);
   // The two drop-downs keep their own choice; a new key clears them after a sent message.
   const [formKey, setFormKey] = React.useState(0);
+  // The same countries as the university catalogue. Until they load, and if they cannot, "Other" is there.
+  const [countries, setCountries] = React.useState<string[]>(() => contactCountries(undefined));
+  React.useEffect(() => {
+    let alive = true;
+    void loadContactCountries().then((names) => { if (alive) setCountries(names); });
+    return () => { alive = false; };
+  }, []);
   return (
     <section className="py-20 bg-gradient-to-br from-background via-background to-primary/5">
       <div className="container mx-auto px-6">
@@ -159,14 +167,9 @@ const ContactSection = () => {
                       <SelectValue placeholder="Select country" />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="usa">United States</SelectItem>
-                      <SelectItem value="canada">Canada</SelectItem>
-                      <SelectItem value="uk">United Kingdom</SelectItem>
-                      <SelectItem value="australia">Australia</SelectItem>
-                      <SelectItem value="germany">Germany</SelectItem>
-                      <SelectItem value="france">France</SelectItem>
-                      <SelectItem value="netherlands">Netherlands</SelectItem>
-                      <SelectItem value="other">Other</SelectItem>
+                      {countries.map((country) => (
+                        <SelectItem key={country} value={country}>{country}</SelectItem>
+                      ))}
                     </SelectContent>
                   </Select>
                 </div>

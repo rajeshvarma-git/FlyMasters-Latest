@@ -9,6 +9,7 @@ import { Badge } from "@counselor/components/ui/Badge";
 import { Button } from "@counselor/components/ui/Button";
 import { Card } from "@counselor/components/ui/Card";
 import { HR_ENABLED } from "@shared/lib/features";
+import { showAlert } from "@shared/dialogs";
 
 export default function CounselorHome() {
   const { user } = useAuth();
@@ -65,7 +66,7 @@ export default function CounselorHome() {
     updateAttendance(todayAttendance.id, {
       clock_out: time,
       total_hours: (clockOutAt.getTime() - clockInAt.getTime()) / 3600000,
-    }).catch((error) => window.alert(error instanceof Error ? error.message : "Could not clock out."));
+    }).catch((error) => showAlert(error instanceof Error ? error.message : "Could not clock out."));
     setBusy(false);
   };
 

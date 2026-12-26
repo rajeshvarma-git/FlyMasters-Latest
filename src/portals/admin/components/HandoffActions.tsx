@@ -10,6 +10,7 @@ import { counselorLabel, displayName, isConvertedStudent } from "@admin/lib/util
 import type { Lead } from "@admin/lib/types";
 import { Button } from "./ui/Button";
 import { Select } from "./ui/Field";
+import { askConfirm } from "@shared/dialogs";
 
 export default function HandoffActions({ lead, disabled }: { lead: Lead; disabled?: boolean }) {
   const degree=useNextDegree(lead);
@@ -45,7 +46,7 @@ export default function HandoffActions({ lead, disabled }: { lead: Lead; disable
   async function save(action: "assign" | "plan" | "cancel" | "convert") {
     if (busy || disabled) return;
     const direct = action === "convert";
-    if (direct && !window.confirm(`Convert this lead without calling or qualification? ${pending ? "The preselected counselor will take over if eligible." : "A counselor must be assigned separately."}`)) return;
+    if (direct && !(await askConfirm(`Convert this lead without calling or qualification? ${pending ? "The preselected counselor will take over if eligible." : "A counselor must be assigned separately."}`))) return;
     setBusy(true);
     setError("");
     try {

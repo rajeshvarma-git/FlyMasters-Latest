@@ -1,13 +1,14 @@
 import {useState} from "react";
 import {api} from "@admin/lib/api";
 import {deletionMessage} from "@admin/lib/deletionMessage";
+import { askConfirm } from "@shared/dialogs";
 
 export type RequestRow={name:string|null,email:string|null,id:string,requested_at:string,due_at:string,overdue:boolean};
 export default function DeletionRequests({rows,load}:{rows?:RequestRow[];load:()=>Promise<void>}){
   const [busy,setBusy]=useState(false);
   const [message,setMessage]=useState("");
   async function approve(id:string){
-    if(!window.confirm("Permanently erase student data for request "+id+"? This cannot be undone.")) return;
+    if(!(await askConfirm("Permanently erase student data for request "+id+"? This cannot be undone."))) return;
     setBusy(true);
     try {
       const result=await api<{confirmed:boolean;channel?:"email"|"whatsapp"|null}>("/config/deletion-requests/"+id+"/approve",{method:"POST",body:{confirm:"DELETE"}});

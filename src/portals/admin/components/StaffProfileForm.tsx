@@ -6,6 +6,7 @@ import { displayName } from "@admin/lib/utils";
 import type { AdminUser, Counselor } from "@admin/lib/types";
 import { Button } from "@admin/components/ui/Button";
 import { Input, Textarea } from "@admin/components/ui/Field";
+import { askConfirm } from "@shared/dialogs";
 
 /** Name, phone and (for a counselor) specializations and bio of one employee. */
 export default function StaffProfileForm({ user, counselor, onClose }: {
@@ -37,7 +38,7 @@ export default function StaffProfileForm({ user, counselor, onClose }: {
     const number = normalizePhone(phone);
     if (phoneChanged && !number) return setError("Enter a valid Indian mobile number or use + and the country code.");
     if (isCounselor && !countries.length) return setError("Choose at least one country specialization.");
-    if (phoneChanged && !window.confirm(`Change ${name}'s phone number to ${number}? WhatsApp sign-in codes for this login will go to the new number.`)) return;
+    if (phoneChanged && !(await askConfirm(`Change ${name}'s phone number to ${number}? WhatsApp sign-in codes for this login will go to the new number.`))) return;
     setBusy(true);
     setError("");
     try {

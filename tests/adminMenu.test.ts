@@ -17,10 +17,10 @@ const see = (role: string, extra: Partial<{ hrLive: boolean; developer: boolean 
 // Consolidated destinations keep the same operational roles.
 const branchHead = ["/", "/alerts", "/leads", "/staff-directory", "/students", "/branch-coverage", "/users", "/partners",
   "/hr", "/universities", "/documents-master", "/comms-log", "/student-chat", "/notifications", "/alert-settings", "/help"];
-const admin = [...branchHead, "/transfer-work", "/branches", "/checklist-builder", "/statuses", "/templates", "/knowledge",
+const admin = [...branchHead, "/transfer-work", "/branches", "/templates", "/knowledge",
   "/automation", "/supervision", "/escalations"];
 const before: Record<string, string[]> = {
-  accountant: ["/hr"], branch_head: branchHead, admin, super_admin: [...admin, "/controls"],
+  accountant: ["/hr"], branch_head: branchHead, admin, super_admin: [...admin, "/checklist-builder", "/statuses", "/controls"],
 };
 
 test("every role sees what it saw before, plus Documents to review for the roles that page allows", () => {
@@ -162,7 +162,7 @@ test("a page outside the person's role is refused, in every staff role", async (
   const { refusedPage } = await import("../src/portals/admin/admin/adminMenu");
   const refused: Record<string, string[]> = {
     branch_head: ["/branches", "/templates", "/automation", "/statuses", "/checklist-builder", "/knowledge", "/supervision", "/escalations", "/transfer-work", "/controls"],
-    admin: ["/controls"],
+    admin: ["/controls", "/checklist-builder", "/statuses"],
     accountant: ["/leads", "/leads/abc", "/students/s1", "/users", "/branches", "/automation", "/controls", "/documents"],
   };
   for (const [role, pages] of Object.entries(refused))

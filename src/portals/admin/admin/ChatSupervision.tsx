@@ -138,7 +138,7 @@ export default function ChatSupervision() {
                 ))}
                 {!messages.length && <p className="text-sm text-slate-500">No messages in this conversation.</p>}
               </div>
-              <div className="mt-4 flex gap-2">
+              <div className="mt-4 flex gap-2 [&_button]:shrink-0 [&_button]:whitespace-nowrap">
                 <Input value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Write as a supervisor…" />
                 <Button onClick={send}><Send className="h-4 w-4" /> Send</Button>
               </div>

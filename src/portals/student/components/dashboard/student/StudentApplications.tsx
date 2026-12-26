@@ -184,7 +184,7 @@ export function StudentApplications() {
       </div>}
       {!offer && app.status !== 'withdrawn' && <Steps items={applicationSteps(app, events)} label="Application progress"/>}
       {!offer && (app.intake_term || app.application_deadline) && <p className="fm-help">{[starts(app), shortDate(app.application_deadline) && 'Apply by ' + shortDate(app.application_deadline)].filter(Boolean).join('. ')}</p>}
-      <p>{offer ? 'Read your offer letter first. ' + Who + ' can explain the conditions.' : next?.text || statusInfo(app.status).summary}</p>
+      <p>{offer ? Who + ' has your offer letter. Ask to read it, with its conditions, before you answer.' : next?.text || statusInfo(app.status).summary}</p>
       {['offer_accepted', 'enrolled'].includes(app.status) && <p className="fm-help">Visa tracking is coming soon.</p>}
       {needed(app)}
       {offer ? offerAnswer(app) : talk(app, 'Talk to ' + who, true)}

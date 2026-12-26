@@ -7,6 +7,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { ShieldCheck, ScrollText, Undo2, AlertTriangle } from "lucide-react";
 import { api } from "@admin/lib/api";
 import { Card } from "@admin/components/ui/Card";
+import { askConfirm } from "@shared/dialogs";
 
 /**
  * The owner's control room: the few switches that protect the business, and a log of everything that happens.
@@ -92,8 +93,8 @@ export default function SuperControls() {
     const turningOn = !s.value;
     if (s.key === "login_code_staff" && turningOn && ready && ready.staffWithoutNumber.length) {
       const names = ready.staffWithoutNumber.slice(0, 8).map((x) => x.name || x.email).join(", ");
-      if (!window.confirm(`${ready.staffWithoutNumber.length} staff have no WhatsApp number and will not be able to sign in: ${names}. Turn it on anyway?`)) return;
-    } else if (!window.confirm(`${turningOn ? "Turn ON" : "Turn OFF"}: ${s.label}?\n\n${s.risky}`)) return;
+      if (!(await askConfirm(`${ready.staffWithoutNumber.length} staff have no WhatsApp number and will not be able to sign in: ${names}. Turn it on anyway?`))) return;
+    } else if (!(await askConfirm(`${turningOn ? "Turn ON" : "Turn OFF"}: ${s.label}?\n\n${s.risky}`))) return;
     setBusy(s.key); setMsg("");
     try { await api(`/super/switches/${s.key}`, { method: "PUT", body: { value: turningOn } }); loadSwitches(); }
     catch (e: any) { setMsg(e.message || "Could not change it."); }
@@ -101,7 +102,7 @@ export default function SuperControls() {
   }
 
   async function decide(r: Req, accept: boolean, note = "") {
-    if (accept && !window.confirm(`Approve: move ${r.count} ${r.kind === "counseling" ? "student(s)" : "lead(s)"} from ${r.from_name} to ${r.to_name}?`)) return;
+    if (accept && !(await askConfirm(`Approve: move ${r.count} ${r.kind === "counseling" ? "student(s)" : "lead(s)"} from ${r.from_name} to ${r.to_name}?`))) return;
     setBusy(r.id); setMsg("");
     try {
       const d = await api<{ moved: number }>(`/super/transfer-requests/${encodeURIComponent(r.id)}/decide`, { method: "POST", body: { accept, note } });
@@ -114,7 +115,7 @@ export default function SuperControls() {
   }
 
   async function undo(it: Item) {
-    if (!window.confirm(`Undo: ${label(it.action)}?`)) return;
+    if (!(await askConfirm(`Undo: ${label(it.action)}?`))) return;
     setBusy(it.id); setMsg("");
     try {
       await api(`/super/activity/${it.id}/undo`, { method: "POST" });

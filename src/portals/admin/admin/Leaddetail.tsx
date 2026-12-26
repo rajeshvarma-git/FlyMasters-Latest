@@ -208,7 +208,7 @@ export default function LeadDetail() {
 
       <HandoffActions key={lead.id} lead={lead} disabled={!!saving} />
       <Card className="mt-4 p-5">
-        <dl className="grid grid-cols-[130px_1fr] gap-x-4 gap-y-2 text-sm">
+        <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-[130px_minmax(0,1fr)]">
           <dt className="text-slate-500">Telecaller</dt>
           <dd className="font-medium">
             {/* Editable: reassignment is an everyday action, and until now the only way to do it was
@@ -216,14 +216,14 @@ export default function LeadDetail() {
                 receives filtered to their own branches - and the server checks it again. */}
             <div className="flex flex-wrap items-center gap-2">
               {lead.assigned_telecaller_id && !lead.pending_counselor && (
-                <label className="text-xs text-slate-600">Reason for next transfer
+                <label className="w-full text-xs text-slate-600 sm:w-auto">Reason for next transfer
                   <Select value={transferReason} onChange={e => setTransferReason(e.target.value)}>
                     {["Assignment changed", "Leave", "Absence", "Resignation", "Workload"].map(r => <option key={r}>{r}</option>)}
                   </Select>
                 </label>
               )}
               <Select
-                className="w-56"
+                className="w-full sm:w-auto sm:min-w-56 sm:max-w-full"
                 value={lead.assigned_telecaller_id || ""}
                 disabled={saving !== "" || !!lead.pending_counselor}
                 onChange={(e) => void assignTelecaller(e.target.value)}
@@ -240,6 +240,10 @@ export default function LeadDetail() {
                   </option>
                 ))}
               </Select>
+              {/* A drop-down cannot wrap its text, so on a phone or tablet a long name is also written out in full. */}
+              {lead.assigned_telecaller_id && (
+                <p className="w-full break-words text-xs text-slate-500 lg:hidden">{telecallerLabel(store.telecallers, lead.assigned_telecaller_id)}</p>
+              )}
               {lead.assigned_telecaller_id && lead.assigned_telecaller_at && (
                 <span className="text-xs text-slate-500">assigned {formatWhen(lead.assigned_telecaller_at)}</span>
               )}

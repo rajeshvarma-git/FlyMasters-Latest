@@ -45,7 +45,9 @@ test("company document types cannot be written through the counselor address",()
 test("restoring access asks first, and the Branches screen matches the server rule",()=>{
   const users=readFileSync(new URL("../src/portals/admin/admin/Users.tsx",import.meta.url),"utf8");
   const restore=users.slice(users.indexOf("const restore = async"));
-  assert.ok(restore.indexOf("window.confirm")<restore.indexOf("/restore`"));
+  // The question is the shared dialog now. It must be waited for, and come before the request.
+  const asked=restore.indexOf("await askConfirm(");
+  assert.ok(asked>=0&&asked<restore.indexOf("/restore`"));
   const branches=readFileSync(new URL("../src/portals/admin/admin/Branches.tsx",import.meta.url),"utf8");
   assert.doesNotMatch(branches,/stay as they are/);
   assert.match(branches,/canManage = user\?\.role === "super_admin"/);

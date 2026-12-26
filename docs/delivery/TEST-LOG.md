@@ -56,6 +56,14 @@ One row for each test run, newest first. Only the Lead edits it. Details are in 
 | 5 | Leaving an accepted offer needs a reason | **Issue** BUG-81, fixed in #92 |
 | Any | Sentry review | **Issue** BUG-136, fixed in #92 |
 
+## Retest in two branches, 26 Dec, local copy of `0364f21`
+
+| What | Result |
+|---|---|
+| Full journey, new lead to offer, Hyderabad (student accepts) and Vizag (student declines) | Passed. The counselor sees both answers |
+| 91 issues marked "Fixed, on live" | 61 pass, 2 failed (BUG-116, BUG-33, both corrected), 10 need live services or a phone, 18 not checked |
+| New faults | BUG-153 to BUG-162 |
+
 ## Still to run
 
 | Test | Needs | Who |
