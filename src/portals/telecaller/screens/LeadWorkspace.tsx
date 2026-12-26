@@ -93,6 +93,8 @@ export default function LeadWorkspace() {
     e.preventDefault();
     const form = e.currentTarget;
     const data = new FormData(form);
+    const invalid=leadError(Object.fromEntries(data));
+    if(invalid)return setError(invalid);
     setBusy(true);
     setError("");
     try {

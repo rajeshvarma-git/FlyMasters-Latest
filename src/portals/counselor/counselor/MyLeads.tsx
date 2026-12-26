@@ -73,6 +73,8 @@ export default function MyLeads() {
 
   const saveCall = async () => {
     if (!selected) return;
+    const invalid=leadError({next_follow_up_date:follow});
+    if(invalid)return setError(invalid);
     setBusy("call");
     setError("");
     setFlash("");

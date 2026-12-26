@@ -69,6 +69,25 @@ test('Step 8 real staff routes',{skip:!process.env.TEST_DATABASE_URL},async t=>f
           assert.match(r.text,/follow-up/i);
         }
       });
+      await check('72 and 75 '+role+' one dated call',async()=>{
+        const path='/api/'+role+'/leads/'+lead;
+        const invalid=await call(tokens[role],path+'/details','PATCH',{phone:'',preferred_countries:['Canada']});
+        assert.equal(invalid.status,400);
+        const badCountry=await call(tokens[role],path+'/details','PATCH',{phone:'9000000000',preferred_countries:['Narnia']});
+        assert.equal(badCountry.status,400);
+        const note='QA '+role;
+        const saved=await post(role,path+'/contact',{outcome:'connected',note});
+        assert.equal(saved.status,200,saved.text);
+        for(const viewer of [role,'admin','branch_head','super_admin']){
+          const activity=await call(tokens[viewer],'/api/lead-activity/'+lead);
+          assert.equal(activity.status,200,activity.text);
+          const events=timeline.displayEvents(JSON.parse(activity.text).events);
+          const calls=events.filter(e=>Object.values(e.detail).includes(note));
+          assert.equal(calls.length,1);
+          assert.equal(calls[0].actor_id,team[role]);
+          assert.ok(calls[0].actor_name && Date.parse(calls[0].occurred_at));
+        }
+      });
       await check('148 '+role,async()=>{
         const user=team[role];
         const send=()=>queueInboxEvent(pool,user,randomUUID(),'QA','/chat',branch);
@@ -85,6 +104,11 @@ test('Step 8 real staff routes',{skip:!process.env.TEST_DATABASE_URL},async t=>f
         assert.equal(await count(),1);
       });
     }
+    await check('76 reassigned history',async()=>{
+      const denied=await call(tokens.telecaller,'/api/lead-activity/'+lead);
+      assert.equal(denied.status,404);
+      assert.match(timeline.timelineError(denied.status),/This lead was reassigned/);
+    });
     await check('73 before removing a counselor',async()=>{
       await pool.query("INSERT INTO app_records(id,table_name,data,branch_id) VALUES($1,'counselors',$2,$3)",[randomUUID(),{auth_user_id:counselor,first_name:'QA'},branch]);
       for(const role of ['super_admin','admin']){
