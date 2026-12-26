@@ -1,3 +1,5 @@
+import { adminScopeEnforced } from "../lib/accessScope.mjs";
+import { inboxNotification, queueInboxEvent } from "../lib/inboxEvents.mjs";
 import {clientMessage,UserFacingError} from "../lib/UserFacingError.mjs";
 import { fail as failRequest, readOr } from "../lib/operations.mjs";
 import {staffEngaged} from "../lib/staffEngaged.mjs";
@@ -1346,7 +1348,7 @@ async function processWhatsAppInbound({ phone: rawPhone, contactName, body, sour
   if (thread.intake_complete && isCallRequest(text)) {
     await acknowledgeCall(thread, lead, owner, inbound);
   } else {
-    void notifyStaffOfChat(thread, lead, text);
+    void notifyStaffOfChat(thread, lead, text, inbound.id);
     if (!fresh || owner.role !== "ai") await handleStudentMessage(thread, userId || null, lead, owner, text);
   }
 
@@ -1928,6 +1930,11 @@ async function handleStudentMessage(conversation, studentUserId, lead, owner, te
  * entries in the counsellor bell and could not be cleared together).
  */
 export async function notifyStaffAboutStudent(studentUserId, lead, { title, message, counselorUrl = "/counselor/chat", adminUrl = null, notificationKey = null }) {
+  const documentNotice = title === "New student document";
+  if (documentNotice) {
+    counselorUrl = "/counselor/documents?student=" + encodeURIComponent(studentUserId);
+    adminUrl = lead?.id ? "/admin/students/"+encodeURIComponent(lead.id)+"?tab=documents" : "/admin/documents";
+  }
   const counselorId = String(lead?.assigned_counselor_id || "");
   let targets = [];
   if (counselorId && counselorId !== SHARED_COUNSELOR_ID) {
@@ -1939,15 +1946,21 @@ export async function notifyStaffAboutStudent(studentUserId, lead, { title, mess
   }
   const queuedForAdmin = !targets.length;
   if (queuedForAdmin) {
-    const { rows } = await pool.query("SELECT user_id FROM user_roles WHERE role IN ('admin', 'super_admin') AND is_active IS DISTINCT FROM false");
+    const { rows } = await pool.query(
+      `SELECT DISTINCT r.user_id FROM user_roles r WHERE r.role IN ('admin','super_admin')
+       AND r.is_active IS DISTINCT FROM false AND (r.role='super_admin' OR NOT $1::boolean
+         OR EXISTS (SELECT 1 FROM user_branches b WHERE b.user_id=r.user_id AND b.branch_id=$2))`,
+      [adminScopeEnforced(),lead?.branch_id || null]);
     targets = rows.map((r) => String(r.user_id));
   }
   const now = new Date().toISOString();
   for (const userId of targets) {
     const id = notificationKey ? applicationNotificationId(notificationKey, userId) : crypto.randomUUID();
-    await jsonUpsert("notifications", { id, user_id: userId, title, message, type: "info",
+    const notice = { id, user_id: userId, title, message, type: "info",
       action_url: queuedForAdmin ? (adminUrl || (lead?.id ? `/admin/leads/${lead.id}` : "/admin")) : counselorUrl, is_read: false,
-      additional_data: { student_id: studentUserId, lead_id: lead?.id || null, ...(notificationKey ? { event_key: notificationKey } : {}) }, created_at: now });
+      additional_data: { student_id: studentUserId, lead_id: lead?.id || null, ...(notificationKey ? { event_key: notificationKey } : {}) }, created_at: now };
+    if (documentNotice) await inboxNotification(notice);
+    else await jsonUpsert("notifications", notice);
   }
   return { queuedForAdmin, targets };
 }
@@ -1999,7 +2012,7 @@ async function acknowledgeCall(conversation, lead, owner, message) {
         title: "Student requested a call", message: (lead?.name || "Student") + " requested a call about study plans.",
         notificationKey: "callback:" + request.id,
       });
-    } else await notifyStaffOfChat(conversation, lead, message.body);
+    } else await notifyStaffOfChat(conversation, lead, message.body, message.id);
   }
   await aiSay(conversation, request.merged
     ? "Your call request is already open. You can keep asking questions here."
@@ -2013,7 +2026,7 @@ async function acknowledgeCall(conversation, lead, owner, message) {
  * messages update it ("3 new messages") instead of piling up. Nothing is sent
  * while the AI still owns the case; it answers on its own.
  */
-export async function notifyStaffOfChat(conversation, lead, text) {
+export async function notifyStaffOfChat(conversation, lead, text, eventId=crypto.randomUUID()) {
   try {
     const owner = await ownerOf(lead);
     if (owner.role === "ai" || !owner.id) return;
@@ -2055,6 +2068,7 @@ export async function notifyStaffOfChat(conversation, lead, text) {
         created_at: now,
         updated_at: now,
       }, { client });
+      await queueInboxEvent(client,targetId,"chat:"+conversation.id+":"+eventId,"New student message","/chat",lead.branch_id);
     });
   } catch (error) {
     appLog.error("[case] chat notification failed:", error.message || error);
@@ -2068,7 +2082,9 @@ router.post("/api/case/me/notifications", anySession, requireStudent, async (req
     const title = cleanText(req.body?.title).slice(0, 160) || "Student case needs attention";
     const message = cleanText(req.body?.message);
     if (!message) return res.status(400).json({ error: "Notification message required." });
-    const { queuedForAdmin } = await notifyStaffAboutStudent(req.user.id, lead, { title, message });
+    const upload = title === "New student document" && cleanText(req.body?.eventId).slice(0,150);
+    const notificationKey = upload ? "upload:"+req.user.id+":"+upload : null;
+    const { queuedForAdmin } = await notifyStaffAboutStudent(req.user.id, lead, { title, message, notificationKey });
     res.json({ ok: true, queued_for_admin: queuedForAdmin });
   } catch (error) {
     appLog.error("[case] event notification failed:", error);
@@ -2388,7 +2404,7 @@ router.post("/api/case/me/messages", anySession, requireStudent, advisorTurn(asy
     if (conversation.intake_complete && isCallRequest(text)) {
       await acknowledgeCall(conversation, lead, owner, message);
     } else {
-      void notifyStaffOfChat(conversation, lead, text);
+      void notifyStaffOfChat(conversation, lead, text, message.id);
       await handleStudentMessage(conversation, req.user.id, lead, owner, text);
     }
     await patchConversation(conversation, { student_last_read_at: new Date().toISOString() });
@@ -2512,8 +2528,15 @@ async function staffLead(req, res) {
 const academicKeys = ["highest_qualification","target_degree","preferred_intake","academic_score","study_budget"];
 function academicView(profile,lead) {
   const answers=knownProfile(profile,lead);
-  return {...Object.fromEntries(academicKeys.map(k=>[k, String(profile?.[k] ||
+  const scores=profile?.test_scores ?? lead.preferences?.test_scores ?? lead.test_scores;
+  const notes=String(profile?.student_notes ?? lead.preferences?.student_notes ?? "");
+  return {
+    student_notes: notes.replace(/^\s*Study budget \(AI chat\):.*$/gm,"").trim(),
+    test_scores: (Array.isArray(scores) ? scores : []).filter(x=>x?.type && x.score!=null)
+      .map(x=>String(x.type)+": "+String(x.score)+(x.date?" ("+x.date+")":"")).join(" · "),
+    ...Object.fromEntries(academicKeys.map(k=>[k, String(profile?.[k] ||
     lead.preferences?.[k] || lead[k==="highest_qualification" ? "current_qualification" : k] || "")])),
+    study_budget:answers.budget || "",
     home_city:answers.home_city, completion_year:answers.completion_year, english_test:answers.english_test,
     study_country_answer:answers.country, subject:answers.field};
 }
@@ -2658,6 +2681,10 @@ router.post("/api/case/lead/:leadId/messages", anySession, requireStaff, branchS
       sourceId,
     });
     await patchConversation(conversation, { staff_last_read_at: new Date().toISOString() });
+    if (lead.user_id) await withTransaction(client=>queueInboxEvent(client,lead.user_id,message.id,
+      "New message from your advisor","/student/messages",lead.branch_id))
+      // The message is saved. A popup that fails must never stop it reaching WhatsApp.
+      .catch(error=>appLog.error("[case] student popup failed:", error.message || error));
     await deliverToWhatsApp(conversation, [message]);
     res.json({ message: publicMessage(message, { staff: true }) });
   } catch (error) {

@@ -1,21 +1,21 @@
 # Issues
 
-Every known issue, once. Updated 26 Dec 2026 against main `648c4b6` and PRs #90–#93.
+Every known issue, once. Updated 26 Dec 2026 against main `86053d0` (#91).
 
 Only the Lead (Claude) edits this file. Everyone else reports an issue in chat or in the pull request. Access and security issues are described in general words here, because this repository is public.
 
 | Status | Meaning | All | Blocker or High |
 |---|---|---|---|
-| Open | Not started, or not finished | 41 | 12 |
+| Open | Not started, or not finished | 33 | 12 |
 | Recheck | May have changed. Check again | 1 | 0 |
-| In review | Built and in an open pull request | 19 | 9 |
+| In review | Built and in an open pull request | 0 | 0 |
 | Waiting | Needs something from a person | 7 | 3 |
 | Decision | Needs an answer | 4 | 1 |
 | On hold | Part of the student UI work | 19 | 5 |
-| Fixed, on live | Merged and tested automatically. Not checked by hand on live | 15 | 8 |
-| Fixed, checked on live | Merged and seen working | 36 | 17 |
+| Fixed, on live | Merged and tested automatically. Not checked by hand on live | 39 | 15 |
+| Fixed, checked on live | Merged and seen working | 41 | 19 |
 | After launch | Planned for later | 4 | 0 |
-| **Total** | | **146** | **55** |
+| **Total** | | **148** | **55** |
 
 ## Step 0 · Monitoring and safety
 
@@ -35,13 +35,13 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 
 | Issue | Severity | Status | What happens | Note |
 |---|---|---|---|---|
-| BUG-42 | Low | In review | The timeline shows long branch IDs | #92 |
 | BUG-137 | High | Waiting | Five documents and one leave request on live have no branch (saved before the Step 1 fix) | Needs a verified backup first |
 | BUG-43 | High | Fixed, on live | Attendance did not follow branch rules | #74. Not checked on live |
 | BUG-64 | High | Fixed, on live | Branch Heads cannot see counselor leave requests | #74. Not checked on live |
 | BUG-96 | High | Fixed, on live | A document request for all students did not follow branch rules | #74. Not checked on live |
 | BUG-40 | Medium | Fixed, on live | A branch move removes the counselor and the student is not told | #74. Not checked on live |
 | BUG-134 | Medium | Fixed, on live | Network alerts were sent when a person simply changed page | #74 |
+| BUG-42 | Low | Fixed, on live | The timeline shows long branch IDs | #92 |
 | BUG-39 | Blocker | Fixed, checked on live | Student work is saved under the wrong branch, so the right Branch Head sees 0 | #74 |
 | BUG-09 | High | Fixed, checked on live | Counselor assignment refused across branches | Passed in the 23–24 Dec QA |
 | BUG-44 | High | Fixed, checked on live | Every update shows the current time, and "Your branch" says Not available | #74 |
@@ -68,17 +68,17 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 
 | Issue | Severity | Status | What happens | Note |
 |---|---|---|---|---|
+| BUG-19 | High | Open | Country pages say "Country Not Found" | Seen again on live 26 Dec on the United States page |
 | BUG-23 | High | Open | An internal panel shows on the home page after sign-in | Seen again on live 26 Dec. Came back when the original site was restored in #83 |
 | BUG-25 | High | Open | The contact form saves nothing | #75 saves enquiries on the server. The form on the site still opens an email app |
-| BUG-19 | High | Open | Country pages say "Country Not Found" | Seen again on live 26 Dec on the United States page |
-| BUG-38 | High | Fixed, on live | Degree, field and budget filters have no data behind them | #83 uses the real catalogue. One badly named degree option is part of BUG-86 |
-| BUG-90 | High | Fixed, checked on live | "Rank #1" and "Rank #2" are test values shown to the public | #83 |
 | BUG-26 | Medium | Recheck | Visitor chat has nowhere to type | Recheck on the restored site |
 | BUG-20 | Blocker | Waiting | Privacy and Terms say "Draft placeholder" | Rajesh |
 | BUG-21 | Medium | Waiting | Page says 25+ countries and 500+ partners. The catalogue has 11 countries | Rajesh |
 | BUG-83 | Medium | Waiting | No FAQ answers for contact, office hours or fees | Rajesh |
 | BUG-94 | Medium | Waiting | Travel page makes claims nobody has proved | Rajesh |
+| BUG-38 | High | Fixed, on live | Degree, field and budget filters have no data behind them | #83 uses the real catalogue. One badly named degree option is part of BUG-86 |
 | BUG-22 | Blocker | Fixed, checked on live | One letter in the public university search breaks the page | #83 |
+| BUG-90 | High | Fixed, checked on live | "Rank #1" and "Rank #2" are test values shown to the public | #83 |
 | BUG-112 | Low | After launch | Student site looks like a stretched phone on a laptop |  |
 
 ## Step 4 · Documents and checklists
@@ -100,7 +100,6 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 
 | Issue | Severity | Status | What happens | Note |
 |---|---|---|---|---|
-| BUG-81 | Medium | In review | "Not successful" can become "Offer received" with no reason | #78 fixed one direction. #92 completes it |
 | BUG-57 | Medium | Decision | Student cannot accept or decline an offer in the app | Shiva |
 | BUG-126 | Medium | Decision | Two ranked lists: My preferences and My list | Shiva |
 | BUG-93 | High | On hold | My list ignores the student's ranking | Student UI |
@@ -108,6 +107,7 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 | BUG-55 | Medium | On hold | "Add" is the button for consent | Student UI |
 | BUG-125 | Medium | On hold | Students see raw codes such as counselor_approved in My list | Student UI |
 | BUG-80 | Low | On hold | My list says "put your favourite first" with no control | Student UI |
+| BUG-81 | Medium | Fixed, on live | "Not successful" can become "Offer received" with no reason | #78 and #92 |
 | BUG-15 | Medium | Fixed, checked on live | Status dropdown cut off | Passed in the 23–24 Dec QA |
 | BUG-30 | Medium | Fixed, checked on live | Accepted offers vanish from the counselor's default view | #78 |
 | BUG-56 | Medium | Fixed, checked on live | An application can be submitted with no intake | #78 |
@@ -141,23 +141,25 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 
 | Issue | Severity | Status | What happens | Note |
 |---|---|---|---|---|
-| BUG-79 | High | In review | "Notes for counselor" never reach staff | #91 |
-| BUG-97 | High | In review | "New student document" opens the chat | #91 |
-| BUG-98 | High | In review | No popup or sound for new documents and messages | #91 |
-| BUG-99 | High | In review | Telecaller "Mark all read" comes back unread | #91 |
-| BUG-33 | Medium | In review | Budget differs between chat and profile | #91 |
-| BUG-35 | Medium | In review | Chat header shows system words | #91 |
-| BUG-62 | Medium | In review | Delivery log is empty after WhatsApp codes | #91 |
-| BUG-63 | Low | In review | Chat supervision shows an ID | #91 |
+| BUG-148 | Low | Open | Message and document popups do not follow the quiet hours and shift settings | Found in the review of #91 |
 | BUG-116 | High | Decision | What a telecaller sees after handover | Shiva |
 | BUG-113 | High | On hold | The keyboard covers the chat on Android | Student UI |
 | BUG-101 | Medium | On hold | "Check your email for offer letters" leads nowhere | Student UI |
 | BUG-102 | Medium | On hold | Student search shows old chats before pages | Student UI |
 | BUG-32 | Low | On hold | Chat details fill the panel | Student UI |
+| BUG-79 | High | Fixed, on live | "Notes for counselor" never reach staff | #91 |
+| BUG-97 | High | Fixed, on live | "New student document" opens the chat | #91 |
+| BUG-98 | High | Fixed, on live | No popup or sound for new documents and messages | #91 |
+| BUG-99 | High | Fixed, on live | Telecaller "Mark all read" comes back unread | #91 |
+| BUG-33 | Medium | Fixed, on live | Budget differs between chat and profile | #91 |
+| BUG-35 | Medium | Fixed, on live | Chat header shows system words | #91 |
+| BUG-62 | Medium | Fixed, on live | Delivery log is empty after WhatsApp codes | #91 |
 | BUG-129 | Medium | Fixed, on live | Popups cover the page header, and one update just says "done" | #79 fixed the wording. Popup position is on hold with student UI |
 | BUG-138 | Medium | Fixed, on live | A WhatsApp message without a provider ID was shown as sent | #87 |
+| BUG-147 | Medium | Fixed, on live | Old message popups piled up and kept sounding, and mute was ignored | Found in the review of #91 and fixed there |
 | BUG-13 | Medium | Fixed, checked on live | AI answered after the counselor | Passed in the 23–24 Dec QA |
 | BUG-17 | Medium | Fixed, checked on live | Same popup on every page load | Passed in the 23–24 Dec QA |
+| BUG-63 | Low | Fixed, checked on live | Chat supervision shows an ID | #91 |
 
 ## Step 8 · Leads and calls
 
@@ -175,8 +177,8 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 | BUG-47 | Low | Open | Phone error shows far from the field |  |
 | BUG-72 | Low | Open | One call shows three times |  |
 | BUG-76 | Low | Open | A reassigned lead says "Timeline unavailable" |  |
-| BUG-136 | High | In review | Quiet leads never turned cold, because the hourly check failed | #92 |
-| BUG-141 | Medium | In review | No manager could correct the phone of a lead who has not signed up | #93 |
+| BUG-141 | Medium | Fixed, on live | No manager could correct the phone of a lead who has not signed up | #93 |
+| BUG-136 | High | Fixed, checked on live | Quiet leads never turned cold, because the hourly check failed | #92. A quiet lead turned cold on live, 26 Dec |
 | BUG-10 | Low | Fixed, checked on live | Call history had no caller name | Passed in the 23–24 Dec QA |
 
 ## Step 9 · Staff admin and HR
@@ -184,27 +186,27 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 | Issue | Severity | Status | What happens | Note |
 |---|---|---|---|---|
 | BUG-02 | Medium | Open | Telecaller name hidden in a narrow window | Retest |
-| BUG-29 | Medium | Open | Student profile hides the left menu |  |
-| BUG-66 | Medium | Open | Approvals show IDs, not names | Same work as BUG-135 |
-| BUG-68 | Medium | Open | A rule can be on with no message |  |
-| BUG-109 | Medium | Open | Deletion is confirmed only by email, which is off |  |
-| BUG-135 | Medium | Open | Approvals and Recent handovers need names, links and an inline decline reason |  |
-| BUG-41 | Low | Open | A refused page still shows its form |  |
-| BUG-58 | Low | Open | List is old after Undo |  |
-| BUG-61 | Low | Open | A used branch code is changed silently |  |
-| BUG-110 | Low | Open | Staff Leads tabs break words at 360 px |  |
-| BUG-69 | High | In review | Changing a login role had no confirmation | #90 |
-| BUG-106 | High | In review | Attendance ownership check | #90 |
-| BUG-107 | High | In review | Closing a branch that still has people in it | #90 |
-| BUG-140 | High | In review | No manager could change a staff phone number or profile | #93 |
-| BUG-59 | Medium | In review | Leave can end before it starts | #90 |
-| BUG-108 | Medium | In review | Attendance date check | #90 |
-| BUG-142 | Medium | In review | Leave dates showed one day early, and a decided request could be changed | #90 |
+| BUG-69 | High | Fixed, on live | Changing a login role had no confirmation | #90 |
+| BUG-106 | High | Fixed, on live | Attendance ownership check | #90 |
+| BUG-107 | High | Fixed, on live | Closing a branch that still has people in it | #90 |
+| BUG-59 | Medium | Fixed, on live | Leave can end before it starts | #90 |
+| BUG-66 | Medium | Fixed, on live | Approvals show IDs, not names | #95 |
+| BUG-68 | Medium | Fixed, on live | A rule can be on with no message | #95 |
+| BUG-108 | Medium | Fixed, on live | Attendance date check | #90 |
+| BUG-109 | Medium | Fixed, on live | Deletion is confirmed only by email, which is off | #95 |
+| BUG-135 | Medium | Fixed, on live | Approvals and Recent handovers need names, links and an inline decline reason | #95 |
+| BUG-142 | Medium | Fixed, on live | Leave dates showed one day early, and a decided request could be changed | #90 |
+| BUG-58 | Low | Fixed, on live | List is old after Undo | #95 |
+| BUG-61 | Low | Fixed, on live | A used branch code is changed silently | #95 |
+| BUG-110 | Low | Fixed, on live | Staff Leads tabs break words at 360 px | #95 |
+| BUG-140 | High | Fixed, checked on live | No manager could change a staff phone number or profile | #93. A real change is still to be made by Shiva |
 | BUG-01 | Medium | Fixed, checked on live | Counselor with 0 students showed 100% | Passed in the 23–24 Dec QA |
 | BUG-11 | Medium | Fixed, checked on live | Admin page could not load after a deploy | Passed in the 23–24 Dec QA |
 | BUG-18 | Medium | Fixed, checked on live | Deletion request had no name | Passed in the 23–24 Dec QA |
+| BUG-29 | Medium | Fixed, checked on live | Student profile hides the left menu | #95 |
 | BUG-45 | Medium | Fixed, checked on live | A wrong student address shows a blank page | #77 |
 | BUG-139 | Medium | Fixed, checked on live | The Approvals count left out branch moves | #87 |
+| BUG-41 | Low | Fixed, checked on live | A refused page still shows its form | #95 |
 
 ## Step 10 · Student screens on phones
 

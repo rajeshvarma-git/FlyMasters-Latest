@@ -544,3 +544,6 @@ flowchart TD
   A --> C[Students for counselors]
   X[Super Admin controls] --> R[Approvals] --> Q[Deletion requests]
 ```
+
+
+**26 Dec 2026 · Step 7 in review.** Open a new document notice to review that student’s files. Mark all read applies to your own inbox. Academic details includes student notes and test scores. Chat supervision uses names when available.

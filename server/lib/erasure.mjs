@@ -99,6 +99,10 @@ async function erase(c,id,actor){
     WHERE e.id::text=$1 FOR UPDATE OF e,u,r`,[id]);
   if(!target || target.role!=="student" || target.is_active) return null;
   const {user_id:uid,email}=target;
+  // The student's own verified WhatsApp number, read before the profile is removed. Held in memory only.
+  const phone=(await c.query(`SELECT trim(data->>'whatsapp_number') AS phone FROM app_records
+    WHERE table_name='profiles' AND data->>'user_id'=$1 AND data->>'whatsapp_verified'='true'
+      AND coalesce(trim(data->>'whatsapp_number'),'')<>'' ORDER BY updated_at DESC,id LIMIT 1`,[uid])).rows[0]?.phone||null;
   const leadIds=(await c.query(`SELECT id FROM app_records WHERE table_name='student_leads' AND data->>'user_id'=$1
     UNION SELECT id::text FROM student_leads WHERE user_id::text=$1`,[uid])).rows.map(r=>r.id);
   // Resolve all contact keys before the account, lead and profile are removed.
@@ -181,16 +185,36 @@ async function erase(c,id,actor){
   if(policy.keepDeletionAudit)
     await c.query("UPDATE student_erasure SET user_id=NULL,approved_at=now(),approved_by=$2 WHERE id=$1",[id,actor]);
   else await c.query("DELETE FROM student_erasure WHERE id=$1",[id]);
-  return email;
+  return {email,phone};
 }
 
-export async function approveErasure(db,id,actor,send){
-  const email=await transaction(db,c=>erase(c,id,actor));
-  if(!email) return null;
+/** What the running server can send with: whether email is set up, and the existing WhatsApp text sender. */
+async function liveChannels(){
+  const [{isEmailConfigured},{isWhatsAppConfigured,sendWhatsAppText}]=await Promise.all([
+    import("../student/emailVerification.ts"),import("./whatsappUtil.mjs")]);
+  return {emailOn:isEmailConfigured(),whatsapp:isWhatsAppConfigured()?(phone,text)=>sendWhatsAppText(phone,text):null};
+}
+
+/**
+ * Deletes the account, then sends the student one confirmation: by email when email is on, otherwise by
+ * WhatsApp to their verified number. `options.whatsapp(phone,text)` is the caller's existing WhatsApp sender.
+ */
+export async function approveErasure(db,id,actor,send,options){
+  const contact=await transaction(db,c=>erase(c,id,actor));
+  if(!contact) return null;
+  options??=await liveChannels();
   studentCaseEvents.emit("changed");
-  // No external send before commit. Never retain contact details for a retry.
+  // No external send before commit. One attempt on one channel. Never retain contact details for a retry.
+  if(options.emailOn!==false){
+    try {
+      await send({to:contact.email,subject:"Fly Masters account deletion",text:policy.confirmation,html:"<p>"+policy.confirmation+"</p>"});
+      return {deleted:true,confirmed:true,channel:"email"};
+    }catch{return {deleted:true,confirmed:false,channel:"email"};}
+  }
+  if(!contact.phone || typeof options.whatsapp!=="function") return {deleted:true,confirmed:false,channel:null};
   try {
-    await send({to:email,subject:"Fly Masters account deletion",text:policy.confirmation,html:"<p>"+policy.confirmation+"</p>"});
-    return {deleted:true,confirmed:true};
-  }catch{return {deleted:true,confirmed:false};}
+    const sent=await options.whatsapp(contact.phone,policy.confirmation);
+    // A test-mode send reaches nobody, so it does not count as a confirmation.
+    return {deleted:true,confirmed:Boolean(sent?.ok)&&!sent.dev,channel:"whatsapp"};
+  }catch{return {deleted:true,confirmed:false,channel:"whatsapp"};}
 }

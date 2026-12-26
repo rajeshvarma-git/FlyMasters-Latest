@@ -15,6 +15,11 @@ export function notificationUrl(note: LocalNotification, store?: Pick<ReturnType
       store.callingHistory?.some(event => event.leadId === id)) {
     return "/leads?history=" + encodeURIComponent(id);
   }
+  if (note.title === "New student document") {
+    const student = note.additional_data?.student_id;
+    if (student) return "/documents?student="+encodeURIComponent(student);
+    if (!note.action_url?.includes("/documents")) return "/documents";
+  }
   // Server links are written portal-absolute ("/counselor/chat"); this
   // router already runs under /counselor, so drop the prefix or the link
   // lands on /counselor/counselor/… (a blank Not Found page).

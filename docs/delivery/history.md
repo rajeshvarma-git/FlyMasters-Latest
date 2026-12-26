@@ -2,7 +2,7 @@
 
 # Change history
 
-Through [8f88c2c](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/8f88c2c375242fbfe2289461763bc43624d3f087) · compared with [main fda5996](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fda5996b779908047385e1cb626e98589edadec7) · 643 commits · 77 distinct PR numbers in commit titles.
+Through [794d9d9](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/794d9d92273ebccc7dd1e43f8bf3768765636ba3) · compared with [main 648c4b6](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/648c4b6e6250cf3a50cab9abc0b3826b4b9bd881) · 654 commits · 81 distinct PR numbers in commit titles.
 
 Author dates use India time. Shared means reachable from both revisions. Dev means outside the compared main history. Counts include merges and repeated changes. A blank PR means no explicit merge or squash number in the title. A commit records a change, not acceptance, a deployment or time spent.
 
@@ -15,7 +15,7 @@ Author dates use India time. Shared means reachable from both revisions. Dev mea
 | 2026-09 | 27 | 8 |
 | 2026-10 | 64 | 11 |
 | 2026-11 | 146 | 18 |
-| 2026-12 | 406 | 14 |
+| 2026-12 | 417 | 15 |
 
 ## Areas changed
 
@@ -23,24 +23,35 @@ Count of non-merge commits touching each directory after initial import. A singl
 
 | Area | Commits touching area |
 |---|---:|
-| server | 280 |
-| tests | 240 |
-| docs | 173 |
-| src/portals/admin | 143 |
-| Other and shared files | 138 |
-| src/portals/student | 135 |
-| src/portals/counselor | 71 |
-| scripts | 58 |
-| src/portals/telecaller | 42 |
+| server | 282 |
+| tests | 244 |
+| docs | 174 |
+| src/portals/admin | 145 |
+| Other and shared files | 141 |
+| src/portals/student | 136 |
+| src/portals/counselor | 72 |
+| scripts | 59 |
+| src/portals/telecaller | 43 |
 | src/portals/partner | 14 |
 
 ## 2026-12
 
 | Date | Diff | PR | History | Commit title |
 |---|---|---|---|---|
-| 2026-12-25 | [8f88c2c](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/8f88c2c375242fbfe2289461763bc43624d3f087) |  | dev | Preserve staff-facing feedback and delivery retry behavior |
-| 2026-12-25 | [2224d24](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/2224d241591fd5e224c67a1e0545a017f22e8dfd) |  | dev | Record approval and response checks in delivery records |
-| 2026-12-25 | [244e1bc](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/244e1bc03c394c41799de0e044f57a287f670b9b) |  | dev | Refresh Super Admin approval totals and standardize unexpected request failures |
+| 2026-12-26 | [794d9d9](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/794d9d92273ebccc7dd1e43f8bf3768765636ba3) |  | dev | Exercise scoped recipient selection in the existing case fixture |
+| 2026-12-26 | [c0e6f4e](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/c0e6f4e58cc8c22661f9a608402f2724ac1a43b7) |  | dev | Step 7: align inbox delivery, staff summaries and communication history |
+| 2026-12-25 | [648c4b6](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/648c4b6e6250cf3a50cab9abc0b3826b4b9bd881) | [#88](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/88) | shared | Merge pull request #88 from rajeshvarma-git/chore/remove-old-scripts |
+| 2026-12-25 | [86b8f71](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/86b8f7160db48d7e9a5ea466cad796a6406deddf) | [#86](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/86) | shared | Merge pull request #86 from rajeshvarma-git/chore/remove-old-chat-pages |
+| 2026-12-25 | [327382e](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/327382e039ea7c115e073d85a0d08ff41d595d43) | [#87](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/87) | shared | Merge pull request #87 from rajeshvarma-git/fix/approvals-count-and-error-messages |
+| 2026-12-25 | [e688ee8](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e688ee86271eb8471d38df8218758c439d1fe871) | [#89](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/89) | shared | Merge pull request #89 from rajeshvarma-git/chore/complete-code-checks |
+| 2026-12-25 | [55173f6](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/55173f66eb962858880df3ed22ec095a6eb5ddbb) |  | shared | Run every test and the student build in Code checks |
+| 2026-12-25 | [59369c6](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/59369c6c0ebfcdc426c148999b22262d6fce3a87) |  | shared | Report an unconfirmed WhatsApp send as a failure |
+| 2026-12-25 | [223080f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/223080f27a92b36fd4df5f22a97bf22bee2931ad) |  | shared | Record PR 87 re-review checks and refresh history |
+| 2026-12-25 | [8f88c2c](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/8f88c2c375242fbfe2289461763bc43624d3f087) |  | shared | Preserve staff-facing feedback and delivery retry behavior |
+| 2026-12-25 | [a62a5bb](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/a62a5bb4ce37a702e15028f0efa6fcbbf30a9cb8) |  | shared | chore: delete three one-time scripts |
+| 2026-12-25 | [2224d24](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/2224d241591fd5e224c67a1e0545a017f22e8dfd) |  | shared | Record approval and response checks in delivery records |
+| 2026-12-25 | [244e1bc](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/244e1bc03c394c41799de0e044f57a287f670b9b) |  | shared | Refresh Super Admin approval totals and standardize unexpected request failures |
+| 2026-12-25 | [3990b7f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/3990b7f29dfd8d9a165c03e8c25f3ff4b9e2463c) |  | shared | chore: remove the two old Admin chat pages and redirect their addresses |
 | 2026-12-25 | [fda5996](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/fda5996b779908047385e1cb626e98589edadec7) | [#83](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/83) | shared | Merge pull request #83 from rajeshvarma-git/feat/original-public-site |
 | 2026-12-25 | [e76e166](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/e76e16680049512e27bde7e747fa6335e546cbef) | [#84](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/84) | shared | Merge pull request #84 from rajeshvarma-git/feat/admin-merge-repeats |
 | 2026-12-25 | [83fcf0b](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/83fcf0b79c4ab2a8a4bbc2fd6a476eacd5156f30) | [#85](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/85) | shared | Merge pull request #85 from rajeshvarma-git/chore/remove-unused-packages |

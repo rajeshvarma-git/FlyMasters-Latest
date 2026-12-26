@@ -65,7 +65,7 @@ export default function CounselorHome() {
     updateAttendance(todayAttendance.id, {
       clock_out: time,
       total_hours: (clockOutAt.getTime() - clockInAt.getTime()) / 3600000,
-    });
+    }).catch((error) => window.alert(error instanceof Error ? error.message : "Could not clock out."));
     setBusy(false);
   };
 

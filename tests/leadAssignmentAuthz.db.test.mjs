@@ -802,7 +802,12 @@ for (const office of ["Hyderabad","Vizag"]) test("HIST10-11 "+office+" acting ro
  assert.equal(state.body.leads.find(l=>l.id===id)?.case_message_count,29);
  const admin=(await call([lastFor("/api/state","get")],{actor:adminOf(branch)})).body;
  assert.equal(admin.leads.find(l=>l.id===id).caseMessages.length,29);
+ await pool.query(`INSERT INTO lead_activity(lead_id,branch_id,kind,actor_id,actor_name,actor_role,occurred_at,detail)
+   VALUES ($1,$2,'transfer','qa','QA','super_admin',now(),$3)`,[id,branch,{field:"branch",from:randomUUID(),to:branch}]);
  const timeline=(await call([lastFor("/api/lead-activity/:id","get")],{actor,params:{id}})).body;
+ const move=timeline.events.find(e=>e.detail.field==="branch" && e.actor_name==="QA");
+ assert.equal(move.detail.toName,(await pool.query("SELECT name FROM branches WHERE id=$1",[branch])).rows[0].name);
+ assert.equal(move.detail.fromName,"Former branch");
  assert.equal(timeline.chat.length,29);
  assert.equal(timeline.chat.find(m=>m.id===initial.body.message.id).sender_role,"telecaller");
  assert.equal((await post(randomUUID(),{...actor,scope:adminOf(branch===A?B:A).scope})).code,404);

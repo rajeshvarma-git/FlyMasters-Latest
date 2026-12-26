@@ -2,6 +2,16 @@
 
 # Dated development and verification log
 
+## Step 7 notifications and chat
+
+26 Dec 2026 · Based on 648c4b6. Implementation c0e6f4e and fixture 794d9d9. Pending hosted QA.
+
+- BUG-97/98/99. Reproduced the chat destination for a file, absent deliveries and empty acknowledgements. Tested the document destination, concurrent claims, sound metadata, read persistence and explicit all requests for five staff roles. Checked application, chat, shortlist, lead, assignment, reminder, escalation and routing destinations against the portal routes.
+- BUG-79/33/35. Reproduced missing academic fields, unclear budget text and raw labels. The same staff academic panel shows notes and test scores. The test checks that private profile fields stay out of this response.
+- BUG-62/63. Tested simulated delivery success and failure and participant names. No provider calls. Missing names get neutral labels.
+- tests/step7.db.test.mjs uses isolated Hyderabad and Vizag fixtures, neither Head Office. The first focused run went red on all eight reports. The expanded 26 checks passed locally before adding two further branch recipient checks. Updated request and transaction doubles for the new contracts. See Code checks on the PR for the final clean run.
+- Remaining manual proof covers browser audio after interaction, physical phone behavior and hosted QA. No production changes.
+
 ## Step 5 applications and journey
 
 **25 Dec · [PR #78](https://github.com/rajeshvarma-git/FlyMasters-Latest/pull/78) review · f86c48b supersedes the Home and date-alert behavior below.** Started at cb92ec9. Five focused checks failed before this change. Home now shows a single unlocked task with one short detail. Late or returned work takes priority, then the closest deadline, then undated work. Accepted offers cannot complete a journey with another application open. Isolated headless Chrome rendered the actual card with a dated offer and an undated document. Only the dated offer appeared. No visual redesign.

@@ -95,7 +95,13 @@ export default function Automation() {
   };
 
   const toggle = async (rule: Rule) => {
-    await api(`/comms/rules/${rule.id}`, { method: "PATCH", body: { is_active: !rule.is_active } });
+    setError(""); setNotice("");
+    try {
+      await api(`/comms/rules/${rule.id}`, { method: "PATCH", body: { is_active: !rule.is_active } });
+    } catch (err) {
+      // A refusal (for example, no live template) is shown, not swallowed.
+      setError(err instanceof Error ? err.message : "Could not change the rule");
+    }
     await load();
   };
 

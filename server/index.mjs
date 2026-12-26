@@ -37,6 +37,7 @@ import { pool } from "./lib/db.mjs";
 import {adminCoverage} from "./lib/adminCoverage.mjs";
 import { counselorHrEnabled, hrEnabled, telecallerHrEnabled } from "./lib/hrSwitch.mjs";
 import catalogRoutes, {drainQueue} from "./routes/catalog.mjs";
+import contactDetailsRoutes from "./routes/contactDetails.mjs";
 import coreRoutes, { startUnassignedWatcher } from "./routes/core.mjs";
 import counselorRoutes from "./routes/counselor.mjs";
 import universityInfoRoutes from "./routes/universityInfo.mjs";
@@ -124,6 +125,7 @@ app.use(universityInfoRoutes);
 app.use(documentSetupRoutes);
 app.use(knowledgeRoutes);
 app.use("/api/catalog",catalogRoutes);
+app.use(contactDetailsRoutes);
 app.use(coreRoutes);
 app.use(counselorRoutes);
 

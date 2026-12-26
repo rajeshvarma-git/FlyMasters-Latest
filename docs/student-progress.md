@@ -331,3 +331,6 @@ Earlier isolated PostgreSQL 16 run passed 917 with zero failures or skips, inclu
 25 Dec 2026 · 847cceb · Admin consolidation, pending review. Staff combines working status and workload. Assign work includes both queues. Super Admin reviews deletion requests in Controls & activity → Approvals.
 
 Admin navigation only. The student record and account deletion flow stay unchanged.
+
+
+**26 Dec 2026 · Step 7 in review.** Student document and chat notices share the popup component. Staff see student notes and test scores. Physical device sound and live verification delivery await QA.

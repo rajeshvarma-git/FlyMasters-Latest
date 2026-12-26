@@ -11,12 +11,14 @@
 //  - Branch Head: manages nobody unless an explicit delegation (`grants`) allows that action, for
 //    those roles, in those branches. Delegations never cover privileged roles and never let a
 //    Branch Head delegate onward.
+//    One exception (owner decision, 26 Dec 2026): a Branch Head may edit the name, phone and counselor
+//    details ("staff.profile.edit") of ordinary employees who work only in their own branches.
 //  - Nobody changes their own role or branches.
 //  - The WHOLE affected scope counts: a person who also belongs to a branch the actor does not
 //    manage cannot be changed by that actor, even though one branch overlaps.
 //  - "Associate" does not exist yet and is deliberately not listed.
 
-export const ACTIONS = ["staff.create", "staff.role.change", "staff.branches.change", "staff.password.reset"];
+export const ACTIONS = ["staff.create", "staff.role.change", "staff.branches.change", "staff.password.reset", "staff.profile.edit"];
 export const ORDINARY_STAFF = ["counselor", "telecaller", "accountant"];
 export const MANAGEABLE = [...ORDINARY_STAFF, "student"];
 export const PRIVILEGED = ["admin", "branch_head", "super_admin"];
@@ -45,6 +47,13 @@ export function decideAccountAction({ actor, action, target = {}, requested = {}
     return deny(403, "SELF_CHANGE", "You cannot change your own role or branches.");
   }
   if (role === "super_admin") return ok();
+
+  // Profile details: ordinary employees only. A student's number changes through WhatsApp verification.
+  if (action === "staff.profile.edit") {
+    const allowedBranches = actor.scope?.allBranches ? null : ids(actor.scope?.branchIds);
+    if (role === "branch_head" && !ids(target.branchIds).length) return OUT_OF_SCOPE;
+    return judge({ actor, action, target, requested, allowedRoles: ORDINARY_STAFF, allowedBranches });
+  }
 
   // What this actor may touch: which roles, and which branches (null = every branch).
   if (role === "admin") {

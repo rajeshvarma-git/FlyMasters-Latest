@@ -493,6 +493,14 @@ router.patch("/api/comms/rules/:id", superOnly, async (req, res) => {
     const before = (await pool.query("SELECT * FROM communication_rules WHERE id = $1", [req.params.id])).rows[0];
     if (!before) throw Object.assign(new UserFacingError("Rule not found."), { status: 404 });
     const body = req.body || {};
+    // A rule that is on must point at a live template, whether it is being turned on or re-pointed.
+    const staysOn = typeof body.is_active === "boolean" ? body.is_active : before.is_active;
+    if (staysOn && (body.is_active === true || body.template_id)) {
+      const templateId = String(body.template_id ?? before.template_id ?? "");
+      const live = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(templateId)
+        && (await pool.query("SELECT 1 FROM message_templates WHERE id = $1 AND status = 'active'", [templateId])).rowCount > 0;
+      if (!live) return res.status(409).json({ error: "Choose a live message template before turning this rule on.", code: "RULE_NEEDS_LIVE_TEMPLATE" });
+    }
     const { rows } = await pool.query(
       `UPDATE communication_rules
           SET name = COALESCE($2, name), template_id = COALESCE($3::uuid, template_id),
@@ -765,6 +773,25 @@ async function jsonRows(tableName) {
   return rows.map((row) => ({ id: row.id, ...row.data, branch_id: row.branch_id, created_at: row.created_at }));
 }
 
+// Resolve only participants on the authorized page, in one directory read.
+async function participantNames(scope, ids) {
+  const keys = [...new Set(ids.filter(Boolean))];
+  const names = new Map();
+  if (!keys.length) return names;
+  const {rows} = await pool.query(`SELECT id,data FROM app_records
+    WHERE table_name IN ('student_leads','profiles','counselors','telecallers')
+      AND ($2::uuid[] IS NULL OR branch_id=ANY($2))
+      AND (id=ANY($1::text[]) OR data->>'user_id'=ANY($1) OR data->>'auth_user_id'=ANY($1))
+    ORDER BY table_name='profiles' DESC,updated_at DESC`,[keys,scope.allBranches?null:scope.branchIds]);
+  for (const {id,data} of rows) {
+    const name = data.full_name || [data.first_name,data.last_name].filter(Boolean).join(" ") || data.name;
+    for (const key of [id,data.user_id,data.auth_user_id]) {
+      if (key && name && name!==key && !names.has(key)) names.set(key,name);
+    }
+  }
+  return names;
+}
+
 async function listConversations(kind) {
   const source = CONVERSATION_SOURCES[kind];
   if (!source) return [];
@@ -848,7 +875,13 @@ router.get("/api/comms/supervision/conversations", commsAdmin, async (req, res) 
       const allowed = new Set(req.scope.branchIds.map(String));
       all = all.filter((row) => row.branch_id && allowed.has(String(row.branch_id)));
     }
-    res.json({ conversations: all.slice(0, Number(req.query.limit) || 300) });
+    const conversations = all.slice(0, Number(req.query.limit) || 300);
+    const names = await participantNames(req.scope, conversations.flatMap(row=>[row.student_id,row.staff_id]));
+    for (const row of conversations) {
+      row.student_name = names.get(row.student_id) || (row.student_name!==row.student_id && row.student_name) || "Unknown student";
+      row.staff_name = names.get(row.staff_id) || "";
+    }
+    res.json({ conversations });
   } catch (error) { fail(res, error); }
 });
 
@@ -857,6 +890,8 @@ router.get("/api/comms/supervision/:kind/:id", commsAdmin, async (req, res) => {
     if (!CONVERSATION_SOURCES[req.params.kind]) throw new UserFacingError("Unknown conversation type.");
     if (!(await allow(res, checkConversationInScope(pool, req.scope, req.params.kind, req.params.id)))) return;
     const messages = await listMessages(req.params.kind, req.params.id);
+    const names = await participantNames(req.scope,messages.map(row=>row.sender_id));
+    for (const row of messages) row.sender_name = names.get(row.sender_id) || "";
     await recordSupervision(req, { kind: req.params.kind, conversationId: req.params.id, action: "view" });
     await audit(req, "chat.view", "conversation", req.params.id, { kind: req.params.kind, messages: messages.length });
 

@@ -434,7 +434,7 @@ export function StudentDocuments() {
       setUploadProgress({ ...uploadProgress, [documentType]: 100 });
 
       try {
-        await notifyCounselorsOfStudentDocument(user, documentType, file.name);
+        await notifyCounselorsOfStudentDocument(user, documentType, file.name, savedId+":"+submittedAt);
       } catch (notifyError) {
         console.error('Document notification failed:', notifyError);
       }

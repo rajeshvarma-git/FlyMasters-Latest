@@ -45,7 +45,7 @@ import { documentAppliesToStudent, studentForTargeting } from "../lib/documentTa
 import { applyRoleChange } from "../lib/roleChange.mjs";
 import { staffOnlyForStudentRef } from "../lib/staffOnlyDocuments.mjs";
 import { applyApplicationStatus, buildApplicationEvent } from "../lib/applicationWorkflow.mjs";
-import { STATUS_INFO } from "../../src/shared/applicationJourney.ts";
+import { STATUS_INFO, decisionNeedsReason } from "../../src/shared/applicationJourney.ts";
 import { leadsCalledBy, studentsCounseledBy } from "../../src/shared/workload.ts";
 import {
   ROOT as root,
@@ -69,6 +69,7 @@ import { setSwitch, switchOn } from "../lib/switches.mjs";
 import { sendWhatsAppOtpTemplate } from "../student/whatsapp.ts";
 import { rotateRefreshToken, revokeFamily, revokeAllForUser, RefreshRejected } from "../lib/refreshTokens.mjs";
 import { adminScopeEnforced } from "../lib/accessScope.mjs";
+import { leaveDates, LEAVE_DAYS } from "../lib/leaveDates.mjs";
 import { branchExists, listBranches, allocateBranchCode, suggestBranchCode } from "../lib/branches.mjs";
 import {
   allocateReferralCode,
@@ -1239,7 +1240,9 @@ async function applyLeadPatch(id, patch, assignmentLead = null, client = pool) {
   }
 
   if (isUuid(id)) {
-    const keys = Object.keys(patch).filter((key) => key !== "preferred_countries" || Array.isArray(patch.preferred_countries));
+    // The cold-lead details live only in the JSON record. student_leads has no columns for them.
+    const keys = Object.keys(patch).filter((key) => !["cooled_at", "cooled_reason"].includes(key)
+      && (key !== "preferred_countries" || Array.isArray(patch.preferred_countries)));
     if (keys.length) {
       const sets = keys.map((key, index) => `${key} = $${index + 2}`);
       const values = keys.map((key) =>
@@ -1298,7 +1301,7 @@ async function notifyIfBecameHot(shared, merged) {
  * Conversations, messages and notifications are keyed to a specific user
  * rather than a branch, so they are filtered by ownership further down.
  */
-async function scopedRows(table, orderBy, scope) {
+async function scopedRows(table, orderBy, scope, extra = "") {
   const params = [];
   let where = "";
   if (scope && !scope.allBranches) {
@@ -1307,7 +1310,7 @@ async function scopedRows(table, orderBy, scope) {
     where = " WHERE branch_id = ANY($1::uuid[])";
   }
   return pool
-    .query(`SELECT * FROM ${table}${where} ORDER BY ${orderBy}`, params)
+    .query(`SELECT *${extra} FROM ${table}${where} ORDER BY ${orderBy}`, params)
     .catch(readOr(table));
 }
 
@@ -1407,7 +1410,7 @@ async function loadStateUncached(scope = null, view = 'full') {
     compact ? [] : jsonTable("private_conversations", { scope }),
     compact ? none : pool.query("SELECT * FROM private_messages ORDER BY created_at ASC").catch(readOr("private_messages")),
     compact ? [] : jsonTable("private_messages", { scope }),
-    caller ? none : scopedRows("counselor_leave_requests", "applied_on DESC", scope),
+    caller ? none : scopedRows("counselor_leave_requests", "applied_on DESC", scope, LEAVE_DAYS),
     caller ? none : pool.query(
       `SELECT id,counselor_id,date::text AS date,clock_in::text AS clock_in,clock_out::text AS clock_out,total_hours,status
        FROM counselor_attendance WHERE $1 OR branch_id=ANY($2::uuid[]) ORDER BY date DESC`,
@@ -2517,25 +2520,20 @@ router.post("/api/telecaller/whatsapp/messages", telecallerAuth, async (req, res
  */
 async function markNotificationsRead(req, res) {
   try {
-    const all = Boolean(req.body?.all);
-    const ids = new Set(
-      (Array.isArray(req.body?.ids) ? req.body.ids : [req.body?.id]).filter(Boolean).map(String),
-    );
-    const userId = String(req.user.id);
-    const rows = await jsonTable("notifications");
-    let count = 0;
-    for (const row of rows) {
-      if (String(row.user_id) !== userId) continue;
-      if (row.is_read) continue;
-      if (!all && !ids.has(String(row.id))) continue;
-      await jsonUpsert("notifications", { ...row, is_read: true });
-      count += 1;
-    }
-    if (all) {
-      await pool.query("UPDATE notifications SET is_read = true WHERE user_id::text = $1 AND is_read IS DISTINCT FROM true", [userId]).catch(() => null);
-    } else if (ids.size) {
-      await pool.query("UPDATE notifications SET is_read = true WHERE user_id::text = $1 AND id::text = ANY($2::text[])", [userId, [...ids]]).catch(() => null);
-    }
+    const all = req.body?.all === true;
+    const ids = (Array.isArray(req.body?.ids) ? req.body.ids : [req.body?.id]).filter(Boolean).map(String);
+    if (!all && !ids.length) return res.status(400).json({error:"Select notifications to mark as read."});
+    const params = [String(req.user.id), all ? null : ids];
+    const count = await withTransaction(async client => {
+      const records = await client.query(
+        `UPDATE app_records SET data=data || '{"is_read":true}'::jsonb, updated_at=now()
+         WHERE table_name IN ('notifications','document_notifications') AND data->>'user_id'=$1
+         AND ($2::text[] IS NULL OR id=ANY($2)) AND data->>'is_read' IS DISTINCT FROM 'true'`,params);
+      const legacy = await client.query(
+        `UPDATE notifications SET is_read=true WHERE user_id::text=$1
+         AND ($2::text[] IS NULL OR id::text=ANY($2)) AND is_read IS NOT TRUE`,params);
+      return records.rowCount + legacy.rowCount;
+    });
     res.json({ ok: true, count });
   } catch (error) {
     failRequest(res, 500, "save", error);
@@ -2641,12 +2639,9 @@ router.post("/api/telecaller/me/clock-out", telecallerAuth, hrGate, async (req, 
 
 router.post("/api/telecaller/me/leave", telecallerAuth, hrGate, async (req, res) => {
   try {
-    const start = String(req.body.start_date || "").slice(0, 10);
-    const end = String(req.body.end_date || start).slice(0, 10);
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end) || end < start) {
-      return res.status(400).json({ error: "Choose a valid start and end date." });
-    }
-    const days = Math.round((new Date(end) - new Date(start)) / 86400000) + 1;
+    const leave = leaveDates(req.body);
+    if (!leave) return res.status(400).json({ error: "Choose a valid start and end date." });
+    const { start, end, days } = leave;
     await pool.query(
       `INSERT INTO counselor_leave_requests (counselor_id, leave_type, start_date, end_date, reason, total_days, status, branch_id)
        VALUES ($1,$2,$3,$4,$5,$6,'pending',$7::uuid)`,
@@ -3675,7 +3670,7 @@ router.patch("/api/applications/:id", auth, coverScope, async (req, res) => {
   }
   const now = new Date().toISOString();
   const actor = { id: req.user.id, role: req.user.role, name: "" };
-  const changed = applyApplicationStatus(found, status, { comments: comments || (found.status === "rejected" ? "" : found.counselor_comments || ""), actor, at: now });
+  const changed = applyApplicationStatus(found, status, { comments: comments || (decisionNeedsReason(found.status, status) ? "" : found.counselor_comments || ""), actor, at: now });
   if (changed.error) return res.status(409).json({ error: changed.error });
   const intake = String(req.body?.intake_term || "").trim().slice(0,40);
   if (intake) changed.next.intake_term=intake;
@@ -3705,14 +3700,15 @@ router.patch("/api/applications/:id", auth, coverScope, async (req, res) => {
 router.patch("/api/leave/:id", auth, async (req, res) => {
   if (!hrEnabled()) return hrOff(res);
   const status = String(req.body.status || "");
-  if (!["approved", "rejected", "pending"].includes(status)) return res.status(400).json({ error: "Invalid leave status." });
+  if (!["approved", "rejected"].includes(status)) return res.status(400).json({ error: "Invalid leave status." });
   const comments = String(req.body.comments || "");
   if (!(await allow(res, checkLeaveInScope(pool, req.scope, req.params.id)))) return;
   const updated = await pool.query(
-    "UPDATE counselor_leave_requests SET status = $2 WHERE id = $1 RETURNING *",
+    "UPDATE counselor_leave_requests SET status = $2 WHERE id = $1 AND status = 'pending' RETURNING *",
     [req.params.id, status],
   ).catch(() => ({ rows: [] }));
   const row = updated.rows[0];
+  if (!row) return res.status(409).json({ error: "This leave request was already decided. Refresh to see it." });
   if (row?.counselor_id) {
     await notify(row.counselor_id, `Leave ${status}`, comments || `Your leave request was ${status}.`, status === "approved" ? "success" : "warning", await hrLinkFor(row.counselor_id, "leave"));
   }
@@ -5092,7 +5088,7 @@ async function autoAssignTelecallers(req={user:{id:"system",role:"system"}}) {
   return assigned;
 }
 
-async function coolStaleLeads(startedAt) {
+export async function coolStaleLeads(startedAt) {
   if (COLD_AFTER_DAYS <= 0) return 0;
   const leads = await jsonTable("student_leads");
   const cutoffHours = COLD_AFTER_DAYS * 24;
@@ -5322,16 +5318,23 @@ router.get("/api/branches/suggest-code", auth, async (req, res) => {
   });
 });
 
-router.post("/api/branches", [session, requireRole(ADMIN_ROLES, "Admin"), branchScope], async (req, res) => {
+router.post("/api/branches", superAdminAuth, async (req, res) => {
   try {
     // ACCESS-03B: creating a branch is a company-wide act, not available to a branch-limited caller.
-    if (!req.scope.allBranches) return res.status(403).json({ error: "Creating a branch needs a Super Admin.", code: "NEEDS_HIGHER_AUTHORITY" });
+    if (req.user.role !== ROLES.SUPER_ADMIN) return res.status(403).json({ error: "Creating a branch needs a Super Admin.", code: "NEEDS_HIGHER_AUTHORITY" });
     const name = String(req.body.name || "").trim();
     if (!name) return res.status(400).json({ error: "A branch needs a name." });
 
     const city = String(req.body.city || "").trim();
     const area = String(req.body.area || "").trim();
-    const code = await allocateBranchCode({ name, city, area }, req.body.code);
+    // A code someone typed is kept exactly as typed or refused with the reason. Only a code the server
+    // picks itself may be adjusted to stay unique.
+    const typed = String(req.body.code ?? "").trim().toUpperCase();
+    if (typed && !/^[A-Z0-9](?:[A-Z0-9-]{0,10}[A-Z0-9])?$/.test(typed))
+      return res.status(400).json({ error: "A branch code can use letters, numbers and hyphens, up to 12 characters." });
+    if (typed && (await pool.query("SELECT 1 FROM branches WHERE upper(code) = $1", [typed])).rowCount)
+      return res.status(409).json({ error: `Branch code ${typed} is already used. Choose a different code.`, code: "BRANCH_CODE_USED" });
+    const code = typed || await allocateBranchCode({ name, city, area });
 
     const { rows } = await pool.query(
       `INSERT INTO branches (name, code, city, state, area, address, phone)
@@ -5349,12 +5352,45 @@ router.post("/api/branches", [session, requireRole(ADMIN_ROLES, "Admin"), branch
   }
 });
 
+/** Who and what still belongs to a branch: active staff accounts, open leads and students. */
+async function branchRemaining(branchId) {
+  const [staff, leads] = await Promise.all([
+    pool.query(
+      `SELECT count(*)::int AS n FROM user_roles r
+        WHERE r.is_active AND r.role = ANY($2::text[])
+          AND (r.branch_id = $1::uuid OR EXISTS (SELECT 1 FROM user_branches ub WHERE ub.user_id = r.user_id AND ub.branch_id = $1::uuid))`,
+      [branchId, ["admin", "branch_head", "counselor", "telecaller", "accountant"]],
+    ),
+    loadWorkLeads({ allBranches: false, branchIds: [branchId] }),
+  ]);
+  const open = leads.filter(isOpenLeadRecord).length;
+  return { staff: staff.rows[0].n, leads: open, students: leads.length - open };
+}
+
 router.patch("/api/branches/:id", [session, requireRole(ADMIN_ROLES, "Admin"), branchScope], async (req, res) => {
   try {
     // ACCESS-03B: only a branch the caller manages.
     if (!branchInScope(req.scope, req.params.id)) return res.status(403).json({ error: "That branch is outside the branches you manage.", code: "OUT_OF_SCOPE" });
+    // Closing or reopening a branch is a company-wide act: Super Admin only, and never while people or work remain.
+    if (req.body.is_active !== undefined) {
+      if (typeof req.body.is_active !== "boolean") return res.status(400).json({ error: "Choose whether the branch is open or closed." });
+      const current = (await pool.query("SELECT is_active FROM branches WHERE id=$1", [req.params.id])).rows[0];
+      if (current && current.is_active !== req.body.is_active && req.user.role !== "super_admin")
+        return res.status(403).json({ error: "Only a Super Admin can close or reopen a branch.", code: "NEEDS_HIGHER_AUTHORITY" });
+    }
     if(req.body.is_active===false && (await pool.query("SELECT is_head_office FROM branches WHERE id=$1",[req.params.id])).rows[0]?.is_head_office)
       return res.status(409).json({error:"Mark another Head Office before deactivating this branch."});
+    if (req.body.is_active === false) {
+      const remaining = await branchRemaining(req.params.id);
+      if (remaining.staff || remaining.leads || remaining.students) {
+        const say = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+        return res.status(409).json({
+          error: `This branch still has ${say(remaining.staff, "active staff member", "active staff")}, ${say(remaining.leads, "open lead", "open leads")} and ${say(remaining.students, "student", "students")}. Move them to another branch before closing it.`,
+          code: "BRANCH_NOT_EMPTY",
+          remaining,
+        });
+      }
+    }
     const fields = [];
     const params = [req.params.id];
     for (const key of ["name", "city", "state", "area", "address", "phone", "is_active"]) {
@@ -5448,7 +5484,7 @@ router.get("/api/hr/state", [session, requireRole([ROLES.ACCOUNTANT, ...ADMIN_RO
   if (!hrEnabled()) return hrOff(res);
   try {
     const [leave, attendance, salary, counselors, users] = await Promise.all([
-      scopedRows("counselor_leave_requests", "applied_on DESC", req.scope),
+      scopedRows("counselor_leave_requests", "applied_on DESC", req.scope, LEAVE_DAYS),
       scopedRows("counselor_attendance", "date DESC", req.scope),
       scopedRows("counselor_salary_records", "year DESC, month DESC", req.scope),
       loadCounselors(),
@@ -5726,7 +5762,7 @@ router.post("/api/leads/:id/referral", auth, async (req, res) => {
  * is NOT converted (judged on the merged lead, as loadWorkLeads) and still has assigned_counselor_id set
  * gets that person's login id as assigned_telecaller_id, assigned_counselor_id null, and no
  * converted_by_telecaller_id. Both stores are updated. Idempotent: a second run finds nothing.
- * With apply=false it only reports. Run through scripts/fix-counselor-open-leads.mjs.
+ * With apply=false it only reports. The one-time script that ran it was removed (see git history).
  */
 export async function fixCounselorHeldOpenLeads({ apply = false } = {}) {
   const merged = await loadWorkLeads();

@@ -893,7 +893,7 @@ router.patch("/api/student-checklist-items/:id", counsellorOrAdmin, async (req, 
         userId: String(current.student_id),
         role: ROLES.STUDENT,
         branchId: current.branch_id,
-        alertType: "document_rejected",
+        alertType: "document_rejected", link: "/student/documents",
         title: "A document needs to be re-uploaded",
         body: String(body.rejection_reason || updated.rejection_reason || ""),
         entityType: "student_checklist_item",
@@ -964,7 +964,7 @@ router.patch("/api/students/:id/status", counsellorOrAdmin, async (req, res) => 
           userId: String(counselorId),
           role: ROLES.COUNSELOR,
           branchId: student.branch_id,
-          alertType: "application_status_changed",
+          alertType: "application_status_changed", link: "/applications",
           title: `${student.full_name || student.name || "A student"} — status updated`,
           body: patch.application_status || patch.visa_status || "",
           entityType: "student_leads",
@@ -1229,7 +1229,7 @@ router.put("/api/alerts/settings", staffAuth, async (req, res) => {
 });
 
 /** What the bell, the toasts and the sound player poll. */
-router.get("/api/alerts/feed", session, async (req, res) => {
+router.get("/api/alerts/feed", anySession, async (req, res) => {
   try {
     if (["counselor","telecaller"].includes(req.user.role)) {
       const aliases = req.user.role === "counselor" ? await resolveCounselorAliases(req.user.id) : [req.user.id];
@@ -1244,7 +1244,7 @@ router.get("/api/alerts/feed", session, async (req, res) => {
         `UPDATE alert_queue SET delivered_at=now()
          WHERE user_id=$1 AND id=ANY($2::bigint[]) AND delivered_at IS NULL
            AND read_at IS NULL AND (snoozed_to IS NULL OR snoozed_to<=now())
-         RETURNING id`, [String(req.user.id), alerts.slice(0,4).map(row=>row.id)]);
+         RETURNING id`, [String(req.user.id), alerts.filter(row=>!row.delivered_at).slice(0,4).map(row=>row.id)]);
       const ids = new Set(claimed.rows.map(row=>String(row.id)));
       for (const alert of alerts) alert.popup=ids.has(String(alert.id));
     }
@@ -1252,7 +1252,7 @@ router.get("/api/alerts/feed", session, async (req, res) => {
   } catch (error) { fail(res, error); }
 });
 
-router.post("/api/alerts/:id/read", session, async (req, res) => {
+router.post("/api/alerts/:id/read", anySession, async (req, res) => {
   try {
     const { rowCount } = await pool.query(
       "UPDATE alert_queue SET read_at = COALESCE(read_at, now()) WHERE id = $1 AND user_id = $2",
@@ -1273,7 +1273,7 @@ router.post("/api/alerts/read-all", session, async (req, res) => {
   } catch (error) { fail(res, error); }
 });
 
-router.post("/api/alerts/:id/snooze", session, async (req, res) => {
+router.post("/api/alerts/:id/snooze", anySession, async (req, res) => {
   try {
     const minutes = Math.min(Math.max(Number(req.body?.minutes || 15), 1), 24 * 60);
     const alert = (await pool.query(

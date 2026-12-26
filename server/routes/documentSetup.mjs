@@ -1,3 +1,4 @@
+import { inboxNotification } from "../lib/inboxEvents.mjs";
 import {UserFacingError} from "../lib/UserFacingError.mjs";
 import { defaultFormats, normalizeFormat, supportedFormats } from "../../src/shared/documentFormats.mjs";
 import { isServerFault, fail as failRequest, readOr } from "../lib/operations.mjs";
@@ -315,7 +316,7 @@ async function notifyTargeted(row, students) {
   const now = new Date().toISOString();
   const portalUrl = String(process.env.PUBLIC_APP_URL || "").trim().replace(/\/$/, "");
   for (const student of students) {
-    await jsonUpsert("notifications", {
+    await inboxNotification({
       id: crypto.randomUUID(),
       user_id: student.id,
       title: "New document needed",

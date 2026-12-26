@@ -40,7 +40,8 @@ export default function Branches() {
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [listError, setListError] = useState("");
 
-  const canManage = user?.role === "admin" || user?.role === "super_admin";
+  // Only a Super Admin creates, closes or reopens a branch. The server enforces the same rule.
+  const canManage = user?.role === "super_admin";
 
   const load = () =>
     api<{ branches: Branch[] }>("/branches")
@@ -88,7 +89,8 @@ export default function Branches() {
     try {
       await api("/branches", {
         method: "POST",
-        body: { name: name.trim(), city: city.trim(), area: area.trim(), code: code.trim() },
+        // Only a code the person typed is sent. A typed code is saved as typed, or refused if it is already used.
+        body: { name: name.trim(), city: city.trim(), area: area.trim(), ...(codeTouched && code.trim() ? { code: code.trim() } : {}) },
       });
       setCreated(`${titleCase(name)} was created.`);
       setName(""); setCity(""); setArea(""); setCode(""); setCodeTouched(false);
@@ -173,7 +175,7 @@ export default function Branches() {
                 placeholder="HYD-AME"
               />
               <p className="mt-1.5 text-xs text-slate-500">
-                {codeTouched ? "Your own code." : "Suggested automatically."}
+                {codeTouched ? "Your own code. It is saved exactly as typed, if it is not already used." : "Suggested automatically."}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-4">
@@ -261,7 +263,7 @@ export default function Branches() {
                         ) : confirmingId === branch.id ? (
                           <div role="group" aria-label={`Confirm deactivating ${branch.name}`} className="inline-flex flex-wrap items-center justify-end gap-2">
                             <span className="text-xs text-rose-800">
-                              Deactivate? {branch.staff_count ?? 0} staff and {branch.lead_count ?? 0} leads stay as they are.
+                              Deactivate {titleCase(branch.name)}? Move all staff, open leads and students to another branch first.
                             </span>
                             <Button size="sm" variant="danger" disabled={togglingId === branch.id} onClick={() => void setActive(branch, false)}>
                               {togglingId === branch.id ? "Saving…" : "Yes, deactivate"}

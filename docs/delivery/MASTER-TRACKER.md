@@ -14,7 +14,7 @@
 
 | Item | State |
 |---|---|
-| Live version | `648c4b6` (#88), checked 26 Dec |
+| Live version | `86053d0` (#91), checked 26 Dec |
 | Launch | **On hold.** No date, the client is not available |
 | Backup | **None verified.** Railway shows no backups on the current plan (BUG-145) |
 | Database | 3.8 GB of 4.7 GB, 76% |
@@ -30,22 +30,17 @@
 | 2 | Sign-in and sign-up | Live. Shiva tests sign-up of a converted lead |
 | 3 | Public website | Original site restored in #83. Three issues came back or remain: BUG-19, BUG-23, BUG-25 |
 | 4 | Documents and checklists | Live. Real country lists wait for Rajesh |
-| 5 | Applications | Live. Last gap in #92 |
-| 9 | Staff admin and HR | Part 1 in #90, staff editing in #93. Part 2 next |
-| 7 | Notifications and chat | #91 waits for review |
-| 8 | Leads and calls | After step 7 |
+| 5 | Applications | Live |
+| 9 | Staff admin and HR | Live. Real clicks by staff still to be tested |
+| 7 | Notifications and chat | Live. Sound and WhatsApp on real phones still to be tested |
+| 8 | Leads and calls | **Next** |
 | 6 | Universities | After step 8. Merging duplicates needs the backup |
 | 10 | Student screens | On hold until Shiva starts it |
 | 11 | Structure clean-up: split `core.mjs`, one portal kit, old branches | After launch |
 
 ## 3. Pull requests
 
-| PR | What | State |
-|---|---|---|
-| #90 | Step 9 part 1, staff permission checks | Reviewed, tested. Waits for Shiva |
-| #92 | Offer reasons, quiet leads, branch names | Reviewed, tested. Waits for Shiva |
-| #93 | Edit staff profiles and lead contact details | Tested. Waits for Shiva |
-| #91 | Step 7, notifications and chat | Waits for review |
+None open for code.
 
 Merged since 23 Dec:
 
@@ -69,6 +64,12 @@ Merged since 23 Dec:
 | #87 | 327382e | Approval count, clear error messages |
 | #88 | 648c4b6 | Removed one-time scripts |
 | #89 | e688ee8 | Every test runs in Code checks |
+| #90 | 780286e | Step 9 part 1, staff permission checks |
+| #91 | 86053d0 | Step 7, notifications and chat |
+| #92 | 867bc24 | Offer reasons, quiet leads, branch names |
+| #93 | 577b2ad | Edit staff profiles and lead contact details |
+| #94 | this page | One tracker, issue list, test log and architecture page |
+| #95 | afa19ec | Step 9 part 2, staff admin fixes |
 
 Earlier work: [tracker to 25 Dec](../archive/2026-12-delivery/master-tracker-to-2026-12-25.md) and [history](history.md).
 
@@ -97,6 +98,7 @@ A change to the architecture needs a row in section 5 first.
 | Date | Decision | By |
 |---|---|---|
 | 26 Dec | Super Admin, Admin and Branch Head can edit staff phone and profile. Admin and Branch Head only for ordinary staff of their own branches | Shiva |
+| 26 Dec | A page outside a role's menu shows only a message (BUG-41) | Lead, from the QA sheet |
 | 26 Dec | One tracker, one issue list, one test log, one architecture page. Only the Lead edits them | Shiva |
 | 25 Dec | No launch date. Gate, backup and live testing first, then steps 9, 7, 8 and 6 | Shiva |
 | 25 Dec | The public website keeps its original design. University search uses the real catalogue | Shiva |
@@ -110,7 +112,6 @@ Older decisions, with reasons: [tracker to 25 Dec](../archive/2026-12-delivery/m
 
 | From | What |
 |---|---|
-| Shiva | Merge #90, #92 and #93 |
 | Shiva or Rajesh | Backup: Railway Pro or Cloudflare R2 |
 | Shiva | BUG-57 accept an offer in the app, BUG-78 date of birth, BUG-116 telecaller view after handover, BUG-126 one ranked list |
 | Rajesh | Privacy and Terms, document lists per country, FAQ answers, closed universities, public claims |

@@ -6,6 +6,7 @@ One row for each test run, newest first. Only the Lead edits it. Details are in 
 
 | Date | Version | Result | Also passed |
 |---|---|---|---|
+| 26 Dec | #90, #91, #92, #93 and #95 together, the same code as live `86053d0` | 1,441 of 1,441, none skipped | Type check, both builds |
 | 26 Dec | #90 + #91 + #92 + #93 together | 1,422 of 1,422, none skipped | Type check. Both builds on #93 |
 | 26 Dec | #90 + #92 together | 1,387 of 1,387 | Type check, build |
 | 26 Dec | #90 | 1,385 of 1,385 | Type check, build |
@@ -18,6 +19,8 @@ One row for each test run, newest first. Only the Lead edits it. Details are in 
 
 | Date | Where | What | Result |
 |---|---|---|---|
+| 26 Dec | Live, 5 logins | After the five merges: version, Edit profile for the right staff, bad number refused, page refused to a Branch Head, names in chat supervision, counselor profile beside the menu, read-only phone, quiet lead turned cold, Sentry | Passed |
+| 26 Dec | Local, 8 logins | #91 and #95: every page of Admin, Counselor and Telecaller opens. Transfer declined with a reason, one popup per upload, student popup, tabs at 360 px, branch codes | Passed after 6 small fixes |
 | 26 Dec | Local, 4 roles | #93: edit staff as Super Admin, Admin and Branch Head. Bad and taken numbers refused. Counselor profile saves. Lead phone corrected. Phone width | Passed |
 | 26 Dec | Live | Public home, country page, university search | BUG-19 and BUG-23 seen again. Rank test values are gone |
 | 26 Dec | Live | Steps 0 to 5, table below | 14 passed, 5 issues, 2 not tested |
@@ -55,6 +58,7 @@ One row for each test run, newest first. Only the Lead edits it. Details are in 
 | Test | Needs | Who |
 |---|---|---|
 | Converted lead signs up with a WhatsApp code | An unused WhatsApp number | Shiva |
+| Popup sound, Android keyboard and a real WhatsApp code after step 7 | A phone | Shiva, Vivek |
 | Restore a backup | A working backup | Shiva, Lead |
 | Android: install, upload, weak network, keyboard | Two phones | Vivek |
 | iPhone Safari: sign in, chat, upload | An iPhone | Vivek |

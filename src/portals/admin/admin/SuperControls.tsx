@@ -1,6 +1,8 @@
 import { readApprovals, type ApprovalQueue } from "./readApprovals";
 import DeletionRequests, { type RequestRow } from "@admin/admin/DeletionRequests";
-import { refreshStore } from "@admin/lib/store";
+import { refreshStore, useAdminStore } from "@admin/lib/store";
+import { DeclineReason, TransferRecords } from "@admin/components/TransferRecords";
+import { refreshAfterUndo } from "@admin/lib/afterUndo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ShieldCheck, ScrollText, Undo2, AlertTriangle } from "lucide-react";
 import { api } from "@admin/lib/api";
@@ -19,7 +21,7 @@ type Item = {
   detail: Record<string, unknown>; canUndo: boolean; undone: boolean;
 };
 
-type Req = { source_name?:string; destination_name?:string; lead_ids?:string[]; id: string; kind: string; from_name: string; to_name: string; count: number; reason: string; requested_by_name: string | null; created_at: string; status: string };
+type Req = { requested_by?:string; source_name?:string; destination_name?:string; lead_ids?:string[]; id: string; kind: string; from_name: string; to_name: string; count: number; reason: string; requested_by_name: string | null; created_at: string; status: string };
 
 const WORDS: Record<string, string> = {
   "auth.signin": "Signed in", "auth.signin_failed": "Failed sign-in", "auth.signin_blocked": "Sign-in refused", "auth.code_sent": "WhatsApp code sent", "auth.code_failed": "Wrong WhatsApp code",
@@ -62,6 +64,8 @@ export default function SuperControls() {
   const [kind, setKind] = useState(account ? "user.branches" : coverage ? "coverage." : "");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState("");
+  const [declining, setDeclining] = useState("");
+  const store = useAdminStore();
 
   const loadSwitches = useCallback(() => {
     api<{ switches: Switch[]; readiness: Readiness }>("/super/switches").then((d) => { setSwitches(d.switches); setReady(d.readiness); }).catch((e) => setMsg(e.message));
@@ -96,14 +100,14 @@ export default function SuperControls() {
     finally { setBusy(""); }
   }
 
-  async function decide(r: Req, accept: boolean) {
-    const note = accept ? "" : window.prompt("Reason for declining (optional)") || "";
+  async function decide(r: Req, accept: boolean, note = "") {
     if (accept && !window.confirm(`Approve: move ${r.count} ${r.kind === "counseling" ? "student(s)" : "lead(s)"} from ${r.from_name} to ${r.to_name}?`)) return;
     setBusy(r.id); setMsg("");
     try {
       const d = await api<{ moved: number }>(`/super/transfer-requests/${encodeURIComponent(r.id)}/decide`, { method: "POST", body: { accept, note } });
       if (accept) void refreshStore().catch(()=>setMsg("Transfer approved. Refresh to see updated assignments."));
       setMsg(accept ? `Approved. ${d.moved} moved. You can undo it from the Activity log.` : "Declined. Nothing moved.");
+      setDeclining("");
       await loadRequests();
     } catch (e: any) { setMsg(e.message || "Could not decide."); }
     finally { setBusy(""); }
@@ -112,7 +116,12 @@ export default function SuperControls() {
   async function undo(it: Item) {
     if (!window.confirm(`Undo: ${label(it.action)}?`)) return;
     setBusy(it.id); setMsg("");
-    try { await api(`/super/activity/${it.id}/undo`, { method: "POST" }); loadActivity(); loadSwitches(); setMsg("Undone."); }
+    try {
+      await api(`/super/activity/${it.id}/undo`, { method: "POST" });
+      // Everything an undone action can change: this log, the switches, the approvals queue and the shared records.
+      const failed = await refreshAfterUndo({ activity: () => loadActivity(), switches: () => loadSwitches(), approvals: () => loadRequests(), records: () => refreshStore() });
+      setMsg(failed.length ? "Undone. Some lists could not be refreshed. Reload the page to see the latest." : "Undone.");
+    }
     catch (e: any) { setMsg(e.message || "Could not undo."); }
     finally { setBusy(""); }
   }
@@ -182,13 +191,14 @@ export default function SuperControls() {
             <Card key={r.id} className="p-5">
               <p className="font-semibold text-navy-900">Move {r.count} {r.kind === "counseling" ? "student(s)" : "lead(s)"} from {r.from_name} to {r.to_name}</p>
               <p className="text-sm font-medium">{r.source_name ? r.source_name+" → "+r.destination_name : "Legacy request · decline and request again"}</p>
-              <details><summary className="cursor-pointer text-sm">Review case IDs</summary><p className="break-all text-xs">{r.lead_ids?.join(", ")}</p></details>
+              <TransferRecords request={r} leads={store.leads} users={store.users} />
               <p className="mt-1 text-sm text-slate-600">Reason: {r.reason}</p>
-              <p className="mt-1 text-xs text-slate-400">Asked by {r.requested_by_name || "an Admin"} · {when(r.created_at)} · another branch</p>
+              <p className="mt-1 text-xs text-slate-400">{when(r.created_at)} · another branch</p>
               <div className="mt-3 flex gap-2">
                 <button disabled={busy === r.id} onClick={() => decide(r, true)} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">Accept</button>
-                <button disabled={busy === r.id} onClick={() => decide(r, false)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 disabled:opacity-50">Decline</button>
+                <button disabled={busy === r.id || declining === r.id} onClick={() => setDeclining(r.id)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 disabled:opacity-50">Decline</button>
               </div>
+              {declining === r.id && <DeclineReason busy={busy === r.id} onDecline={(reason) => void decide(r, false, reason)} onCancel={() => setDeclining("")} />}
             </Card>
           ))}
         </div>

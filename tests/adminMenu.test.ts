@@ -156,3 +156,27 @@ test("retired Admin addresses redirect to one working destination without redire
   }
   for(const path of ["/students/s1","/telecallers/t1","/counselors/c1"]) assert.equal(adminRedirect(path,""),null);
 });
+
+// BUG-41: a page that is not in a person's menu shows only a message when opened by its address.
+test("a page outside the person's role is refused, in every staff role", async () => {
+  const { refusedPage } = await import("../src/portals/admin/admin/adminMenu");
+  const refused: Record<string, string[]> = {
+    branch_head: ["/branches", "/templates", "/automation", "/statuses", "/checklist-builder", "/knowledge", "/supervision", "/escalations", "/transfer-work", "/controls"],
+    admin: ["/controls"],
+    accountant: ["/leads", "/leads/abc", "/students/s1", "/users", "/branches", "/automation", "/controls", "/documents"],
+  };
+  for (const [role, pages] of Object.entries(refused))
+    for (const page of pages) assert.equal(refusedPage(role, page), true, role + " " + page);
+  const allowed: Record<string, string[]> = {
+    branch_head: ["/", "/leads", "/leads/abc", "/students/s1", "/users", "/staff-directory", "/counselors/c1", "/documents", "/hr", "/branch-coverage", "/help", "/shortlists", "/no-such-page"],
+    admin: ["/", "/branches", "/templates", "/automation", "/transfer-work", "/leads/abc", "/hr"],
+    super_admin: ["/", "/controls", "/branches", "/automation", "/leads", "/hr"],
+    accountant: ["/hr", "/no-such-page"],
+  };
+  for (const [role, pages] of Object.entries(allowed))
+    for (const page of pages) assert.equal(refusedPage(role, page), false, role + " " + page);
+  // Every page a role has in its menu is a page that role can open.
+  for (const role of ["super_admin", "admin", "branch_head", "accountant"])
+    for (const group of visibleGroups({ role, hrLive: true, developer: true }))
+      for (const item of group.items) assert.equal(refusedPage(role, item.to.split("?")[0], "?" + (item.to.split("?")[1] || "")), false, role + " " + item.to);
+});

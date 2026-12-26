@@ -134,6 +134,16 @@ export function activeItem(groups: MenuGroup[], pathname: string, search = "", w
   return null;
 }
 
+/**
+ * True when the address belongs to a menu page that this role is not given. Such a page shows only a
+ * message, never its form. Pages that are not in the menu at all are left to their own checks.
+ */
+export function refusedPage(role: string | null | undefined, pathname: string, search = ""): boolean {
+  const to = activeItem(menuGroups, pathname, search, false);
+  const item = to && menuGroups.flatMap((group) => group.items).find((entry) => entry.to === to);
+  return Boolean(item) && !(item as MenuItem).roles.includes(String(role));
+}
+
 /** The group that holds an address, by title. */
 export function groupOf(groups: MenuGroup[], to: string | null): string | null {
   return groups.find((group) => group.items.some((item) => item.to === to))?.title ?? null;

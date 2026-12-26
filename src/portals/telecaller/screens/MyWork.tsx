@@ -210,7 +210,7 @@ export function TelecallerNotifications() {
   const markAll = async () => {
     setError("");
     try {
-      await api("/telecaller/notifications/read", { method: "POST", body: {} });
+      await api("/telecaller/notifications/read", { method: "POST", body: {all:true} });
       markNotificationsReadLocal("all");
     } catch (e) {
       setError(e instanceof Error ? e.message : "Could not mark notifications as read.");
