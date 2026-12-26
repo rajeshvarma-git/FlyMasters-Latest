@@ -16,7 +16,7 @@ export default function Dashboard() {
   const store = useAdminStore();
   const staffLabel = (id?: string) => {
     const person = store.users.find(user => user.id === id);
-    return person ? [person.first_name, person.last_name].filter(Boolean).join(" ") || person.email : id || "Unassigned";
+    return person ? [person.first_name, person.last_name].filter(Boolean).join(" ") || person.email : id ? "a staff member" : "Unassigned";
   };
   const exceptions = store.notifications.filter(n => !n.is_read &&
     (n.title === "Super Admin exception · Counselor already assigned" || n.title === "Action required · Preselected counselor unavailable"));
@@ -67,7 +67,7 @@ export default function Dashboard() {
             {store.assignmentActivity.map(event => {
               const lead = store.leads.find(row => row.id === event.entity_id);
               return <li className="py-2 text-sm" key={event.id}>
-                <strong>{lead?.first_name || "Case"} {lead?.last_name}</strong> · {event.kind} · {staffLabel(event.actor_id)} ({event.actor_role})
+                <strong>{lead?.first_name || "Case"} {lead?.last_name}</strong> · {event.kind} · {staffLabel(event.actor_id)} ({String(event.actor_role || "").replace(/_/g, " ")})
                 <p>{event.from ? staffLabel(event.from) : "Unassigned"} → {staffLabel(event.to)} {event.reason && " · " + event.reason}</p>
                 <time className="text-xs text-slate-500">{new Date(event.created_at).toLocaleString("en-IN")}</time>
               </li>;

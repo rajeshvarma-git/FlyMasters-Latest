@@ -1,6 +1,7 @@
 import {useEffect,useState} from "react";
 import {api} from "@admin/lib/api";
-import {refreshStore} from "@admin/lib/store";
+import {refreshStore,useAdminStore} from "@admin/lib/store";
+import {DeclineReason,TransferRecords} from "@admin/components/TransferRecords";
 import {useAuth} from "@admin/context/AuthContext";
 
 type Item={id:string;branch_id?:string|null;home_city?:string|null};
@@ -113,7 +114,7 @@ export function RoutingPanel({bannerOnly=false}:{bannerOnly?:boolean}){
   </>
 }
 
-type Move={id:string;source_name:string;destination_name:string;count:number;reason:string;status:string;decided_at?:string};
+type Move={lead_ids?:string[];requested_by?:string;requested_by_name?:string|null;id:string;source_name:string;destination_name:string;count:number;reason:string;status:string;decided_at?:string};
 export function Handovers({children}:{children:React.ReactNode}){
   const {user}=useAuth();
   const review=user?.role==="branch_head";
@@ -121,6 +122,8 @@ export function Handovers({children}:{children:React.ReactNode}){
   const [items,setItems]=useState<Move[]>([]);
   const [busy,setBusy]=useState(false);
   const [error,setError]=useState("");
+  const [declining,setDeclining]=useState("");
+  const store=useAdminStore();
   const load=async()=>{
     try{
       const {items}=await api<{items:Move[]}>("/super/transfer-requests?status=all");
@@ -128,11 +131,12 @@ export function Handovers({children}:{children:React.ReactNode}){
     }catch{setError("Could not load handovers.")}
   };
   useEffect(()=>{if(enabled) void load()},[enabled]);
-  const decide=async(id:string,accept:boolean)=>{
+  const decide=async(id:string,accept:boolean,note="")=>{
     if(busy)return;
     setBusy(true);setError("");
     try{
-      await api("/super/transfer-requests/"+encodeURIComponent(id)+"/decide",{method:"POST",body:{accept}});
+      await api("/super/transfer-requests/"+encodeURIComponent(id)+"/decide",{method:"POST",body:{accept,note}});
+      setDeclining("");
       await refreshStore();
     }catch(e){setError(e instanceof Error?e.message:"Could not save decision.")}
     finally{await load();setBusy(false)}
@@ -147,9 +151,11 @@ export function Handovers({children}:{children:React.ReactNode}){
     {!review && pending.length>0 && <a className="underline" href="/admin/controls?tab=approvals">Review requests</a>}
     {[...(review?pending:[]),...recent].map(item=><article key={item.id} className="border-t py-2">
       {item.source_name} → {item.destination_name} · {item.count} · {item.status}
-      {item.status==="pending" && <><p>{item.reason}</p>
+      <TransferRecords request={item} leads={store.leads} users={store.users}/>
+      {item.status==="pending" && <><p>Reason: {item.reason}</p>
         <button disabled={busy} className="p-3 text-green-800" onClick={()=>void decide(item.id,true)}>Approve</button>
-        <button disabled={busy} className="p-3 text-red-800" onClick={()=>void decide(item.id,false)}>Decline</button></>}
+        <button disabled={busy || declining===item.id} className="p-3 text-red-800" onClick={()=>setDeclining(item.id)}>Decline</button>
+        {declining===item.id && <DeclineReason busy={busy} onDecline={reason=>void decide(item.id,false,reason)} onCancel={()=>setDeclining("")}/>}</>}
     </article>)}
     {children}
   </details>
