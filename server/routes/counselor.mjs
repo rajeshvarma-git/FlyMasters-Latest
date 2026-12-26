@@ -1,3 +1,4 @@
+import { leadError, destinationsFor } from "../../src/shared/leadFields.mjs";
 import { inboxNotification } from "../lib/inboxEvents.mjs";
 import {validDueDate} from "../../src/shared/documentDue.mjs";
 import { fail as failRequest, readOr } from "../lib/operations.mjs";
@@ -352,7 +353,7 @@ function asLead(row, counselorId, counselorAliases = null) {
     phone: row.phone || "",
     field_of_interest: row.field_of_interest || "",
     academic_score: row.academic_score || "",
-    preferred_countries: Array.isArray(row.preferred_countries) ? row.preferred_countries : [],
+    preferred_countries: destinationsFor(row),
     assigned_counselor_id: normalizeAssignedCounselorId(row.assigned_counselor_id, counselorId, aliases),
     // This counsellor may be the lead's telecaller too; show it as their id.
     assigned_telecaller_id: row.assigned_telecaller_id && aliases.has(String(row.assigned_telecaller_id))
@@ -870,6 +871,8 @@ router.patch("/api/counselor/leads/:id", counselorAuth, async (req, res) => {
     "lead_status", "lead_stage", "notes", "next_follow_up_date", "last_contact_date",
     "conversion_date", "entity_type", "assigned_counselor_id", "status",
   ];
+  const invalidLead = leadError(req.body);
+  if (invalidLead) return res.status(400).json({error:invalidLead});
   const patch = Object.fromEntries(Object.entries(req.body).filter(([key]) => allowed.includes(key)));
   if (!Object.keys(patch).length) return res.json({ ok: true });
 

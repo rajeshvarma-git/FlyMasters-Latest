@@ -1,3 +1,6 @@
+import {NextDegree,useNextDegree} from "@shared/AcademicDetails";
+import {LeadPhone} from "@shared/LeadFields";
+import {leadError,indiaToday} from "@shared/leadFields.mjs";
 import { LeadTimeline } from "@shared/LeadTimeline";
 import { CallingHistory } from "../../../shared/CallingHistory";
 import { RankedChoices } from "@shared/RankedChoices";
@@ -54,6 +57,7 @@ export default function MyLeads() {
   );
   const selected = leads.find((lead) => lead.id === selectedId) || leads[0] || null;
 
+  const degree=useNextDegree(selected);
   const { missing, phone } = conversionDetails(selected || {});
 
   const pick = (id: string) => {
@@ -90,7 +94,7 @@ export default function MyLeads() {
     setFlash("");
     const name = `${selected.first_name} ${selected.last_name}`.trim() || "The lead";
     try {
-      await convertLeadAsTelecaller(selected.id);
+      await convertLeadAsTelecaller(selected.id,degree.value);
       setConvertedName(name);
       setSelectedId(null);
     } catch (err) {
@@ -181,7 +185,8 @@ export default function MyLeads() {
                     {selected.academic_score ? ` · ${selected.academic_score}` : ""}
                   </p>
                 </div>
-                <Button variant="secondary" disabled={!!busy || missing.length > 0 || selected.assigned_telecaller_id !== user?.id} onClick={() => void convert()}>
+                <NextDegree {...degree}/>
+                <Button variant="secondary" disabled={!degree.value || !!busy || missing.length > 0 || selected.assigned_telecaller_id !== user?.id} onClick={() => void convert()}>
                   {busy === "convert" ? "Converting…" : "Convert to student"}
                 </Button>
               </div>
@@ -199,6 +204,8 @@ export default function MyLeads() {
                 <form key={selected.id} className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={async event => {
                   event.preventDefault();
                   const data = new FormData(event.currentTarget);
+                  const invalid=leadError(Object.fromEntries(data));
+                  if(invalid)return setError(invalid);
                   setBusy("details");
                   setError("");
                   setFlash("");
@@ -215,7 +222,7 @@ export default function MyLeads() {
                     setBusy("");
                   }
                 }}>
-                  <label>Contact phone<Input name="phone" type="tel" defaultValue={selected.phone || ""} /></label>
+                  <LeadPhone value={selected.phone || ""}/>
                   <label>Field of interest<Input name="field" defaultValue={selected.field_of_interest || ""} /></label>
                   <label>Preferred countries<Input name="countries" placeholder="UK, Canada" defaultValue={selected.preferred_countries.join(", ")} /></label>
                   <div className="self-end"><Button type="submit" disabled={!!busy}>{busy === "details" ? "Saving…" : "Save details"}</Button></div>
@@ -244,7 +251,7 @@ export default function MyLeads() {
                 </div>
                 <div>
                   <Label>Next follow-up</Label>
-                  <Input type="date" value={follow} onChange={(e) => setFollow(e.target.value)} />
+                  <Input type="date" min={indiaToday()} value={follow} onChange={(e) => setFollow(e.target.value)} />
                 </div>
               </div>
               <div className="mt-3">

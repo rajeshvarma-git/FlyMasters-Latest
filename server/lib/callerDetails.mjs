@@ -1,3 +1,4 @@
+import {leadError} from "../../src/shared/leadFields.mjs";
 import {UserFacingError} from "./UserFacingError.mjs";
 import { personMatch } from "./personMatch.mjs";
 import { normalizePhone } from "../../src/shared/identity.mjs";
@@ -16,9 +17,8 @@ export function callerDetails(input) {
     if (typeof input[key] !== "string" || input[key].length > 200) fail(400, "Check the lead details.");
     fields[key] = input[key].trim();
   }
-  if (fields.phone && (!/^[+\d() -]+$/.test(fields.phone) || !/^\d{7,15}$/.test(fields.phone.replace(/\D/g, "")))) {
-    fail(400, "Check the phone number.");
-  }
+  const invalid=leadError(input);
+  if(invalid) fail(400,invalid);
   const list = input.preferred_countries;
   if (!Array.isArray(list) || list.length > 50 || list.some(c => typeof c !== "string" || !c.trim() || c.length > 100)) {
     fail(400, "Enter destinations separated by commas.");

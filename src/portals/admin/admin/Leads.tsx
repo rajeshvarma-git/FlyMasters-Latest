@@ -1,3 +1,4 @@
+import {AddLead} from "./AddLead";
 import CaseAccess from "./CaseAccess";
 
 import { useEffect, useMemo, useState } from "react";
@@ -93,6 +94,7 @@ export default function Leads() {
         </div>
       </div>
 
+      <AddLead />
       <CaseAccess />
       {store.error && (
         <Card className="mb-4 border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
@@ -198,7 +200,7 @@ export default function Leads() {
                   {(lead.preferred_countries || []).join(", ") || "No country"} · {lead.field_of_interest || "No field"} · {lead.academic_score || "No score"}
                 </p>
                 <p className="mt-1 text-xs text-slate-500">
-                  {owner === "telecaller" ? (
+                  {lead.assigned_telecaller_id || !lead.assigned_counselor_id ? (
                     <>
                       Telecaller: {telecallerLabel(store.telecallers, lead.assigned_telecaller_id)}
                       {lead.assigned_telecaller_id && lead.assigned_telecaller_at && (

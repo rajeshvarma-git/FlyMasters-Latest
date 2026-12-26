@@ -49,7 +49,7 @@ import {
 } from "../lib/auth.mjs";
 import { logChange, readChanges, developerOnly, isDeveloper, diffOf } from "../lib/changelog.mjs";
 import { overdueRoutes } from "../lib/branchRouting.mjs";
-import { raiseAlert, pendingAlerts, refreshReminders, ALERT_TYPES } from "../lib/alerts.mjs";
+import { inboxDefaults, raiseAlert, pendingAlerts, refreshReminders, ALERT_TYPES } from "../lib/alerts.mjs";
 
 const router = Router();
 
@@ -302,11 +302,9 @@ router.post("/api/config/statuses", superOnly, async (req, res) => {
     const { rows } = await pool.query(
       `INSERT INTO status_vocabulary
          (kind, code, label, description, color, icon, stage_index, is_terminal, visible_to)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)
-       ON CONFLICT (kind, code) DO UPDATE
-         SET label = EXCLUDED.label, description = EXCLUDED.description, color = EXCLUDED.color,
-             icon = EXCLUDED.icon, stage_index = EXCLUDED.stage_index,
-             is_terminal = EXCLUDED.is_terminal, visible_to = EXCLUDED.visible_to, is_active = true
+       SELECT $1,$2,$3,$4,$5,$6,$7,$8,$9
+       WHERE NOT EXISTS (SELECT 1 FROM status_vocabulary WHERE kind=$1 AND lower(trim(label))=lower($3))
+       ON CONFLICT (kind, code) DO NOTHING
        RETURNING *`,
       [
         kind, slug(body.code || label), label, String(body.description || ""),
@@ -315,6 +313,7 @@ router.post("/api/config/statuses", superOnly, async (req, res) => {
         arrayOf(body.visible_to, ["staff", "student", "partner"]),
       ],
     );
+    if (!rows.length) return res.status(409).json({error:"This status already exists."});
     await logChange(req, {
       entityType: "status_vocabulary", entityId: rows[0].id, entityLabel: `${kind}/${rows[0].code}`,
       action: "upsert", after: rows[0],
@@ -1160,6 +1159,7 @@ router.get("/api/alerts/settings", staffAuth, async (req, res) => {
     const { rows } = await pool.query(
       `SELECT * FROM alert_settings ${where} ORDER BY scope_type, alert_type`, params,
     );
+    if (!rows.some(r=>r.alert_type==="inbox" && r.scope_type==="global")) rows.push(inboxDefaults);
     res.json({ settings: rows, editable_scopes: req.scope.allBranches ? ["global", "branch", "role", "user"] : ["branch"] });
   } catch (error) { fail(res, error); }
 });

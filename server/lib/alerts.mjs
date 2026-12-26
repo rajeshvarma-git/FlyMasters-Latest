@@ -16,7 +16,14 @@
  */
 import { pool } from "./db.mjs";
 
+export const inboxDefaults = {
+  id:"default-inbox",scope_type:"global",scope_id:"*",alert_type:"inbox",enabled:true,sound_enabled:true,
+  channels:["bell","toast","sound"],tone:"chime",respect_hours:true,priority:"normal",
+  color:"sky",display_ms:6000,repeat_count:1,quiet_start:null,quiet_end:null,
+};
+
 export const ALERT_TYPES = [
+  "inbox",
   "lead_assigned",
   "lead_transferred",
   "branch_lead_arrived",
@@ -43,8 +50,8 @@ function inWindow(nowMinutes, start, end) {
 }
 
 /** Resolves the effective settings for one person and one alert type. */
-export async function resolveAlertSetting(alertType, { userId = null, role = null, branchId = null } = {}) {
-  const { rows } = await pool.query(
+export async function resolveAlertSetting(alertType, { userId = null, role = null, branchId = null } = {}, db=pool) {
+  const { rows } = await db.query(
     `SELECT * FROM alert_settings
       WHERE alert_type = $1
         AND ( (scope_type = 'global')
@@ -58,9 +65,41 @@ export async function resolveAlertSetting(alertType, { userId = null, role = nul
   return rows.sort((a, b) => rank[a.scope_type] - rank[b.scope_type]).at(-1);
 }
 
-async function availabilityFor(userId) {
-  const { rows } = await pool.query("SELECT * FROM staff_availability WHERE user_id = $1", [String(userId)]);
+async function availabilityFor(userId, db=pool) {
+  const { rows } = await db.query("SELECT * FROM staff_availability WHERE user_id = $1", [String(userId)]);
   return rows[0] || null;
+}
+
+// null suppresses the popup. An empty tone keeps an urgent alert silent.
+export async function deliverySound(setting,userId,now=new Date(),db=pool) {
+  const urgent = setting.priority === "urgent";
+  let sound = setting.sound_enabled && setting.channels.includes("sound") ? setting.tone : "";
+
+  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  if (setting.quiet_start && setting.quiet_end && inWindow(nowMinutes, setting.quiet_start, setting.quiet_end)) {
+    if (!urgent) return null;
+    sound = "";
+  }
+
+  const availability = await availabilityFor(userId,db);
+  if (availability) {
+    if (availability.mute_until && new Date(availability.mute_until) > now) {
+      if (!urgent) return null;
+      sound = "";
+    }
+    if (setting.respect_hours) {
+      const weekday = now.getDay() === 0 ? 7 : now.getDay();
+      const onDay = (availability.work_days || []).includes(weekday);
+      const onShift = inWindow(nowMinutes, availability.work_start, availability.work_end);
+      const away = availability.status === "on_leave" || availability.status === "off_shift";
+      if (!onDay || !onShift || away) {
+        if (!urgent) return null;
+        sound = "";
+      }
+    }
+  }
+
+  return sound;
 }
 
 /**
@@ -84,32 +123,8 @@ export async function raiseAlert({
   const setting = await resolveAlertSetting(alertType, { userId, role, branchId });
   if (!setting || !setting.enabled) return null;
 
-  const urgent = setting.priority === "urgent";
-  let sound = setting.sound_enabled && setting.channels.includes("sound") ? setting.tone : "";
-
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
-  if (setting.quiet_start && setting.quiet_end && inWindow(nowMinutes, setting.quiet_start, setting.quiet_end)) {
-    if (!urgent) return null;
-    sound = "";
-  }
-
-  const availability = await availabilityFor(userId);
-  if (availability) {
-    if (availability.mute_until && new Date(availability.mute_until) > now) {
-      if (!urgent) return null;
-      sound = "";
-    }
-    if (setting.respect_hours) {
-      const weekday = now.getDay() === 0 ? 7 : now.getDay();
-      const onDay = (availability.work_days || []).includes(weekday);
-      const onShift = inWindow(nowMinutes, availability.work_start, availability.work_end);
-      const away = availability.status === "on_leave" || availability.status === "off_shift";
-      if (!onDay || !onShift || away) {
-        if (!urgent) return null;
-        sound = "";
-      }
-    }
-  }
+  const sound = await deliverySound(setting,userId,now);
+  if (sound === null) return null;
 
   const { rows } = await pool.query(
     `INSERT INTO alert_queue

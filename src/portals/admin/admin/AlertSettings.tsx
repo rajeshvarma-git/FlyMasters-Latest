@@ -33,6 +33,7 @@ type Setting = {
 };
 
 const LABELS: Record<string, string> = {
+  inbox: "Messages and documents",
   lead_assigned: "A lead is assigned to someone",
   lead_transferred: "A lead is transferred between staff",
   branch_lead_arrived: "A new lead arrives for the branch",

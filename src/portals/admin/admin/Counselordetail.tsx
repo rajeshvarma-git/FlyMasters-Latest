@@ -101,7 +101,7 @@ export default function CounselorDetail() {
         ? store.leads
             .filter(
               (lead) =>
-                !isConvertedStudent(lead) && counselorOwns(counselor, lead.assigned_counselor_id),
+                !isConvertedStudent(lead) && (counselorOwns(counselor, lead.assigned_telecaller_id) || counselorOwns(counselor, lead.assigned_counselor_id)),
             )
             .sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")))
         : [],
@@ -403,7 +403,11 @@ export default function CounselorDetail() {
               variant="danger"
               disabled={busyAction !== null}
               onClick={() => {
-                if ((students.length > 0 || leads.length > 0) && !transferTargetId) {
+                if (leads.length > 0) {
+                  setError(leads.length+" open lead(s) and "+students.length+" student(s) still assigned. Move the open leads in Assign work first.");
+                  return;
+                }
+                if (students.length > 0 && !transferTargetId) {
                   setError(`This counselor still has ${students.length} student(s) and ${leads.length} lead(s). Choose a colleague above to receive them before removing.`);
                   return;
                 }

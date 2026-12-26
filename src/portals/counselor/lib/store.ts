@@ -248,8 +248,8 @@ export async function logLeadCall(
 }
 
 /** Convert a lead this counsellor holds as its telecaller (admin gave them telecalling work). */
-export async function convertLeadAsTelecaller(id: string) {
-  await convertWithDegree(id, target_degree => api(`/leads/${id}/convert`, { method: "POST", body: { target_degree } }));
+export async function convertLeadAsTelecaller(id: string, degree:string) {
+  await convertWithDegree(id, degree, target_degree => api(`/leads/${id}/convert`, { method: "POST", body: { target_degree } }));
   await refreshStore();
 }
 
