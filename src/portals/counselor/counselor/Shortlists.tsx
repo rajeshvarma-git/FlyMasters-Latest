@@ -7,6 +7,7 @@ import { addShortlist, startApplicationFromShortlist, useLocalStore, type LocalS
 import { Badge } from "@counselor/components/ui/Badge";
 import { Link } from "react-router-dom";
 import { api } from "@counselor/lib/api";
+import { leadsToRank, orderByStudentRanking, type RankedChoice, type RankingByLead } from "@counselor/lib/shortlistOrder";
 import { Button } from "@counselor/components/ui/Button";
 import { Card } from "@counselor/components/ui/Card";
 import { Input, Label, Select, Textarea } from "@counselor/components/ui/Field";
@@ -93,6 +94,27 @@ export default function Shortlists() {
     [leads],
   );
   const items = store.shortlists.filter((item) => item.counselor_id === user?.id);
+  const leadFor = (item: LocalShortlist) =>
+    store.leads.find(
+      (row) =>
+        row.user_id === item.student_id ||
+        row.id === item.student_id ||
+        (item.student_email && row.email && row.email.toLowerCase() === String(item.student_email).toLowerCase()),
+    );
+  const leadIdOf = (item: LocalShortlist) => leadFor(item)?.id || "";
+  // The cards follow each student's own order. It is loaded here, so nobody has to press Show ranking first.
+  const [ranking, setRanking] = useState<RankingByLead>({});
+  const rankedLeads = leadsToRank(items, leadIdOf).join(",");
+  useEffect(() => {
+    let active = true;
+    for (const leadId of rankedLeads ? rankedLeads.split(",") : []) {
+      api<{ choices: RankedChoice[] }>(`/case/lead/${encodeURIComponent(leadId)}/preferences`)
+        .then((result) => { if (active) setRanking((known) => ({ ...known, [leadId]: result.choices || [] })); })
+        // Without the ranking the cards simply stay as they were. The panel on each card reports its own failure.
+        .catch(() => undefined);
+    }
+    return () => { active = false; };
+  }, [rankedLeads]);
   const [startingId, setStartingId] = useState("");
   const [startError, setStartError] = useState("");
 
@@ -402,7 +424,7 @@ export default function Shortlists() {
           </Card>
         ) : null}
         {SHORTLIST_GROUPS.map((group) => {
-          const rows = items.filter((item) => shortlistGroup(item) === group.id);
+          const rows = orderByStudentRanking(items.filter((item) => shortlistGroup(item) === group.id), leadIdOf, ranking);
           if (!rows.length) return null;
           return (
             <div key={group.id} className="space-y-3">
@@ -411,12 +433,7 @@ export default function Shortlists() {
               </h2>
               {group.hint ? <p className="-mt-2 text-xs text-slate-500">{group.hint}</p> : null}
               {rows.map((item) => {
-                const lead = store.leads.find(
-                  (row) =>
-                    row.user_id === item.student_id ||
-                    row.id === item.student_id ||
-                    (item.student_email && row.email && row.email.toLowerCase() === String(item.student_email).toLowerCase()),
-                );
+                const lead = leadFor(item);
                 return (
                   <Card key={item.id} className="p-4">
                     <div className="flex flex-wrap items-start justify-between gap-2">
