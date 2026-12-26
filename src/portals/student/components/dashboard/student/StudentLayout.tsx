@@ -83,7 +83,7 @@ function StudentShell() {
     <div className={`fm fm-shell${/\/messages\/?$/.test(location.pathname) ? ' fm-chat-shell' : ''}`}>
       <AlertCenter fetchJson={studentAlerts} aboveBottomMenu />
       <StudentNavigation unread={inbox.filter((item) => !item.is_read).length} chats={chatUnread}/>
-      <main>
+      <div className="fm-page">
         <ScreenState><Routes>
           {["visa","enrolled","whatsapp-updates"].map(path=><Route key={path} path={path} element={<ReleaseGate portal="student" route={"/"+path}>{null}</ReleaseGate>}/>)}
           <Route index element={<StudentContent />} />
@@ -99,7 +99,7 @@ function StudentShell() {
           <Route path="notifications" element={<StudentNotifications />} />
           <Route path="*" element={<StudentNotFound />} />
         </Routes></ScreenState>
-      </main>
+      </div>
     </div>
   );
 }

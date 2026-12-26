@@ -1,21 +1,21 @@
 # Issues
 
-Every known issue, once. Updated 26 Dec 2026 against main `f04a173` (#97).
+Every known issue, once. Updated 26 Dec 2026 against main `0ebca55` (#100).
 
 Only the Lead (Claude) edits this file. Everyone else reports an issue in chat or in the pull request. Access and security issues are described in general words here, because this repository is public.
 
 | Status | Meaning | All | Blocker or High |
 |---|---|---|---|
-| Open | Not started, or not finished | 15 | 6 |
-| Recheck | May have changed. Check again | 1 | 0 |
-| In review | Built and in an open pull request | 15 | 3 |
+| Open | Not started, or not finished | 6 | 3 |
+| Recheck | May have changed. Check again | 0 | 0 |
+| In review | Built and in an open pull request | 1 | 0 |
 | Waiting | Needs something from a person | 7 | 3 |
 | Decision | Needs an answer | 3 | 1 |
 | On hold | Part of the student UI work | 0 | 0 |
-| Fixed, on live | Merged and tested automatically. Not checked by hand on live | 61 | 21 |
-| Fixed, checked on live | Merged and seen working | 44 | 21 |
+| Fixed, on live | Merged and tested automatically. Not checked by hand on live | 86 | 27 |
+| Fixed, checked on live | Merged and seen working | 45 | 21 |
 | After launch | Planned for later | 3 | 0 |
-| **Total** | | **149** | **55** |
+| **Total** | | **151** | **55** |
 
 ## Step 0 · Monitoring and safety
 
@@ -71,7 +71,7 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 | BUG-19 | High | Fixed, checked on live | Country pages say "Country Not Found" | #98 |
 | BUG-23 | High | Fixed, checked on live | An internal panel shows on the home page after sign-in | #98 |
 | BUG-25 | High | Fixed, on live | The contact form saves nothing | #98 |
-| BUG-26 | Medium | Recheck | Visitor chat has nowhere to type | Recheck on the restored site |
+| BUG-26 | Medium | Fixed, on live | Visitor chat has nowhere to type | Retested on a local copy, gone |
 | BUG-20 | Blocker | Waiting | Privacy and Terms say "Draft placeholder" | Rajesh |
 | BUG-21 | Medium | Waiting | Page says 25+ countries and 500+ partners. The catalogue has 11 countries | Rajesh |
 | BUG-83 | Medium | Waiting | No FAQ answers for contact, office hours or fees | Rajesh |
@@ -85,7 +85,7 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 
 | Issue | Severity | Status | What happens | Note |
 |---|---|---|---|---|
-| BUG-85 | Low | Open | A New Zealand document says "All countries" to the counselor |  |
+| BUG-85 | Low | Fixed, on live | A New Zealand document says "All countries" to the counselor | #101 |
 | BUG-54 | High | Waiting | Real document lists are missing. 8 countries use a QA list with only a Resume | Rajesh |
 | BUG-100 | High | Fixed, on live | A checklist can be published with nothing required, or twice for one country | #76. Automated tests only |
 | BUG-31 | Medium | Fixed, on live | The checklist dropdown is empty with no reason | #76. Automated tests only |
@@ -102,6 +102,7 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 |---|---|---|---|---|
 | BUG-57 | Medium | Decision | Student cannot accept or decline an offer in the app | Shiva |
 | BUG-126 | Medium | Fixed, on live | Two ranked lists: My preferences and My list | #97. One list now, My list |
+| BUG-151 | Medium | In review | Changing the order in My list can be refused for courses saved long ago | Student phone polish pull request |
 | BUG-93 | High | Fixed, on live | My list ignores the student's ranking | #97. |
 | BUG-124 | High | Fixed, on live | Home says "You have completed the application journey" while another application is open | #97. |
 | BUG-55 | Medium | Fixed, on live | "Add" is the button for consent | #97. |
@@ -119,19 +120,19 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 | Issue | Severity | Status | What happens | Note |
 |---|---|---|---|---|
 | BUG-06 | High | Open | USA universities appear twice, one is blank | 856 quoted names. Merge after the backup, do not delete |
-| BUG-84 | High | Open | A university page takes 9 to 11 seconds |  |
-| BUG-86 | High | In review | Bachelors and Masters filters miss most courses | Level names are grouped in the open student UI pull request. Rest in step 6 |
-| BUG-87 | High | Open | Normal searches return nothing |  |
-| BUG-89 | High | Open | Counselors scroll a list of 1,758 names |  |
+| BUG-84 | High | Fixed, on live | A university page takes 9 to 11 seconds | #100 |
+| BUG-86 | High | Fixed, on live | Bachelors and Masters filters miss most courses | #100 |
+| BUG-87 | High | Fixed, on live | Normal searches return nothing | #100 |
+| BUG-89 | High | Fixed, on live | Counselors scroll a list of 1,758 names | #100 |
 | BUG-127 | High | Open | Safe, Good fit and Stretch are always empty. Canada + Masters took 67 seconds |  |
 | BUG-08 | Medium | Open | AI picks appear as the student's own choice | Retest |
-| BUG-71 | Medium | Open | No university search in Admin |  |
-| BUG-88 | Medium | Open | MIT, UCL and Oxford are not first |  |
-| BUG-91 | Medium | Open | Fee exists but the card says "Contact your counselor" |  |
-| BUG-70 | Low | Open | Empty university information can be published |  |
-| BUG-92 | Low | Open | American College Dublin is under UK |  |
+| BUG-71 | Medium | Fixed, on live | No university search in Admin | #100 |
+| BUG-88 | Medium | Fixed, on live | MIT, UCL and Oxford are not first | #100 |
+| BUG-91 | Medium | Fixed, on live | Fee exists but the card says "Contact your counselor" | #100 |
+| BUG-70 | Low | Fixed, on live | Empty university information can be published | #100 |
+| BUG-92 | Low | Open | American College Dublin is under UK | The importer is right. The saved record on live needs checking |
 | BUG-143 | Low | Fixed, checked on live | Public search for a name with an apostrophe also lists colleges without that name | #98 |
-| BUG-144 | Low | Open | The same data warning is sent again after every deploy |  |
+| BUG-144 | Low | Fixed, on live | The same data warning is sent again after every deploy | #100 |
 | BUG-103 | Medium | Waiting | Closed or renamed universities are still offered (Brescia, Ryerson) | Rajesh |
 | BUG-46 | Medium | Fixed, on live | "No universities added" when a search finds nothing | #97. |
 | BUG-128 | Medium | Fixed, on live | University page shows fees as a wall of numbers and the name twice | #97. |
@@ -141,8 +142,9 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 
 | Issue | Severity | Status | What happens | Note |
 |---|---|---|---|---|
-| BUG-148 | Low | In review | Message and document popups do not follow the quiet hours and shift settings | #96 |
-| BUG-149 | Medium | In review | On a wide screen the student pages sit on the left. Closed applications come before the accepted offer. A fee per semester was called yearly | Found on live after #97 |
+| BUG-148 | Low | Fixed, on live | Message and document popups do not follow the quiet hours and shift settings | #96 |
+| BUG-149 | Medium | Fixed, checked on live | On a wide screen the student pages sit on the left. Closed applications come before the accepted offer. A fee per semester was called yearly | #99 |
+| BUG-150 | Medium | Open | On a phone the telecaller menu breaks words. The Branches and Partners pages slide sideways. Some staff labels take two lines | Layout report by Fable, 26 Dec |
 | BUG-116 | High | Decision | What a telecaller sees after handover | Shiva |
 | BUG-113 | High | Fixed, on live | The keyboard covers the chat on Android | #97. Test on a real phone |
 | BUG-101 | Medium | Fixed, on live | "Check your email for offer letters" leads nowhere | #97. |
@@ -166,18 +168,18 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 
 | Issue | Severity | Status | What happens | Note |
 |---|---|---|---|---|
-| BUG-37 | High | In review | No "Add lead" button in Admin | #96 |
-| BUG-60 | High | In review | Adding a status that exists wipes the real one | #96 |
-| BUG-36 | Medium | In review | Leads list says Unassigned though a telecaller owns it | #96 |
-| BUG-49 | Medium | In review | Leads accept past dates, blank phones and "Narnia" | #96 |
-| BUG-50 | Medium | In review | Degree is typed in a browser popup | #96 |
-| BUG-73 | Medium | In review | Removing a counselor ignores their open leads | #96 |
-| BUG-75 | Medium | In review | Call history before handover has no caller or time | #96 |
-| BUG-77 | Medium | In review | Destination says "Not provided" though a country was given | #96 |
-| BUG-111 | Medium | In review | A badly typed follow-up date gives a server error | #96 |
-| BUG-47 | Low | In review | Phone error shows far from the field | #96 |
-| BUG-72 | Low | In review | One call shows three times | #96 |
-| BUG-76 | Low | In review | A reassigned lead says "Timeline unavailable" | #96 |
+| BUG-37 | High | Fixed, on live | No "Add lead" button in Admin | #96 |
+| BUG-60 | High | Fixed, on live | Adding a status that exists wipes the real one | #96 |
+| BUG-36 | Medium | Fixed, on live | Leads list says Unassigned though a telecaller owns it | #96 |
+| BUG-49 | Medium | Fixed, on live | Leads accept past dates, blank phones and "Narnia" | #96 |
+| BUG-50 | Medium | Fixed, on live | Degree is typed in a browser popup | #96 |
+| BUG-73 | Medium | Fixed, on live | Removing a counselor ignores their open leads | #96 |
+| BUG-75 | Medium | Fixed, on live | Call history before handover has no caller or time | #96 |
+| BUG-77 | Medium | Fixed, on live | Destination says "Not provided" though a country was given | #96 |
+| BUG-111 | Medium | Fixed, on live | A badly typed follow-up date gives a server error | #96 |
+| BUG-47 | Low | Fixed, on live | Phone error shows far from the field | #96 |
+| BUG-72 | Low | Fixed, on live | One call shows three times | #96 |
+| BUG-76 | Low | Fixed, on live | A reassigned lead says "Timeline unavailable" | #96 |
 | BUG-141 | Medium | Fixed, on live | No manager could correct the phone of a lead who has not signed up | #93 |
 | BUG-136 | High | Fixed, checked on live | Quiet leads never turned cold, because the hourly check failed | #92. A quiet lead turned cold on live, 26 Dec |
 | BUG-10 | Low | Fixed, checked on live | Call history had no caller name | Passed in the 23–24 Dec QA |
@@ -186,7 +188,7 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 
 | Issue | Severity | Status | What happens | Note |
 |---|---|---|---|---|
-| BUG-02 | Medium | Open | Telecaller name hidden in a narrow window | Retest |
+| BUG-02 | Medium | Fixed, on live | Telecaller name hidden in a narrow window | Retested on a local copy, gone |
 | BUG-69 | High | Fixed, on live | Changing a login role had no confirmation | #90 |
 | BUG-106 | High | Fixed, on live | Attendance ownership check | #90 |
 | BUG-107 | High | Fixed, on live | Closing a branch that still has people in it | #90 |

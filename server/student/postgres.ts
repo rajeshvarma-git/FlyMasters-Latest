@@ -195,7 +195,8 @@ export async function readAppState(options?: { includeStorage?: boolean; table?:
   for (const row of records.rows) {
     if (!tables[row.table_name]) tables[row.table_name] = [];
     const record = parseRecord(row.id, row.data);
-    if ("created_at" in row) record.created_at = asIso(row.created_at);
+    // The server ranks saved courses by the date in the record, so the page must see that same date.
+    if ("created_at" in row && !(row.table_name === "user_favorites" && record.created_at)) record.created_at = asIso(row.created_at);
     if ("branch_id" in row) record.branch_id = row.branch_id;
     tables[row.table_name].push(record);
   }

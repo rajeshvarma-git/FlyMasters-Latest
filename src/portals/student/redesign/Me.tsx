@@ -29,10 +29,10 @@ export function Me(){
           <Go title="Contact details" sub="WhatsApp number and email" to="/student/profile?section=contact"/>
           <Go title="My branch" sub={branch||'Your Fly Masters office'} to="/student/profile?section=branch"/>
         </nav>
-        <h2>Need help?</h2>
+        <h2>Talk to Fly Masters</h2>
         <div className="st-two">
-          <a className="st-btn st-soft" href={whatsappLink('Hi, I need help with my study abroad application.')}>WhatsApp us</a>
-          <a className="st-btn st-soft" href="tel:+919259597979">Call us</a>
+          <a className="st-btn st-soft" href={whatsappLink('Hi, I need help with my study abroad application.')}>WhatsApp</a>
+          <a className="st-btn st-soft" href="tel:+919259597979">Call</a>
         </div>
       </div>
     </div>

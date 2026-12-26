@@ -45,7 +45,7 @@ export function DocumentCard({item,enabled,busy,onFile}:{item:Upload;enabled:boo
         {item.next_step_note&&<p className="fm-help">{item.next_step_note}</p>}</div>
     </div>
     {enabled?<div className="st-drop"><span className="st-only-wide st-strong"><Upload size={20} aria-hidden/> Drop the file here</span>
-      <FileButton item={item} busy={busy} onFile={onFile} label={item.needsFix?'Upload again':'Choose a file or take a photo'}/></div>
+      <FileButton item={item} busy={busy} onFile={onFile} label={item.needsFix?'Upload again':'Add a file or photo'}/></div>
       :<p className="st-note">Your counselor opens this upload when it is needed.</p>}
   </article>;
 }

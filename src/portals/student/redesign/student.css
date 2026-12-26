@@ -126,8 +126,8 @@
 
 /* Shell */
 .fm-shell{padding:env(safe-area-inset-top) 0 calc(var(--bar) + 12px + env(safe-area-inset-bottom))}
-.fm-shell>main{display:flex;flex-direction:column;width:100%;min-height:calc(100dvh - var(--bar) - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
-.fm-shell>main>*{flex:1 0 auto}
+.fm-shell>.fm-page{display:flex;flex-direction:column;width:100%;min-height:calc(100dvh - var(--bar) - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.fm-shell>.fm-page>*{flex:1 0 auto}
 .fm .st-side{display:none}
 .fm .fm-tabs{position:fixed;inset:auto 0 0;z-index:40;display:grid;grid-template-columns:1fr 1fr 72px 1fr 1fr;align-items:stretch;background:var(--surface);border-top:1px solid var(--line);padding:0 max(4px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(4px,env(safe-area-inset-left))}
 .fm .fm-tabs a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:var(--bar);color:var(--muted-ink);font-size:12px;font-weight:700;line-height:1.3;text-decoration:none;white-space:nowrap}
@@ -154,8 +154,8 @@
 
 /* Chat */
 .fm-chat-shell{height:100dvh;display:flex;flex-direction:column}
-.fm-chat-shell>main{flex:1;min-height:0}
-.fm-chat-shell>main>*{flex:1;min-height:0;height:100%}
+.fm-chat-shell>.fm-page{flex:1;min-height:0}
+.fm-chat-shell>.fm-page>*{flex:1;min-height:0;height:100%}
 .fm .st-chat{display:flex;flex-direction:column;flex:1;width:100%;height:100%;min-height:0;max-width:760px;margin:0 auto}
 .fm .st-chat-head{display:flex;align-items:center;gap:12px;padding:12px var(--gutter);border-bottom:1px solid var(--line);background:var(--surface)}
 .fm .st-chat-head h1{font-size:20px}
@@ -234,7 +234,7 @@ body:has(.fm-shell .fm-tabs) #fm-error-ref{bottom:calc(84px + env(safe-area-inse
 @media (min-width:900px){
   .fm{--gutter:32px;--gap:20px}
   .fm-shell{display:grid;grid-template-columns:232px minmax(0,1fr);padding:0}
-  .fm-shell>main{min-height:100dvh}
+  .fm-shell>.fm-page{min-height:100dvh}
   .fm .fm-tabs{display:none}
   .fm .st-side{position:sticky;top:0;display:flex;flex-direction:column;gap:4px;height:100dvh;overflow-y:auto;padding:20px 14px;border-right:1px solid var(--line);background:var(--surface)}
   .fm .st-side .st-brand{padding:0 12px;margin-bottom:8px}
@@ -257,7 +257,7 @@ body:has(.fm-shell .fm-tabs) #fm-error-ref{bottom:calc(84px + env(safe-area-inse
   .fm .st-actions{display:flex;gap:8px;justify-content:flex-start}
   .fm .st-actions>*{width:auto;min-width:150px}
   .fm-chat-shell{display:grid;height:100dvh}
-  .fm-chat-shell>main{height:100dvh;padding:28px var(--gutter)}
+  .fm-chat-shell>.fm-page{height:100dvh;padding:28px var(--gutter)}
   .fm .st-chat{max-width:900px;margin:0;border:1px solid var(--line);border-radius:var(--card);overflow:hidden;background:var(--paper)}
   .fm-access{display:grid;grid-template-columns:minmax(360px,42%) 1fr}
   .fm-access .st-promise{display:flex;flex-direction:column;gap:40px;justify-content:center;padding:48px clamp(32px,5vw,72px);background:var(--ink);color:#fff}
@@ -357,3 +357,33 @@ body:has(.fm-shell .fm-tabs) #fm-error-ref{bottom:calc(84px + env(safe-area-inse
   .fm .st-screen[data-width=read]{max-width:824px}
   .fm-chat-shell .st-chat{max-width:1000px;margin-inline:auto}
 }
+
+/* A title sits the same distance under the way back on every page. */
+.fm .st-back+.st-head{min-height:0}
+.fm .st-back+.st-head .st-link{margin-block:-8px}
+/* Course cards: facts on one line, so more courses fit on a phone. */
+.fm .st-inline-facts{display:flex;flex-wrap:wrap;gap:2px 18px}
+.fm .st-inline-facts>div{display:flex;align-items:baseline;gap:6px}
+.fm .st-inline-facts dt{font-size:13px;color:var(--muted-ink)}
+.fm .st-inline-facts dd{font-size:14px;font-weight:700}
+.fm .st-course{gap:8px;padding:14px 16px}
+.fm .st-course .st-tail{min-height:36px;margin:-6px 0 -8px}
+/* First questions in Chat */
+.fm .st-starters{margin-bottom:10px}
+/* A tap answers at once. */
+.fm,.fm.st-sheet,.fm.st-menu{-webkit-tap-highlight-color:transparent}
+.fm :is(a,button).st-item:active,.fm a.st-step:active{background:#EDF2FA}
+.fm :is(.st-btn,.st-icon,.st-choice,.st-quick,.st-send,.fm-action,.fm-primary,.fm-secondary):active:not(:disabled){filter:brightness(.93)}
+@media (prefers-reduced-motion:no-preference){
+  .fm :is(.st-btn,.st-icon,.st-choice,.st-quick,.st-send){transition:transform .12s ease,background-color .12s ease}
+  .fm :is(.st-btn,.st-icon,.st-choice,.st-quick,.st-send):active:not(:disabled){transform:scale(.98)}
+}
+
+/* Short messages such as "Saved to my list". Above the bottom bar, so the title and the search box stay in view. */
+body:has(.fm) .st-toasts{inset:auto 0 calc(94px + env(safe-area-inset-bottom));width:min(100%,440px);margin-inline:auto;padding:0 16px;gap:8px}
+body:has(.fm-access,.fm-entry) .st-toasts{bottom:calc(20px + env(safe-area-inset-bottom))}
+body:has(.fm-chat-shell) .st-toasts{bottom:calc(152px + env(safe-area-inset-bottom))}
+body:has(.fm) .st-toast{padding:13px 44px 13px 16px;border:0;border-radius:12px;background:#0F1B2D;color:#fff;font:500 14px/1.45 'Plus Jakarta Sans',system-ui,sans-serif;box-shadow:0 8px 24px rgba(15,27,45,.24)}
+body:has(.fm) .st-toast[data-tone=danger]{background:#8E1C13}
+body:has(.fm) .st-toast button{top:50%;translate:0 -50%;right:6px;display:grid;place-items:center;width:36px;height:36px;padding:0;color:#fff;opacity:1}
+@media (min-width:900px){body:has(.fm) .st-toasts{inset:auto 24px 24px auto;margin:0;padding:0;width:380px}}

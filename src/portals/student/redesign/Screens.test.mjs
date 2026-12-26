@@ -85,7 +85,7 @@ screen('Applications','StudentApplications',{},['Applications','Example College'
 screen('Offer','StudentApplications',{},['Example College has offered you a place','Reply by','15 February 2099','Talk to Priya'],{location:'/student/applications#app1'});
 screen('Updates','StudentNotifications',{},['Updates','No updates yet']);
 screen('Chat','VerifiedStudentCaseChat',{},['Write a message','AI advisor','Your counselor reads this chat','Send a document']);
-screen('Me','Me',{},['Anika Rao','My study plan','Passport and marks','Contact details','My branch','WhatsApp us','Call us','Sign out','Delete my account','/privacy','/terms']);
+screen('Me','Me',{},['Anika Rao','My study plan','Passport and marks','Contact details','My branch','Talk to Fly Masters','WhatsApp','Call','Sign out','Delete my account','/privacy','/terms']);
 screen('Contact details','ContactForm',{profile:{first_name:'Anika',last_name:'Rao',phone:'+910000000000'},state:{user:{email:'student@example.test'},saving:false}},['student@example.test','Offer letters go to this email.','Save changes','We send a code to check a new number.']);
 screen('My branch','BranchChange',{},['My branch','Ask your counselor to change it']);
 screen('Delete my account','DeleteAccount',{expanded:true},['We delete','We keep','Type DELETE','disabled','Cancel']);
