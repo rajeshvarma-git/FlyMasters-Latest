@@ -1,4 +1,5 @@
-import {fail as failRequest} from "../lib/operations.mjs";
+import {prepareCatalogue} from "../lib/catalog/publicSearch.mjs";
+import {reportFailure, fail as failRequest} from "../lib/operations.mjs";
 import { appLog } from "../lib/log.mjs";
 import express from "express";
 import busboy from "busboy";
@@ -74,9 +75,15 @@ router.get("/imports/:id",superAdminAuth,handle(async req=>{
 router.post("/imports/:id/confirm",superAdminAuth,handle(req=>confirm(pool,req.params.id,req.body.mapping,req.body)));
 router.post("/imports/:id/skip",superAdminAuth,handle(req=>skip(pool,req.params.id)));
 router.post("/imports/:id/preview",superAdminAuth,handle(req=>preview(pool,req.params.id,req.body.retire)));
-router.post("/imports/:id/apply",superAdminAuth,handle(req=>apply(pool,req.params.id,req.body)));
+// Only schedule after the write transaction has committed.
+const refreshAfter = write => handle(async req => {
+  const result = await write(req);
+  void prepareCatalogue(pool, error => reportFailure("job_failed", {job:"catalogue_index"}, error), true);
+  return result;
+});
+router.post("/imports/:id/apply",superAdminAuth,refreshAfter(req=>apply(pool,req.params.id,req.body)));
 router.post("/imports/:id/purge",superAdminAuth,handle(req=>purgeImport(pool,req)));
-router.post("/imports/:id/rollback",superAdminAuth,handle(req=>rollback(pool,req.params.id)));
+router.post("/imports/:id/rollback",superAdminAuth,refreshAfter(req=>rollback(pool,req.params.id)));
 router.post("/aliases",superAdminAuth,handle(req=>alias(pool,req.body.target,req.body.name)));
 router.post("/ranking-visibility",superAdminAuth,handle(async req=>{
   if(typeof req.body.showQS!=="boolean") reject("Set QS visibility.");

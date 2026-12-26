@@ -315,15 +315,32 @@ function studentNameFromLead(lead, fallback = "Student") {
   return name || lead?.email || fallback;
 }
 
-async function ownerOf(lead) {
+// Resolve inbox identities once per request, including legacy counselor IDs.
+async function inboxNames(leads) {
+  const ids = [...new Set(leads.flatMap(l => [l.assigned_counselor_id, l.assigned_telecaller_id]).filter(Boolean).map(String))];
+  if (!ids.length) return new Map();
+  const {rows} = await pool.query(`
+    SELECT key,
+      (SELECT data FROM app_records WHERE table_name='profiles' AND data->>'user_id'=key LIMIT 1) AS profile,
+      (SELECT data FROM app_records WHERE table_name='counselors'
+        AND (data->>'auth_user_id'=key OR data->>'id'=key)
+        ORDER BY (data->>'auth_user_id'=key) DESC NULLS LAST LIMIT 1) AS counselor,
+      (SELECT email FROM auth_users WHERE id::text=key) AS email
+    FROM unnest($1::text[]) AS owners(key)`, [ids]);
+  const name = row => [row?.first_name, row?.last_name].filter(Boolean).join(" ").trim();
+  return new Map(rows.map(({key, profile, counselor, email}) => [key,
+    profile?.full_name?.trim() || name(profile) || counselor?.name || name(counselor) || email?.split("@")[0]]));
+}
+
+async function ownerOf(lead, lookup = personName) {
   const counselorId = lead?.assigned_counselor_id ? String(lead.assigned_counselor_id) : "";
   if (counselorId && counselorId !== SHARED_COUNSELOR_ID) {
-    const name = await personName(counselorId, "Your counselor");
+    const name = await lookup(counselorId, "Your counselor");
     return { role: "counselor", id: counselorId, name };
   }
   const telecallerId = lead?.assigned_telecaller_id ? String(lead.assigned_telecaller_id) : "";
   if (telecallerId) {
-    return { role: "telecaller", id: telecallerId, name: await personName(telecallerId, "Your advisor") };
+    return { role: "telecaller", id: telecallerId, name: await lookup(telecallerId, "Your advisor") };
   }
   return { role: "ai", id: null, name: AI_NAME };
 }
@@ -2462,7 +2479,11 @@ router.get("/api/case/inbox", anySession, requireStaff, branchScope, async (req,
       leads = (await rowsWhere("student_leads", "assigned_telecaller_id", req.user.id))
         .filter(lead => staffOwnsLiveCase(req, lead, ids));
     } else if (role === ROLES.COUNSELOR) {
-      const aliases = [...(await counselorAliases(req.user))];
+      const {rows: linked} = await pool.query(
+        `SELECT id FROM app_records WHERE table_name='counselors' AND data->>'auth_user_id'=$1
+         UNION ALL SELECT id::text FROM counselor_users WHERE lower(email)=$2`,
+        [String(req.user.id), req.user.email?.toLowerCase() || null]);
+      const aliases = [String(req.user.id), ...linked.map(row => String(row.id))];
       const {rows}=await pool.query(
         `SELECT id,data,branch_id,created_at FROM app_records WHERE table_name=$1
          AND (data->>$2=ANY($3::text[]) OR data->>$4=ANY($3::text[]))`,
@@ -2501,10 +2522,12 @@ router.get("/api/case/inbox", anySession, requireStaff, branchScope, async (req,
     }
 
     // A counselor often owns every result. Never share identity data across requests.
+    const names = role === ROLES.COUNSELOR ? await inboxNames(leads) : null;
+    const lookup = names ? (id, fallback) => names.get(id) || fallback : personName;
     const ownerReads = new Map();
     function inboxOwner(lead) {
       const key = JSON.stringify([lead.assigned_counselor_id,lead.assigned_telecaller_id]);
-      if (!ownerReads.has(key)) ownerReads.set(key,ownerOf(lead));
+      if (!ownerReads.has(key)) ownerReads.set(key,ownerOf(lead, lookup));
       return ownerReads.get(key);
     }
     const items = await Promise.all(leads.map(async (lead) => {

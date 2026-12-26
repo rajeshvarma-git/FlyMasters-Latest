@@ -1,3 +1,4 @@
+import {setImmediate as yieldTurn} from "node:timers/promises";
 import {UserFacingError} from "../UserFacingError.mjs";
 /**
  * University search for visitors to the public website. Read only.
@@ -91,12 +92,14 @@ async function build(pool) {
     const page = await pool.query(`SELECT p.id, k.public_id, p.name, p.level, btrim(p.course) AS course, p.specialization, p.fee_amount::float8 AS fee, p.fee_currency AS currency
       FROM (SELECT * FROM catalog_programs WHERE id > $1 ORDER BY id LIMIT 10000) p JOIN catalog_school_keys k ON k.original=p.university_id
       WHERE p.active ORDER BY p.id`, [after]);
+    let processed = 0;
     for (const row of page.rows) {
+      if (++processed % 250 === 0) await yieldTurn();
       const school = byId.get(row.public_id);
       if (!school) continue;
       school.courses.push({ id: row.id, words: plain(row.name, row.course, row.specialization, row.level), title: String(row.name || "").toLowerCase(),
         level: levelGroup(row.level), field: row.course || "", fee: row.fee > 0 ? row.fee : 0, currency: row.currency || "" });
-      add(levels, levelGroup(row.level));
+      add(levels, school.courses.at(-1).level);
       add(fields, row.course);
       if (row.fee > 0 && row.currency) add(money, school.country + "|" + row.currency);
     }
@@ -118,26 +121,46 @@ async function build(pool) {
 }
 
 const indexes = new WeakMap();
-/** The words in memory. A changed catalogue is rebuilt behind the scenes while visitors use the previous one. */
-export async function catalogueIndex(pool, { fresh = false } = {}) {
-  let held = indexes.get(pool);
-  if (!held || fresh) {
-    held = { ready: build(pool), checking: false };
-    indexes.set(pool, held);
-    const mine = held;
-    held.ready.catch(() => { if (indexes.get(pool) === mine) indexes.delete(pool); });
+// Readers keep the published snapshot while one replacement is built.
+// An import during a build invalidates that candidate and queues one more pass.
+function refresh(pool, state) {
+  if (!state.pending) {
+    state.pending = (async () => {
+      do {
+        state.dirty = false;
+        await yieldTurn();
+        const next = await build(pool);
+        if (!state.dirty) state.current = next;
+      } while (state.dirty);
+      return state.current;
+    })().finally(() => { state.pending = null; });
   }
-  const index = await held.ready;
-  if (!held.checking && Date.now() - index.checked > RECHECK) {
-    held.checking = true;
-    const mine = held;
+  return state.pending;
+}
+
+export async function catalogueIndex(pool, { fresh = false } = {}) {
+  if (!indexes.has(pool)) indexes.set(pool, {});
+  const state = indexes.get(pool);
+  if (fresh && state.pending) state.dirty = true;
+  if (fresh || !state.current) return refresh(pool, state);
+  const index = state.current;
+  if (!state.pending && !state.checking && Date.now() - index.checked > RECHECK) {
+    state.checking = true;
     void (async () => {
-      const now = JSON.stringify((await pool.query(VERSION)).rows[0]);
-      if (now === index.version) index.checked = Date.now();
-      else mine.ready = Promise.resolve(await build(pool));
-    })().catch(() => { index.checked = Date.now(); }).finally(() => { mine.checking = false; });
+      const version = JSON.stringify((await pool.query(VERSION)).rows[0]);
+      if (index === state.current && version !== index.version) await refresh(pool, state);
+    })().catch(error => state.onError?.(error)).finally(() => {
+      index.checked = Date.now();
+      state.checking = false;
+    });
   }
   return index;
+}
+
+export function prepareCatalogue(pool, onError, fresh = false) {
+  const work = catalogueIndex(pool, {fresh});
+  indexes.get(pool).onError = onError;
+  return work.catch(error => onError?.(error));
 }
 
 const text = (value, max = 80) => (typeof value === "string" ? value.trim().slice(0, max) : "");
