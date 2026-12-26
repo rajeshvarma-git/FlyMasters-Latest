@@ -1,6 +1,6 @@
 # Issues
 
-Every known issue, once. Updated 26 Dec 2026 against main `0364f21` (#112).
+Every known issue, once. Updated 26 Dec 2026 against main `b844996` (#113).
 
 Only the Lead (Claude) edits this file. Everyone else reports an issue in chat or in the pull request. Access and security issues are described in general words here, because this repository is public.
 

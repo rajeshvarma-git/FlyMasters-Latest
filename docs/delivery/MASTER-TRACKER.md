@@ -40,7 +40,7 @@
 
 ## 3. Pull requests
 
-The pull request that carries this page: search, updates and me at the top of the student phone pages.
+The pull request that carries this page: the new student Home and smoother phone screens.
 
 Merged since 23 Dec:
 
@@ -81,6 +81,7 @@ Merged since 23 Dec:
 | #108 | 18f643e | Offer answers, store preview, repeat document notices |
 | #104 to #107 | aa352a5 | AI suggestions, branch privacy tests, password reset tests, workbook packages |
 | #109 to #112 | 0364f21 | Duplicate and country scripts, faster pages, build tools |
+| #113 | b844996 | Student phone: search, updates and me at the top |
 
 Earlier work: [tracker to 25 Dec](../archive/2026-12-delivery/master-tracker-to-2026-12-25.md) and [history](history.md).
 

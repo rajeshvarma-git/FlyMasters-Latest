@@ -9,7 +9,7 @@ import {documentRows} from './documentRows.mjs';
 import {nextStep,type Step} from './Journey';
 import {plural,type StepItem} from './ui';
 
-type App={id:string;status:string;university_name?:string|null;reply_by?:string|null;student_offer_answer?:string|null};
+type App={id:string;status:string;course_name?:string|null;intake_term?:string|null;university_name?:string|null;reply_by?:string|null;student_offer_answer?:string|null};
 export type Summary={
   step:Step; apps:App[]; choices:number; suggestions:number; toUpload:number; required:number; approved:number;
   planReady:boolean; counselor:string;
@@ -48,7 +48,7 @@ async function read(user:{id:string;email?:string|null}):Promise<Summary>{
   const [choices,saved,apps,lead,profile,assigned,requests,documents]=await Promise.all([
     supabase.from('university_shortlists').select('*'),
     supabase.from('user_favorites').select('*').eq('user_id',user.id),
-    supabase.from('applications').select('id, university_name, status, reply_by, student_offer_answer').eq('user_id',user.id),
+    supabase.from('applications').select('id, university_name, course_name, intake_term, status, reply_by, student_offer_answer').eq('user_id',user.id),
     supabase.from('student_leads').select('*').eq('user_id',user.id).maybeSingle(),
     supabase.from('profiles').select('*').eq('user_id',user.id).maybeSingle(),
     fetchAssignedChecklists().catch(()=>null),

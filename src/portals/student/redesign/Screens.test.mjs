@@ -15,7 +15,7 @@ const entry=screens.map(name=>'export {'+name+'} from "../components/dashboard/s
 const result=await build({
   stdin:{resolveDir:fileURLToPath(new URL('.',import.meta.url)),contents:entry+`
     export {SummaryContext,journeyStages} from './summary';
-    export {QuickButton,StudentNavigation} from './StudentNavigation';
+    export {QuickButton,StudentNavigation,clearOf} from './StudentNavigation';
     export {default as ReferralLanding} from '../../../shared/ReferralLanding';
     export {BranchChange} from './BranchChange';
     export {VerifiedStudentCaseChat,ChatHeading,CallReceipt} from '../components/dashboard/student/StudentCaseChat';
@@ -105,6 +105,14 @@ test('The phone has one quick menu button and no bottom bar',()=>{
   for(const name of ['Search','Updates','Me'])assert.match(html,new RegExp('class="st-top"[\\s\\S]*aria-label="'+name+'"'));
   // First time: bottom right. After that it is wherever the student left it.
   assert.match(draw('QuickButton',{badge:3}),/--x:1;--y:1[\s\S]*>3</);
+});
+test('The quick menu button steps aside for a control, by the shortest way, inside the screen',()=>{
+  const {clearOf}=mod.exports,box=(left,top,width,height)=>({left,top,right:left+width,bottom:top+height});
+  const button=box(320,774,58,58);
+  assert.equal(clearOf(button,[box(20,780,200,48)],12,774),0,'beside it is no clash');
+  const by=clearOf(button,[box(200,768,170,48)],12,774);
+  assert.ok(by<0&&button.bottom+by<=764,'moves up, because down is off the screen');
+  assert.equal(clearOf(button,[box(0,0,400,900)],12,774),0,'stays when nothing near is free');
 });
 test('The laptop menu marks each page and shows what is waiting',()=>{
   for(const [path,label] of [['documents','Documents'],['shortlists','My list'],['applications','Applications'],['notifications','Updates']]){

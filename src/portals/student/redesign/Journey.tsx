@@ -1,9 +1,10 @@
 import { indiaDate, dueLabel, replyLabel } from '../../../shared/documentDue.mjs';
-import React from 'react';
+import React,{useState} from 'react';
 import {Link} from 'react-router-dom';
-import {Steps,type StepItem} from './ui';
+import {Check,ChevronDown} from 'lucide-react';
+import {Pair,Steps,type StepItem} from './ui';
 import type {fetchAssignedChecklists} from '../lib/crmApi';
-export type Step = { title: string; detail: string; action: string; to: string };
+export type Step = { title: string; detail: string; action: string; to: string; done?: boolean };
 
 function shortReason(reason?: string | null) {
   const text = reason?.trim().replace(/\s+/g, ' ') || '';
@@ -56,7 +57,7 @@ export function nextStep(assigned: Awaited<ReturnType<typeof fetchAssignedCheckl
   if (offerOpen)
     return { ...track, title:'Review your offer', detail:'Say yes or no to this offer.' };
   if (consent) return { title:'Check your list', detail:'Your counselor needs your permission before applying.', action:'Open my list', to:'/student/shortlists' };
-  if (journeyComplete(statuses)) return { ...track, title:'Offer accepted', detail:'You have completed the application journey.' };
+  if (journeyComplete(statuses)) return { ...track, title:'Offer accepted', detail:'You have completed the application journey.', done:true };
   if (statuses.some(s => !['withdrawn','rejected'].includes(s)))
     return { ...track, title:'Track your applications', detail:'See the latest status from your counselor.' };
   if(waiting)return {title:'Finding your counselor',detail:'Until then, save the courses you like.',action:'See my courses',to:'/student/universities'};
@@ -64,11 +65,45 @@ export function nextStep(assigned: Awaited<ReturnType<typeof fetchAssignedCheckl
 }
 
 
-/** The five parts of the journey on one card. */
+/** The five parts of the journey on one card. Finished parts at the start fold into one line, so the eye lands on what is open. */
 export function Journey({stages}:{stages:StepItem[]}){
+  const [open,setOpen]=useState(false);
+  const first=stages.findIndex(stage=>stage.state!=='done');
+  const finished=first<0?stages.length:first;
+  const all=finished===stages.length;
+  const folds=finished>1;
   return <section className="st-card st-stack" aria-labelledby="journey-title">
-    <h2 id="journey-title">Your journey</h2>
-    <Steps items={stages} label="Your journey"/>
+    <h2 id="journey-title" className={all?'sr-only':undefined}>Your journey</h2>
+    {folds&&<button type="button" className="st-fold" aria-expanded={open} aria-controls="journey-steps" onClick={()=>setOpen(value=>!value)}>
+      <span className="st-mark"><Check size={14} strokeWidth={3} aria-hidden/></span>
+      <span className="st-grow st-tight"><span className="st-strong">{all?'All '+finished+' steps done':finished+' steps done'}</span>
+        <span className="fm-help">{open?'Hide':all?'See your journey':stages.slice(0,finished).map(stage=>stage.title).join(', ')}</span></span>
+      <ChevronDown size={18} aria-hidden/></button>}
+    <div id="journey-steps">{(!all||open)&&<Steps items={folds&&!open?stages.slice(finished):stages} label="Your journey"/>}</div>
+  </section>;
+}
+
+/** Everything is finished: what was won, with nothing left to press. */
+export function DoneCard({app,counselor}:{app?:{university_name?:string|null;course_name?:string|null;intake_term?:string|null};counselor:string}){
+  const course=app?.course_name?.split(' · ')[0].trim();
+  return <section className="st-done" aria-labelledby="done-title">
+    <div className="st-row"><span className="st-mark"><Check size={20} strokeWidth={3} aria-hidden/></span>
+      <div><h2 id="done-title">You’re all set</h2><p>Your offer is accepted. {counselor} guides you on the next steps.</p></div></div>
+    {app&&<Link className="st-list" to="/student/applications" aria-label="Open my accepted application">
+      {app.university_name&&<Pair label="University" value={app.university_name}/>}
+      {course&&<Pair label="Course" value={course}/>}
+      {app.intake_term&&<Pair label="Starts" value={app.intake_term.replace(/^starts\s+/i,'')}/>}
+    </Link>}
+  </section>;
+}
+
+/** Who helps the student, one tap away. */
+export function CounselorCard({name}:{name:string}){
+  const initials=name.split(/\s+/).filter(Boolean).slice(0,2).map(part=>part[0]).join('').toUpperCase();
+  return <section className="st-card st-stack" aria-label="Your counselor">
+    <div className="st-row"><span className="st-avatar" aria-hidden>{initials}</span><div className="st-grow"><p className="st-strong">{name}</p><p className="fm-help">Your counselor</p></div></div>
+    <div className="st-two"><Link className="st-btn st-soft" to="/student/messages">Chat</Link>
+      <Link className="st-btn st-soft" to="/student/messages" state={{draft:'Please call me'}}>Ask for a call</Link></div>
   </section>;
 }
 /** The one thing to do now. Quiet when there is nothing for the student to do. */
