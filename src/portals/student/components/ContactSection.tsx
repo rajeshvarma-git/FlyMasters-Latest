@@ -7,8 +7,13 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { MapPin, Phone, Mail, Clock, Send } from 'lucide-react';
 import ChatButton from '@student/components/ChatButton';
 import WhatsAppButton from '@student/components/WhatsAppButton';
+import { sendContact, type ContactResult } from '@student/lib/publicContact';
 
 const ContactSection = () => {
+  const [sending, setSending] = React.useState(false);
+  const [result, setResult] = React.useState<ContactResult | null>(null);
+  // The two drop-downs keep their own choice; a new key clears them after a sent message.
+  const [formKey, setFormKey] = React.useState(0);
   return (
     <section className="py-20 bg-gradient-to-br from-background via-background to-primary/5">
       <div className="container mx-auto px-6">
@@ -121,11 +126,14 @@ const ContactSection = () => {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <form className="space-y-6" onSubmit={event=>{
+              <form className="space-y-6" onSubmit={async event=>{
                 event.preventDefault();
-                const data=new FormData(event.currentTarget);
-                const message=Array.from(data.entries(),([label,value])=>label+': '+value).join('\n');
-                window.location.href='mailto:krishna@flymasters.in?subject=Study%20abroad%20enquiry&body='+encodeURIComponent(message);
+                if(sending) return;
+                const form=event.currentTarget;
+                setSending(true); setResult(null);
+                const outcome=await sendContact(new FormData(form));
+                setResult(outcome); setSending(false);
+                if(outcome.ok){ form.reset(); setFormKey(key=>key+1); }
               }}>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -146,7 +154,7 @@ const ContactSection = () => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="text-sm font-medium mb-2 block">Interested Country</label>
-                  <Select name="Country">
+                  <Select name="Country" key={'country'+formKey}>
                     <SelectTrigger aria-label="Country">
                       <SelectValue placeholder="Select country" />
                     </SelectTrigger>
@@ -164,7 +172,7 @@ const ContactSection = () => {
                 </div>
                 <div>
                   <label className="text-sm font-medium mb-2 block">Study Level</label>
-                  <Select name="Level">
+                  <Select name="Level" key={'level'+formKey}>
                     <SelectTrigger aria-label="Level">
                       <SelectValue placeholder="Select level" />
                     </SelectTrigger>
@@ -186,9 +194,12 @@ const ContactSection = () => {
                 />
               </div>
 
-              <Button type="submit" size="lg" className="w-full">
+              {result?.ok && <p role="status" className="text-sm font-medium text-green-700">{result.message}</p>}
+              {result && !result.ok && <p role="alert" className="text-sm font-medium text-destructive">{result.message}</p>}
+
+              <Button type="submit" size="lg" className="w-full" disabled={sending}>
                 <Send className="w-5 h-5 mr-2" />
-                Send Message by email
+                {sending ? 'Sending...' : 'Send Message'}
               </Button>
 
               <p className="text-xs text-muted-foreground text-center">
