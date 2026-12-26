@@ -125,7 +125,7 @@ test("a counselor given a lead to call logs a call through the shared handler; a
   await pool.query("INSERT INTO app_records (id, table_name, data, branch_id) VALUES ($1, 'student_leads', $2::jsonb, $3)", [leadId, JSON.stringify(data), B1]);
 
   const me = { id: C, role: "counselor", email: "dual@x.test", scope: { allBranches: false, branchIds: [B1] } };
-  const call = await run(handler(core, "/api/counselor/leads/:id/contact", "post"), { actor: me, params: { id: leadId }, body: { outcome: "connected", note: "asked about intakes", lead_status: "hot", next_follow_up_date: "2026-12-02" } });
+  const call = await run(handler(core, "/api/counselor/leads/:id/contact", "post"), { actor: me, params: { id: leadId }, body: { outcome: "connected", note: "asked about intakes", lead_status: "hot", next_follow_up_date: new Date(Date.now()+86400000).toISOString().slice(0,10) } });
   assert.equal(call.code, 200, JSON.stringify(call.body));
   assert.equal(call.body.lead.lead_status, "hot");
   assert.match(call.body.lead.notes, /connected — asked about intakes/);

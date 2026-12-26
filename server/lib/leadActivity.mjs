@@ -77,7 +77,8 @@ export async function timeline(req,res){
     const owner=role==="counselor"&&student?lead.assigned_counselor_id:!student?lead.assigned_telecaller_id:null;
     const live=manager||Boolean(owner&&(owner===id||await staffAuthId(pool,owner)===id));
     if(!live&&!student)return deny();
-    const events=(await pool.query(`SELECT id,kind,actor_id,actor_name,actor_role,occurred_at,detail,calling
+    const events=(await pool.query(`SELECT id,kind,actor_id,actor_name,actor_role,occurred_at,detail,calling,
+      CASE WHEN source_key LIKE ANY(ARRAY['call:%','call-note:%','outcome:%']) THEN source_key END AS source_key
       FROM lead_activity WHERE lead_id=$1 AND ($2 OR (actor_id=$3 AND calling))
       ORDER BY occurred_at DESC,id DESC`,[row.id,live,id])).rows;
     await nameBranches(events);

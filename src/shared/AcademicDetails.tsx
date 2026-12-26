@@ -50,15 +50,26 @@ export function AcademicDetails({leadId,request,onSaved}:Props) {
   </section>;
 }
 
-// A legacy lead without a next degree can complete conversion in the same screen.
-export async function convertWithDegree(leadId:string, send:(degree?:string)=>Promise<unknown>) {
-  try {await send();}
-  catch(error) {
-    if (!(error instanceof Error) || !error.message.includes("Next degree is required")) throw error;
-    const choice = window.prompt("Select next degree by name\n"+degrees.join(", "))?.trim();
-    const degree=degrees.find(d=>d.toLowerCase()===choice?.toLowerCase());
-    if (!degree) throw error;
-    await send(degree);
-  }
+export function useNextDegree(lead?:{id:string;preferences?:unknown}|null){
+  const [choice,setChoice]=useState({id:"",value:""});
+  const stored=String((lead?.preferences as {target_degree?:string})?.target_degree || "");
+  const saved=degrees.find(d=>d.toLowerCase()===stored.toLowerCase());
+  const value=saved || (choice.id===lead?.id ? choice.value : "");
+  return {value,locked:!!saved,onChange:(degree:string)=>setChoice({id:lead?.id || "",value:degree})};
+}
+
+export function NextDegree({value,locked,onChange}:ReturnType<typeof useNextDegree>){
+  return <label className="block text-sm">Next degree
+    <select className="ml-2 rounded border bg-white p-2" value={value} disabled={locked} required
+      onChange={e=>onChange(e.target.value)}>
+      <option value="">Select degree</option>
+      {degrees.map(d=><option key={d}>{d}</option>)}
+    </select>
+  </label>;
+}
+
+export async function convertWithDegree(leadId:string, degree:string, send:(degree:string)=>Promise<unknown>) {
+  if(!degrees.includes(degree))throw new Error("Choose the next degree.");
+  await send(degree);
   window.dispatchEvent(new CustomEvent("fm:converted", {detail:leadId}));
 }

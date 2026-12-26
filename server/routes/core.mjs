@@ -40,6 +40,7 @@ import { runEvent as runCommsEvent } from "../lib/automation.mjs";
 import { announceCaseOwner } from "./cases.mjs";
 import { raiseAlert } from "../lib/alerts.mjs";
 import { convertOwnedLead, staffBranches, closeLeadNotices } from "../lib/studentConversion.mjs";
+import { leadError, destinationsFor } from "../../src/shared/leadFields.mjs";
 import { pool, jsonTable, jsonUpsert, withTransaction, activityActor } from "../lib/db.mjs";
 import { documentAppliesToStudent, studentForTargeting } from "../lib/documentTargeting.mjs";
 import { applyRoleChange } from "../lib/roleChange.mjs";
@@ -413,7 +414,7 @@ function asLead(row) {
     phone: row.phone || "",
     field_of_interest: row.field_of_interest || "",
     academic_score: row.academic_score || "",
-    preferred_countries: Array.isArray(row.preferred_countries) ? row.preferred_countries : [],
+    preferred_countries: destinationsFor(row),
     assigned_counselor_id: row.assigned_counselor_id == null ? null : String(row.assigned_counselor_id),
     assigned_telecaller_id: row.assigned_telecaller_id == null ? null : String(row.assigned_telecaller_id),
     assigned_counselor_at: row.assigned_counselor_at
@@ -2759,6 +2760,8 @@ router.post("/api/telecaller/leads", telecallerAuth, async (req, res) => {
       return res.status(403).json({ error: "You are not assigned to a branch yet. Ask an admin to assign one before adding leads." });
     }
 
+    const invalidLead = leadError(req.body, true);
+    if (invalidLead) return res.status(400).json({error:invalidLead});
     const rawCountries = req.body.preferred_countries ?? req.body.countries ?? "";
     const countries = Array.isArray(rawCountries)
       ? rawCountries.map((item) => String(item).trim()).filter(Boolean)
@@ -2839,6 +2842,8 @@ router.patch("/api/telecaller/leads/:id", telecallerAuth, async (req, res) => {
     const owned = await ownedLead(req.user.id, req.params.id, req.scope);
     if (owned.error) return res.status(403).json({ error: owned.error });
 
+    const invalidLead = leadError(req.body, false, owned.lead.next_follow_up_date);
+    if (invalidLead) return res.status(400).json({error:invalidLead});
     const entries = Object.entries(req.body).filter(([key]) => TELECALLER_LEAD_FIELDS.includes(key));
     if (!entries.length) return res.json({ ok: true, lead: owned.lead });
     const patch = Object.fromEntries(entries);
@@ -2879,6 +2884,8 @@ async function logCallHandler(req, res) {
     const entry = `[${stamp.slice(0, 10)}] ${label}${note ? ` — ${note}` : ""}`;
 
     const result = await withCallingLead(req, async (client, before) => {
+      const invalidLead = leadError(req.body, false, before.next_follow_up_date);
+      if (invalidLead) return {status:400,error:invalidLead};
       await activityActor(client,req,true);
       if (isConvertedForAssignment(before)) return { status: 409, error: "This lead is already converted." };
       const patch = {
@@ -3191,7 +3198,7 @@ router.post("/api/public/contact",safely(async(req,res)=>{
 
 router.post("/api/leads", auth, safely(async (req, res) => {
   const studentId = crypto.randomUUID();
-  const countries = String(req.body.countries || "").split(",").map((item) => item.trim()).filter(Boolean);
+  const countries = destinationsFor({preferred_countries:req.body.countries ?? req.body.preferred_countries});
   let telecallerId = req.body.telecallerId || null;
   const exceptional = Boolean(telecallerId && req.body.counselorId);
   if (exceptional && req.user.role !== ROLES.SUPER_ADMIN) {
@@ -3202,6 +3209,8 @@ router.post("/api/leads", auth, safely(async (req, res) => {
     if (!telecallerId) return;
   } else if (telecallerId && !(await allow(res, checkStaffInScope(pool, req.scope, telecallerId)))) return;
   if (await refuseInactiveAssignee(req, res, telecallerId)) return;
+  const invalidLead = leadError(req.body, true);
+  if (invalidLead) return res.status(400).json({error:invalidLead});
   const assignedAt = new Date().toISOString();
   const routing=await staffPlacement(pool,req);
     if(!routing) return res.status(400).json({error:"Choose a branch from the list."});
@@ -3362,6 +3371,8 @@ router.patch("/api/leads/:id", auth, coverScope, safely(async (req, res) => {
     if (rows[0]) current = asLead(rows[0]);
   }
   if (!current) return res.status(404).json({ error: "Lead not found." });
+  const invalidLead = leadError(req.body, false, current.next_follow_up_date);
+  if (invalidLead) return res.status(400).json({error:invalidLead});
   if (assigning && !branchInScope(req.scope, current.branch_id)) {
     return res.status(403).json({ error: "Lead outside your branches.", code: "CROSS_BRANCH" });
   }
@@ -4542,11 +4553,14 @@ router.post("/api/counselors/:id/remove", staffMoveAuth, async (req, res) => {
     const counselors = await loadCounselors();
     const counselor = counselors.find((row) => row.id === req.params.id || row.auth_user_id === req.params.id);
     if (!counselor) return res.status(404).json({ error: "Counselor not found." });
-    const assigned = (await jsonTable("student_leads")).filter(
-      (lead) =>
-        (lead.entity_type === "student" || lead.lead_status === "converted") &&
-        leadOwnedByCounselor(lead, counselor),
-    );
+    const work = await loadWorkLeads();
+    const aliases = counselorKeyIds(counselor);
+    const open = work.filter(lead=>isOpenLeadRecord(lead) && (leadOwnedByCounselor(lead,counselor)
+      || aliases.includes(String(lead.assigned_telecaller_id || ""))));
+    const assigned = work.filter(lead=>isConvertedForAssignment(lead) && leadOwnedByCounselor(lead,counselor));
+    if (open.length) return res.status(400).json({
+      error: open.length+" open lead(s) and "+assigned.length+" student(s) still assigned. Move the open leads in Assign work first.",
+    });
 
     if (assigned.length > 0 && !targetCounselorId) {
       return res.status(400).json({

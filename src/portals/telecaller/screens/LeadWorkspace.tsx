@@ -1,5 +1,7 @@
 import { LeadTimeline } from "@shared/LeadTimeline";
-import { convertWithDegree } from "@shared/AcademicDetails";
+import {LeadPhone} from "@shared/LeadFields";
+import {leadError} from "@shared/leadFields.mjs";
+import { NextDegree,useNextDegree,convertWithDegree } from "@shared/AcademicDetails";
 import { RankedChoices } from "@shared/RankedChoices";
 import { conversionDetails } from "@shared/conversion.mjs";
 import { StudySummary } from "@shared/StudySummary";
@@ -30,6 +32,7 @@ export default function LeadWorkspace() {
   const [outcome, setOutcome] = useState<string>("connected");
 
   const lead = store.leads.find((row) => row.id === id) || null;
+  const degree=useNextDegree(lead);
 
   if (!lead || isConvertedStudent(lead)) {
     return (
@@ -58,6 +61,8 @@ export default function LeadWorkspace() {
   const saveDetails = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
+    const invalid=leadError(Object.fromEntries(data),false,lead?.next_follow_up_date);
+    if(invalid)return setError(invalid);
     setBusy(true);
     setError("");
     try {
@@ -88,6 +93,8 @@ export default function LeadWorkspace() {
     e.preventDefault();
     const form = e.currentTarget;
     const data = new FormData(form);
+    const invalid=leadError(Object.fromEntries(data),false,lead?.next_follow_up_date);
+    if(invalid)return setError(invalid);
     setBusy(true);
     setError("");
     try {
@@ -115,7 +122,7 @@ export default function LeadWorkspace() {
     setBusy(true);
     setError("");
     try {
-      await convertWithDegree(lead.id, target_degree => api(`/telecaller/leads/${lead.id}/convert`, { method: "POST", body: { target_degree } }));
+      await convertWithDegree(lead.id, degree.value, target_degree => api(`/telecaller/leads/${lead.id}/convert`, { method: "POST", body: { target_degree } }));
       await refreshStore();
       navigate("/converted");
     } catch (err) {
@@ -187,7 +194,8 @@ export default function LeadWorkspace() {
                 <span className="text-sm font-medium">
                   Convert {displayName(lead.first_name, lead.last_name, lead.email)} to a student?
                 </span>
-                <Button disabled={busy} onClick={() => void convert()}>
+                <NextDegree {...degree}/>
+                <Button disabled={busy || !degree.value} onClick={() => void convert()}>
                   <UserCheck className="h-4 w-4" /> Yes, convert
                 </Button>
                 <Button variant="secondary" disabled={busy} onClick={() => setConfirmingConvert(false)}>Cancel</Button>
@@ -263,7 +271,7 @@ export default function LeadWorkspace() {
             <form onSubmit={(e) => void saveDetails(e)} className="grid gap-3 sm:grid-cols-2">
               <div><Label>First name</Label><Input name="first_name" defaultValue={lead.first_name || ""} /></div>
               <div><Label>Last name</Label><Input name="last_name" defaultValue={lead.last_name || ""} /></div>
-              <div><Label>Phone</Label><Input name="phone" defaultValue={lead.phone || ""} /></div>
+              <LeadPhone key={lead.id} value={lead.phone || ""}/>
               <div>
                 <Label>Academic score</Label>
                 <Input name="academic_score" defaultValue={lead.academic_score || ""} placeholder="85%, 7.5 IELTS" />

@@ -104,7 +104,7 @@ test("open lead creation and reassignment use the counselor login as caller only
   const leadData = { lead: { entity_type: "lead", lead_status: "warm", assigned_telecaller_id: "old" } };
   const scope = { ...scoped(A), branchId: A };
   await withWorld({ accounts, profiles, leads: { lead: A }, leadData }, async ({ writes }) => {
-    const created = await call(route("/api/leads", "post"), { scope, body: { counselorId: "profile" } });
+    const created = await call(route("/api/leads", "post"), { scope, body: { counselorId: "profile", firstName: "QA", phone: "9000000827" } });
     assert.equal(created.code, 200, JSON.stringify(created.body));
     const changed = await call(H.leadPatch, { scope, params: { id: "lead" }, body: { assigned_counselor_id: "profile" } });
     assert.equal(changed.code, 200, JSON.stringify(changed.body));

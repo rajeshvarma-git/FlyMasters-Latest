@@ -2,7 +2,14 @@ import {useEffect,useState} from "react";
 import {apiBase} from "./lib/apiBase";
 import {fetchWithRefresh,getAccessToken} from "./lib/authClient";
 
-type Event={id:string;kind:string;actor_name:string;actor_role:string;occurred_at:string;detail:Record<string,string>};
+export function displayEvents<T extends {source_key?:string|null}>(events:T[]){
+ const keys=new Set(events.map(event=>event.source_key));
+ return events.filter(({source_key:key})=>!key || !/^(call-note|outcome):/.test(key) ||
+   !keys.has("call:"+key.slice(key.indexOf(":")+1)));
+}
+export const timelineError=(status:number)=>status===404?"This lead was reassigned or is no longer available.":"Could not load this history.";
+
+type Event={id:string;source_key?:string|null;kind:string;actor_name:string;actor_role:string;occurred_at:string;detail:Record<string,string>};
 type RecordView={events:Event[];former:boolean;profile:{name:string;stage:string;countries?:string[];degree?:string;field?:string};
  chat:Array<{id:string;sender_role:string;created_at:string;message:string}>};
 const when=(stamp:string)=>new Date(stamp).toLocaleString("en-IN");
@@ -24,7 +31,7 @@ export function LeadTimeline({leadId,inline=false,callsOnly=false,notes}:{leadId
    void fetchWithRefresh(apiBase()+"/api/lead-activity/"+encodeURIComponent(leadId),{
      headers:{Authorization:"Bearer "+getAccessToken()},signal:controller.signal,cache:"no-store"
    }).then(async response=>{
-     if(!response.ok)throw Error(response.status===404?"Timeline unavailable.":"Could not load this history.");
+     if(!response.ok)throw Error(timelineError(response.status));
      const result=await response.json();
      if(!controller.signal.aborted)setRecord(result);
    }).catch(e=>{if(!controller.signal.aborted)setError(e.message);});
@@ -40,7 +47,7 @@ export function LeadTimeline({leadId,inline=false,callsOnly=false,notes}:{leadId
      <p>{describe(event)}</p>
    </div>)}</div>;
  }
- const events=record?.events.filter(e=>!type||e.kind===type)||[];
+ const events=type ? record?.events.filter(e=>e.kind===type)||[] : displayEvents(record?.events || []);
  return <section className="my-3 min-w-0 rounded-lg border bg-white p-3 text-left text-sm text-slate-800">
    <div className="flex flex-wrap items-center gap-3">
     {(!inline||open)&&["Timeline","Profile summary","Chat thread"].map(name=><button key={name} type="button"

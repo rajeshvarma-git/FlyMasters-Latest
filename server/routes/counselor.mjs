@@ -1,3 +1,4 @@
+import { leadError, destinationsFor } from "../../src/shared/leadFields.mjs";
 import { inboxNotification } from "../lib/inboxEvents.mjs";
 import {validDueDate} from "../../src/shared/documentDue.mjs";
 import { fail as failRequest, readOr } from "../lib/operations.mjs";
@@ -352,7 +353,7 @@ function asLead(row, counselorId, counselorAliases = null) {
     phone: row.phone || "",
     field_of_interest: row.field_of_interest || "",
     academic_score: row.academic_score || "",
-    preferred_countries: Array.isArray(row.preferred_countries) ? row.preferred_countries : [],
+    preferred_countries: destinationsFor(row),
     assigned_counselor_id: normalizeAssignedCounselorId(row.assigned_counselor_id, counselorId, aliases),
     // This counsellor may be the lead's telecaller too; show it as their id.
     assigned_telecaller_id: row.assigned_telecaller_id && aliases.has(String(row.assigned_telecaller_id))
@@ -885,6 +886,8 @@ router.patch("/api/counselor/leads/:id", counselorAuth, async (req, res) => {
   const current = jsonLeads.find((row) => String(row.id) === String(req.params.id)) || sqlLeads.rows[0];
   if (!current) return res.status(404).json({ error: "Lead not found." });
 
+  const invalidLead = leadError(req.body, false, current.next_follow_up_date);
+  if (invalidLead) return res.status(400).json({error:invalidLead});
   const owned = counselorAliases.has(String(current.assigned_counselor_id || ""))
     || (current.entity_type !== "student" && current.lead_status !== "converted" && counselorAliases.has(String(current.assigned_telecaller_id || "")));
   if (!req.scope?.allBranches && !req.scope?.branchIds?.includes(current.branch_id)) return res.status(403).json({ error: "Outside your branch." });

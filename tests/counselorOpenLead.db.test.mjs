@@ -199,7 +199,7 @@ test("converted_by_telecaller_id is never set on an open lead, whichever way a c
   const counselor = await staff("counselor");
 
   // POST /api/leads with a counselor: a new lead is open, so they hold it as its telecaller.
-  const created = await call(stackFor("/api/leads", "post"), { actor: SUPER, body: { email: `col.new.${seq}@x.test`, firstName: "New", counselorId: counselor.rowId } });
+  const created = await call(stackFor("/api/leads", "post"), { actor: SUPER, body: { email: `col.new.${seq}@x.test`, firstName: "New", phone:"9000000821", counselorId: counselor.rowId } });
   assert.equal(created.code, 200, JSON.stringify(created.body));
   assert.equal(String(created.body.assigned_telecaller_id), counselor.login);
   assert.equal(created.body.assigned_counselor_id, null);

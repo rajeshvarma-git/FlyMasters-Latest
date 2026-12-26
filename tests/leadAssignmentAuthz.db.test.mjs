@@ -223,7 +223,7 @@ test("text login survives create and reassignment, only the matching UUID mirror
   // Creation uses the primary branch supplied by accessScope, in addition to the allowed list.
   actor.scope.branchId = A;
   const created = await call(layerFor("/api/leads", "post"), {
-    actor, body: { email: "mirror@x.test", firstName: "Mirror", telecallerId: first },
+    actor, body: { email: "mirror@x.test", firstName: "Mirror", phone:"9000000831", telecallerId: first },
   });
   assert.equal(created.code, 200, JSON.stringify(created.body));
   const id = created.body.id;
@@ -396,7 +396,7 @@ test("a branch Admin cannot create a lead with both a telecaller and a counselor
   const r = await call(create, { actor: adminOf(A), body: { email: `one.owner.${seq}@x.test`, firstName: "One", telecallerId: caller, counselorId: counselor } });
   assert.equal(r.code, 400, JSON.stringify(r.body));
   assert.equal(r.body.code, "ONE_OWNER");
-  const boss = await call(create, { actor: SUPER, body: { email: `one.owner.boss.${seq}@x.test`, firstName: "Two", telecallerId: caller, counselorId: counselor } });
+  const boss = await call(create, { actor: SUPER, body: { email: `one.owner.boss.${seq}@x.test`, firstName: "Two", phone:"9000000832", telecallerId: caller, counselorId: counselor } });
   assert.equal(boss.code, 200, JSON.stringify(boss.body));
   assert.equal(boss.body.assigned_telecaller_id, caller);
   assert.equal(boss.body.assigned_counselor_id, null);

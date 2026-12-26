@@ -329,13 +329,13 @@ export default function MyStudents() {
                 the person who most needs it, and until now it was visible only to an admin. Only this
                 counselor's own students reach this screen, and the server scopes that list by branch,
                 so nothing here widens who can read a note. */}
-            {selected.notes && (
+            {(
               <Card className="mt-5 p-4">
                 <div className="flex items-center gap-2">
                   <Phone className="h-4 w-4 text-sky-500" />
                   <p className="text-sm font-semibold">Call history before handover</p>
                 </div>
-                <pre className="mt-2 whitespace-pre-wrap font-sans text-sm text-slate-600">{selected.notes}</pre>
+                <LeadTimeline key={selected.id} leadId={selected.id} callsOnly notes={selected.notes || ""} />
               </Card>
             )}
 

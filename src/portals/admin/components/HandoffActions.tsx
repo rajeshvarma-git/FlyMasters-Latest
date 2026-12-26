@@ -1,4 +1,4 @@
-import { convertWithDegree } from "@shared/AcademicDetails";
+import { NextDegree,useNextDegree,convertWithDegree } from "@shared/AcademicDetails";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@admin/context/AuthContext";
@@ -12,6 +12,7 @@ import { Button } from "./ui/Button";
 import { Select } from "./ui/Field";
 
 export default function HandoffActions({ lead, disabled }: { lead: Lead; disabled?: boolean }) {
+  const degree=useNextDegree(lead);
   const store = useAdminStore();
   const navigate = useNavigate();
   const superAdmin = useAuth().user?.role === "super_admin";
@@ -53,7 +54,7 @@ export default function HandoffActions({ lead, disabled }: { lead: Lead; disable
       const body = direct ? expected : action === "assign"
         ? { assigned_counselor_id: choice, expectedState: "student", expectedCounselorId: null }
         : { ...expected, pendingCounselorId: action === "cancel" ? null : choice, assigned_telecaller_id: selectedCaller };
-      if (direct) await convertWithDegree(lead.id, target_degree => api(`/leads/${encodeURIComponent(lead.id)}/convert`, {method:"POST",body:{...expected,target_degree}}));
+      if (direct) await convertWithDegree(lead.id, degree.value, target_degree => api(`/leads/${encodeURIComponent(lead.id)}/convert`, {method:"POST",body:{...expected,target_degree}}));
       else await api(`/leads/${encodeURIComponent(lead.id)}`, {method:"PATCH",body});
       setChoice("");
       setCaller("");
@@ -96,7 +97,8 @@ export default function HandoffActions({ lead, disabled }: { lead: Lead; disable
             {pending && <Button variant="secondary" onClick={() => void save("cancel")}>Remove preselection</Button>}
           </div>
           <div className="mt-4 border-t pt-3">
-            <Button variant="secondary" disabled={!!caller || !!choice} onClick={() => void save("convert")}>Convert directly</Button>
+            <NextDegree {...degree}/>
+            <Button variant="secondary" disabled={!degree.value || !!caller || !!choice} onClick={() => void save("convert")}>Convert directly</Button>
             <span className="ml-2 text-xs text-slate-600">Skips calling and qualification. Save any selection first.</span>
           </div>
         </>}

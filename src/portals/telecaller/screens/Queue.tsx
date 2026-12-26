@@ -1,3 +1,5 @@
+import {LeadFields} from "@shared/LeadFields";
+import {leadError} from "@shared/leadFields.mjs";
 import { CallingHistory } from "../../../shared/CallingHistory";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
@@ -71,6 +73,8 @@ export default function Queue() {
     const formEl = e.currentTarget;
     const data = new FormData(e.currentTarget);
     setDuplicate("");
+    const invalid=leadError(Object.fromEntries(data),true);
+    if(invalid)return setAddError(invalid);
     setAddBusy(true);
     setAddError("");
     try {
@@ -143,33 +147,7 @@ export default function Queue() {
             <p className="mb-3 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-sm text-rose-800">{addError} {duplicate && <Link className="underline" to={duplicate}>Open existing lead</Link>}</p>
           )}
           <form onSubmit={(e) => void addLead(e)} className="grid gap-3 sm:grid-cols-2">
-            {branches.length>1 && <label>Branch<select required name="branchId" className="block w-full rounded border p-2">
-              <option value="">Choose branch</option>{branches.map(b=><option key={b.id} value={b.id}>{b.name}</option>)}
-            </select></label>}
-            <div>
-              <Label>First name</Label>
-              <Input name="first_name" placeholder="Priya" />
-            </div>
-            <div>
-              <Label>Last name</Label>
-              <Input name="last_name" placeholder="Sharma" />
-            </div>
-            <div>
-              <Label>Email</Label>
-              <Input name="email" type="email" required placeholder="priya@example.com" />
-            </div>
-            <div>
-              <Label>Phone</Label>
-              <Input name="phone" type="tel" placeholder="+91 98765 43210" />
-            </div>
-            <div>
-              <Label>Academic score</Label>
-              <Input name="academic_score" placeholder="85%, 7.5 IELTS" />
-            </div>
-            <div>
-              <Label>Field of interest</Label>
-              <Input name="field_of_interest" placeholder="Data Science, Nursing..." />
-            </div>
+            <LeadFields branches={branches}/>
             <div className="sm:col-span-2">
               <Label>Preferred countries</Label>
               <Input name="preferred_countries" placeholder="UK, Canada" />

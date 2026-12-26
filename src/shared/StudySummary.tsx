@@ -1,3 +1,4 @@
+import { destinationsFor } from "./leadFields.mjs";
 import { annualBudget } from "./annualBudget";
 type StudyRecord = { id: string; academic_score?: unknown; current_qualification?: unknown; preferences?: unknown };
 
@@ -5,7 +6,7 @@ export function StudySummary({ lead }: { lead: StudyRecord }) {
   const preferences = (lead.preferences ?? {}) as Record<string, unknown>;
   const values = [
     ['Home city',preferences.home_city],
-    ['Destination',preferences.study_country_answer],
+    ['Destination',destinationsFor(lead).join(', ')],
     ['Completion year',preferences.completion_year],
     ['English test',preferences.english_test],
     ['Score', lead.academic_score],
