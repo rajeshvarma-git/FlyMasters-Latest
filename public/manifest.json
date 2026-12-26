@@ -6,8 +6,8 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "background_color": "#EEF2FF",
-  "theme_color": "#4F46E5",
+  "background_color": "#F5F7FB",
+  "theme_color": "#F5F7FB",
   "orientation": "portrait-primary",
   "icons": [
     {
@@ -59,7 +59,7 @@
       "name": "AI Chat",
       "short_name": "Chat",
       "description": "Start AI conversation for university selection",
-      "url": "/chat",
+      "url": "/student/messages",
       "icons": [
         {
           "src": "/icon-192.png",
@@ -69,8 +69,8 @@
       ]
     },
     {
-      "name": "Dashboard",
-      "short_name": "Dashboard",
+      "name": "Home",
+      "short_name": "Home",
       "description": "View your profile and documents",
       "url": "/student",
       "icons": [
