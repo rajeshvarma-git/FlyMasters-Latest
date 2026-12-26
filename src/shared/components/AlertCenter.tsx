@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { AlarmClock, X } from "lucide-react";
 
 /**
@@ -84,6 +84,8 @@ export default function AlertCenter({
   pollMs?: number;
 }) {
   const navigate = useNavigate();
+  const path = useRef("");
+  path.current = useLocation().pathname;
   const [queue, setQueue] = useState<Alert[]>([]);
   const [states, setStates] = useState<Record<string, "saving" | "failed">>({});
   const pending = useRef(new Set<string>());
@@ -97,7 +99,9 @@ export default function AlertCenter({
       const data = await fetchJson<{ alerts: Alert[] }>("/alerts/feed?popup=1");
       if (request !== version.current) return;
       const active = new Set(data.alerts.map(row => row.id));
-      const fresh = data.alerts.filter(row => row.popup && !seen.current.has(row.id));
+      const fresh = data.alerts.filter(row => row.popup && !seen.current.has(row.id)
+        // A student has one chat. No popup or sound for the chat they are already reading.
+        && !(row.link === "/student/messages" && /\/messages\/?$/.test(path.current)));
       seen.current = new Set([...seen.current,...fresh.map(row=>row.id)].filter(id=>active.has(id)));
       setQueue(current => {
         const pinned = current.filter(row => pending.current.has(row.id));

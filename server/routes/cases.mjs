@@ -2682,7 +2682,9 @@ router.post("/api/case/lead/:leadId/messages", anySession, requireStaff, branchS
     });
     await patchConversation(conversation, { staff_last_read_at: new Date().toISOString() });
     if (lead.user_id) await withTransaction(client=>queueInboxEvent(client,lead.user_id,message.id,
-      "New message from your advisor","/student/messages",lead.branch_id));
+      "New message from your advisor","/student/messages",lead.branch_id))
+      // The message is saved. A popup that fails must never stop it reaching WhatsApp.
+      .catch(error=>appLog.error("[case] student popup failed:", error.message || error));
     await deliverToWhatsApp(conversation, [message]);
     res.json({ message: publicMessage(message, { staff: true }) });
   } catch (error) {

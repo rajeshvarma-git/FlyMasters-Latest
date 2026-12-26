@@ -61,6 +61,19 @@ test('Step 7 non-HO', {skip:!process.env.TEST_DATABASE_URL},async t=>fixture(asy
       assert.deepEqual(popups.map(a=>a.link).sort(),['/student/documents','/student/messages']);
       assert.ok((await poll()).every(a=>!a.popup));
     });
+    await check('98 old popups expire, a snoozed one returns and mute is respected',async()=>{
+      const {queueInboxEvent}=await import('../server/lib/inboxEvents.mjs');
+      const poll=async()=>JSON.parse((await call(tokens.counselor,'/api/alerts/feed?popup=1')).text).alerts.map(a=>a.entity_id);
+      const [old,snoozed,fresh,muted]=Array.from({length:4},()=>randomUUID());
+      for(const id of [old,snoozed,fresh]) await queueInboxEvent(pool,counselor,id,'QA','/chat',branch);
+      await pool.query("UPDATE alert_queue SET created_at=now()-interval '1 hour',snoozed_to=CASE WHEN entity_id=$2 THEN now()-interval '1 minute' END WHERE entity_id=ANY($1)",[[old,snoozed],snoozed]);
+      const seen=await poll();
+      assert.deepEqual([old,snoozed,fresh].map(id=>seen.includes(id)),[false,true,true]);
+      await pool.query("INSERT INTO staff_availability(user_id,mute_until) VALUES($1,now()+interval '1 hour') ON CONFLICT(user_id) DO UPDATE SET mute_until=excluded.mute_until",[counselor]);
+      await queueInboxEvent(pool,counselor,muted,'QA','/chat',branch);
+      assert.ok(!(await poll()).includes(muted));
+      await pool.query('UPDATE staff_availability SET mute_until=NULL WHERE user_id=$1',[counselor]);
+    });
     for(const role of ['super_admin','admin','branch_head','counselor','telecaller']){
       await check('99 '+role,async()=>{
         const path='/api/'+(['telecaller','counselor'].includes(role)?role+'/':'')+'notifications/read';

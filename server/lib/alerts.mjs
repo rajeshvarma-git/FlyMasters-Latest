@@ -141,6 +141,10 @@ export async function raiseAlertFor(recipients, payload) {
 }
 
 export async function pendingAlerts(userId, { limit = 50 } = {}) {
+  // A message or document popup is news for ten minutes. After that the bell and the chat hold it, so
+  // someone who comes back is not met by a long run of old popups and sounds.
+  await pool.query(`UPDATE alert_queue SET read_at=now() WHERE user_id=$1 AND read_at IS NULL
+    AND entity_type='inbox' AND coalesce(snoozed_to,created_at)<now()-interval '10 minutes'`, [String(userId)]);
   // Reconcile old calling banners too, including snoozed assignments.
   // Student handoff alerts share the event type but have a different title.
   await pool.query(`UPDATE alert_queue a SET read_at=now()

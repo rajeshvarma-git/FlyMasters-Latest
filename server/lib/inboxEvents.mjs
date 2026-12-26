@@ -7,7 +7,7 @@ export async function queueInboxEvent(client, user, event, title, link, branch=n
   await client.query(`INSERT INTO alert_queue(user_id,branch_id,alert_type,title,link,sound,entity_type,entity_id)
     SELECT $1,$2,'inbox',$3,$4,'chime','inbox',$5 WHERE NOT EXISTS (
       SELECT 1 FROM alert_queue WHERE user_id=$1 AND entity_type='inbox' AND entity_id=$5
-    )`,[String(user),branch,title,link,event]);
+    ) AND NOT EXISTS (SELECT 1 FROM staff_availability WHERE user_id=$1 AND mute_until>now())`,[String(user),branch,title,link,event]);
 }
 
 export function inboxNotification(data, options={}) {
