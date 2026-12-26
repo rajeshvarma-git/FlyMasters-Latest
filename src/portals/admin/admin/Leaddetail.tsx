@@ -6,6 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import { suspendedLabel, telecallerChoices } from "@admin/lib/telecallerChoices";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import DeleteButton from "@admin/components/DeleteButton";
+import LeadContactEdit from "@admin/components/LeadContactEdit";
 import { format } from "date-fns";
 import { ArrowLeft, MessageCircle, User } from "lucide-react";
 import { useAdminStore } from "@admin/lib/store";
@@ -190,6 +191,7 @@ export default function LeadDetail() {
             <p className="mt-1 text-sm text-slate-600">
               {lead.email} · {lead.phone || lead.whatsapp_number?.slice(-10) || "No phone"}
             </p>
+            <LeadContactEdit key={lead.id} lead={lead} hasLogin={store.users.some((row) => row.id === lead.user_id)} />
             <p className="mt-3 text-xs text-slate-400">
               {(lead.preferred_countries || []).join(", ") || "No country"} · {lead.field_of_interest || "No field"} ·{" "}
               {lead.academic_score || "No score"} · source {(lead.lead_source || "manual").replace(/_/g, " ")}

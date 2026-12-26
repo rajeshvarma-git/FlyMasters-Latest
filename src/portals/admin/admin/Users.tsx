@@ -8,6 +8,7 @@ import { changeRoleWithConfirm } from "@admin/lib/roleChangeConfirm";
 import { Link } from "react-router-dom";
 import { useAuth } from "@admin/context/AuthContext";
 import type { AdminUser, Branch, Role } from "@admin/lib/types";
+import StaffProfileForm from "@admin/components/StaffProfileForm";
 import DeleteButton from "@admin/components/DeleteButton";
 import { Badge } from "@admin/components/ui/Badge";
 import { Button } from "@admin/components/ui/Button";
@@ -97,6 +98,13 @@ export default function UsersPage() {
   const [enforced, setEnforced] = useState<boolean | null>(null);
   const [edit, setEdit] = useState<{user: AdminUser; ids: string[]; reason: string} | null>(null);
   const [feedback, setFeedback] = useState("");
+  const [profileId, setProfileId] = useState<string | null>(null);
+  // Same rule as the server: Super Admin edits every employee; Admin and Branch Head edit ordinary
+  // employees who work only in branches they manage.
+  const myBranches = memberships(store.users.find(row => row.id === currentUser?.id) || ({} as AdminUser));
+  const canEditProfile = (person: AdminUser) => BRANCH_SCOPED.concat("super_admin").includes(person.role) && (isSuperAdmin
+    || (ordinary(person.role) && (currentUser?.role === "admin" || (currentUser?.role === "branch_head"
+      && memberships(person).length > 0 && memberships(person).every(id => myBranches.includes(id))))));
 
   const [query, setQuery] = useState("");
   const [branches, setBranches] = useState<Branch[]>([]);
@@ -130,9 +138,9 @@ export default function UsersPage() {
   const users = useMemo(() => {
     const q = query.trim().toLowerCase();
     return store.users
-      .filter((user) => user.id === edit?.user.id || roleFilter === "all" || user.role === roleFilter)
-      .filter((user) => user.id === edit?.user.id || `${user.first_name} ${user.last_name} ${user.email}`.toLowerCase().includes(q));
-  }, [store.users, query, roleFilter, edit?.user.id]);
+      .filter((user) => user.id === edit?.user.id || user.id === profileId || roleFilter === "all" || user.role === roleFilter)
+      .filter((user) => user.id === edit?.user.id || user.id === profileId || `${user.first_name} ${user.last_name} ${user.email}`.toLowerCase().includes(q));
+  }, [store.users, query, roleFilter, edit?.user.id, profileId]);
 
   const toggleCounselorCountry = (country: string) => {
     setCounselorCountries((current) =>
@@ -426,6 +434,8 @@ export default function UsersPage() {
                   {editableRoles.map((role) => <option key={role} value={role}>{label(role)}</option>)}
                 </Select>
               )}
+              {canEditProfile(user) && <Button size="sm" variant="secondary" aria-expanded={profileId === user.id}
+                onClick={() => setProfileId(profileId === user.id ? null : user.id)}>Edit profile</Button>}
               {canManage && (isSuperAdmin || ordinary(user.role)) && <Button size="sm" variant="secondary" disabled={resetting} onClick={() => setResetId(user.id)}>Reset password</Button>}
               {canManage && resetId===user.id && (isSuperAdmin || ordinary(user.role)) && (
                 <form key={user.id} autoComplete="off" className="flex flex-wrap items-center gap-2" onSubmit={e=>{
@@ -447,6 +457,9 @@ export default function UsersPage() {
                 />
               )}
             </div>
+            {profileId === user.id && <StaffProfileForm user={user}
+              counselor={user.role === "counselor" ? store.counselors.find(row => row.auth_user_id === user.id || row.id === user.id) : undefined}
+              onClose={message => { setProfileId(null); if (message) setFeedback(message); }} />}
             {edit?.user.id === user.id && <form className="w-full space-y-3" onSubmit={e => { e.preventDefault(); void saveBranches(); }}>
               {feedback && <p role="alert" className="mb-2 text-sm text-red-700">{feedback}</p>}
               <fieldset disabled={busy} className="space-y-3">

@@ -153,13 +153,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           body: {
             firstName: input.firstName,
             lastName: input.lastName,
-            phone: input.phone ?? "",
+            // The phone is the sign-in number, so only a manager changes it. Leaving it out keeps it.
             bio: input.bio,
             specializations: input.specializations,
           },
         });
         await refreshStore();
-        const next = { ...user, firstName: input.firstName, lastName: input.lastName, phone: input.phone ?? "" };
+        const next = { ...user, firstName: input.firstName, lastName: input.lastName };
         setAuth(getToken(), next);
         enter(next);
       },

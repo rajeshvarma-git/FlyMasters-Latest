@@ -19,20 +19,6 @@ import { Card } from "@counselor/components/ui/Card";
 import { Input, Label, Select, Textarea } from "@counselor/components/ui/Field";
 import { api } from "@counselor/lib/api";
 
-function phoneDigits(value: string) {
-  const digits = value.replace(/\D/g, "");
-  if (digits.length === 12 && digits.startsWith("91")) return digits.slice(2);
-  if (digits.length === 11 && digits.startsWith("0")) return digits.slice(1);
-  return digits;
-}
-
-function phoneMessage(value: string) {
-  const digits = phoneDigits(value);
-  if (!digits) return "Enter your phone number";
-  if (digits.length !== 10) return "Enter a 10-digit phone number";
-  return "";
-}
-
 export function CounselorProfile() {
   const { user, updateProfile } = useAuth();
   const store = useLocalStore();
@@ -40,12 +26,10 @@ export function CounselorProfile() {
   const [bio, setBio] = useState("");
   const [specializations, setSpecializations] = useState<string[]>([]);
   const [specializationOptions, setSpecializationOptions] = useState<string[]>([]);
-  const [phone, setPhone] = useState("");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [saved, setSaved] = useState("");
   const [error, setError] = useState("");
-  const [phoneError, setPhoneError] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
@@ -56,7 +40,6 @@ export function CounselorProfile() {
     setSpecializations((value) => value.length ? value : Array.isArray(extra?.specializations)
       ? extra.specializations.map(String).map((item) => item.trim()).filter(Boolean)
       : String(extra?.specializations || "").split(",").map((item) => item.trim()).filter(Boolean));
-    setPhone((value) => value || user.phone || extra?.phone || "");
   }, [user, extra]);
 
   useEffect(() => {
@@ -74,22 +57,16 @@ export function CounselorProfile() {
     e.preventDefault();
     if (!user) return;
     const specs = specializations;
-    const nextPhone = phoneDigits(phone);
-    const phoneIssue = phoneMessage(phone);
     setSaved("");
     setError("");
-    setPhoneError(phoneIssue);
-    if (phoneIssue) return;
     setBusy(true);
     try {
       await updateProfile({
         firstName,
         lastName,
-        phone: nextPhone,
         bio,
         specializations: specs,
       });
-      setPhone(nextPhone);
       setSaved("Profile saved.");
       window.setTimeout(() => setSaved(""), 2500);
     } catch (err) {
@@ -121,18 +98,8 @@ export function CounselorProfile() {
           </div>
           <div>
             <Label>Phone</Label>
-            <Input
-              type="text"
-              autoComplete="off"
-              value={phone}
-              onChange={(e) => {
-                setPhone(e.target.value);
-                if (phoneError) setPhoneError(phoneMessage(e.target.value));
-              }}
-              placeholder="10-digit mobile number"
-              className={phoneError ? "border-rose-400 focus:border-rose-500 focus:ring-rose-100" : undefined}
-            />
-            {phoneError && <p className="mt-1 text-sm text-rose-600">{phoneError}</p>}
+            <Input value={extra?.phone || user?.phone || "Not added"} readOnly autoComplete="off" className="bg-slate-50" />
+            <p className="mt-1 text-xs text-slate-500">To change your phone number, ask your Branch Head or an Admin.</p>
           </div>
           <div>
             <Label>Specializations</Label>

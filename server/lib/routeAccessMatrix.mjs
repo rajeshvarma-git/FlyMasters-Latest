@@ -27,6 +27,7 @@ const POLICY = {
   "PUT /api/users/:id/role": "staff.role.change",
   "PUT /api/users/:id/password": "staff.password.reset",
   "PUT /api/users/:id/branches": "staff.branches.change",
+  "PUT /api/users/:id/profile": "staff.profile.edit",
   "POST /api/users": "staff.create",
 };
 
@@ -42,6 +43,7 @@ const ACTION_OVERRIDES = {
   "POST /api/users/:id/suspend": "staff.suspend",
   "POST /api/users/:id/restore": "staff.restore",
   "PUT /api/partners/:id/login": "partner.login.set",
+  "PATCH /api/leads/:id/contact": "lead.contact.edit",
   "POST /api/leads/:id/branch": "lead.branch.move",
   "POST /api/leads/bulk-assign": "lead.assign",
   "POST /api/leads/bulk-assign-telecaller": "lead.assign",
