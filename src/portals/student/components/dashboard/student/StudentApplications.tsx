@@ -1,21 +1,16 @@
-import { replyLabel } from "@shared/documentDue.mjs";
-import {Offer} from '../../../redesign/Review';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
+import { ChevronLeft } from 'lucide-react';
+import { LoadFailure } from '@shared/ScreenState';
 import { useAuth } from '@student/hooks/useAuth';
 import { supabase } from '@student/integrations/supabase/client';
-import { Card, CardContent } from '@student/components/ui/card';
-import { Button } from '@student/components/ui/button';
-import { Badge } from '@student/components/ui/badge';
-import { BookOpen, Calendar, CheckCircle2, Circle, GraduationCap, MapPin } from 'lucide-react';
-import { format } from 'date-fns';
+import { useCounselor } from '../../../redesign/summary';
+import { Chip, Empty, Loading, Pair, Screen, Steps, shortDate, type StepItem, type Tone } from '../../../redesign/ui';
 import {
-  JOURNEY_STEPS,
   buildTimeline,
   journeyStepIndex,
   nextAction,
   statusInfo,
-  universitySubmitted,
   type JourneyEvent,
 } from '@shared/applicationJourney';
 
@@ -49,46 +44,40 @@ type Application = {
   status_changed_at?: string | null;
 };
 
-function safeDate(value: string | null | undefined, pattern = 'MMM d, yyyy') {
-  if (!value) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : format(date, pattern);
-}
+const notSuccessful = ['rejected', 'withdrawn'];
+const place = (app: Application) => [app.city, app.country].filter(Boolean).join(', ');
+/** Older records hold the course, its field and its subject in one line. The first part is the course. */
+const courseName = (app: Application) => app.course_name?.split(' · ')[0].trim() || 'Course not set';
+const starts = (app: Application) => app.intake_term ? (/^starts/i.test(app.intake_term) ? app.intake_term : 'Starts ' + app.intake_term) : '';
 
-const OWNER_LABEL: Record<string, string> = {
-  counselor: 'Your counselor',
-  student: 'You',
-  university: 'The university',
-  none: '',
-};
-
-function JourneyBar({ status }: { status: string }) {
-  const index = journeyStepIndex(status);
-  if (index < 0) {
-    return <p className="rounded-md bg-muted/60 px-3 py-2 text-sm text-muted-foreground">This application was withdrawn.</p>;
-  }
-  const rejected = status === 'rejected';
-  return (
-    <ol className="grid grid-cols-4 gap-1" aria-label="Application progress">
-      {JOURNEY_STEPS.filter(step => step.id !== "enrolled").map((step, i) => {
-        const done = i < index || (i === index && status === 'offer_accepted');
-        const current = i === index && !done;
-        const label = i === 3 ? (rejected ? 'Not successful' : status === 'offer_accepted' ? 'Offer accepted' : step.label) : step.label;
-        return (
-          <li key={step.id} className="flex flex-col items-center text-center" aria-current={current ? 'step' : undefined}>
-            <span className={`flex h-6 w-6 items-center justify-center rounded-full ${done ? 'text-emerald-600' : current ? (rejected ? 'text-rose-600' : 'text-primary') : 'text-muted-foreground/50'}`}>
-              {done ? <CheckCircle2 className="h-5 w-5" /> : <Circle className={`h-5 w-5 ${current ? 'fill-current' : ''}`} />}
-            </span>
-            <span className={`mt-1 text-[11px] leading-tight ${current ? 'font-semibold text-foreground' : 'text-muted-foreground'}`}>{label}</span>
-          </li>
-        );
-      })}
-    </ol>
-  );
+/** The four steps of one application, with the day each one happened. */
+export function applicationSteps(app: Application, events: JourneyEvent[]): StepItem[] {
+  const at = (...statuses: string[]) => shortDate(events.filter((e) => String(e.application_id) === app.id && statuses.includes(String(e.status)))
+    .map((e) => e.updated_at || '').sort().pop());
+  const index = journeyStepIndex(app.status);
+  const state = (step: number) => index > step ? 'done' as const : index === step ? 'now' as const : 'next' as const;
+  const sent = shortDate(app.submitted_at) || at('submitted_to_university');
+  const decision = app.status === 'waitlisted' ? 'On the waiting list' : index >= 3 ? 'Decision received' : 'Waiting for a decision';
+  const last = app.status === 'rejected' ? 'Not successful' : app.status === 'offer_accepted' ? 'Offer accepted' : app.status === 'enrolled' ? 'Enrolled' : app.status === 'offer_received' ? 'Offer received' : 'Offer';
+  return [
+    { title: index > 0 ? 'Counselor checked it' : app.status === 'returned' ? 'Something is needed from you' : 'Counselor is preparing it', state: state(0), when: index > 0 ? at('counselor_approved') : undefined },
+    { title: index > 1 ? 'Sent to the university' : 'Send to the university', state: index === 1 ? 'now' : index > 1 ? 'done' : 'next', when: index > 1 ? sent : undefined },
+    { title: decision, state: app.status === 'waitlisted' || index === 2 ? 'now' : index > 2 ? 'done' : 'next' },
+    { title: last, state: app.status === 'rejected' ? 'stop' : ['offer_accepted', 'enrolled'].includes(app.status) ? 'done' : app.status === 'offer_received' ? 'now' : 'next',
+      when: ['rejected', 'offer_received', 'offer_accepted', 'enrolled'].includes(app.status) ? at(app.status) : undefined },
+  ];
 }
+function toneOf(status: string): Tone {
+  return ['offer_received', 'offer_accepted', 'enrolled'].includes(status) ? 'success' : status === 'returned' ? 'warning' : notSuccessful.includes(status) ? 'neutral' : 'info';
+}
+/** Short, whole-line words for the label. The longer sentence is shown below it. */
+const shortStatus: Record<string, string> = { in_progress: 'Being prepared', draft: 'Being prepared', pending_counselor: 'Being checked', submitted: 'Being checked', returned: 'Needs something',
+  counselor_approved: 'Ready to send', submitted_to_university: 'Waiting for a decision', waitlisted: 'Waiting list' };
+const statusText = (status: string) => shortStatus[status] || statusInfo(status).label;
 
 export function StudentApplications() {
   const { user } = useAuth();
+  const { who, Who } = useCounselor();
   const location = useLocation();
   const [applications, setApplications] = useState<Application[]>([]);
   const [events, setEvents] = useState<JourneyEvent[]>([]);
@@ -122,141 +111,74 @@ export function StudentApplications() {
   }, [user, load]);
 
   const focusId = decodeURIComponent((location.hash || '').replace(/^#/, ''));
-  useEffect(() => {
-    if (!focusId || loading) return;
-    document.getElementById(`application-${focusId}`)?.scrollIntoView({ block: 'start' });
-  }, [focusId, loading, applications.length]);
-
   const timelines = useMemo(() => {
     const map = new Map<string, ReturnType<typeof buildTimeline>>();
     for (const app of applications) map.set(app.id, buildTimeline(app, events, { forStudent: true }).reverse());
     return map;
   }, [applications, events]);
 
-  if (loading) {
-    return (
-      <div className="flex min-h-[400px] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary" />
-      </div>
-    );
-  }
+  if (loading) return <Loading label="Loading your applications"/>;
 
-  const open = applications.filter((app) => !['offer_accepted', 'enrolled', 'rejected', 'withdrawn'].includes(app.status));
-  const closed = applications.filter((app) => ['offer_accepted', 'enrolled', 'rejected', 'withdrawn'].includes(app.status));
+  const waiting = (app: Application) => !['offer_accepted', 'enrolled', ...notSuccessful].includes(app.status);
+  // An offer to answer first, then work in progress, then accepted offers. Closed ones come last.
+  const group = (app: Application) => app.status === 'offer_received' ? 0 : waiting(app) ? 1 : notSuccessful.includes(app.status) ? 3 : 2;
+  const sorted = [...applications].sort((x, y) => group(x) - group(y));
+  const chosen = sorted.find((app) => app.id === focusId);
+  const latestFor = (app: Application) => events.filter((e) => String(e.application_id) === app.id && e.is_visible_to_student !== false)
+    .sort((x, y) => String(y.updated_at || '').localeCompare(String(x.updated_at || '')))[0];
+  const neededFor = (app: Application) => { const latest = latestFor(app); return latest?.status === app.status ? latest?.documents_required || [] : []; };
+  const link = (app: Application) => '/student/applications#' + encodeURIComponent(app.id);
+  const talk = (app: Application, label: string, soft = false) => <Link className={'st-btn' + (soft ? ' st-soft' : '')} to="/student/messages"
+    state={{ draft: 'I have a question about my application to ' + (app.university_name || 'the university') + '.' }}>{label}</Link>;
+  const needed = (app: Application) => neededFor(app).length > 0 && <div className="st-between" style={{ flexWrap: 'wrap' }}>
+    <span className="fm-help">Still needed: {neededFor(app).join(', ')}</span><Link className="st-link" to="/student/documents">Upload</Link></div>;
 
-  const renderApplication = (app: Application) => {
-    const info = statusInfo(app.status);
+  const detail = (app: Application) => {
+    const next = nextAction(app, latestFor(app));
     const timeline = timelines.get(app.id) || [];
-    const latest = events
-      .filter((e) => String(e.application_id) === app.id && e.is_visible_to_student !== false)
-      .sort((a, b) => String(b.updated_at || '').localeCompare(String(a.updated_at || '')))[0];
-    const next = nextAction(app, latest);
-    const submittedOn = safeDate(app.submitted_at);
-    const place = [app.city, app.country].filter(Boolean).join(', ');
-    const decided = ['waitlisted', 'offer_received', 'offer_accepted', 'enrolled', 'rejected'].includes(app.status);
-    const highlighted = focusId === app.id;
-    return (
-      <Card key={app.id} id={`application-${app.id}`} className={`glass-card ${highlighted ? 'ring-2 ring-primary' : ''}`}>
-        <CardContent className="space-y-4 p-5">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h3 className="text-lg font-semibold leading-snug">{app.university_name || 'University'}</h3>
-              <p className="flex items-center gap-1 text-sm text-muted-foreground"><GraduationCap className="h-4 w-4" /> {app.course_name || 'Program not set'}</p>
-              {place ? <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground"><MapPin className="h-3 w-3" /> {place}</p> : null}
-              <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
-                <Calendar className="h-3 w-3" /> {app.intake_term || 'Intake not set'}
-                {safeDate(app.application_deadline) ? ` · Deadline ${safeDate(app.application_deadline)}` : ''}
-              </p>
-            </div>
-            <Badge className={app.status === 'rejected' ? 'bg-rose-600 text-white' : app.status === 'withdrawn' ? 'bg-slate-500 text-white' : 'bg-purple-600 text-white'}>{info.label}</Badge>
-          </div>
-
-          <JourneyBar status={app.status} />
-          <Offer status={app.status}/>
-          {app.status === "offer_received" && app.reply_by && <time dateTime={app.reply_by}>{replyLabel(app.reply_by)}</time>}
-
-          <div className="rounded-lg border bg-muted/30 p-3 text-sm">
-            <p className="font-medium">{info.label}</p>
-            <p className="text-muted-foreground">{info.summary}</p>
-            {next ? (
-              <p className="mt-2">
-                <span className="font-medium">What&apos;s next{OWNER_LABEL[next.owner] ? ` - ${OWNER_LABEL[next.owner]}` : ''}: </span>
-                <span className="text-muted-foreground">{next.text}</span>
-              </p>
-            ) : null}
-            {latest?.documents_required?.length && latest.status === app.status ? (
-              <p className="mt-1"><span className="font-medium">Still needed: </span><span className="text-muted-foreground">{latest.documents_required.join(', ')}</span></p>
-            ) : null}
-          </div>
-
-          <dl className="grid gap-x-6 gap-y-1 text-sm sm:grid-cols-2">
-            <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Sent to the university</dt><dd className="font-medium">{universitySubmitted(app) ? (submittedOn || 'Yes') : 'Not yet'}</dd></div>
-            <div className="flex justify-between gap-3"><dt className="text-muted-foreground">University decision</dt><dd className="font-medium">{decided ? info.label : 'Not yet'}</dd></div>
-          </dl>
-
-          <div>
-            <p className="mb-2 text-sm font-semibold">Timeline</p>
-            {timeline.length === 0 ? (
-              <p className="text-sm text-muted-foreground">No updates yet.</p>
-            ) : (
-              <ol className="relative ml-1.5 border-l border-border" data-testid="application-timeline">
-                {timeline.map((item, i) => (
-                  <li key={item.id} className="relative pb-4 pl-6 last:pb-0">
-                    <span className={`absolute -left-[5px] top-1.5 h-2.5 w-2.5 rounded-full ring-2 ring-background ${i === 0 ? 'bg-primary' : 'bg-emerald-500'}`} />
-                    <p className="text-sm font-semibold">{item.title}</p>
-                    {item.detail ? <p className="text-sm text-muted-foreground">{item.detail}</p> : null}
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {safeDate(item.at, 'MMM d, yyyy · h:mm a') || 'Date not recorded'} · {item.actorName}
-                    </p>
-                  </li>
-                ))}
-              </ol>
-            )}
-          </div>
-
-          {!['withdrawn', 'offer_accepted', 'rejected'].includes(app.status) && <p className="text-sm text-muted-foreground">Ask your counselor if you need to withdraw an application.</p>}
-        </CardContent>
-      </Card>
-    );
+    const offer = app.status === 'offer_received';
+    return <div className="st-stack" key={app.id}>
+      <Chip tone={toneOf(app.status)}>{statusText(app.status)}</Chip>
+      <div className="st-tight">
+        <h2 className="fm-title">{offer ? (app.university_name || 'The university') + ' has offered you a place' : courseName(app)}</h2>
+        <p>{offer ? courseName(app) : app.university_name || 'University'}</p>
+        {place(app) && <p className="fm-help">{place(app)}</p>}
+      </div>
+      {offer && <div className="st-list">
+        {app.intake_term && <Pair label="Starts" value={app.intake_term}/>}
+        <Pair label="Reply by" value={shortDate(app.reply_by) || 'Ask ' + who}/>
+      </div>}
+      {!offer && app.status !== 'withdrawn' && <Steps items={applicationSteps(app, events)} label="Application progress"/>}
+      {!offer && (app.intake_term || app.application_deadline) && <p className="fm-help">{[starts(app), shortDate(app.application_deadline) && 'Apply by ' + shortDate(app.application_deadline)].filter(Boolean).join('. ')}</p>}
+      <p>{offer ? 'Read your offer letter first. ' + Who + ' will explain the conditions and reply to the university with you.' : next?.text || statusInfo(app.status).summary}</p>
+      {['offer_accepted', 'enrolled'].includes(app.status) && <p className="fm-help">Visa tracking is coming soon.</p>}
+      {needed(app)}
+      {talk(app, 'Talk to ' + who, !offer)}
+      {timeline.length > 0 && <details className="st-more"><summary className="st-link">All updates</summary>
+        <ol className="st-list" data-testid="application-timeline">{timeline.map((item) => <li key={item.id} className="st-item"><span className="st-grow st-tight"><span className="st-strong">{item.title}</span>
+          {item.detail && <span className="fm-help">{item.detail}</span>}<span className="fm-help">{[shortDate(item.at), item.actorName].filter(Boolean).join(', ')}</span></span></li>)}</ol></details>}
+    </div>;
   };
 
-  return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-3xl font-bold">My Applications</h1>
-        <p className="mt-1 text-muted-foreground">Your counselor applies for you. You see every step here.</p>
-      </header>
+  if (loadError) return <Screen title="Applications" back={{ to: '/student', label: 'Home' }}><LoadFailure message={loadError} retry={() => void load()}/></Screen>;
+  if (!applications.length) return <Screen title="Applications" sub={Who + ' applies for you. You see every step here.'} back={{ to: '/student', label: 'Home' }}>
+    <Empty title="No applications yet" action={<Link className="st-btn" to="/student/shortlists">Open my list</Link>}>Choose your courses first. When {who} starts an application, it appears here.</Empty></Screen>;
 
-      {loadError ? <Card className="border-destructive/40"><CardContent className="p-4 text-sm text-destructive">{loadError}</CardContent></Card> : null}
-
-      {applications.length === 0 && !loadError ? (
-        <Card className="glass-card">
-          <CardContent className="py-12 text-center">
-            <BookOpen className="mx-auto mb-4 h-16 w-16 text-muted-foreground opacity-50" />
-            <h3 className="mb-2 text-lg font-semibold">No applications yet</h3>
-            <p className="mb-4 text-muted-foreground">When your counselor starts an application for you it appears here, with every step.</p>
-            <div className="flex flex-wrap justify-center gap-2">
-              <Button asChild className="fm-primary"><Link to="/student/shortlists">Go to My Shortlists</Link></Button>
-              <Button asChild variant="outline"><Link to="/student/messages">Message your advisor</Link></Button>
-            </div>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      {open.length > 0 ? (
-        <section className="space-y-4">
-          <h2 className="text-lg font-semibold">In progress ({open.length})</h2>
-          {open.map(renderApplication)}
-        </section>
-      ) : null}
-      {closed.length > 0 ? (
-        <section className="space-y-4">
-          <h2 className="text-lg font-semibold text-muted-foreground">Finished ({closed.length})</h2>
-          {closed.map(renderApplication)}
-        </section>
-      ) : null}
-
-
-    </div>
-  );
+  return <>
+    {/* Phone: one application at a time once opened. Laptop: the list stays beside it. */}
+    <div className={chosen ? 'st-only-wide' : undefined}><Screen title="Applications" sub={Who + ' applies for you. You see every step here.'} back={{ to: '/student', label: 'Home' }}>
+      <div className="st-cols st-cols-pane">
+        <div className="st-list st-only-wide">{sorted.map((app) => <Link key={app.id} className="st-item st-pick" to={link(app)} aria-current={(chosen || sorted[0]).id === app.id || undefined}>
+          <span className="st-grow st-stack" style={{ gap: 6 }}><span className="st-tight"><span className="st-strong">{courseName(app)}</span><span className="fm-help">{app.university_name}</span></span><Chip tone={toneOf(app.status)}>{statusText(app.status)}</Chip></span></Link>)}</div>
+        <div className="st-card st-only-wide">{detail(chosen || sorted[0])}</div>
+        <div className="st-stack st-only-phone">{sorted.map((app) => <article key={app.id} id={'application-' + app.id} className="st-card st-stack">
+          <div className="st-tight"><h2>{courseName(app)}</h2><p>{app.university_name || 'University'}</p><p className="fm-help">{[place(app), starts(app)].filter(Boolean).join('. ')}</p></div>
+          {waiting(app) && app.status !== 'offer_received' ? <Steps items={applicationSteps(app, events)} label="Application progress"/> : <Chip tone={toneOf(app.status)}>{statusText(app.status)}</Chip>}
+          {needed(app)}
+          <Link className={'st-btn' + (app.status === 'offer_received' ? '' : ' st-soft')} to={link(app)}>{app.status === 'offer_received' ? 'See my offer' : 'See details'}</Link>
+        </article>)}</div>
+      </div>
+    </Screen></div>
+    {chosen && <div className="st-only-phone"><section className="st-screen"><Link className="st-link st-back" to="/student/applications"><ChevronLeft size={18} aria-hidden/>Applications</Link>{detail(chosen)}</section></div>}
+  </>;
 }

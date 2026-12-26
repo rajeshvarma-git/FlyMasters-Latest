@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {build} from 'esbuild';
 import {createRequire} from 'node:module';
-import {readFile,readdir} from 'node:fs/promises';
+import {readFile} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
@@ -10,22 +10,22 @@ const {StaticRouter}=createRequire(import.meta.url)('react-router-dom');
 
 // Bundle the same JSX as Vite, without starting a browser or connecting to a backend.
 // Effects do not run under SSR. Seed the post-load state for data-backed screens.
-const screens=['StudentDashboard','UniversityInfoView','StudentCaseChat','StudentNotifications','StudentApplications','StudentProfileForm','StudentDocuments','StudentUniversities','UniversityShortlists'];
-const entry=screens.filter(name=>name!=='StudentCaseChat').map(name=>'export {'+name+'} from "../components/dashboard/student/'+name+'";').join('\n');
+const screens=['StudentDashboard','UniversityInfoView','StudentNotifications','StudentApplications','StudentDocuments','StudentUniversities','UniversityShortlists'];
+const entry=screens.map(name=>'export {'+name+'} from "../components/dashboard/student/'+name+'";').join('\n');
 const result=await build({
   stdin:{resolveDir:fileURLToPath(new URL('.',import.meta.url)),contents:entry+`
-    export {StudentTabs} from './StudentNavigation';
+    export {SummaryContext,journeyStages} from './summary';
+    export {StudentTabs,StudentNavigation} from './StudentNavigation';
     export {default as ReferralLanding} from '../../../shared/ReferralLanding';
     export {BranchChange} from './BranchChange';
-    export {StudentNavigation} from './StudentNavigation';
     export {VerifiedStudentCaseChat,ChatHeading,CallReceipt} from '../components/dashboard/student/StudentCaseChat';
     export {Intake} from './Intake';
-    export {Me,Connectivity,EmailDetails} from './Me';
+    export {Me,Connectivity} from './Me';
+    export {ContactForm,CodeBoxes,planRows,markRows} from './profile';
     export {AdvisorAnswer} from './AdvisorAnswer';
-    export {FileGuidance} from './Review';
     export {default as Auth,DeletionReceipt} from '../pages/Auth';
     export {DeleteAccount} from '../components/StoreInfo';
-    export {default as Code} from '../components/chat/ChatInput';
+    export {default as Composer} from '../components/chat/ChatInput';
     export {LoadFailure} from '../../../shared/ScreenState';
   `},
   bundle:true,write:false,platform:'node',format:'cjs',jsx:'automatic',loader:{'.css':'empty'},
@@ -33,89 +33,99 @@ const result=await build({
   define:{'import.meta.env':'{}'},
   plugins:[{name:'student-fixtures',setup(b){
     b.onResolve({filter:/^@student\/(hooks\/useAuth|integrations\/supabase\/client)$/},()=>({path:'session',namespace:'fixture'}));
-    b.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:"export const useAuth=()=>({user:null,userProfile:{first_name:'Anika'}}); export const supabase={}; export const universityPage=()=>{};"}));
+    b.onLoad({filter:/.*/,namespace:'fixture'},()=>({contents:"export const useAuth=()=>({user:null,userProfile:{first_name:'Anika',last_name:'Rao',phone:'+910000000000'}}); export const supabase={}; export const universityPage=()=>{};"}));
     b.onLoad({filter:/\.tsx$/},async({path})=>{
-      if(!screens.some(name=>path.endsWith(name+'.tsx')))return;
-      const source=await readFile(path,'utf8');
-      return {loader:'tsx',contents:source.replace('[loading, setLoading] = useState(true)','[loading, setLoading] = useState(false)')
-        .replace('useState<Counts | null>(null)', "useState({statuses:[],step:nextStep(null,[],false,true),saved:0,documents:0,applications:0})")
-        .replace('useState<Application[]>([])', "useState<Application[]>([{id:'app1',status:'offer_received',university_name:'Example College',course_name:'Engineering'}])")
-        .replace("{ loading: Boolean(universityId), error: '', data: null }", "{loading:false,error:'',data:{info:{basic:{name:'Example College'},fees:{currency:'USD'},programs:[{name:'Engineering',courses:'Mechanics'}]}}}")
-      };
+      if(!screens.some(name=>path.endsWith(name+'.tsx')) && !path.endsWith('StudentCaseChat.tsx'))return;
+      let source=await readFile(path,'utf8');
+      // Each replacement must still be found. Otherwise a test would quietly check the loading state.
+      const put=(from,to)=>{assert.ok(source.includes(from),path+' has no '+from);source=source.replace(from,to);};
+      if(/\[loading, ?setLoading\]/.test(source))source=source.replace(/(\[loading, ?setLoading\] ?= ?)useState\(true\)/,'$1useState(false)');
+      if(path.endsWith('StudentApplications.tsx'))put('useState<Application[]>([])',"useState<Application[]>([{id:'app1',status:'offer_received',university_name:'Example College',course_name:'Engineering',reply_by:'2099-02-15'},{id:'app2',status:'submitted_to_university',university_name:'Second College',course_name:'Robotics',submitted_at:'2026-12-09'}])");
+      if(path.endsWith('UniversityInfoView.tsx'))put("{ loading: Boolean(universityId), error: '', data: null }","{loading:false,error:'',data:{info:{basic:{name:'Example College'},fees:{currency:'USD'},programs:[{name:'Engineering',courses:'Mechanics'}]}}}");
+      if(path.endsWith('StudentDocuments.tsx')){
+        put('useState<Document[]>([])',"useState<Document[]>([{id:'d1',document_type:'Passport',status:'approved',file_name:'p.pdf',file_path:'',created_at:'2026-12-04'},{id:'d2',document_type:'Transcripts',status:'rejected',admin_comments:'Page 3 is blurred',file_name:'t.pdf',file_path:'',created_at:'2026-12-04'}])");
+        put('useState<DocumentRequest[]>([])',"useState<DocumentRequest[]>(['Passport','Transcripts','Bank statement','Test score'].map((document_type,i)=>({id:'r'+i,document_type,description:'',is_mandatory:true,max_file_size_mb:20,allowed_file_types:['pdf','jpg'],status:'pending'})))");
+      }
+      if(path.endsWith('StudentUniversities.tsx')){
+        put('[ready,setReady]=useState(false)','[ready,setReady]=useState(true)');
+        put('useState<PublicUniversity[]>([])',"useState<PublicUniversity[]>([{ids:['u1'],name:'Example College',city:'Toronto',country:'Canada',programs_total:3,programs:[{id:'c1',name:'MSc Robotics',fee_text:'CAD 28400',ielts:'6.5'}]}])");
+      }
+      if(path.endsWith('UniversityShortlists.tsx')){
+        put('useState<ShortlistRow[]>([])',"useState<ShortlistRow[]>([{id:'s1',source:'counselor',status:'recommended',university_name:'Suggested College',course_name:'Data'}])");
+        put('useState<SavedUniversity[]>([])',"useState<SavedUniversity[]>([{id:'u1',name:'First College',country:'Canada',city:null,website_url:null,course_name:'Robotics'},{id:'u2',name:'Second College',country:'Canada',city:null,website_url:null}])");
+        put('useState<string[]>([]);\n  /** Every saved',"useState<string[]>([]);\n  /** Every saved");
+        put('[order, setOrder] = useState<string[]>([])',"[order, setOrder] = useState<string[]>(['u2','u1'])");
+      }
+      return {loader:'tsx',contents:source};
     });
   }}],
 });
 const mod={exports:{}};
 new Function('module','exports','require',result.outputFiles[0].text)(mod,mod.exports,createRequire(import.meta.url));
-const covered=[];
-function screen(name,component,props,...expected){
-  covered.push(name);
+const summary={step:{title:'Upload Transcripts',detail:'Due Wed 30 Dec',action:'Open documents',to:'/student/documents'},apps:[{id:'a',status:'submitted_to_university'},{id:'b',status:'in_progress'}],
+  choices:2,suggestions:1,toUpload:1,required:3,approved:2,planReady:true,counselor:'Priya Sharma'};
+const draw=(component,props,location='/student')=>renderToStaticMarkup(React.createElement(StaticRouter,{location},
+  React.createElement(mod.exports.SummaryContext.Provider,{value:{summary,failed:false,reload(){},inbox:[{id:'n',title:'Passport approved',created_at:'2026-12-04',is_read:false}]}},React.createElement(mod.exports[component],props))));
+function screen(name,component,props,expected,{location,never=[]}={}){
   test(name,()=>{
-    const html=renderToStaticMarkup(React.createElement(StaticRouter,{location:name==='SignUp'?'/auth?mode=signup':name==='ResetPassword'?'/auth?mode=reset':'/student'},React.createElement(mod.exports[component],props)));
-    if(name==='ResetPassword')assert.doesNotMatch(html,/reset-email|WhatsApp code|Email reset link/);
-    if(component==='UniversityInfoView')assert.doesNotMatch(html,/Tuition:/);
+    const html=draw(component,props,location);
     for(const text of expected)assert.ok(html.includes(text),name+' missing '+text);
+    for(const text of never)assert.ok(!html.includes(text),name+' still shows '+text);
   });
 }
-screen('SignIn','Auth',{},'Sign In','signin-password','Phone, email or student login');
-screen('Otp','Code',{otpMode:true,phoneNumber:'***1234',isLoading:false},'1234','one-time-code','grid-cols-6','Verify code');
-screen('Notifications','StudentNotifications',{},'Updates','No notifications yet');
-screen('Applications','StudentApplications',{},'My Applications','Example College','Your counselor applies for you. You see every step here.');
-screen('Application','StudentApplications',{},'Application progress','Engineering');
-screen('Offer','StudentApplications',{},'You have an offer','Coming soon');
-screen('Main','StudentDashboard',{},'Anika','Do this next','bg-[#0F1B2D]','text-white','fm-action','Recommended for you');
-screen('University','UniversityInfoView',{universityId:'u1'},'Example College','Engineering');
-screen('Program','UniversityInfoView',{universityId:'u1'},'Mechanics');
-screen('Chat','VerifiedStudentCaseChat',{},'Send message','Fly Masters assistant','Your counselor reads this chat');
-screen('EditProfile','StudentProfileForm',{},'Full name (as on passport)','WhatsApp number','Save changes');
-screen('Documents','StudentDocuments',{},'My documents');
-screen('Matches','StudentUniversities',{},'Matches','My list');
-screen('Search','StudentUniversities',{},'Search universities','Filters');
-screen('Waiting','StudentDashboard',{},'Finding your counselor');
-screen('Journey','StudentDashboard',{},'Your journey','Coming soon');
-screen('MyList','UniversityShortlists',{},'My list','Put your favourite first. Your counselor applies in this order.');
-screen('DeleteAccount','DeleteAccount',{expanded:true},'We delete','We keep','Type DELETE','disabled','Cancel');
-screen('DeleteDone','DeletionReceipt',{receipt:'Request received.'},'Deletion requested','Request received.');
-screen('LoadError','LoadFailure',{message:'Unable to load'},'role="alert"','Unable to load','Retry');
-screen('AboutYou','Intake',{field:'home_city'},'Where do you live?');
-screen('Welcome','Intake',{field:'target_degree'},'Your goals','Not sure');
-screen('Studies','Intake',{field:'qualification'},'What have you finished?','Diploma');
-screen('Summary','Intake',{field:'confirm'},'Edit an answer','Confirm my answers');
-screen('ChatCatalogue','AdvisorAnswer',{source:'catalogue',body:'Example College'},'From our university catalogue','Example College');
-screen('DocsLocked','FileGuidance',{enabled:false},'Uploads locked');
-screen('Upload','FileGuidance',{enabled:true},'Ready to upload');
-screen('DocRejected','FileGuidance',{enabled:true,reason:'Missing page'},'Missing page','corrected file');
-screen('Me','Me',{},'Edit profile','Delete my account');
-screen('Offline','Connectivity',{initiallyOffline:true},'Reconnect');
-screen('VerifyEmail','EmailDetails',{email:'student@example.test'},'student@example.test','verification by code is unavailable');
-screen('ReferralLanding','ReferralLanding',{},'Checking your link');
-screen('SignUp','Auth',{},'Create account','signup-password','WhatsApp number');
-screen('ResetPassword','Auth',{},'Forgot password','Checking reset options');
-screen('UniversityDetails','UniversityInfoView',{universityId:'u1'},'Costs &amp; intake','All programmes');
-screen('ConsentList','UniversityShortlists',{},'Review consent');
-screen('CallRequested','CallReceipt',{},'Your call request');
-screen('BranchPicker','BranchChange',{},'Your branch','Ask your counselor to change it');
-screen('SearchAll','StudentNavigation',{unread:0,chats:0},'Search everything','Updates');
-test('Release 1 screen map',async()=>{
-  const names=await readdir(new URL('../../../../docs/design/student-redesign/',import.meta.url));
-  const pending=['CountryGuide','Landing','NotFound','PublicChat','PublicDelete',
-    'PublicInfo','PublicUniversities','ServiceDetail','Travel'];
-  assert.equal(covered.length,39);
-  assert.deepEqual([...covered,...pending,'DesignSystem'].map(name=>name+'.dc.html').sort(),
-    names.filter(n=>n.endsWith('.dc.html')).sort());
-});
+screen('Sign in','Auth',{},['Sign in','signin-password','Phone, email or student login','Forgot password?','Create an account'],{never:['Country calling code']});
+screen('Create account','Auth',{},['Create account','signup-password','WhatsApp number','Country calling code','I have a referral code','as it is on your passport'],{location:'/auth?mode=signup'});
+screen('Forgot password','Auth',{},['Forgot password?','Checking reset options'],{location:'/auth?mode=reset',never:['reset-email']});
+screen('Enter the code','CodeBoxes',{value:'407',onChange(){}},['one-time-code','<span aria-hidden="true">4</span>']);
+screen('Home','StudentDashboard',{},[', Anika','Do this next','Upload Transcripts','Your journey','2 choices, 1 new suggestion','1 to upload','1 waiting, 1 being prepared','Opens after your first offer','Passport approved','1 unread']);
+screen('Courses','StudentUniversities',{},['Courses','My list (2)','MSc Robotics','Example College','CAD 28,400','2 more courses here','Save to my list','Ask Priya'],{never:['Safe','Stretch','Good fit']});
+screen('My list','UniversityShortlists',{},['My list','Favourite first. Your counselor applies in this order.','Priya suggests','Add to my list','No, thanks','Ask Priya to apply','This gives Priya permission to apply for you.']);
+screen('Documents','StudentDocuments',{},['1 of 4 approved','Send again','Page 3 is blurred','Upload again','To upload','Bank statement','Also needed','Approved files are locked. Ask Priya','PDF or photo, up to 20 MB.']);
+screen('Applications','StudentApplications',{},['Applications','Example College','Offer received','See my offer','Waiting for a decision','Sent to the university','9 December']);
+screen('Offer','StudentApplications',{},['Example College has offered you a place','Reply by','15 February 2099','Talk to Priya'],{location:'/student/applications#app1'});
+screen('Updates','StudentNotifications',{},['Updates','No updates yet']);
+screen('Chat','VerifiedStudentCaseChat',{},['Write a message','AI advisor','Your counselor reads this chat','Send a document']);
+screen('Me','Me',{},['Anika Rao','My study plan','Passport and marks','Contact details','My branch','WhatsApp us','Call us','Sign out','Delete my account','/privacy','/terms']);
+screen('Contact details','ContactForm',{profile:{first_name:'Anika',last_name:'Rao',phone:'+910000000000'},state:{user:{email:'student@example.test'},saving:false}},['student@example.test','Offer letters go to this email.','Save changes','We send a code to check a new number.']);
+screen('My branch','BranchChange',{},['My branch','Ask your counselor to change it']);
+screen('Delete my account','DeleteAccount',{expanded:true},['We delete','We keep','Type DELETE','disabled','Cancel']);
+screen('Deletion requested','DeletionReceipt',{receipt:'Request received.'},['Deletion requested','Request received.']);
+screen('University information','UniversityInfoView',{universityId:'u1'},['Example College','Engineering','Mechanics','Costs and dates'],{never:['Tuition:']});
+screen('Offline','Connectivity',{initiallyOffline:true},['Reconnect']);
+screen('Load failure','LoadFailure',{message:'Unable to load'},['role="alert"','Unable to load','Retry']);
+screen('Referral link','ReferralLanding',{},['Checking your link']);
+screen('Call requested','CallReceipt',{},['Your call request']);
 
-for(const [path,label] of Object.entries({documents:'Me',notifications:'Me',applications:'Me',shortlists:'Matches',universities:'Matches',messages:'Chat'})){
-  test(path+' highlights '+label,()=>{
-    const html=renderToStaticMarkup(React.createElement(StaticRouter,{location:'/student/'+path},
-      React.createElement(mod.exports.StudentTabs,{pathname:'/student/'+path,chats:0})));
+for(const [path,label] of Object.entries({'':'Home',documents:'Home',applications:'Home',notifications:'Home',shortlists:'Courses',universities:'Courses',messages:'Chat',profile:'Me'})){
+  test('/student/'+path+' highlights '+label,()=>{
+    const html=draw('StudentTabs',{pathname:'/student/'+path,chats:0});
     assert.equal(html.match(/aria-current="page"/g)?.length,1);
     assert.equal(html.match(/aria-current="page"[^>]*>.*?<span>([^<]+)/)?.[1],label);
   });
 }
+test('The laptop menu marks each page and shows what is waiting',()=>{
+  for(const [path,label] of [['documents','Documents'],['shortlists','My list'],['applications','Applications'],['notifications','Updates']]){
+    const side=draw('StudentNavigation',{unread:4,chats:0},'/student/'+path).split('</aside>')[0];
+    assert.match(side,new RegExp('aria-current="page"[^>]*>(?:(?!</a>).)*'+label));
+  }
+  assert.match(draw('StudentNavigation',{unread:0,chats:0}),/1 new/);
+});
+test('Study plan and passport rows show each answer, and say when one is missing',()=>{
+  const profile={highest_qualification:'B.Tech',bachelors_score:'7.8 CGPA',target_degree:'Masters',course_preferences:'Robotics',interested_countries:['Canada'],preferred_intake:'',study_budget:'',test_scores:[{type:'IELTS',score:'7'},{type:'GRE',score:'310'}],english:'',score:'',date_of_birth:'2004-05-14'};
+  const plan=Object.fromEntries(mod.exports.planRows(profile).map(row=>[row.label,row.value]));
+  assert.deepEqual([plan.Marks,plan.Country,plan['English test'],plan.Start],['7.8 CGPA','Canada','IELTS 7','']);
+  const marks=Object.fromEntries(mod.exports.markRows(profile).map(row=>[row.label,row.value]));
+  assert.deepEqual([marks['Date of birth'],marks['Other tests'],'Masters' in marks],['14 May 2004','GRE 310',false]);
+});
+test('Labels that must stay on one line are set not to break',async()=>{
+  const css=await readFile(new URL('./student.css',import.meta.url),'utf8');
+  assert.match(css,/\.st-chip,\.fm-chip\)\{[^}]*white-space:nowrap/);
+  assert.match(css,/\.fm-tabs a\{[^}]*white-space:nowrap/);
+  assert.doesNotMatch(css,/overflow-wrap:anywhere|word-break:break-all/);
+});
 test('Chat names the assigned counselor',()=>{
   const html=renderToStaticMarkup(React.createElement(mod.exports.ChatHeading,{owner:{role:'counselor',name:'Ananya'}}));
-  assert.match(html,/Ananya.*Your counselor/);
+  assert.match(html,/Ananya[\s\S]*Your counselor/);
 });
 test('Greeting never derives a name from email',async()=>{
   const {studentFirstName}=await import('../components/dashboard/student/studentIdentity.ts');

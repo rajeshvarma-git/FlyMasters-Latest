@@ -1,27 +1,20 @@
-import '../redesign/student.css';
-import {Recovery} from '../redesign/Recovery';
-import {BranchPicker} from '../redesign/BranchChange';
-import { normalizePhone } from "@shared/identity.mjs";
-import { strongPassword } from "@shared/identity.mjs";
-import { useState, useEffect, useRef } from 'react';
-import WhatsAppCodeStep, { type WhatsAppChallenge } from "@shared/components/WhatsAppCodeStep";
+import React, { useState, useEffect, useRef } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { ChevronLeft } from 'lucide-react';
+import { normalizePhone, strongPassword } from '@shared/identity.mjs';
+import { readReferral, clearReferral } from '@shared/ReferralLanding';
+import type { WhatsAppChallenge } from '@shared/components/WhatsAppCodeStep';
 import { useAuth } from '@student/hooks/useAuth';
-import { useNavigate } from 'react-router-dom';
-import { Button } from '@student/components/ui/button';
-import { Input } from '@student/components/ui/input';
-import { Label } from '@student/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@student/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@student/components/ui/tabs';
-import { Alert, AlertDescription } from '@student/components/ui/alert';
-import { GraduationCap, Mail, Lock, User, ArrowLeft } from 'lucide-react';
-import { Link, useLocation } from 'react-router-dom';
 import { getDefaultRoute, resolvePostLoginRedirect, CHAT_PATH } from '@student/lib/auth-utils';
 import { supabase } from '@student/integrations/supabase/client';
-import { readReferral, clearReferral } from '@shared/ReferralLanding';
+import { Access } from '../redesign/Access';
+import { BranchPicker } from '../redesign/BranchChange';
+import { CodeBoxes } from '../redesign/profile';
+import { Recovery } from '../redesign/Recovery';
 
 export function DeletionReceipt({receipt}:{receipt:string}){
-  return <section className="fm-panel my-4" role="status">
-    <h2 className="text-xl">Deletion requested</h2><p>{receipt}</p>
+  return <section className="st-card st-tight" role="status">
+    <h2>Deletion requested</h2><p>{receipt}</p>
   </section>;
 }
 
@@ -58,14 +51,14 @@ const Auth = () => {
       setIsRecoveryMode(true);
     } else if (type === 'signup') {
       // Email confirmation successful
-      setSuccess('Email confirmed successfully! You can now sign in with your credentials.');
+      setSuccess('Your email is confirmed. You can sign in now.');
       // Clear URL parameters
       window.history.replaceState({}, document.title, window.location.pathname);
     }
     
     // Handle authentication errors from email links
     if (error) {
-      setError(errorDescription || 'An error occurred during authentication. Please try again.');
+      setError(errorDescription || 'That link did not work. Please try again.');
       window.history.replaceState({}, document.title, window.location.pathname);
     }
     
@@ -99,17 +92,25 @@ const Auth = () => {
   const [tab,setTab]=useState(mode==='reset'?'reset':mode==='signup'||readReferral()?'signup':'signin');
   const phoneLogin = /^[+0-9 ()-]+$/.test(login.trim());
   const number=normalizePhone(login.trim().startsWith("+") || dial==="+91" ? login : dial+login.trim().replace(/^0/,""));
-  const identityField = <div className="space-y-2">
-    <Label htmlFor="signin-email">{tab==="signup"?"WhatsApp number":"Phone, email or student login"}</Label>
-    <div className="flex gap-2">
-      <select aria-label="Country calling code" className="w-28 rounded-md border bg-background" value={dial} onChange={e=>setDial(e.target.value)}>
+  const [showReferral,setShowReferral]=useState(()=>!!readReferral());
+  const identityField = <div className="st-field">
+    <label htmlFor="signin-email">{tab==="signup"?"WhatsApp number":"Phone, email or student login"}</label>
+    {/* The country code only matters while a phone number is being typed. */}
+    <div className={tab==="signup"||(phoneLogin&&!login.trim().startsWith('+'))?'st-phone':undefined}>
+      {(tab==="signup"||(phoneLogin&&!login.trim().startsWith('+'))) && <select aria-label="Country calling code" value={dial} onChange={e=>setDial(e.target.value)}>
         {["+91","+1","+44","+61","+49","+33","+353","+64","+977","+971","+65","+60","+81","+82","+27","+880","+92","+94","+86"].map(code=><option key={code}>{code}</option>)}
-      </select>
-      <Input id="signin-email" name="login" value={login} onChange={e=>setLogin(e.target.value)} autoComplete="username"
-        placeholder="Mobile or +country code" required/>
+      </select>}
+      <input id="signin-email" name="login" value={login} onChange={e=>setLogin(e.target.value)} autoComplete={tab==="signup"?"tel-national":"username"} inputMode={tab==="signup"?"tel":undefined} autoCapitalize="none" spellCheck={false} required/>
     </div>
-    <small>For any other country, enter the full number starting with +.</small>
+    {tab==="signup" && <small>We send a code to this number once.</small>}
   </div>;
+  // An email typed for sign-in is not a phone number, so it must not follow the student into the WhatsApp box.
+  const show=(next:string)=>{
+    if(next==='signup'&&!phoneLogin)setLogin('');
+    setTab(next);setError(null);setSuccess(null);window.scrollTo(0,0);
+  };
+  const notes=<>{error && <p role="alert" className="st-note" data-tone="danger">{error}</p>}{success && <p role="status" className="st-note" data-tone="success">{success}</p>}</>;
+  const back=<button type="button" className="st-link st-back" onClick={()=>show('signin')}><ChevronLeft size={18} aria-hidden/>Sign in</button>;
 
   const handleSignIn = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -170,7 +171,7 @@ const Auth = () => {
     const lastName = String(formData.get('lastName') || '').trim();
 
     if (!strongPassword(password,email)) {
-      setError('Password must be at least 8 characters, not just digits or your email');
+      setError('Use at least 8 characters, not only numbers and not your email.');
       setIsLoading(false);
       return;
     }
@@ -189,7 +190,7 @@ const Auth = () => {
       } else setError(error.message);
     } else {
       clearReferral();
-      setSuccess('Account created successfully!');
+      setSuccess('Your account is ready.');
     }
     setIsLoading(false);
   };
@@ -205,13 +206,13 @@ const Auth = () => {
     const confirmPassword = formData.get('confirmPassword') as string;
 
     if (newPassword !== confirmPassword) {
-      setError('Passwords do not match');
+      setError('The two passwords are different.');
       setIsLoading(false);
       return;
     }
 
     if (!strongPassword(newPassword)) {
-      setError('Password must be at least 8 characters, not just digits or your email');
+      setError('Use at least 8 characters, not only numbers and not your email.');
       setIsLoading(false);
       return;
     }
@@ -237,309 +238,95 @@ const Auth = () => {
       setError(error.message);
       setIsLoading(false);
     } else {
-      setSuccess('Password updated successfully! Redirecting...');
+      setSuccess('Password changed.');
       // Wait a moment then let the useEffect handle the redirect based on role
       setIsLoading(false);
       setIsRecoveryMode(false);
     }
   };
 
-  // If in recovery mode, show password update form
-  if (isRecoveryMode) {
-    return (
-      <div className="min-h-screen bg-gradient-background flex items-center justify-center p-6">
-        <div className="absolute top-20 left-10 w-20 h-20 rounded-full bg-gradient-primary opacity-20 float-animation" />
-        <div className="absolute bottom-32 right-16 w-16 h-16 rounded-full bg-accent-cyan opacity-30 float-animation" style={{animationDelay: '2s'}} />
-        
-        <div className="w-full max-w-md">
-          <div className="text-center mb-8">
-            <div className="flex items-center justify-center gap-3 mb-4">
-              <div className="w-12 h-12 rounded-full bg-gradient-primary flex items-center justify-center">
-                <GraduationCap className="w-8 h-8 text-white" />
-              </div>
-              <div>
-                <h1 className="font-bold text-xl">Fly AI Pathfinder</h1>
-                <p className="text-sm text-muted-foreground">University Selection</p>
-              </div>
-            </div>
-          </div>
+  if (isRecoveryMode) return <Access><form className="st-form" onSubmit={handleUpdatePassword}>
+    <div className="st-tight"><h1>Choose a new password</h1><p className="fm-help">At least 8 characters, not only numbers.</p></div>
+    <div className="st-field"><label htmlFor="newPassword">New password</label><input id="newPassword" name="newPassword" type="password" autoComplete="new-password" minLength={8} required/></div>
+    <div className="st-field"><label htmlFor="confirmPassword">New password again</label><input id="confirmPassword" name="confirmPassword" type="password" autoComplete="new-password" minLength={8} required/></div>
+    {notes}
+    <div className="st-foot"><button className="st-btn" disabled={isLoading}>{isLoading ? 'Saving…' : 'Save password'}</button></div>
+  </form></Access>;
 
-          <Card className="glass-card border-white/20">
-            <CardHeader className="text-center">
-              <CardTitle className="text-2xl">Set New Password</CardTitle>
-              <CardDescription>
-                Enter your new password below
-              </CardDescription>
-            </CardHeader>
-            
-            <CardContent>
-              <form onSubmit={handleUpdatePassword} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="newPassword">New Password</Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      id="newPassword"
-                      name="newPassword"
-                      type="password"
-                      placeholder="Enter new password"
-                      className="pl-10"
-                      minLength={8}
-                      required
-                    />
-                  </div>
-                </div>
+  if (challenge) return <Access><SignInCode masked={challenge.masked} onBack={() => setChallenge(null)}
+    onVerify={async (code) => {
+      const { error } = await completeMfa(challenge.challengeId, code);
+      if (error) throw new Error((error as any).message || 'That code did not work.');
+    }}
+    onResend={async () => {
+      const { error } = await resendMfa(challenge.challengeId);
+      if (error) throw new Error((error as any).message || 'Could not send a new code.');
+    }}/></Access>;
 
-                <div className="space-y-2">
-                  <Label htmlFor="confirmPassword">Confirm Password</Label>
-                  <div className="relative">
-                    <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                    <Input
-                      id="confirmPassword"
-                      name="confirmPassword"
-                      type="password"
-                      placeholder="Confirm new password"
-                      className="pl-10"
-                      minLength={8}
-                      required
-                    />
-                  </div>
-                </div>
+  if (tab === 'reset') return <Access><div className="st-form">{back}
+    <div className="st-tight"><h1>Forgot password?</h1><p className="fm-help">Choose how to reset it.</p></div><Recovery/></div></Access>;
 
-                {error && (
-                  <Alert variant="destructive">
-                    <AlertDescription>{error}</AlertDescription>
-                  </Alert>
-                )}
-
-                {success && (
-                  <Alert>
-                    <AlertDescription>{success}</AlertDescription>
-                  </Alert>
-                )}
-
-                <Button 
-                  type="submit" 
-                  className="w-full" 
-                  variant="hero"
-                  disabled={isLoading}
-                >
-                  {isLoading ? 'Updating Password...' : 'Update Password'}
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
-        </div>
-      </div>
-    );
+  if (tab === 'signup') {
+    const closed = registrationSettings && !registrationSettings.enabled;
+    return <Access><form className="st-form" onSubmit={handleSignUp}>{back}
+      <div className="st-tight"><h1>Create account</h1><p className="fm-help">Use your name as it is on your passport.</p></div>
+      {closed && <div className="st-note" data-tone="danger"><p>{registrationSettings.message || 'New accounts are closed for now.'}</p>
+        {registrationSettings.admin_contact && <p>{[registrationSettings.admin_contact.phone, registrationSettings.admin_contact.email].filter(Boolean).join(', ')}</p>}</div>}
+      <div className="st-field"><label htmlFor="firstName">First name</label><input id="firstName" name="firstName" autoComplete="given-name" required/></div>
+      <div className="st-field"><label htmlFor="lastName">Last name</label><input id="lastName" name="lastName" autoComplete="family-name" required/></div>
+      {identityField}
+      <div className="st-field"><label htmlFor="signup-email">Email</label><input id="signup-email" name="email" type="email" autoComplete="email" required/><small>Offer letters go to this email.</small></div>
+      <div className="st-field"><label htmlFor="signup-password">Create a password</label><input id="signup-password" name="password" type="password" autoComplete="new-password" minLength={8} required/><small>At least 8 characters, not only numbers.</small></div>
+      <BranchPicker error={branchError} clear={()=>setBranchError('')}/>
+      {showReferral ? <div className="st-field"><label htmlFor="signup-referral">Referral code</label>
+        <input id="signup-referral" name="referralCode" autoComplete="off" autoCapitalize="characters" placeholder="For example RAJE-7K2M" value={referralCode} onChange={(e) => setReferralCode(e.target.value.toUpperCase())}/>
+        {referrerName && <p className="fm-help">Referred by <strong>{referrerName}</strong></p>}
+        {referralBad && <p className="st-note" data-tone="danger">We do not know that code. Check it, or clear it to continue.</p>}</div>
+        : <button type="button" className="st-link" style={{alignSelf:'flex-start'}} onClick={()=>setShowReferral(true)}>I have a referral code</button>}
+      {notes}
+      <div className="st-foot"><button className="st-btn" disabled={isLoading || !!closed}>{isLoading ? 'Creating your account…' : 'Create my account'}</button><Agree/></div>
+    </form></Access>;
   }
 
-  if (challenge) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 py-8">
-        <div className="w-full max-w-md rounded-2xl bg-white p-8 shadow">
-          <WhatsAppCodeStep
-            masked={challenge.masked}
-            onVerify={async (code) => {
-              const { error } = await completeMfa(challenge.challengeId, code);
-              if (error) throw new Error((error as any).message || 'That code did not work.');
-            }}
-            onResend={async () => {
-              const { error } = await resendMfa(challenge.challengeId);
-              if (error) throw new Error((error as any).message || 'Could not send a new code.');
-            }}
-            onBack={() => setChallenge(null)}
-          />
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="fm fm-access">
-      <div>
-        <Link to="/" aria-label="Fly Masters home"><span className="fm-logo">FM</span></Link>
-        {receipt && <DeletionReceipt receipt={receipt}/>}
-        <h1>{tab==='signup'?'Create account':tab==='reset'?'Forgot password?':'Sign in'}</h1>
-        <p className="text-muted-foreground">{tab==='signup'?'Verify your WhatsApp number once after creating your account.':tab==='reset'?'Choose how to reset your password.':'Use your WhatsApp number or email and password.'}</p>
-            <Tabs value={tab} onValueChange={value=>{setTab(value);setError(null);}} className="w-full">
-              <TabsList className="grid h-auto w-full grid-cols-[1fr_1fr_auto]">
-                <TabsTrigger value="signin">Sign In</TabsTrigger>
-                <TabsTrigger value="signup">Sign Up</TabsTrigger>
-                <TabsTrigger value="reset">Forgot password</TabsTrigger>
-              </TabsList>
-              
-              <TabsContent value="signin" className="space-y-4">
-                <form onSubmit={handleSignIn} className="space-y-4">
-                  {identityField}
-                  <button type="button" className="text-sm text-primary" onClick={()=>{setTab("signup");setError(null);}}>New student? Continue with this number</button>
-                  <div className="space-y-2">
-                    <Label htmlFor="signin-password">Password</Label>
-                    <div className="relative">
-                      <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="signin-password"
-                        name="password"
-                        type="password"
-                        placeholder="Enter your password"
-                        className="pl-10"
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  {error && (
-                    <Alert variant="destructive">
-                      <AlertDescription>{error}</AlertDescription>
-                    </Alert>
-                  )}
-
-                  <Button 
-                    type="submit" 
-                    className="w-full" 
-                    variant="hero"
-                    disabled={isLoading}
-                  >
-                    {isLoading ? 'Signing In...' : 'Sign In'}
-                  </Button>
-                </form>
-              </TabsContent>
-              
-              <TabsContent value="signup" className="space-y-4">
-                {registrationSettings && !registrationSettings.enabled && (
-                  <Alert variant="destructive">
-                    <AlertDescription>
-                      <div className="space-y-2">
-                        <p>{registrationSettings.message}</p>
-                        {registrationSettings.admin_contact && (
-                          <div className="text-sm mt-2">
-                            <p className="font-semibold">Contact Admin:</p>
-                            <p>📞 Phone: {registrationSettings.admin_contact.phone}</p>
-                            <p>💬 WhatsApp: {registrationSettings.admin_contact.whatsapp}</p>
-                            <p>✉️ Email: {registrationSettings.admin_contact.email}</p>
-                          </div>
-                        )}
-                      </div>
-                    </AlertDescription>
-                  </Alert>
-                )}
-
-                <form onSubmit={handleSignUp} className="space-y-4">
-                  <h2 className="text-xl">Tell us about you</h2>
-                  <p className="text-sm">Use your name as it appears on your passport.</p>
-                  {identityField}
-                  <BranchPicker error={branchError} clear={()=>setBranchError('')}/>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div className="space-y-2">
-                      <Label htmlFor="firstName">First Name</Label>
-                      <div className="relative">
-                        <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                        <Input
-                          id="firstName"
-                          name="firstName"
-                          type="text"
-                          placeholder="John"
-                          className="pl-10"
-                          required
-                        />
-                      </div>
-                    </div>
-                    
-                    <div className="space-y-2">
-                      <Label htmlFor="lastName">Last Name</Label>
-                      <Input
-                        id="lastName"
-                        name="lastName"
-                        type="text"
-                        placeholder="Doe"
-                        required
-                      />
-                    </div>
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-email">Email</Label>
-                    <div className="relative">
-                      <Mail className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="signup-email"
-                        name="email"
-                        type="email"
-                        placeholder="Enter your email"
-                        className="pl-10"
-                        required
-                      />
-                    </div>
-                  </div>
-                  
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-password">Password</Label>
-                    <div className="relative">
-                      <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        id="signup-password"
-                        name="password"
-                        type="password"
-                        placeholder="Create a password"
-                        className="pl-10"
-                        minLength={8}
-                        required
-                      />
-                    </div>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label htmlFor="signup-referral">Agent / partner referral code (optional)</Label>
-                    <Input
-                      id="signup-referral"
-                      name="referralCode"
-                      type="text"
-                      placeholder="e.g. RAJE-7K2M"
-                      value={referralCode}
-                      onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
-                      autoComplete="off"
-                    />
-                    {referrerName && (
-                      <p className="text-xs text-green-700">Referred by <strong>{referrerName}</strong></p>
-                    )}
-                    {referralBad && (
-                      <p className="text-xs text-amber-700">We don't recognise that code. Check it, or clear it to continue without one.</p>
-                    )}
-                  </div>
-
-                  {error && (
-                    <Alert variant="destructive">
-                      <AlertDescription>{error}</AlertDescription>
-                    </Alert>
-                  )}
-
-                  {success && (
-                    <Alert>
-                      <AlertDescription>{success}</AlertDescription>
-                    </Alert>
-                  )}
-
-                  <Button 
-                    type="submit" 
-                    className="w-full" 
-                    variant="hero"
-                    disabled={isLoading}
-                  >
-                    {isLoading ? 'Creating Account...' : 'Sign Up'}
-                  </Button>
-                </form>
-              </TabsContent>
-
-              <TabsContent value="reset" className="space-y-4">
-                <Recovery/>
-              </TabsContent>
-            </Tabs>
-        <p className="text-center text-sm text-muted-foreground mt-6">
-          By continuing, you agree to our <Link to="/terms">Terms</Link> and <Link to="/privacy">Privacy Policy</Link>.
-        </p>
-      </div>
-    </div>
-  );
+  return <Access><form className="st-form" onSubmit={handleSignIn}>
+    {receipt && <DeletionReceipt receipt={receipt}/>}
+    <h1>Sign in</h1>
+    {identityField}
+    <div className="st-field"><label htmlFor="signin-password">Password</label><input id="signin-password" name="password" type="password" autoComplete="current-password" required/></div>
+    {notes}
+    <button className="st-btn" disabled={isLoading}>{isLoading ? 'Signing in…' : 'Sign in'}</button>
+    <button type="button" className="st-link" style={{alignSelf:'center'}} onClick={()=>show('reset')}>Forgot password?</button>
+    <div className="st-foot"><p className="fm-help" style={{textAlign:'center'}}>New to Fly Masters?</p>
+      <button type="button" className="st-btn st-soft" onClick={()=>show('signup')}>Create an account</button><Agree/></div>
+  </form></Access>;
 };
+
+const Agree = () => <p className="fm-help" style={{textAlign:'center'}}>By continuing, you agree to our <Link to="/terms">Terms</Link> and <Link to="/privacy">Privacy Policy</Link>.</p>;
+
+/** The second step of sign-in for an account that asks for a WhatsApp code. */
+function SignInCode({ masked, onVerify, onResend, onBack }: { masked: string; onVerify: (code: string) => Promise<void>; onResend: () => Promise<void>; onBack: () => void }) {
+  const [code, setCode] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const [wait, setWait] = useState(30);
+  useEffect(() => {
+    if (wait <= 0) return;
+    const timer = setTimeout(() => setWait((left) => left - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [wait]);
+  const run = async (action: () => Promise<void>) => {
+    setBusy(true); setMessage('');
+    try { await action(); } catch (problem: any) { setMessage(problem?.message || 'Please try again.'); setCode(''); } finally { setBusy(false); }
+  };
+  return <form className="st-form" onSubmit={(event) => { event.preventDefault(); if (code.length === 6) void run(() => onVerify(code)); }}>
+    <button type="button" className="st-link st-back" onClick={onBack}><ChevronLeft size={18} aria-hidden/>Back</button>
+    <div className="st-tight"><h1>Enter the code</h1><p className="fm-help">Sent on WhatsApp to {masked}</p></div>
+    <CodeBoxes value={code} onChange={setCode} label="Six-digit WhatsApp code" disabled={busy}/>
+    {message && <p role="alert" className="st-note" data-tone="danger">{message}</p>}
+    {wait > 0 ? <p className="fm-help">You can ask for a new code in 0:{String(wait).padStart(2, '0')}.</p>
+      : <button type="button" className="st-link" style={{alignSelf:'flex-start'}} disabled={busy} onClick={() => void run(async () => { await onResend(); setWait(30); setCode(''); })}>Send a new code</button>}
+    <div className="st-foot"><button className="st-btn" disabled={busy || code.length !== 6}>{busy ? 'Checking…' : 'Continue'}</button></div>
+  </form>;
+}
 
 export default Auth;

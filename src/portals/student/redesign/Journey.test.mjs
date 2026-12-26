@@ -2,23 +2,29 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import React from 'react';
 import {renderToStaticMarkup as render} from 'react-dom/server';
+import {MemoryRouter} from 'react-router-dom';
 import {ActionCard,Journey,nextStep} from './Journey.tsx';
+const card=step=>render(React.createElement(MemoryRouter,null,React.createElement(ActionCard,{step})));
 const docs=(enabled,status='pending')=>({checklists:[{items:[{document_type:'Passport',upload_allowed:enabled,is_required:true,status,rejection_reason:'Cut off'}]}]});
 for(const [label,args,match] of [
  ['Waiting',[null,[],false,true],/Finding your counselor/],
- ['Home',[docs(false),[],false],/Build your shortlist/],
- ['Consent',[docs(true),[],true],/Review your shortlist/],
+ ['Home',[docs(false),[],false],/Save your first courses/],
+ ['Consent',[docs(true),[],true],/Check your list/],
  ['Upload',[docs(true),[],false],/Passport/],
  ['Needs a fix',[docs(true,'resubmit'),[],false],/Cut off/],
  ['Application',[null,['submitted'],false],/Track your applications/],
  ['Offer',[null,['offer_accepted'],false],/Offer accepted/]
-])test(label,()=>assert.match(render(React.createElement(ActionCard,{step:nextStep(...args)})),match));
+])test(label,()=>assert.match(card(nextStep(...args)),match));
 test('A received offer takes priority over outstanding shortlist consent',()=>{
   assert.equal(nextStep(null,['offer_received'],true).to,'/student/applications');
 });
-test('Journey retains all stages including unavailable visa',()=>{
- const html=render(React.createElement(Journey,{statuses:['offer_received']}));
- assert.match(html,/Step 4 of 5/);assert.match(html,/Coming soon/);
+test('The journey shows five parts with their state in words',()=>{
+ const stages=['Profile','My list','Documents','Applications','Offer and visa'].map((title,i)=>({title,sub:'',state:i<2?'done':i===2?'now':'next',to:i<4?'/student':undefined}));
+ const html=render(React.createElement(MemoryRouter,null,React.createElement(Journey,{stages})));
+ assert.equal(html.match(/<li/g).length,5);
+ assert.equal(html.match(/aria-label="Done"/g).length,2);
+ assert.equal(html.match(/aria-current="step"/g).length,1);
+ assert.equal(html.match(/<a /g).length,4);
 });
 
 test('One task only: late or returned, then soonest date, then undated',()=>{
@@ -32,7 +38,7 @@ test('One task only: late or returned, then soonest date, then undated',()=>{
   assert.doesNotMatch(JSON.stringify(task()),/English|Passport|Transcript/);
   items.pop();
   items.push(item('Photo',null,'resubmit'));
-  assert.equal(task().title,'Re-upload Photo');
+  assert.equal(task().title,'Send again: Photo');
   assert.equal(task().detail,'Cut off');
   items.at(-1).rejection_reason='QA line\n'.repeat(30);
   assert.ok(task().detail.length<=80);
@@ -63,6 +69,5 @@ test('An accepted offer cannot complete another open application',()=>{
   for(const status of ['draft','in_progress','waitlisted','submitted_to_university','offer_received']){
     const statuses=['offer_accepted',status];
     assert.doesNotMatch(nextStep(null,statuses,false).detail,/completed/);
-    assert.doesNotMatch(render(React.createElement(Journey,{statuses})),/Offer ✓/);
   }
 });
