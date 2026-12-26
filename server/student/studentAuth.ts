@@ -390,7 +390,7 @@ export async function requestPasswordReset(emailInput: string, fallbackHost?: st
   }
   if (!isEmailConfigured()) {
     return {
-      error: "Password reset by email isn't available yet. Message Fly Masters on WhatsApp at +91 90104 25365 and we'll reset it for you.",
+      error: "Password reset by email isn't available yet. Message Fly Masters on WhatsApp at +91 95021 27788 and we'll reset it for you.",
       status: 503,
     };
   }

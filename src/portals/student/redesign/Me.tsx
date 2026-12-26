@@ -2,7 +2,7 @@ import React from 'react';
 import {Link} from 'react-router-dom';
 import {ChevronLeft} from 'lucide-react';
 import {useAuth} from '@student/hooks/useAuth';
-import {whatsappLink} from '@student/lib/contact';
+import { whatsappLink, PHONE_LINK } from '@student/lib/contact';
 import {studentDisplayName,studentInitials} from '../components/dashboard/student/studentIdentity';
 import {useBranchName} from './BranchChange';
 import {ProfileRows,planRows,useProfile} from './profile';
@@ -34,7 +34,7 @@ export function Me(){
         <h2>Talk to Fly Masters</h2>
         <div className="st-two">
           <a className="st-btn st-soft" href={whatsappLink('Hi, I need help with my study abroad application.')}>WhatsApp</a>
-          <a className="st-btn st-soft" href="tel:+919259597979">Call</a>
+          <a className="st-btn st-soft" href={PHONE_LINK}>Call</a>
         </div>
       </div>
     </div>

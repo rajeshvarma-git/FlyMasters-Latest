@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { WHATSAPP_DISPLAY, whatsappLink } from '@student/lib/contact';
+import { WHATSAPP_DISPLAY, whatsappLink, PHONE_LINK } from '@student/lib/contact';
 import { Card, CardContent } from '@student/components/ui/card';
 import { Button } from '@student/components/ui/button';
 import { ArrowRight, Sparkles, MessageCircle, Phone } from 'lucide-react';
@@ -123,7 +123,7 @@ const CTASection: React.FC<CTASectionProps> = ({
                     className={`group ${variant === 'gradient' ? 'border-white/30 text-white hover:bg-white/20' : ''}`}
                     asChild
                   >
-                    <a href="tel:+919010425365" className="flex items-center gap-2">
+                    <a href={PHONE_LINK} className="flex items-center gap-2">
                       <Phone className="w-4 h-4" />
                       Call Now
                     </a>

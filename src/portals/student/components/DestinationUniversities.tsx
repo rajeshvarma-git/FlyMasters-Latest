@@ -1,3 +1,4 @@
+import { PHONE_DISPLAY, PHONE_LINK } from '@student/lib/contact';
 import { Link } from 'react-router-dom';
 import { Phone, Star } from 'lucide-react';
 import { Button } from '@student/components/ui/button';
@@ -30,10 +31,10 @@ export function DestinationUniversities({ destination }: { destination: Destinat
                 Get Personalized Guidance
               </Button>
             </Link>
-            <a href="tel:+919010425365">
+            <a href={PHONE_LINK}>
               <Button size="lg" variant="outline" className="gap-2">
                 <Phone className="w-5 h-5" />
-                Call: +91 90104 25365
+                Call: {PHONE_DISPLAY}
               </Button>
             </a>
           </div>

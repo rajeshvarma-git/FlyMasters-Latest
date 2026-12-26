@@ -1,3 +1,4 @@
+import { PHONE_DISPLAY, PHONE_LINK } from '@student/lib/contact';
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
 import Header from '@student/components/Header';
@@ -405,7 +406,7 @@ const Universities: React.FC = () => {
               </p>
               <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <ChatButton />
-                <Button asChild variant="outline" size="lg" className="bg-white text-primary hover:bg-white/90"><a href="tel:+919010425365">📞 Call +91 90104 25365</a></Button>
+                <Button asChild variant="outline" size="lg" className="bg-white text-primary hover:bg-white/90"><a href={PHONE_LINK}>📞 Call {PHONE_DISPLAY}</a></Button>
               </div>
             </div>
           </Card>

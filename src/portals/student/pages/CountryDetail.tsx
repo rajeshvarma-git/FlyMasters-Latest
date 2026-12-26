@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {PublicVideo} from '@student/public/PublicVideo';
 import {publicImage} from '@shared/publicMedia';
-import { WHATSAPP_DISPLAY, whatsappLink } from '@student/lib/contact';
+import { WHATSAPP_DISPLAY, whatsappLink, PHONE_DISPLAY, PHONE_LINK } from '@student/lib/contact';
 import { useParams, Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Helmet } from 'react-helmet-async';
@@ -187,10 +187,10 @@ export default function CountryDetail() {
                     Get Personalized Guidance
                   </Button>
                 </Link>
-                <a href="tel:+919010425365">
+                <a href={PHONE_LINK}>
                   <Button size="lg" variant="outline" className="gap-2">
                     <Phone className="w-5 h-5" />
-                    Call: +91 90104 25365
+                    Call: {PHONE_DISPLAY}
                   </Button>
                 </a>
               </div>
@@ -563,7 +563,7 @@ export default function CountryDetail() {
                     <ArrowRight className="w-5 h-5 ml-2" />
                   </Button>
                 </Link>
-                <a href="tel:+919010425365">
+                <a href={PHONE_LINK}>
                   <Button size="lg" variant="outline" className="border-white text-white hover:bg-white/10">
                     <Phone className="w-5 h-5 mr-2" />
                     Call Now
