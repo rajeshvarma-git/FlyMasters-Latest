@@ -19,6 +19,7 @@ import { Card } from "@counselor/components/ui/Card";
 import { Input, Label, Select, Textarea } from "@counselor/components/ui/Field";
 import { api } from "@counselor/lib/api";
 import { showAlert } from "@shared/dialogs";
+import { leaveProblem } from "@shared/leaveWords";
 
 export function CounselorProfile() {
   const { user, updateProfile } = useAuth();
@@ -245,6 +246,8 @@ export function LeavePage() {
     const data = new FormData(e.currentTarget);
     const from = String(data.get("from"));
     const to = String(data.get("to"));
+    const problem = leaveProblem(from, to);
+    if (problem) return void showAlert(problem);
     const days = Math.ceil((new Date(to).getTime() - new Date(from).getTime()) / 86400000) + 1;
     addLeave({
       counselor_id: user.id,

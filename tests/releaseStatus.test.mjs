@@ -17,7 +17,7 @@ test("each portal screen is classified including nested student and legacy scree
     for(const [,path] of read(file).matchAll(/<Route\s+path="([^"]+)"/g)){
       if(path==="*" || path.endsWith("/*") && file==="student/App.tsx") continue;
       const route=prefix+"/"+path.replace(/^\//,"").replace(/\/\*$/,"");
-      assert.ok(registry.some(f=>f.portals.includes(route==="/controls"?"super_admin":portal)&&f.route===route),portal+route);
+      assert.ok(registry.some(f=>f.portals.includes(["/controls","/statuses","/checklist-builder"].includes(route)?"super_admin":portal)&&f.route===route),portal+route);
     }
   }
   for(const p of ["admin","counselor","telecaller","partner","student"]) check(p,p+"/App.tsx");

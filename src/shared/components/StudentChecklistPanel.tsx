@@ -141,7 +141,7 @@ export default function StudentChecklistPanel({
 
       {!readOnly && (
         <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-card">
-          <div className="flex-1">
+          <div className="min-w-0 grow basis-full sm:basis-0">
             <label className="mb-1.5 block text-sm font-medium text-slate-700">Activate a country checklist</label>
             <select
               disabled={!available.length}

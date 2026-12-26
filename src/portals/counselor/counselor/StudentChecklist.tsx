@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { ClipboardCheck } from "lucide-react";
 import { api } from "@counselor/lib/api";
 import StudentChecklistPanel from "@shared/components/StudentChecklistPanel";
@@ -50,7 +50,11 @@ export default function StudentChecklist() {
       </select>
 
       {selected
-        ? <StudentChecklistPanel studentId={selected} fetchJson={api} />
+        ? <>
+            {/* The checklist and the upload switch are two steps on two pages. Say where the second one is. */}
+            <p className="rounded-xl bg-sky-50 p-3 text-sm text-slate-700">After you activate a checklist, the student can upload only when uploads are open. Open the student in <Link to="/students" className="font-medium text-sky-700 underline">My Students</Link> and press Enable uploads.</p>
+            <StudentChecklistPanel studentId={selected} fetchJson={api} />
+          </>
         : <p className="text-sm text-slate-500">Pick a student to see and update their checklist.</p>}
     </div>
   );

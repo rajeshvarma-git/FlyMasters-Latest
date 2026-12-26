@@ -14,7 +14,7 @@
 
 | Item | State |
 |---|---|
-| Live version | `86053d0` (#91), checked 26 Dec |
+| Live version | `a397669` (#114), checked 26 Dec |
 | Launch | **On hold.** No date, the client is not available |
 | Backup | **None verified.** Railway shows no backups on the current plan (BUG-145) |
 | Database | 3.8 GB of 4.7 GB, 76% |
@@ -40,7 +40,7 @@
 
 ## 3. Pull requests
 
-The pull request that carries this page: the new student Home and smoother phone screens.
+The pull request that carries this page: staff round 2 (staff layout, own dialog, public home page and the faults found in the two-branch retest).
 
 Merged since 23 Dec:
 
@@ -82,6 +82,8 @@ Merged since 23 Dec:
 | #104 to #107 | aa352a5 | AI suggestions, branch privacy tests, password reset tests, workbook packages |
 | #109 to #112 | 0364f21 | Duplicate and country scripts, faster pages, build tools |
 | #113 | b844996 | Student phone: search, updates and me at the top |
+| #115 | 78aabf0 | New student Home, smoother phone screens |
+| #114 | a397669 | Database connections ready before the site takes visitors |
 
 Earlier work: [tracker to 25 Dec](../archive/2026-12-delivery/master-tracker-to-2026-12-25.md) and [history](history.md).
 

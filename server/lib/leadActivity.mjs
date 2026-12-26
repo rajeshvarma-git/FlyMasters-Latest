@@ -83,12 +83,13 @@ export async function timeline(req,res){
       ORDER BY occurred_at DESC,id DESC`,[row.id,live,id])).rows;
     await nameBranches(events);
     if(!live&&!events.length)return deny();
-    const chat=(await pool.query(threads,[[row.id]])).rows.map(({id,sender_role,message,created_at})=>({id,sender_role,message,created_at}));
+    // After handover the student belongs to the counselor. A former owner keeps only their own activity.
+    const chat=!live?[]:(await pool.query(threads,[[row.id]])).rows.map(({id,sender_role,message,created_at})=>({id,sender_role,message,created_at}));
     res.set?.("Cache-Control","private, no-store");
     return res.json({events,chat,former:!live,profile:{
       name:[lead.first_name,lead.last_name].filter(Boolean).join(" ")||"Student",
-      stage:lead.lead_status,degree:lead.preferences?.target_degree,field:lead.field_of_interest,
-      countries:Array.isArray(lead.preferred_countries)?lead.preferred_countries:[]
+      stage:lead.lead_status,...(live&&{degree:lead.preferences?.target_degree,field:lead.field_of_interest,
+      countries:Array.isArray(lead.preferred_countries)?lead.preferred_countries:[]})
     }});
   }catch(error){return fail(res,500,"load",error);}
 }

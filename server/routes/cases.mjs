@@ -141,6 +141,9 @@ export function validateStep(key, value) {
   if (!t) return { error: "Please enter an answer before continuing." };
   if (/^not sure$/i.test(t)) return {value:t};
   if (key==="completion_year" && !/^(19|20)\d{2}$/.test(t)) return {error:"Enter a four-digit year or Not sure."};
+  // A named test, a score, or a plain "none yet". Anything else is an answer to another question.
+  if (key==="english_test" && !/\d|\b(ielts|toefl|pte|duolingo|det|cambridge|cefr|oet|gre|gmat|medium|moi|english|test|exam|not|no|none|nil|never|yet|pending|planning|other)\b/i.test(t))
+    return {error:"Enter the test and your score, for example IELTS 7. You can also say Not taken."};
   if (key==="home_city" && (t.length<2 || t.length>100)) return {error:"Enter your city or Not sure."};
   if (["country","target_degree","field"].includes(key) && /^other: *.+/i.test(t))
     return {value:t};
@@ -540,7 +543,7 @@ export function knownProfile(profile, lead) {
     .map(destinations).find(list => list.length);
   return {
     guided:profile?.student_self_signup===true,
-    home_city:profile?.home_city || prefs.home_city || "",
+    home_city:profile?.home_city || prefs.home_city || lead?.home_city || "",
     completion_year:profile?.completion_year || prefs.completion_year || "",
     english_test:profile?.english_test || prefs.english_test || "",
     country: profile?.study_country_answer || countries?.join(", ") || prefs.study_country_answer || "",
@@ -1349,7 +1352,8 @@ async function processWhatsAppInbound({ phone: rawPhone, contactName, body, sour
   if (thread.intake_complete && isCallRequest(text)) {
     await acknowledgeCall(thread, lead, owner, inbound);
   } else {
-    void notifyStaffOfChat(thread, lead, text, inbound.id);
+    // Answers to the first questions are not messages to the counselor.
+    if (owner.role !== "ai" || looksLikeQuestion(text)) void notifyStaffOfChat(thread, lead, text, inbound.id);
     if (!fresh || owner.role !== "ai") await handleStudentMessage(thread, userId || null, lead, owner, text);
   }
 
@@ -2428,8 +2432,13 @@ router.post("/api/case/me/messages", anySession, requireStudent, advisorTurn(asy
     if (conversation.intake_complete && isCallRequest(text)) {
       await acknowledgeCall(conversation, lead, owner, message);
     } else {
-      void notifyStaffOfChat(conversation, lead, text, message.id);
+      // The first questions are asked by the AI even when a counselor is already assigned. The counselor
+      // hears once, when the student confirms the answers, not once for every answer.
+      const guided = owner.role === "ai", confirmedBefore = Boolean(confirmedIntake(conversation));
+      if (!guided || looksLikeQuestion(text)) void notifyStaffOfChat(conversation, lead, text, message.id);
       await handleStudentMessage(conversation, req.user.id, lead, owner, text);
+      if (guided && !confirmedBefore && confirmedIntake(conversation))
+        void notifyStaffOfChat(conversation, lead, "Finished the first questions. Open the student to see the answers.", message.id);
     }
     await patchConversation(conversation, { student_last_read_at: new Date().toISOString() });
     const newMessages = await ensureReply(conversation, owner, before);

@@ -244,7 +244,7 @@ export default function MyStudents() {
                         <FileText className="h-3 w-3" />{countWord(docs, "document")}
                       </span>
                       <span className="inline-flex items-center gap-1 whitespace-nowrap rounded-full bg-slate-100 px-2.5 py-1">
-                        <Target className="h-3 w-3" />{lists} shortlists
+                        <Target className="h-3 w-3" />{countWord(lists, "shortlist")}
                       </span>
                     </div>
                   </div>

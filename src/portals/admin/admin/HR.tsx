@@ -1,4 +1,5 @@
 import { FormEvent, useState } from "react";
+import { countDays } from "@shared/leaveWords";
 import { useSearchParams } from "react-router-dom";
 import { hrTab } from "@admin/admin/adminMenu";
 import { Wallet } from "lucide-react";
@@ -81,13 +82,14 @@ export default function HR() {
 
       {tab === "leave" && (
         <div className="grid gap-3">
-          <Textarea placeholder="Optional comment to the employee" value={comments} onChange={(e) => setComments(e.target.value)} />
+          <label className="text-sm text-slate-600" htmlFor="leave-comment">Comment to send with your decision (optional)</label>
+          <Textarea id="leave-comment" placeholder="Optional comment to the employee" value={comments} onChange={(e) => setComments(e.target.value)} />
           {store.leave.map((row) => (
             <Card key={row.id} className="p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
                   <p className="font-semibold">{staffName(people, row.counselor_id)}</p>
-                  <p className="text-sm text-slate-500">{row.leave_type} · {row.start_date} to {row.end_date} · {row.total_days} days</p>
+                  <p className="text-sm text-slate-500">{row.leave_type} · {row.start_date} to {row.end_date} · {countDays(row.total_days)}</p>
                   {row.reason && <p className="mt-2 text-sm">{row.reason}</p>}
                 </div>
                 <div className="flex items-center gap-2">
@@ -113,10 +115,10 @@ export default function HR() {
               <div>
                 <p className="font-medium">{staffName(people, row.counselor_id)}</p>
                 <p className="text-sm text-slate-500">
-                  {row.date} · in {row.clock_in || "—"} · out {row.clock_out || "—"} · {row.total_hours == null ? "—" : `${Number(row.total_hours).toFixed(2)} hrs`}
+                  {String(row.date).slice(0, 10)} · in {row.clock_in || "—"} · out {row.clock_out || "—"} · {row.total_hours == null ? "—" : `${Number(row.total_hours).toFixed(2)} hrs`}
                 </p>
               </div>
-              <Badge value={row.clock_out ? "approved" : row.clock_in ? "assigned" : "pending"} />
+              <Badge value={row.clock_out ? "approved" : row.clock_in ? "assigned" : "pending"}>{row.clock_out ? "Clocked out" : row.clock_in ? "On shift" : "Not clocked in"}</Badge>
             </Card>
           ))}
           {store.attendance.length === 0 && <Card className="p-8 text-center text-sm text-slate-500">No attendance records.</Card>}
