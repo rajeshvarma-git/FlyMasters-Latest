@@ -5,6 +5,7 @@ import { useAuth } from "@admin/context/AuthContext";
 import { Button } from "@admin/components/ui/Button";
 import { Card } from "@admin/components/ui/Card";
 import { Input, Label, Select, Textarea } from "@admin/components/ui/Field";
+import { askConfirm } from "@shared/dialogs";
 
 /**
  * FAQs and policies take priority over general study guidance.
@@ -92,7 +93,7 @@ export default function KnowledgeBase() {
   };
 
   const remove = async (a: Article) => {
-    if (!window.confirm(`Delete "${a.title}"? The AI will stop using it.`)) return;
+    if (!(await askConfirm(`Delete "${a.title}"? The AI will stop using it.`))) return;
     await api(`/knowledge/${a.id}`, { method: "DELETE" }).catch((e) => setError(e.message));
     await load();
   };

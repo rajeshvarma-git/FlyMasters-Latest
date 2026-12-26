@@ -169,7 +169,7 @@ export default function LeadWorkspace() {
               )}
             </div>
           </div>
-          <div className="flex shrink-0 gap-2">
+          <div className="flex min-w-0 flex-wrap gap-2">
             {canWhatsApp && (
               <Link to={`/whatsapp?lead=${lead.id}`}>
                 <Button variant="secondary">
@@ -239,7 +239,8 @@ export default function LeadWorkspace() {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <Label>Set status</Label>
-                  <Select name="lead_status" defaultValue={lead.lead_status || "warm"}>
+                  {/* A new key when the status changes, so clearing the form after a call never puts the old status back. */}
+                  <Select key={"status:"+(lead.lead_status || "warm")} name="lead_status" defaultValue={lead.lead_status || "warm"}>
                     <option value="hot">Hot — ready to convert</option>
                     <option value="warm">Warm — still deciding</option>
                     <option value="cold">Cold — not now</option>

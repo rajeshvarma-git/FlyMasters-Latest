@@ -233,8 +233,8 @@ export default function TeamStatus() {
                 <div className="flex min-w-0 items-center gap-3">
                   <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${meta.dot}`} />
                   <div className="min-w-0">
-                    <p className="truncate font-semibold">{employee.name}</p>
-                    <p className="truncate text-xs text-slate-500">{employee.roleLabel} · {branchText(employee)}</p>
+                    <p className="break-words font-semibold">{employee.name}</p>
+                    <p className="break-words text-xs text-slate-500">{employee.roleLabel} · {branchText(employee)}</p>
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center justify-end gap-2">
@@ -256,7 +256,7 @@ export default function TeamStatus() {
       </div>
 
       {selected && (
-        <div className="fixed inset-0 z-40 flex justify-end bg-slate-900/30" onClick={() => setSelected(null)}>
+        <div className="fixed inset-0 z-[60] flex justify-end bg-slate-900/30" onClick={() => setSelected(null)}>
           <aside
             role="dialog"
             aria-label="Employee details"

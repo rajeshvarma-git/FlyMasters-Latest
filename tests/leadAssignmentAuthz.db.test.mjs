@@ -718,7 +718,9 @@ for(const role of ["telecaller","counselor","super_admin"]){
   const former=await view(caller);
   assert.equal(former.body.former,true);
   assert.ok(former.body.events.every(e=>e.actor_id===login));
-  assert.equal(former.body.chat[0].message,"Welcome");
+  assert.deepEqual(former.body.chat,[],"the student conversation is not sent to a former owner");
+  assert.deepEqual(Object.keys(former.body.profile).sort(),["name","stage"]);
+  assert.equal(whole.body.chat[0].message,"Welcome");
   const cases=(await import("../server/routes/cases.mjs")).default;
   const send=cases.stack.find(l=>l.route?.path==="/api/case/lead/:leadId/messages"&&l.route.methods.post).route.stack.at(-1).handle;
   const denied=await call([send],{actor:caller,params:{leadId:id},body:{message:"denied"}});

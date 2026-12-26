@@ -1,6 +1,7 @@
 import {useEffect,useState} from "react";
 import {apiBase} from "./lib/apiBase";
 import {fetchWithRefresh,getAccessToken} from "./lib/authClient";
+import {describeEvent,displayRole} from "./timelineWords";
 
 export function displayEvents<T extends {source_key?:string|null}>(events:T[]){
  const keys=new Set(events.map(event=>event.source_key));
@@ -13,11 +14,8 @@ type Event={id:string;source_key?:string|null;kind:string;actor_name:string;acto
 type RecordView={events:Event[];former:boolean;profile:{name:string;stage:string;countries?:string[];degree?:string;field?:string};
  chat:Array<{id:string;sender_role:string;created_at:string;message:string}>};
 const when=(stamp:string)=>new Date(stamp).toLocaleString("en-IN");
-function describe({detail:d}:Event){
- if(d.from||d.to||d.field)return [d.field?.replaceAll("_"," "), (d.fromName||d.from||"None")+" → "+(d.toName||d.to||"None")].filter(Boolean).join(" · ");
- return [d.text,d.document,d.value,d.channel,d.outcome,d.note].filter(Boolean).join(" · ");
-}
-export function LeadTimeline({leadId,inline=false,callsOnly=false,notes}:{leadId:string;inline?:boolean;callsOnly?:boolean;notes?:string}){
+const describe=({detail}:Event)=>describeEvent(detail);
+export function LeadTimeline({leadId,inline=false,callsOnly=false,notes,handedOver=false}:{leadId:string;handedOver?:boolean;inline?:boolean;callsOnly?:boolean;notes?:string}){
  const [open,setOpen]=useState(inline || callsOnly);
  const [record,setRecord]=useState<RecordView>();
  const [error,setError]=useState("");
@@ -50,28 +48,28 @@ export function LeadTimeline({leadId,inline=false,callsOnly=false,notes}:{leadId
  const events=type ? record?.events.filter(e=>e.kind===type)||[] : displayEvents(record?.events || []);
  return <section className="my-3 min-w-0 rounded-lg border bg-white p-3 text-left text-sm text-slate-800">
    <div className="flex flex-wrap items-center gap-3">
-    {(!inline||open)&&["Timeline","Profile summary","Chat thread"].map(name=><button key={name} type="button"
+    {(!inline||open)&&(handedOver||record?.former?["Timeline"]:["Timeline","Profile summary","Chat thread"]).map(name=><button key={name} type="button"
       className="min-h-10 px-2 font-semibold aria-pressed:border-b-2 aria-pressed:border-sky-700" aria-pressed={open&&tab===name}
       onClick={()=>{setTab(name);setOpen(true);}}>{name}</button>)}
     {open&&<button type="button" onClick={()=>setRefresh(n=>n+1)}>Refresh</button>}
     {open&&!inline&&<button type="button" onClick={()=>setOpen(false)}>Close</button>}
    </div>
    {open&&(error?<p role="alert">{error}</p>:!record?<p>Loading history…</p>:<>
-    {record.former&&<p className="py-2">Read only · Your own activity and the student conversation</p>}
-    {tab==="Timeline"&&<>
+    {record.former&&<p className="py-2">Read only · Your own activity. The student is now with their counselor.</p>}
+    {(record.former||tab==="Timeline")&&<>
       <label>Event type <select className="my-2 rounded border p-2" value={type} onChange={e=>setType(e.target.value)}>
         <option value="">All events</option>
         {[...new Set(record.events.map(e=>e.kind))].map(k=><option key={k}>{k}</option>)}
       </select></label>
       {!events.length&&<p>No recorded activity.</p>}
       <ol className="max-h-96 divide-y overflow-auto">{events.map(e=><li key={e.id} className="break-words py-3">
-        <strong>{e.actor_name}</strong> · {e.actor_role} · {e.kind}
+        <strong>{e.actor_name}</strong> · {displayRole(e.actor_role||"")} · {e.kind}
         <p>{describe(e)}</p><time className="text-xs text-slate-600">{when(e.occurred_at)}</time>
       </li>)}</ol>
     </>}
-    {tab==="Profile summary"&&<p className="py-3">{[record.profile.name,record.profile.stage,record.profile.degree,record.profile.field,record.profile.countries?.join(", ")].filter(Boolean).join(" · ")}</p>}
-    {tab==="Chat thread"&&<ol className="max-h-96 divide-y overflow-auto">{!record.chat.length&&<li>No case messages.</li>}
-      {record.chat.map(m=><li key={m.id} className="break-words py-2"><strong>{m.sender_role}</strong> · {when(m.created_at)}<p>{m.message}</p></li>)}</ol>}
+    {!record.former&&tab==="Profile summary"&&<p className="py-3">{[record.profile.name,record.profile.stage,record.profile.degree,record.profile.field,record.profile.countries?.join(", ")].filter(Boolean).join(" · ")}</p>}
+    {!record.former&&tab==="Chat thread"&&<ol className="max-h-96 divide-y overflow-auto">{!record.chat.length&&<li>No case messages.</li>}
+      {record.chat.map(m=><li key={m.id} className="break-words py-2"><strong>{displayRole(m.sender_role)}</strong> · {when(m.created_at)}<p>{m.message}</p></li>)}</ol>}
    </>)}
  </section>;
 }

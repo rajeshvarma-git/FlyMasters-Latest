@@ -59,8 +59,8 @@ export const menuGroups: MenuGroup[] = [
   { title: "Setup", items: [
     { to: "/universities", label: "Universities", roles: OPERATIONS },
     { to: "/documents-master", label: "Documents setup", roles: OPERATIONS },
-    { to: "/checklist-builder", label: "Country checklists", roles: ADMIN_ONLY },
-    { to: "/statuses", label: "Status words", roles: ADMIN_ONLY },
+    { to: "/checklist-builder", label: "Country checklists", roles: SUPER_ONLY },
+    { to: "/statuses", label: "Status words", roles: SUPER_ONLY },
   ] },
   { title: "System", items: [
     { to: "/notifications", label: "Send announcement", roles: OPERATIONS },

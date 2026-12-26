@@ -3,6 +3,7 @@ import {documentStatusLabel} from "../documentStatus.mjs";
 import { useCallback, useEffect, useState } from "react";
 import { ClipboardCheck, Plus, Info } from "lucide-react";
 import StatusBar, { StatusChip, type Progress } from "@shared/components/StatusBar";
+import { askText } from "@shared/dialogs";
 
 /**
  * CRM 2.6.2 — the counsellor's side of the checklist.
@@ -140,7 +141,7 @@ export default function StudentChecklistPanel({
 
       {!readOnly && (
         <div className="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-100 bg-white p-4 shadow-card">
-          <div className="flex-1">
+          <div className="min-w-0 grow basis-full sm:basis-0">
             <label className="mb-1.5 block text-sm font-medium text-slate-700">Activate a country checklist</label>
             <select
               disabled={!available.length}
@@ -236,8 +237,8 @@ export default function StudentChecklistPanel({
                 </div>
 
                 {!readOnly && !item.extra && canWaive && !item.satisfied_by_item_id && !["accepted","not_required"].includes(item.status_code) && (
-                  <button type="button" onClick={() => {
-                    const reason = window.prompt("Why is this document not required?")?.trim();
+                  <button type="button" onClick={async () => {
+                    const reason = (await askText("Why is this document not required?"))?.trim();
                     if (reason) void update(item, {status_code:"not_required", waiver_reason:reason});
                   }}>Mark not required</button>
                 )}

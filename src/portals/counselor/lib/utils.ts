@@ -39,3 +39,8 @@ export function counselorOwnsLead(
   if (owned === counselorId) return true;
   return linkedIds.some((id) => id === owned);
 }
+
+/** A count with its word: "1 document", "2 documents". */
+export function countWord(count: number, word: string) {
+  return `${count} ${word}${count === 1 ? "" : "s"}`;
+}

@@ -11,6 +11,7 @@ import { Badge } from "@admin/components/ui/Badge";
 import { Button } from "@admin/components/ui/Button";
 import { Card } from "@admin/components/ui/Card";
 import { Input, Label, Select, Textarea } from "@admin/components/ui/Field";
+import { showAlert } from "@shared/dialogs";
 
 function isPending(status: string) {
   return status === "uploaded" || status === "pending";
@@ -53,7 +54,7 @@ export default function Documents() {
       link.target = "_blank";
       link.click();
     } catch {
-      window.alert("Could not open this file.");
+      await showAlert("Could not open this file.");
     }
   };
 

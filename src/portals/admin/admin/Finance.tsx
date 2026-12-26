@@ -6,6 +6,7 @@ import { api } from "@admin/lib/api";
 import { Button } from "@admin/components/ui/Button";
 import { Card } from "@admin/components/ui/Card";
 import { Input, Label, Select } from "@admin/components/ui/Field";
+import { showAlert } from "@shared/dialogs";
 
 interface Note {
   id: number; type: string; body: string;
@@ -61,7 +62,7 @@ export default function Finance() {
   const patch = async (id: string, body: Record<string, unknown>) => {
     setBusy(true);
     try { await api(`/finance/commissions/${id}`, { method: "PATCH", body }); await load(); }
-    catch (e) { window.alert(e instanceof Error ? e.message : "Update failed"); }
+    catch (e) { await showAlert(e instanceof Error ? e.message : "Update failed"); }
     finally { setBusy(false); }
   };
 
@@ -81,19 +82,19 @@ export default function Finance() {
       });
       form.reset();
       await load();
-    } catch (e) { window.alert(e instanceof Error ? e.message : "Could not add note"); }
+    } catch (e) { await showAlert(e instanceof Error ? e.message : "Could not add note"); }
     finally { setBusy(false); }
   };
 
   const viewInvoice = async (id: string) => {
     const popup=window.open("about:blank","_blank");
-    if(!popup){window.alert("Allow pop-ups to view the invoice.");return;}
+    if(!popup){await showAlert("Allow pop-ups to view the invoice.");return;}
     try {
       const { dataUrl } = await api<{ dataUrl: string }>(`/finance/commissions/${id}/invoice`);
       showInvoice(popup,dataUrl);
     } catch (e) {
       popup.close();
-      window.alert(e instanceof Error ? e.message : "No invoice");
+      await showAlert(e instanceof Error ? e.message : "No invoice");
     }
   };
 

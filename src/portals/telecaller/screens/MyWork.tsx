@@ -1,4 +1,5 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import { leaveProblem } from "@shared/leaveWords";
 import { Bell } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@telecaller/context/AuthContext";
@@ -122,6 +123,8 @@ export function TelecallerLeave() {
     e.preventDefault();
     const form = e.currentTarget;
     const data = new FormData(form);
+    const problem = leaveProblem(String(data.get("start_date") || ""), String(data.get("end_date") || ""));
+    if (problem) return setFormError(problem);
     setBusy(true); setFormError("");
     try {
       await api("/telecaller/me/leave", {

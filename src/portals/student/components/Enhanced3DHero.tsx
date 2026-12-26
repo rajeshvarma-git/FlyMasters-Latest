@@ -148,7 +148,7 @@ export default function Enhanced3DHero() {
                 </Button>
               </motion.div>
             </Link>
-            <Link to="/destinations/united-states">
+            <Link to="/universities">
               <motion.div
                 whileHover={{ scale: 1.05, y: -5 }}
                 whileTap={{ scale: 0.95 }}

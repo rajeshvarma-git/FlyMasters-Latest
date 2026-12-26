@@ -1,21 +1,21 @@
 # Issues
 
-Every known issue, once. Updated 26 Dec 2026 against main `b844996` (#113).
+Every known issue, once. Updated 26 Dec 2026 against main `a397669` (#114).
 
 Only the Lead (Claude) edits this file. Everyone else reports an issue in chat or in the pull request. Access and security issues are described in general words here, because this repository is public.
 
 | Status | Meaning | All | Blocker or High |
 |---|---|---|---|
-| Open | Not started, or not finished | 3 | 2 |
+| Open | Not started, or not finished | 5 | 2 |
 | Recheck | May have changed. Check again | 0 | 0 |
 | In review | Built and in an open pull request | 0 | 0 |
 | Waiting | Needs something from a person | 7 | 3 |
 | Decision | Needs an answer | 0 | 0 |
 | On hold | Part of the student UI work | 0 | 0 |
-| Fixed, on live | Merged and tested automatically. Not checked by hand on live | 97 | 29 |
+| Fixed, on live | Merged and tested automatically. Not checked by hand on live | 106 | 29 |
 | Fixed, checked on live | Merged and seen working | 45 | 21 |
 | After launch | Planned for later | 0 | 0 |
-| **Total** | | **152** | **55** |
+| **Total** | | **163** | **55** |
 
 ## Step 0 · Monitoring and safety
 
@@ -90,6 +90,8 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 | BUG-152 | Low | Fixed, on live | "New document needed" is sent for a document the student already sent or has approved | #108. Found on live, 26 Dec |
 | BUG-100 | High | Fixed, on live | A checklist can be published with nothing required, or twice for one country | #76. Automated tests only |
 | BUG-31 | Medium | Fixed, on live | The checklist dropdown is empty with no reason | #76. Automated tests only |
+| BUG-155 | Medium | Fixed, on live | Admin is shown Country checklists and Status words, but only a Super Admin can save them | Staff round 2, 26 Dec |
+| BUG-156 | Medium | Fixed, on live | After a checklist is activated, nothing tells the counselor where to open uploads | Staff round 2, 26 Dec |
 | BUG-16 | High | Fixed, checked on live | Approved Resume did not count for a new country | Passed in the 23–24 Dec QA |
 | BUG-51 | High | Fixed, checked on live | Documents are requested while uploads look locked | #76 |
 | BUG-74 | High | Fixed, checked on live | File checks on upload needed tightening | #76. Wrong type, over-size file and other folder refused |
@@ -105,6 +107,7 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 | BUG-126 | Medium | Fixed, on live | Two ranked lists: My preferences and My list | #97. One list now, My list |
 | BUG-151 | Medium | Fixed, on live | Changing the order in My list can be refused for courses saved long ago | #102 |
 | BUG-93 | High | Fixed, on live | My list ignores the student's ranking | #97. |
+| BUG-162 | Low | Open | The counselor's cards are not in the student's order until Show ranking is pressed | Fable, next |
 | BUG-124 | High | Fixed, on live | Home says "You have completed the application journey" while another application is open | #97. |
 | BUG-55 | Medium | Fixed, on live | "Add" is the button for consent | #97. |
 | BUG-125 | Medium | Fixed, on live | Students see raw codes such as counselor_approved in My list | #97. |
@@ -126,6 +129,7 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 | BUG-87 | High | Fixed, on live | Normal searches return nothing | #100 |
 | BUG-89 | High | Fixed, on live | Counselors scroll a list of 1,758 names | #100 |
 | BUG-127 | High | Fixed, on live | Safe, Good fit and Stretch are always empty. Canada + Masters took 67 seconds | The groups were removed in #97 because there are no approved marks. Canada + Masters now takes 5.6 s on a cold start and about 10 ms after that, on local full-size data |
+| BUG-163 | Medium | Open | The first course search after a restart takes 6 to 8 seconds | Codex, next. Later searches are instant |
 | BUG-08 | Medium | Fixed, on live | AI picks appear as the student's own choice | #104 |
 | BUG-71 | Medium | Fixed, on live | No university search in Admin | #100 |
 | BUG-88 | Medium | Fixed, on live | MIT, UCL and Oxford are not first | #100 |
@@ -145,8 +149,12 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 |---|---|---|---|---|
 | BUG-148 | Low | Fixed, on live | Message and document popups do not follow the quiet hours and shift settings | #96 |
 | BUG-149 | Medium | Fixed, checked on live | On a wide screen the student pages sit on the left. Closed applications come before the accepted offer. A fee per semester was called yearly | #99 |
+| BUG-159 | Low | Fixed, on live | Home city is asked at sign-up and again in the first questions | Staff round 2, 26 Dec |
+| BUG-161 | Medium | Fixed, on live | The offer page says to read the offer letter, but shows none | Staff round 2, 26 Dec. It now says to ask the counselor for it |
 | BUG-150 | Medium | Fixed, on live | On a phone the telecaller menu breaks words. The Branches and Partners pages slide sideways. Some staff labels take two lines | #103. The rest of the layout report follows |
-| BUG-116 | High | Fixed, on live | What a telecaller sees after handover | Checked in the code. After handover: name, status and date only, plus the caller's own call history |
+| BUG-116 | High | Fixed, on live | What a telecaller sees after handover | Found again in the 26 Dec retest and corrected with the staff round 2 pull request. After handover: name, status and date only, plus the caller's own call history |
+| BUG-154 | Medium | Fixed, on live | Each of the student's first answers reaches the counselor as a chat message | Staff round 2, 26 Dec. One notice now, when the student confirms |
+| BUG-160 | Low | Fixed, on live | Staff history shows system words. Leave with wrong dates gives no message | Staff round 2, 26 Dec |
 | BUG-113 | High | Fixed, on live | The keyboard covers the chat on Android | #97. Test on a real phone |
 | BUG-101 | Medium | Fixed, on live | "Check your email for offer letters" leads nowhere | #97. |
 | BUG-102 | Medium | Fixed, on live | Student search shows old chats before pages | #97. |
@@ -155,7 +163,7 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 | BUG-97 | High | Fixed, on live | "New student document" opens the chat | #91 |
 | BUG-98 | High | Fixed, on live | No popup or sound for new documents and messages | #91 |
 | BUG-99 | High | Fixed, on live | Telecaller "Mark all read" comes back unread | #91 |
-| BUG-33 | Medium | Fixed, on live | Budget differs between chat and profile | #91 |
+| BUG-33 | Medium | Fixed, on live | Budget differs between chat and profile | #91. An amount without a currency is now shown to the counselor too, with "currency not given" (staff round 2) |
 | BUG-35 | Medium | Fixed, on live | Chat header shows system words | #91 |
 | BUG-62 | Medium | Fixed, on live | Delivery log is empty after WhatsApp codes | #91 |
 | BUG-129 | Medium | Fixed, on live | Popups cover the page header, and one update just says "done" | #79 fixed the wording. Popup position is on hold with student UI |
@@ -182,6 +190,9 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 | BUG-72 | Low | Fixed, on live | One call shows three times | #96 |
 | BUG-76 | Low | Fixed, on live | A reassigned lead says "Timeline unavailable" | #96 |
 | BUG-141 | Medium | Fixed, on live | No manager could correct the phone of a lead who has not signed up | #93 |
+| BUG-153 | Medium | Fixed, on live | The telecaller lead page slides sideways on a phone | Staff round 2, 26 Dec |
+| BUG-157 | Medium | Fixed, on live | The status box goes back to the old status after a call is saved | Staff round 2, 26 Dec |
+| BUG-158 | Low | Fixed, on live | The English test question accepts any text | Staff round 2, 26 Dec |
 | BUG-136 | High | Fixed, checked on live | Quiet leads never turned cold, because the hourly check failed | #92. A quiet lead turned cold on live, 26 Dec |
 | BUG-10 | Low | Fixed, checked on live | Call history had no caller name | Passed in the 23–24 Dec QA |
 

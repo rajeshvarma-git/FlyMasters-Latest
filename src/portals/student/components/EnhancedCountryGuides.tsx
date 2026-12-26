@@ -57,6 +57,9 @@ const EnhancedCountryGuides = () => {
     );
   }
 
+  // No guides written yet: show nothing, not a heading over an empty space.
+  if (!countries.length) return null;
+
   return (
     <section className="py-20 bg-gradient-to-br from-background via-background to-primary/5 relative overflow-hidden">
       {/* Animated background elements */}
