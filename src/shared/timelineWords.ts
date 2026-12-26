@@ -1,6 +1,8 @@
 import { callOutcomes } from "./callOutcomes.mjs";
 
-const LONG_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const LONG_ID = /^(?:[a-z]+[-:])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** A stored ID, also with a prefix such as "user-". */
+export const isLongId = (text: string) => LONG_ID.test(text);
 
 /** A stored code as words: "not_interested" becomes "Not interested". A long ID becomes nothing. */
 export function plainWords(code?: string | null) {

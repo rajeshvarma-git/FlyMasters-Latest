@@ -104,7 +104,7 @@ test('Step 8 real staff routes',{skip:!process.env.TEST_DATABASE_URL},async t=>f
         await send();
         assert.equal(await count(),0);
         await pool.query("DELETE FROM staff_availability WHERE user_id=$1",[user]);
-        await pool.query("INSERT INTO alert_settings(scope_type,scope_id,alert_type,quiet_start,quiet_end) VALUES('user',$1,'inbox',localtime-interval '2 minutes',localtime+interval '2 minutes')",[user]);
+        await pool.query("INSERT INTO alert_settings(scope_type,scope_id,alert_type,quiet_start,quiet_end) VALUES('user',$1,'inbox',(now() at time zone 'Asia/Kolkata')::time-interval '2 minutes',(now() at time zone 'Asia/Kolkata')::time+interval '2 minutes')",[user]);
         await send();
         assert.equal(await count(),0);
         await pool.query("DELETE FROM alert_settings WHERE scope_id=$1",[user]);

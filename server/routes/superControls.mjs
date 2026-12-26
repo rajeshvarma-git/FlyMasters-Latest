@@ -91,6 +91,22 @@ router.put("/api/super/switches/:key", superAdminAuth, async (req, res) => {
   }
 });
 
+/** The names behind the IDs stored in these rows: people, counselors, branches, leads and students. */
+async function activityNames(rows) {
+  const long = /^(?:[a-z]+[-:])?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const ids = [...new Set(rows.flatMap((r) => Object.values({ ...r.detail, undo: null })).filter((v) => typeof v === "string" && long.test(v)))];
+  if (!ids.length) return {};
+  const found = (await pool.query(
+    `SELECT u.id::text AS id, u.email AS name, 3 AS rank FROM auth_users u WHERE u.id::text = ANY($1)
+     UNION ALL SELECT p.data->>'user_id', trim(concat_ws(' ', p.data->>'first_name', p.data->>'last_name')), 1
+       FROM app_records p WHERE p.table_name='profiles' AND p.data->>'user_id' = ANY($1)
+     UNION ALL SELECT r.id, COALESCE(nullif(trim(concat_ws(' ', r.data->>'first_name', r.data->>'last_name')),''), r.data->>'full_name', r.data->>'name'), 2
+       FROM app_records r WHERE r.table_name IN ('counselors','student_leads') AND r.id = ANY($1)
+     UNION ALL SELECT b.id::text, b.name, 1 FROM branches b WHERE b.id::text = ANY($1)
+     ORDER BY rank DESC`, [ids])).rows;
+  return Object.fromEntries(found.filter((r) => r.name).map((r) => [r.id, r.name]));
+}
+
 router.get("/api/super/activity", superAdminAuth, async (req, res) => {
   try {
     const limit = Math.min(Math.max(Number(req.query.limit) || 100, 1), 300);
@@ -117,7 +133,9 @@ router.get("/api/super/activity", superAdminAuth, async (req, res) => {
     const undone = ids.length
       ? new Set((await pool.query(`SELECT entity_id FROM audit_log WHERE action = 'undo' AND entity_id = ANY($1)`, [ids])).rows.map((r) => r.entity_id))
       : new Set();
+    const names = await activityNames(rows);
     res.json({
+      names,
       items: rows.map((r) => ({
         id: String(r.id), at: r.created_at, action: r.action, entity: r.entity, entityId: r.entity_id,
         actorId: r.actor_id, actorRole: r.actor_role, actorName: (r.actor_name || "").trim() || null, actorEmail: r.actor_email,

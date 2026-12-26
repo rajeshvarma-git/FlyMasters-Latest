@@ -247,6 +247,8 @@ test("the Super Admin can undo a whole transfer; records changed since are left 
   await db.jsonUpsert("student_leads", { ...(await leadRow("U-2")), assigned_telecaller_id: "someone-else" });
 
   const list = await run(h.activity, { actor: SUPER, query: {} });
+  const people = list.body.items.flatMap((i) => [i.detail.from, i.detail.to]).filter((v) => /^[0-9a-f]{8}-/.test(v || ""));
+  assert.ok(people.length && people.every((id) => list.body.names[id]), "every ID in the log has a name");
   const row = list.body.items.find((i) => i.action === "staff.transfer_work" && i.detail.reason === "Test undo");
   assert.ok(row, "the transfer is in the activity log");
   assert.equal(row.canUndo, true);

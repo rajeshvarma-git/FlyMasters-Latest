@@ -125,6 +125,8 @@ test('Study plan and passport rows show each answer, and say when one is missing
   const profile={highest_qualification:'B.Tech',bachelors_score:'7.8 CGPA',target_degree:'Masters',course_preferences:'Robotics',interested_countries:['Canada'],preferred_intake:'',study_budget:'',test_scores:[{type:'IELTS',score:'7'},{type:'GRE',score:'310'}],english:'',score:'',date_of_birth:'2004-05-14'};
   const plan=Object.fromEntries(mod.exports.planRows(profile).map(row=>[row.label,row.value]));
   assert.deepEqual([plan.Marks,plan.Country,plan['English test'],plan.Start],['7.8 CGPA','Canada','IELTS 7','']);
+  const note=mod.exports.planRows({...profile,student_notes:'I want a paid internship'}).at(-1);
+  assert.deepEqual([note.label,note.value,note.field,note.kind],['Note for counselor','I want a paid internship','student_notes','long']);
   const marks=Object.fromEntries(mod.exports.markRows(profile).map(row=>[row.label,row.value]));
   assert.deepEqual([marks['Date of birth'],marks['Other tests'],'Masters' in marks],['14 May 2004','GRE 310',false]);
 });
