@@ -44,6 +44,11 @@ export function requestApplicationStart(shortlistId: string) {
   );
 }
 
+/** Yes or no to an offer, or null to take the answer back. The counselor replies to the university. */
+export function answerOffer(applicationId: string, answer: 'accept' | 'decline' | null) {
+  return call<{ ok: true; application: Record<string, any> }>(`/api/case/me/applications/${encodeURIComponent(applicationId)}/answer`, { answer });
+}
+
 export type CatalogUniversity = {
   id?: string; name?: string; country?: string; city?: string; state_province?: string; description?: string;
   established_year?: number; ranking?: number; university_type?: string; website_url?: string; is_tie_up?: boolean; logo_url?: string;

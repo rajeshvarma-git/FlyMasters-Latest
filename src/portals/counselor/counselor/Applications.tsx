@@ -10,7 +10,7 @@ import { Badge } from "@counselor/components/ui/Badge";
 import { Button } from "@counselor/components/ui/Button";
 import { Card } from "@counselor/components/ui/Card";
 import { Input, Label, Select, Textarea } from "@counselor/components/ui/Field";
-import { buildTimeline, decisionNeedsReason, statusInfo, universitySubmitted } from "@shared/applicationJourney";
+import { buildTimeline, decisionNeedsReason, offerAnswerText, statusInfo, universitySubmitted } from "@shared/applicationJourney";
 
 const FILTERS = [
   { id: "active", label: "Active" },
@@ -212,6 +212,7 @@ export default function Applications() {
                   </Select>
                 ) : null}
                 {app.status === "offer_received" && <>
+                  <Badge value={offerAnswerText(app)} />
                   {app.reply_by && <time dateTime={app.reply_by}>{replyLabel(app.reply_by)}</time>}
                   <Button size="sm" variant="secondary" onClick={()=>setSubmission({id:app.id,status:app.status})}>Edit reply date</Button>
                 </>}

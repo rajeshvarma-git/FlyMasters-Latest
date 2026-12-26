@@ -25,7 +25,7 @@ import { Button } from "@admin/components/ui/Button";
 import { Card } from "@admin/components/ui/Card";
 import type { DocumentRow } from "@admin/lib/types";
 import StudentChecklistPanel from "@shared/components/StudentChecklistPanel";
-import { buildTimeline, statusInfo, universitySubmitted } from "@shared/applicationJourney";
+import { buildTimeline, statusInfo, universitySubmitted, offerAnswerText } from "@shared/applicationJourney";
 
 interface ChecklistItem {
   document_type: string;
@@ -637,6 +637,7 @@ export default function StudentDetail() {
                       {app.course_name} · {app.country}
                       {app.intake_term ? ` · ${app.intake_term}` : ""}
                       {app.status === "offer_received" && app.reply_by && " · " + replyLabel(app.reply_by)}
+                      {app.status === "offer_received" && " · " + offerAnswerText(app)}
                     </p>
                     {app.counselor_comments && (
                       <p className="mt-0.5 text-xs text-slate-400">{app.counselor_comments}</p>

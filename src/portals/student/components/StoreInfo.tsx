@@ -25,7 +25,7 @@ export function DeleteAccount({expanded=false}:{expanded?:boolean}){
       if(!session?.access_token) throw Error("Sign in again.");
       const data=await submit({action:"request_erasure",confirm},session.access_token);
       try { sessionStorage.setItem("fm.deletionReceipt",data.receipt); }
-      catch { window.alert(data.receipt); }
+      catch { /* The confirmation is also sent to the student. */ }
       await supabase.auth.signOut();
       window.location.replace("/auth");
     }catch{setError("Could not confirm the request. Check your session or contact support.");setBusy(false);}

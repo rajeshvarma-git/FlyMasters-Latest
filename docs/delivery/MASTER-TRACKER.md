@@ -40,7 +40,7 @@
 
 ## 3. Pull requests
 
-The student phone polish is in the pull request that carries this page.
+#102, student phone: one sliding quick menu and polish. #103, staff layout on phones. The pull request that carries this page: offer answers and the store preview. Merge #102 first.
 
 Merged since 23 Dec:
 
@@ -103,6 +103,8 @@ A change to the architecture needs a row in section 5 first.
 
 | Date | Decision | By |
 |---|---|---|
+| 26 Dec | A student can say yes or no to an offer in the app. It is an answer to the counselor, who replies to the university and records the outcome (BUG-57) | Lead's proposal, final when Shiva approves the merge |
+| 26 Dec | Phones have one quick menu button that slides anywhere. No bottom bar | Shiva |
 | 26 Dec | Super Admin, Admin and Branch Head can edit staff phone and profile. Admin and Branch Head only for ordinary staff of their own branches | Shiva |
 | 26 Dec | A page outside a role's menu shows only a message (BUG-41) | Lead, from the QA sheet |
 | 26 Dec | One tracker, one issue list, one test log, one architecture page. Only the Lead edits them | Shiva |
@@ -119,7 +121,6 @@ Older decisions, with reasons: [tracker to 25 Dec](../archive/2026-12-delivery/m
 | From | What |
 |---|---|
 | Shiva or Rajesh | Backup: Railway Pro or Cloudflare R2 |
-| Shiva | BUG-57 accept an offer in the app, BUG-78 date of birth, BUG-116 telecaller view after handover, BUG-126 one ranked list |
 | Rajesh | Privacy and Terms, document lists per country, FAQ answers, closed universities, public claims |
 
 ## 7. What went wrong, and the rule it gave us
