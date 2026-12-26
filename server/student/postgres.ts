@@ -622,7 +622,7 @@ export async function mutateAppState(mutation: {
           "SELECT id FROM catalog_records WHERE table_name='universities' AND id=$1 AND coalesce(data->>'is_active','true')='true'",
           [university]);
         if (!school.rowCount) throw Object.assign(new Error("University unavailable. Refresh the catalogue."), { code: "UNAVAILABLE_UNIVERSITY" });
-        const item = { id: crypto.randomUUID(), user_id: studentId, university_id: university, ...(course ? { course_name: course } : {}), created_at: new Date().toISOString() };
+        const item = { id: crypto.randomUUID(), user_id: studentId, university_id: university, source: "student", ...(course ? { course_name: course } : {}), created_at: new Date().toISOString() };
         if (studentDocument) {
           if (current.some(row => row.id === item.id)) throw Object.assign(new Error("Replace the existing file."), { code: "INVALID_DOCUMENT" });
           await syncChecklistFile(client, item, { studentId });

@@ -1,3 +1,4 @@
+import {choiceGroup} from '@student/lib/choiceGroup.mjs';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowDown, ArrowUp } from 'lucide-react';
@@ -47,7 +48,7 @@ type ShortlistRow = {
   course_link?: string | null;
 };
 
-type SavedUniversity = { id: string; name: string; country: string; city: string | null; website_url: string | null; course_name?: string | null };
+type SavedUniversity = { source?: string; id: string; name: string; country: string; city: string | null; website_url: string | null; course_name?: string | null };
 
 type ApplicationRow = { id: string; shortlist_id?: string | null; university_id?: string | null; university_name?: string | null; status: string; counselor_comments?: string | null; updated_at?: string | null; created_at?: string | null };
 
@@ -108,9 +109,10 @@ export function UniversityShortlists() {
           for(const row of page?.rows || [])byId.set(String(row.id),row);
         }));
       }
+      const origins = new Map((favs || []).map((row:any)=>[String(row.university_id),row.source]));
       const courses = new Map((favs || []).map((row: any) => [String(row.university_id), row.course_name || null]));
       setOrder(rankedIds(favs || []).map(String));
-      setSaved(favoriteIds.map(id=>({...(byId.get(id) || {id,name:savedNames[id],city:null,country:'',website_url:null}),id,course_name:courses.get(id) as string | null})));
+      setSaved(favoriteIds.map(id=>({...(byId.get(id) || {id,name:savedNames[id],city:null,country:'',website_url:null}),id,source:origins.get(id) as string,course_name:courses.get(id) as string | null})));
       setFailed(false);
       setApplications((apps || []) as ApplicationRow[]);
       // The real university and programme behind each recommendation (catalogue records, not copies).
@@ -172,8 +174,9 @@ export function UniversityShortlists() {
     const mine: Item[] = [], suggested: Item[] = [], declined: Item[] = [];
     for (const item of items) {
       const state = item.kind === 'saved' ? 'pending' : decisionOf(item.row);
-      if (state === 'declined') declined.push(item);
-      else if (item.kind === 'saved' || item.row.source === 'student' || state !== 'pending') mine.push(item);
+      const group = choiceGroup(item.kind,item.kind==='saved'?item.uni.source:item.row.source,state);
+      if(group==='declined') declined.push(item);
+      else if(group==='mine'||group==='saved') mine.push(item);
       else suggested.push(item);
     }
     const place = (item: Item) => { const at = order.indexOf(universityOf(item)); return at < 0 ? order.length : at; };
@@ -261,7 +264,7 @@ export function UniversityShortlists() {
   const schoolOf = (item: Item) => item.kind === 'saved' ? item.uni.name : item.row.university_name || 'University';
   const placeOf = (item: Item) => item.kind === 'saved' ? [item.uni.city, item.uni.country].filter(Boolean).join(', ') : locationLine(item.row, catalog[item.row.id]);
   const titleOf = (item: Item) => courseOf(item) || schoolOf(item);
-  const underOf = (item: Item) => [courseOf(item) && schoolOf(item), placeOf(item)].filter(Boolean).join(', ');
+  const underOf = (item: Item) => [courseOf(item) && schoolOf(item), placeOf(item), (item.kind==='saved'?item.uni.source:item.row.source)==='ai'?'Suggested by AI':''].filter(Boolean).join(', ');
   const nameOfCounselor = (item: Item) => item.kind === 'shortlist' ? counselorNames[String(item.row.source_counselor_id || item.row.counselor_id || '')]?.split(/\s+/)[0] || '' : '';
   const stateOf = (item: Item) => {
     const app = item.kind === 'shortlist' ? applicationFor(item.row) : null;
@@ -273,7 +276,7 @@ export function UniversityShortlists() {
   const ranked = groups.mine.filter((item) => order.includes(universityOf(item)) && !isOver(item));
   const opened = items.find((item) => item.key === openKey);
   const names = [...new Set(groups.suggested.map(nameOfCounselor).filter(Boolean))];
-  const suggestTitle = groups.suggested.every((item) => item.kind === 'shortlist' && item.row.source === 'ai') ? 'The AI advisor suggests' : (names.length === 1 ? names[0] : Who) + ' suggests';
+  const suggestTitle = groups.suggested.every((item) => (item.kind === 'saved' ? item.uni.source : item.row.source) === 'ai') ? 'The AI advisor suggests' : (names.length === 1 ? names[0] : Who) + ' suggests';
 
   const line = (item: Item) => {
     const { app, status, decision } = stateOf(item);
