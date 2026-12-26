@@ -1,3 +1,4 @@
+import { filterSchools } from "@shared/schoolSearch.mjs";
 import { CatalogImports } from "./CatalogImports";
 import { useEffect, useMemo, useState } from "react";
 import { Building2, ChevronRight, Globe, GraduationCap, Pencil, Plane, Plus, Upload } from "lucide-react";
@@ -42,11 +43,13 @@ export default function Universities() {
 
   const [level, setLevel] = useState<BrowseLevel>("countries");
   const [country, setCountry] = useState("");
+  const [schoolQuery, setSchoolQuery] = useState("");
   const [university, setUniversity] = useState("");
   const [degree, setDegree] = useState("");
 
   const [countries, setCountries] = useState<CatalogCountryRow[]>([]);
   const [universities, setUniversities] = useState<CatalogUniversityRow[]>([]);
+  const visibleSchools: typeof universities = filterSchools(universities, schoolQuery);
   const [degrees, setDegrees] = useState<CatalogDegreeRow[]>([]);
   const [programs, setPrograms] = useState<UniversityProgramsPage>({
     rows: [],
@@ -133,6 +136,7 @@ export default function Universities() {
 
   const openCountry = (name: string) => {
     setCountry(name);
+    setSchoolQuery("");
     setUniversity("");
     setDegree("");
     setQuery("");
@@ -247,8 +251,11 @@ export default function Universities() {
               <Building2 className="h-5 w-5 text-sky-500" />
               <p className="font-semibold">Universities in {country}</p>
             </div>
-            <div className="grid gap-3">
-              {universities.map((item) => {
+            <Input type="search" aria-label="Search universities" placeholder="Search universities by name or city"
+              value={schoolQuery} onChange={e => setSchoolQuery(e.target.value)} />
+            {schoolQuery && !visibleSchools.length && <p role="status">No universities match in {country}. Try another name or city.</p>}
+            <div className="mt-3 grid gap-3">
+              {visibleSchools.map((item) => {
                 const id = item.university_id || "";
                 const status = infoStatuses[id] || "none";
                 return (

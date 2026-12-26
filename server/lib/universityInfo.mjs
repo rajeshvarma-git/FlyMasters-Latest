@@ -307,6 +307,7 @@ export function studentView(record, base) {
 }
 
 // No draft fields are copied to the student response.
+import { levelOf, feeLabel } from "./catalog/searchTerms.mjs";
 export function catalogueView(base, rows) {
   const info=emptyInfo();
   Object.assign(info.basic,{name:base.name,country:base.country,city:base.city});
@@ -314,11 +315,11 @@ export function catalogueView(base, rows) {
   for(const r of rows){
     const name=String(r.program_name||r.name||'').trim();
     if(!name)continue;
-    const fee=String(r.fee_text||r.fee||[r.fee_currency,r.fee_amount].filter(Boolean).join(' ')).trim();
+    const fee=feeLabel(r);
     const periods=[r.intakes||r.intake||r.intake_text||''].flat().map(v=>String(v).trim()).filter(Boolean);
     for(const period of periods)intakes.add(period);
     if(fee)fees.add(fee);
-    info.programs.push({name,degree_level:r.degree||r.level||'',duration:r.duration||r.duration_text||'',
+    info.programs.push({name,degree_level:levelOf(r.degree||r.level),duration:r.duration||r.duration_text||'',
       courses:[fee,periods.join(', ')].filter(Boolean).join(' · ')});
   }
   info.fees.tuition=[...fees].join(' · ');

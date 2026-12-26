@@ -40,7 +40,7 @@ export function searchWords(text) {
  * Import files write one level in many ways: "'bachelors'", "bachelors", "accelerated bachelors", "postgraduate".
  * A visitor who picks Bachelors means all of them, so each is filed under one short name. Anything else keeps its own.
  */
-const LEVELS = [["bachelors", /\b(bachelors?|undergraduate|ug)\b/], ["masters", /\b(masters?|postgraduate|pg)\b/], ["phd", /\b(ph\.? ?d|doctora(l|te))\b/]];
+export const LEVELS = [["bachelors", /\b(bachelors?|undergraduate|ug)\b/], ["masters", /\b(masters?|postgraduate|pg)\b/], ["phd", /\b(ph\.? ?d|doctora(l|te))\b/]];
 export function levelGroup(value) {
   const text = clean(value).toLowerCase();
   return LEVELS.find(([, pattern]) => pattern.test(text))?.[0] || text;

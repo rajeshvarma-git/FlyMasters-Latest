@@ -141,6 +141,13 @@ router.put("/api/admin/universities/:id/info", adminOnly, async (req, res) => {
   }
 });
 
+// The editor seeds the catalogue website even when nobody has entered information.
+function publishable(info, base) {
+  const sameSite = (url='') => url.trim().replace(/\/$/, '');
+  if (sameSite(info.links?.website || '') !== sameSite(base.website_url || '')) return hasContent(info);
+  return hasContent({...info, links:{...info.links, website:''}});
+}
+
 /** Saves the given info as the draft (when sent) and publishes exactly that. */
 router.post("/api/admin/universities/:id/info/publish", adminOnly, async (req, res) => {
   try {
@@ -151,14 +158,14 @@ router.post("/api/admin/universities/:id/info/publish", adminOnly, async (req, r
       // Check before saving anything: publishing nothing must not overwrite the existing draft.
       const probe = sanitizeInfo(req.body.info, await knownAssets(found.id));
       if (probe.errors.length) return problems(res, probe.errors);
-      if (!hasContent(probe.info)) return res.status(400).json({ error: "Add some information before publishing. Nothing was published." });
+      if (!publishable(probe.info, found.base)) return res.status(400).json({ error: "Add some information before publishing. Nothing was published." });
       const result = await saveDraft(req, found, req.body.info, req.body.expected_updated_at);
       if (result.conflict) return res.status(409).json({ error: "Someone else saved changes to this university. Reload to see them." });
       if (result.errors) return problems(res, result.errors);
       record = result.record;
     }
     const draft = record?.draft;
-    if (!draft || !hasContent(draft)) {
+    if (!draft || !publishable(draft, found.base)) {
       return res.status(400).json({ error: "Add some information before publishing. Nothing was published." });
     }
     if (!draft.basic.name && !found.base.name) {
@@ -239,10 +246,19 @@ router.get("/api/university-info/:id", anySession, async (req, res) => {
     if (!base) return res.status(404).json({ error: "University not found." });
     const published=studentView(await loadRecord(id),base);
     if(published.info)return res.json(published);
-    const programs=await pool.query(`SELECT data FROM catalog_records
-      WHERE table_name='university_programs' AND coalesce(data->>'is_active','true')='true'
-      AND data->>'university_id'=coalesce((SELECT current_id FROM catalog_resolved_ids WHERE old_id=$1 LIMIT 1),$1)
-      ORDER BY data->>'program_name',id`,[id]);
+    // Resolve the school first. Building the full JSON projection before filtering
+    // would serialise every programme for every detail page.
+    const programs=await pool.query(`WITH school AS (
+        SELECT coalesce((SELECT current_id FROM catalog_resolved_ids WHERE old_id=$1 LIMIT 1),$1) AS id
+      )
+      SELECT p.id, jsonb_build_object('name',p.name,'level',p.level,'duration',p.duration,
+        'fee_text',p.fee_text,'fee_currency',p.fee_currency,'fee_amount',p.fee_amount,'intakes',p.intakes) AS data
+      FROM school JOIN catalog_school_keys k ON k.public_id=school.id
+      JOIN catalog_programs p ON p.university_id=k.original AND p.active
+      JOIN catalog_universities u ON u.id=k.canonical AND u.active
+      UNION ALL SELECT p.id,p.data FROM catalog_old_programs p JOIN school ON p.data->>'university_id'=school.id
+      WHERE coalesce(p.data->>'is_active','true')='true'`,[id]);
+    programs.rows.sort((a,b)=>String(a.data.name||a.data.program_name).localeCompare(String(b.data.name||b.data.program_name)) || a.id.localeCompare(b.id));
     res.json(catalogueView(base,programs.rows.map(r=>r.data)));
   } catch (error) {
     failRequest(res, 500, "request", error);

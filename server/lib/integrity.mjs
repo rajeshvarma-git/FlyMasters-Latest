@@ -42,7 +42,7 @@ export const rules={
 };
 
 export function integrityCheck(pool,notify){
-  const previous=new Map();
+
   let running=false;
   return async ()=>{
     if(running)return;
@@ -50,14 +50,21 @@ export function integrityCheck(pool,notify){
     let db;
     try{
       db=await pool.connect();
-      await db.query("BEGIN READ ONLY");
+      await db.query("BEGIN");
       await db.query("SET LOCAL statement_timeout='4s'");
       for(const [rule,sql] of Object.entries(rules)){
         await db.query('SAVEPOINT check_rule');
         try{
           const count=Number((await db.query(sql)).rows[0].count);
-          if(count>(previous.get(rule)||0)) notify('data_integrity',{rule,count:String(count)});
-          previous.set(rule,count);
+          // Persist only the aggregate. Lock the baseline across overlapping deploys.
+          const key='integrity:'+rule;
+          await db.query("INSERT INTO app_records(id,table_name,data) VALUES ($1,'integrity_counts','{}') ON CONFLICT DO NOTHING",[key]);
+          const previous=await db.query("SELECT data->>'count' AS count FROM app_records WHERE id=$1 AND table_name='integrity_counts' FOR UPDATE",[key]);
+          const prior=Number(previous.rows[0]?.count||0);
+          if(count!==prior) {
+            await db.query("UPDATE app_records SET data=jsonb_build_object('count',$2::int),updated_at=now() WHERE id=$1 AND table_name='integrity_counts'",[key,count]);
+            if(count>prior) notify('data_integrity',{rule,count:String(count)});
+          }
         }catch(error){
           notify('job_failed',{job:'integrity',rule},error);
           await db.query('ROLLBACK TO check_rule');

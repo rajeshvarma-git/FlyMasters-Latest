@@ -8,7 +8,7 @@ test('BUG-07 programme and subject search respects country and active flag',{ski
  try {
  await db.query(`CREATE TEMP TABLE catalog_records(id text,table_name text,data jsonb);
  CREATE TEMP TABLE catalog_school_keys(original text,public_id text);
- CREATE TEMP TABLE catalog_programs(university_id text,name text,specialization text,course text,active boolean);
+ CREATE TEMP TABLE catalog_programs(university_id text,name text,specialization text,course text,active boolean,id text,fee_text text,fee_currency text,fee_amount numeric);
  CREATE TEMP TABLE app_records(table_name text,data jsonb);
  INSERT INTO catalog_records VALUES('QA1','universities','{"name":"QA School","country":"Canada"}');
  INSERT INTO catalog_school_keys VALUES('QA-id','QA1');
