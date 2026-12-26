@@ -12,6 +12,7 @@ import { StudySummary } from "@shared/StudySummary";
 import { useEffect, useMemo, useState } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import DeleteButton from "@admin/components/DeleteButton";
+import LeadContactEdit from "@admin/components/LeadContactEdit";
 import { format } from "date-fns";
 import { ArrowLeft, BookOpen, ClipboardCheck, FileText, MessageCircle, MessagesSquare, PhoneCall, University, User } from "lucide-react";
 import { api } from "@admin/lib/api";
@@ -445,7 +446,8 @@ export default function StudentDetail() {
                 <dt className="text-slate-500">Email</dt>
                 <dd className="font-medium">{student.email}</dd>
                 <dt className="text-slate-500">Phone</dt>
-                <dd className="font-medium">{student.phone || "—"}</dd>
+                <dd className="font-medium">{student.phone || "—"}
+                  <LeadContactEdit key={student.id} lead={student} hasLogin={store.users.some((row) => row.id === student.user_id)} /></dd>
             <div className="col-span-2">{["admin","super_admin"].includes(academicRole || "")
               ? <AcademicDetails onSaved={refreshStore} key={student.id} leadId={student.id} request={api} />
               : <StudySummary lead={student} />}

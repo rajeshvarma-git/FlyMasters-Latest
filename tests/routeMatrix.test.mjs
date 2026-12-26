@@ -38,7 +38,7 @@ test("every account-management action named by the policy is a real action, and 
 });
 
 test("'enforced' is only claimed where the code applies scope (or the account policy / Super Admin guard does)", () => {
-  const policyKeys = new Set(["PUT /api/users/:id/role", "PUT /api/users/:id/password", "PUT /api/users/:id/branches", "POST /api/users"]);
+  const policyKeys = new Set(["PUT /api/users/:id/role", "PUT /api/users/:id/password", "PUT /api/users/:id/branches", "PUT /api/users/:id/profile", "POST /api/users"]);
   for (const m of matrix.filter((x) => x.verdict === "enforced")) {
     const r = routes.find((x) => x.key === m.key);
     const ok = r.scoped || policyKeys.has(m.key) || m.scope === "super-only" || m.scope === "viewer-policy";
