@@ -114,3 +114,26 @@ test("counts follow the address and a closed group shows its total", () => {
   assert.equal(open("/hr").count("/hr?tab=attendance"), 0);
   assert.equal(open("/student-chat").count("/student-chat"), 5);
 });
+
+// BUG-41: a page the person's role is not given shows only the message. The page itself, with its form, is not drawn.
+test("a refused page shows only the message, and an allowed page still shows its form", () => {
+  const { Routes, Route } = createRequire(import.meta.url)("react-router-dom");
+  const page = (location, role) => {
+    globalThis.menuFixture = { role, store: { ...records, phase: "ready" }, unread: 0, hr: { status: "live" } };
+    return renderToStaticMarkup(React.createElement(StaticRouter, { location },
+      React.createElement(Routes, null, React.createElement(Route, { element: React.createElement(mod.exports.AdminLayout) },
+        React.createElement(Route, { path: "*", element: React.createElement("form", { "data-page-form": "yes" }, "Create") })))));
+  };
+  const refused = [["branch_head", "/automation"], ["branch_head", "/templates"], ["branch_head", "/branches"], ["admin", "/controls"], ["accountant", "/leads"], ["accountant", "/users"]];
+  for (const [role, location] of refused) {
+    const html = page(location, role);
+    assert.match(html, /role="alert"[^>]*>[^<]*<[^>]*>This page is not available for your role/, role + " " + location);
+    assert.doesNotMatch(html, /data-page-form/, role + " " + location + " must not draw the page");
+  }
+  const allowed = [["super_admin", "/automation"], ["admin", "/templates"], ["admin", "/branches"], ["super_admin", "/controls"], ["branch_head", "/leads"], ["branch_head", "/users"], ["accountant", "/hr"]];
+  for (const [role, location] of allowed) {
+    const html = page(location, role);
+    assert.match(html, /data-page-form/, role + " " + location);
+    assert.doesNotMatch(html, /not available for your role/, role + " " + location);
+  }
+});

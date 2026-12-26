@@ -493,6 +493,14 @@ router.patch("/api/comms/rules/:id", superOnly, async (req, res) => {
     const before = (await pool.query("SELECT * FROM communication_rules WHERE id = $1", [req.params.id])).rows[0];
     if (!before) throw Object.assign(new UserFacingError("Rule not found."), { status: 404 });
     const body = req.body || {};
+    // A rule that is on must point at a live template, whether it is being turned on or re-pointed.
+    const staysOn = typeof body.is_active === "boolean" ? body.is_active : before.is_active;
+    if (staysOn && (body.is_active === true || body.template_id)) {
+      const templateId = String(body.template_id ?? before.template_id ?? "");
+      const live = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(templateId)
+        && (await pool.query("SELECT 1 FROM message_templates WHERE id = $1 AND status = 'active'", [templateId])).rowCount > 0;
+      if (!live) return res.status(409).json({ error: "Choose a live message template before turning this rule on.", code: "RULE_NEEDS_LIVE_TEMPLATE" });
+    }
     const { rows } = await pool.query(
       `UPDATE communication_rules
           SET name = COALESCE($2, name), template_id = COALESCE($3::uuid, template_id),

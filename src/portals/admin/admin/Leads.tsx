@@ -101,11 +101,13 @@ export default function Leads() {
       )}
 
       <div className="mb-4 flex flex-wrap items-center gap-3">
-        <div className="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-1">
+        {/* On a narrow phone the strip scrolls sideways. A tab is never squeezed until its label breaks. */}
+        <div role="tablist" aria-label="Lead owner" className="inline-flex max-w-full !flex-nowrap overflow-x-auto rounded-xl border border-slate-200 bg-slate-100 p-1">
           <button
             type="button"
+            role="tab" aria-selected={owner === "all"}
             onClick={() => selectOwner("all")}
-            className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${
+            className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition ${
               owner === "all" ? "bg-white text-navy-900 shadow-sm" : "text-slate-600 hover:text-navy-900"
             }`}
           >
@@ -120,8 +122,9 @@ export default function Leads() {
           </button>
           <button
             type="button"
+            role="tab" aria-selected={owner === "telecaller"}
             onClick={() => selectOwner("telecaller")}
-            className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${
+            className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition ${
               owner === "telecaller" ? "bg-white text-navy-900 shadow-sm" : "text-slate-600 hover:text-navy-900"
             }`}
           >
@@ -137,8 +140,9 @@ export default function Leads() {
           </button>
           <button
             type="button"
+            role="tab" aria-selected={owner === "counselor"}
             onClick={() => selectOwner("counselor")}
-            className={`inline-flex items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold transition ${
+            className={`inline-flex shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 py-2 text-sm font-semibold transition ${
               owner === "counselor" ? "bg-white text-navy-900 shadow-sm" : "text-slate-600 hover:text-navy-900"
             }`}
           >

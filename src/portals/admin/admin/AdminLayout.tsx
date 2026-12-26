@@ -37,7 +37,7 @@ import {
   X,
 } from "lucide-react";
 import { useEffect, useState } from "react";
-import { activeItem, dashboard, groupTotal, openAfterMove, showsDashboard, visibleGroups, type Counts } from "@admin/admin/adminMenu";
+import { activeItem, dashboard, groupTotal, openAfterMove, refusedPage, showsDashboard, visibleGroups, type Counts } from "@admin/admin/adminMenu";
 import { api } from "@admin/lib/api";
 import { captureException } from "@sentry/react";
 import { useAuth } from "@admin/context/AuthContext";
@@ -231,7 +231,14 @@ export default function AdminLayout() {
           Temporary casework access · {row.branch_name} · Ends {new Date(row.ends_at).toLocaleString()}
         </div>)}
         {store.phase==="loading" && <div role="status" className="animate-pulse rounded-xl p-6 bg-slate-100">Loading admin records…</div>}
-        {store.phase==="ready" && <ReleaseGate portal={user?.role as import("@shared/releaseStatus").Portal}><ScreenState><Outlet /></ScreenState></ReleaseGate>}
+        {store.phase==="ready" && (refusedPage(user?.role, location.pathname, location.search)
+          // A page outside this role's menu: only the message. The page and its form are never drawn.
+          ? <section role="alert" className="mx-auto my-8 max-w-xl rounded-xl border bg-white p-6 text-slate-900">
+              <h1 className="text-xl font-semibold">This page is not available for your role</h1>
+              <p className="my-3 text-sm text-slate-600">Ask a Super Admin if you need access.</p>
+              <Link to={withDashboard ? "/" : "/hr"} className="font-medium text-sky-800 underline">{withDashboard ? "Back to the dashboard" : "Back to HR"}</Link>
+            </section>
+          : <ReleaseGate portal={user?.role as import("@shared/releaseStatus").Portal}><ScreenState><Outlet /></ScreenState></ReleaseGate>)}
         </div>
       </main>
     </div>

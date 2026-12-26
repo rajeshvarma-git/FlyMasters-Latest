@@ -5331,7 +5331,14 @@ router.post("/api/branches", [session, requireRole(ADMIN_ROLES, "Admin"), branch
 
     const city = String(req.body.city || "").trim();
     const area = String(req.body.area || "").trim();
-    const code = await allocateBranchCode({ name, city, area }, req.body.code);
+    // A code someone typed is kept exactly as typed or refused with the reason. Only a code the server
+    // picks itself may be adjusted to stay unique.
+    const typed = String(req.body.code ?? "").trim().toUpperCase();
+    if (typed && !/^[A-Z0-9](?:[A-Z0-9-]{0,10}[A-Z0-9])?$/.test(typed))
+      return res.status(400).json({ error: "A branch code can use letters, numbers and hyphens, up to 12 characters." });
+    if (typed && (await pool.query("SELECT 1 FROM branches WHERE upper(code) = $1", [typed])).rowCount)
+      return res.status(409).json({ error: `Branch code ${typed} is already used. Choose a different code.`, code: "BRANCH_CODE_USED" });
+    const code = typed || await allocateBranchCode({ name, city, area });
 
     const { rows } = await pool.query(
       `INSERT INTO branches (name, code, city, state, area, address, phone)

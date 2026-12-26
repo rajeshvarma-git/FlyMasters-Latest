@@ -88,7 +88,8 @@ export default function Branches() {
     try {
       await api("/branches", {
         method: "POST",
-        body: { name: name.trim(), city: city.trim(), area: area.trim(), code: code.trim() },
+        // Only a code the person typed is sent. A typed code is saved as typed, or refused if it is already used.
+        body: { name: name.trim(), city: city.trim(), area: area.trim(), ...(codeTouched && code.trim() ? { code: code.trim() } : {}) },
       });
       setCreated(`${titleCase(name)} was created.`);
       setName(""); setCity(""); setArea(""); setCode(""); setCodeTouched(false);
@@ -173,7 +174,7 @@ export default function Branches() {
                 placeholder="HYD-AME"
               />
               <p className="mt-1.5 text-xs text-slate-500">
-                {codeTouched ? "Your own code." : "Suggested automatically."}
+                {codeTouched ? "Your own code. It is saved exactly as typed, if it is not already used." : "Suggested automatically."}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-3 sm:col-span-2 lg:col-span-4">

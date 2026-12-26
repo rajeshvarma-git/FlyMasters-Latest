@@ -119,12 +119,8 @@ export default function MyStudents() {
   }, [selected?.id, selected?.user_id]);
 
   useEffect(() => {
-    if (!selected) return;
-    const previousOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previousOverflow;
-    };
+    // The profile replaces the list inside the page, so start it from the top.
+    if (selected) document.querySelector("main")?.scrollTo?.({ top: 0 });
   }, [selected?.id]);
 
   const refreshChecklist = async () => {
@@ -192,6 +188,7 @@ export default function MyStudents() {
 
   return (
     <div>
+      {!selected && (<>
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div className="flex items-center gap-3">
           <Users className="h-6 w-6 text-sky-500" />
@@ -276,18 +273,19 @@ export default function MyStudents() {
           </Card>
         )}
       </div>
+      </>)}
 
       {selected && (
-        <div className="fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-white">
-          <button
-            type="button"
-            aria-label="Close student profile"
-            onClick={() => setSelectedId(null)}
-            className="fixed right-4 top-4 z-10 flex h-10 w-10 items-center justify-center rounded-full bg-white text-2xl leading-none text-slate-600 shadow-card ring-1 ring-slate-200 transition hover:bg-slate-100 hover:text-slate-900"
-          >
-            <span aria-hidden="true">×</span>
-          </button>
-          <div className="min-h-full w-full bg-white p-4 pt-16 sm:p-8 sm:pr-20">
+        // Opens inside the page, so the left menu stays where it is.
+        <section aria-label="Student profile" className="rounded-xl bg-white shadow-card ring-1 ring-slate-200">
+          <div className="p-4 sm:p-8">
+            <button
+              type="button"
+              onClick={() => setSelectedId(null)}
+              className="mb-5 inline-flex min-h-[44px] items-center gap-2 rounded-lg px-2 text-sm font-semibold text-sky-700 hover:underline"
+            >
+              <span aria-hidden="true">←</span> Back to My Students
+            </button>
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h2 className="text-lg font-bold">{displayName(selected.first_name, selected.last_name, selected.email)}</h2>
@@ -563,7 +561,7 @@ export default function MyStudents() {
               </Link>
             </div>
           </div>
-        </div>
+        </section>
       )}
     </div>
   );
