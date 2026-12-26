@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {fixture} from '../scripts/k6/fixture.mjs';
-import {databaseBusy,warmPools} from '../server/lib/dbCapacity.mjs';
+import {databaseBusy,prepareConnections,warmPools} from '../server/lib/dbCapacity.mjs';
 
 test('cold dashboard returns a safe retry when a required read waits too long',async()=>fixture(async({teams,pool,call})=>{
  const original=pool.query;
@@ -40,4 +40,15 @@ test('warm-up respects smaller pool limits and releases every client even on fai
   assert.equal(released, opened);
   await assert.rejects(warmPools(pool(1), pool(2, true)), /offline/);
   assert.equal(released, opened);
+});
+
+test('a failed warm-up is tried three times and then never stops the server from starting', async () => {
+  let tries = 0;
+  const warnings = [], waits = [];
+  const busy = {options:{max:1},async connect(){tries++;throw Error('sorry, too many clients already')}};
+  const options = {warn:message=>warnings.push(message),wait:async ms=>waits.push(ms)};
+  assert.equal(await prepareConnections(busy,busy,options),false);
+  assert.deepEqual([tries,warnings.length,waits],[3,3,[1000,2000]]);
+  const fine = {options:{max:1},async connect(){return {async query(){},release(){}}}};
+  assert.equal(await prepareConnections(fine,fine,options),true);
 });

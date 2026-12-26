@@ -55,7 +55,7 @@ import { appliedMigrations, resolveBuildInfo } from "./lib/buildInfo.mjs";
 
 assertBootConfig();
 
-import {busyResponse,warmPools,databaseBusy} from './lib/dbCapacity.mjs';
+import {busyResponse,prepareConnections,databaseBusy} from './lib/dbCapacity.mjs';
 import {getPool} from './student/postgres.ts';
 const app = express();
 let starting = true;
@@ -188,15 +188,7 @@ async function start() {
 
   try {
     const applied = await migrate();
-    for(let attempt=1;;attempt++){
-      try{
-        await warmPools(pool,getPool());
-        break;
-      }catch(error){
-        if(!databaseBusy(error)||attempt>=3)throw error;
-        await new Promise(resolve=>setTimeout(resolve,1000*attempt));
-      }
-    }
+    await prepareConnections(pool,getPool(),{warn:(message)=>appLog.warn(message)});
     starting=false;
     const coverage = await adminCoverage(pool);
     appLog.log("Admin branch coverage " + JSON.stringify(coverage.summary));
@@ -208,6 +200,7 @@ async function start() {
   } catch (error) {
     appLog.error("Migration failed:", error.message || error);
     if (IS_PRODUCTION) process.exit(1);
+    starting=false;
   }
 
   try {

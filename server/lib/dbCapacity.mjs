@@ -36,3 +36,20 @@ export async function warmPools(staff,student) {
     for(const client of clients)client.release();
   }
 }
+
+/**
+ * Warm-up makes the first requests fast. It is never a reason to keep the site down: after three tries the server
+ * starts anyway, connections open on demand, and /ready still checks the database itself.
+ */
+export async function prepareConnections(staff,student,{warn=()=>{},wait=ms=>new Promise(resolve=>setTimeout(resolve,ms)),tries=3}={}) {
+  for(let attempt=1;attempt<=tries;attempt++){
+    try{
+      await warmPools(staff,student);
+      return true;
+    }catch(error){
+      warn('Connection warm-up '+attempt+' of '+tries+' failed: '+(error.message||error));
+      if(attempt<tries)await wait(1000*attempt);
+    }
+  }
+  return false;
+}
