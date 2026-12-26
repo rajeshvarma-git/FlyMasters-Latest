@@ -1,3 +1,4 @@
+import { levelGroup, LEVELS } from './publicSearch.mjs';
 import { plain } from '../../../src/shared/schoolSearch.mjs';
 
 const groups = {
@@ -10,8 +11,7 @@ const groups = {
 const levels = new Map(Object.entries(groups).flatMap(([level, labels]) =>
   labels.split(' ').map(label => [label,level])));
 const compact = value => plain(value).replaceAll(' ','');
-export const levelOf = value => levels.get(compact(value)) ||
-  levels.get(plain(value).split(' ')[0]) || 'Other';
+export const levelOf = value => levels.get(compact(levelGroup(value))) || 'Other';
 
 // Same canonical groups for the staff picker and SQL filter. Imported text stays intact.
 export function levelFilter(column, level) {
@@ -19,8 +19,11 @@ export function levelFilter(column, level) {
   const key = `regexp_replace(lower(${column}), '[^a-z]', '', 'g')`;
   const aliases = groups[level];
   if (!aliases) return levelSQL(column)+" = 'Other'";
-  const prefix = {Bachelors:'^(bachelor|undergraduate)',Masters:'^(master|postgraduate)',PhD:'^doctoral'}[level];
-  return `(${key} IN ('${aliases.split(' ').join("','")}')${prefix ? " OR "+key+" ~ '"+prefix+"'" : ''})`;
+  // PostgreSQL spells the JS word boundary (\b) as \y.
+  const rule = LEVELS.find(([name]) => name === level.toLowerCase());
+  const pattern = rule?.[1].source.replaceAll('\\b','\\y');
+  const grouped = pattern ? ` OR lower(${column}) ~ '${pattern}'` : '';
+  return `(${key} IN ('${aliases.split(' ').join("','")}')${grouped})`;
 }
 
 export function levelSQL(column) {

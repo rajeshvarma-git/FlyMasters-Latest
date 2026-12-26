@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import { filterSchools } from '../src/shared/schoolSearch.mjs';
+import {levelGroup} from '../server/lib/catalog/publicSearch.mjs';
+import {levelOf,levelSQL} from '../server/lib/catalog/searchTerms.mjs';
 import express from 'express';
 import {once} from 'node:events';
 import {fixture} from '../scripts/k6/fixture.mjs';
@@ -16,6 +18,14 @@ for (const [bug,file] of [[71,'admin/admin/Universities'],[89,'counselor/counsel
 }
 
 test('Step 6 catalogue',async t=>fixture(async({teams,pool,call})=>{
+  await t.test('BUG-86 staff and directory agree with public level groups',async()=>{
+    const examples=['accelerated bachelors',"'bachelors'",'postgraduate','combined masters','research Ph.D','UG','PG'];
+    const {rows}=await pool.query(`SELECT value, ${levelSQL('value')} AS label FROM unnest($1::text[]) value`,[examples]);
+    for(const {value,label} of rows){
+      assert.equal(label.toLowerCase(),levelGroup(value));
+      assert.equal(levelOf(value).toLowerCase(),levelGroup(value));
+    }
+  });
   await pool.query(`
     INSERT INTO catalog_imports(file_name,dataset,uploaded_by,priority,status) VALUES('QA','QA','QA',1,'applied');
     INSERT INTO catalog_universities(id,country_code,country,name,normalized,slug,city,website,priority)

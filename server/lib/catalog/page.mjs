@@ -38,8 +38,10 @@ async function directory(pool, selected, query, offset) {
         JOIN catalog_school_keys k ON k.public_id=w.id
       )
       SELECT w.id,min(p.name) AS name FROM wanted w JOIN catalog_programs p ON p.university_id=w.original
-      WHERE p.active AND lower(concat_ws(' ',p.name,p.course,p.specialization)) LIKE ALL(w.terms)
-      ${level ? 'AND '+levelFilter('p.level',level) : ''}
+      WHERE p.active AND CASE
+        WHEN lower(concat_ws(' ',p.name,p.course,p.specialization)) LIKE ALL(w.terms)
+        THEN ${level ? levelFilter('p.level',level) : 'true'}
+        ELSE false END
       GROUP BY w.id`,[JSON.stringify(needsCourse)]);
     for (const hit of hits.rows) schools.get(hit.id).matched_program=hit.name;
     for (const {id} of needsCourse) if (!schools.get(id).matched_program) schools.delete(id);
