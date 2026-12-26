@@ -16,7 +16,7 @@ export function IndianDateInput({ name, defaultValue, className }: Props) {
   const [iso, setIso] = useState(isoDefault);
 
   const textRef=useRef<HTMLInputElement>(null);
-  const error=leadError({next_follow_up_date:display.trim() ? iso || "invalid" : ""});
+  const error=leadError({next_follow_up_date:display.trim() ? iso || "invalid" : ""},false,isoDefault);
   useEffect(()=>{textRef.current?.setCustomValidity(error);},[error]);
   const syncFromDisplay = (text: string) => {
     setDisplay(text);
@@ -47,7 +47,7 @@ export function IndianDateInput({ name, defaultValue, className }: Props) {
       <div className="absolute right-0 top-0 flex h-full w-10 items-center justify-center">
         <input
           ref={pickerRef}
-          type="date" min={indiaToday()}
+          type="date" min={iso===isoDefault ? undefined : indiaToday()}
           tabIndex={-1}
           value={iso}
           onChange={(e) => syncFromPicker(e.target.value)}

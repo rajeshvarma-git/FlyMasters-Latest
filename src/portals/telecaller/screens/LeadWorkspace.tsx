@@ -61,7 +61,7 @@ export default function LeadWorkspace() {
   const saveDetails = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
-    const invalid=leadError(Object.fromEntries(data));
+    const invalid=leadError(Object.fromEntries(data),false,lead?.next_follow_up_date);
     if(invalid)return setError(invalid);
     setBusy(true);
     setError("");
@@ -93,7 +93,7 @@ export default function LeadWorkspace() {
     e.preventDefault();
     const form = e.currentTarget;
     const data = new FormData(form);
-    const invalid=leadError(Object.fromEntries(data));
+    const invalid=leadError(Object.fromEntries(data),false,lead?.next_follow_up_date);
     if(invalid)return setError(invalid);
     setBusy(true);
     setError("");

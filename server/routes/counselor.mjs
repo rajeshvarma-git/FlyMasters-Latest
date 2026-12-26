@@ -875,8 +875,6 @@ router.patch("/api/counselor/leads/:id", counselorAuth, async (req, res) => {
     "lead_status", "lead_stage", "notes", "next_follow_up_date", "last_contact_date",
     "conversion_date", "entity_type", "assigned_counselor_id", "status",
   ];
-  const invalidLead = leadError(req.body);
-  if (invalidLead) return res.status(400).json({error:invalidLead});
   const patch = Object.fromEntries(Object.entries(req.body).filter(([key]) => allowed.includes(key)));
   if (!Object.keys(patch).length) return res.json({ ok: true });
 
@@ -888,6 +886,8 @@ router.patch("/api/counselor/leads/:id", counselorAuth, async (req, res) => {
   const current = jsonLeads.find((row) => String(row.id) === String(req.params.id)) || sqlLeads.rows[0];
   if (!current) return res.status(404).json({ error: "Lead not found." });
 
+  const invalidLead = leadError(req.body, false, current.next_follow_up_date);
+  if (invalidLead) return res.status(400).json({error:invalidLead});
   const owned = counselorAliases.has(String(current.assigned_counselor_id || ""))
     || (current.entity_type !== "student" && current.lead_status !== "converted" && counselorAliases.has(String(current.assigned_telecaller_id || "")));
   if (!req.scope?.allBranches && !req.scope?.branchIds?.includes(current.branch_id)) return res.status(403).json({ error: "Outside your branch." });

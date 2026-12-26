@@ -24,7 +24,7 @@ export function destinationsFor(lead) {
   return [];
 }
 
-export function leadError(body,creating=false) {
+export function leadError(body,creating=false,savedDate=null) {
   if ((creating || 'firstName' in body || 'first_name' in body) &&
       !String(body.first_name ?? body.firstName ?? '').trim()) return 'Enter a first name.';
   if ((creating || 'phone' in body) && !/^\+?\d{7,15}$/.test(String(body.phone ?? '').replace(/[ ()-]/g,'')))
@@ -34,7 +34,7 @@ export function leadError(body,creating=false) {
       (Array.isArray(raw)?raw:raw.split(',')).some(x=>typeof x!=='string'||(x.trim()&&!countries.has(x.trim().toLowerCase())))))
     return 'Enter valid destination countries separated by commas.';
   const date=body.next_follow_up_date;
-  if (date!=null && date!=='' && !validDueDate(date))
+  if (date!=null && date!=='' && !validDueDate(date,!creating && date===String(savedDate||'').slice(0,10) ? date : indiaDate()))
     return 'Choose a valid follow-up date today or later.';
   return '';
 }

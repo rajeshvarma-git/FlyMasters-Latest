@@ -73,7 +73,7 @@ export default function MyLeads() {
 
   const saveCall = async () => {
     if (!selected) return;
-    const invalid=leadError({next_follow_up_date:follow});
+    const invalid=leadError({next_follow_up_date:follow},false,selected.next_follow_up_date);
     if(invalid)return setError(invalid);
     setBusy("call");
     setError("");
@@ -253,7 +253,7 @@ export default function MyLeads() {
                 </div>
                 <div>
                   <Label>Next follow-up</Label>
-                  <Input type="date" min={indiaToday()} value={follow} onChange={(e) => setFollow(e.target.value)} />
+                  <Input type="date" min={follow===selected.next_follow_up_date?.slice(0,10) ? undefined : indiaToday()} value={follow} onChange={(e) => setFollow(e.target.value)} />
                 </div>
               </div>
               <div className="mt-3">

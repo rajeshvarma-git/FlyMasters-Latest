@@ -69,6 +69,14 @@ test('Step 8 real staff routes',{skip:!process.env.TEST_DATABASE_URL},async t=>f
           assert.match(r.text,/follow-up/i);
         }
       });
+      await check(role+' unchanged overdue date',async()=>{
+        const date='2000-03-04';
+        await pool.query("UPDATE app_records SET data=data||$2 WHERE id=$1",[lead,{next_follow_up_date:date}]);
+        const log=d=>post(role,'/api/'+role+'/leads/'+lead+'/contact',{outcome:'connected',note:'QA overdue',next_follow_up_date:d});
+        assert.equal((await log('2000-03-05')).status,400);
+        assert.equal((await log(date)).status,200);
+        assert.equal((await pool.query("SELECT data->>'next_follow_up_date' d FROM app_records WHERE id=$1",[lead])).rows[0].d,date);
+      });
       await check('72 and 75 '+role+' one dated call',async()=>{
         const path='/api/'+role+'/leads/'+lead;
         const invalid=await call(tokens[role],path+'/details','PATCH',{phone:'',preferred_countries:['Canada']});

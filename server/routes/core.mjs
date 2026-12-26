@@ -2842,7 +2842,7 @@ router.patch("/api/telecaller/leads/:id", telecallerAuth, async (req, res) => {
     const owned = await ownedLead(req.user.id, req.params.id, req.scope);
     if (owned.error) return res.status(403).json({ error: owned.error });
 
-    const invalidLead = leadError(req.body, false);
+    const invalidLead = leadError(req.body, false, owned.lead.next_follow_up_date);
     if (invalidLead) return res.status(400).json({error:invalidLead});
     const entries = Object.entries(req.body).filter(([key]) => TELECALLER_LEAD_FIELDS.includes(key));
     if (!entries.length) return res.json({ ok: true, lead: owned.lead });
@@ -2877,8 +2877,6 @@ async function logCallHandler(req, res) {
     const status = ["cold", "warm", "hot"].includes(String(req.body.lead_status || ""))
       ? String(req.body.lead_status)
       : null;
-    const invalidLead = leadError(req.body, false);
-    if (invalidLead) return res.status(400).json({error:invalidLead});
     const followUp = req.body.next_follow_up_date ? String(req.body.next_follow_up_date) : null;
 
     const stamp = new Date().toISOString();
@@ -2886,6 +2884,8 @@ async function logCallHandler(req, res) {
     const entry = `[${stamp.slice(0, 10)}] ${label}${note ? ` — ${note}` : ""}`;
 
     const result = await withCallingLead(req, async (client, before) => {
+      const invalidLead = leadError(req.body, false, before.next_follow_up_date);
+      if (invalidLead) return {status:400,error:invalidLead};
       await activityActor(client,req,true);
       if (isConvertedForAssignment(before)) return { status: 409, error: "This lead is already converted." };
       const patch = {
@@ -3332,8 +3332,6 @@ router.patch("/api/leads/:id", auth, coverScope, safely(async (req, res) => {
     "cooled_at", "cooled_reason",
     "first_name", "last_name", "email", "phone", "field_of_interest", "academic_score", "preferred_countries",
   ];
-  const invalidLead = leadError(req.body, false);
-  if (invalidLead) return res.status(400).json({error:invalidLead});
   const body = { ...req.body };
   if (body.counselorId !== undefined && body.assigned_counselor_id === undefined) {
     body.assigned_counselor_id = body.counselorId;
@@ -3373,6 +3371,8 @@ router.patch("/api/leads/:id", auth, coverScope, safely(async (req, res) => {
     if (rows[0]) current = asLead(rows[0]);
   }
   if (!current) return res.status(404).json({ error: "Lead not found." });
+  const invalidLead = leadError(req.body, false, current.next_follow_up_date);
+  if (invalidLead) return res.status(400).json({error:invalidLead});
   if (assigning && !branchInScope(req.scope, current.branch_id)) {
     return res.status(403).json({ error: "Lead outside your branches.", code: "CROSS_BRANCH" });
   }
