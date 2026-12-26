@@ -14,10 +14,10 @@ export type SearchPage = {
 };
 export type SearchFilters = { q: string; country: string; level: string; field: string; max_fee: string };
 
-async function read<T>(path: string, filters: SearchFilters, extra: [string, string][], signal?: AbortSignal): Promise<T> {
+async function read<T>(path: string, filters: SearchFilters, extra: [string, string][], signal?: AbortSignal, send: typeof fetch = fetch): Promise<T> {
   const params = new URLSearchParams(extra);
   for (const [key, value] of Object.entries(filters)) if (value.trim()) params.set(key, value.trim());
-  const response = await fetch(apiUrl(path) + '?' + params, { signal }).catch((problem) => {
+  const response = await send(apiUrl(path) + '?' + params, { signal }).catch((problem) => {
     if (signal?.aborted) throw problem;
     throw new Error('Universities could not load. Check your internet and try again.');
   });
@@ -26,7 +26,7 @@ async function read<T>(path: string, filters: SearchFilters, extra: [string, str
   return body;
 }
 
-export const searchUniversities = (filters: SearchFilters, offset: number, signal?: AbortSignal) =>
-  read<SearchPage>('/api/public/universities', filters, [['offset', String(offset)]], signal);
+export const searchUniversities = (filters: SearchFilters, offset: number, signal?: AbortSignal, send: typeof fetch = fetch) =>
+  read<SearchPage>('/api/public/universities', filters, [['offset', String(offset)]], signal, send);
 export const universityCourses = (ids: string[], filters: SearchFilters, offset: number) =>
   read<{ rows: PublicCourse[]; more: boolean }>('/api/public/universities/courses', filters, [['offset', String(offset)], ...ids.map((id): [string, string] => ['id', id])]);
