@@ -30,20 +30,18 @@ export function DeleteAccount({expanded=false}:{expanded?:boolean}){
       window.location.replace("/auth");
     }catch{setError("Could not confirm the request. Check your session or contact support.");setBusy(false);}
   }
-  return <section className="mt-8 border-t pt-4">
-    {!open && <button type="button" className="block text-red-700 min-h-12" onClick={()=>toggle(true)}>Delete my account</button>}
-    {open && <div className="space-y-3 rounded border p-4">
-      <h3 className="fm-section">We delete</h3>
-      <p>Your profile, chats, documents, saved universities, notifications and sign-in records.</p>
-      <h3 className="fm-section">We keep</h3>
-      <p>Only required payment records, anonymised submitted application details and a deletion audit record.</p>
-      <p>All sessions will end immediately. Deletion within 30 days is permanent. Only your deletion confirmation will be sent.</p>
-      <label>Type DELETE to confirm<input className="block border p-2" autoComplete="off" value={confirm} onKeyDown={e=>{if(e.key==="Enter")e.preventDefault();}} onChange={e=>change(e.target.value)}/></label>
-      <button type="button" disabled={busy||confirm!=="DELETE"} className="bg-red-700 p-3 text-white disabled:opacity-50" onClick={request}>Confirm deletion</button>
-      <button type="button" className="p-3" disabled={busy} onClick={()=>{toggle(false);change("");setError("");}}>Cancel</button>
-      <p role="alert">{error}</p>
+  return <section className="st-stack">
+    {!open && <button type="button" className="st-btn fm-danger" onClick={()=>toggle(true)}>Delete my account</button>}
+    {open && <div className="st-card st-stack">
+      <div className="st-tight"><h2>We delete</h2><p>Your profile, chats, documents, saved universities, updates and sign-in records.</p></div>
+      <div className="st-tight"><h2>We keep</h2><p>Required payment records, submitted applications without your name, and a record that you asked for deletion.</p></div>
+      <p>You are signed out everywhere at once. Your account is deleted within 30 days and cannot be brought back. We send you one confirmation.</p>
+      <div className="st-field"><label htmlFor="confirm-delete">Type DELETE to confirm</label><input id="confirm-delete" autoComplete="off" value={confirm} onKeyDown={e=>{if(e.key==="Enter")e.preventDefault();}} onChange={e=>change(e.target.value)}/></div>
+      {error && <p role="alert" className="st-note" data-tone="danger">{error}</p>}
+      <button type="button" disabled={busy||confirm!=="DELETE"} className="st-btn fm-danger" onClick={request}>Delete my account</button>
+      <button type="button" className="st-btn st-line" disabled={busy} onClick={()=>{toggle(false);change("");setError("");}}>Cancel</button>
     </div>}
-    <a href="/delete-account">Deletion details</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a>
+    <div className="st-row" style={{gap:20}}><a className="st-link" href="/delete-account">Deletion details</a><a className="st-link" href="/privacy">Privacy</a><a className="st-link" href="/terms">Terms</a></div>
   </section>;
 }
 

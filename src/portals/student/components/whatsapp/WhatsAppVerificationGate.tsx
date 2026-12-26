@@ -1,11 +1,9 @@
-import '../../redesign/student.css';
 import { studentOtpPhone } from '@shared/studentOtpPhone';
-import { useEffect, useState } from 'react';
-import { Loader2, MessageCircle } from 'lucide-react';
-import { Card, CardContent } from '@student/components/ui/card';
-import { Button } from '@student/components/ui/button';
-import { Input } from '@student/components/ui/input';
-import ChatInput from '@student/components/chat/ChatInput';
+import React, { useEffect, useState } from 'react';
+import { LoadFailure } from '@shared/ScreenState';
+import { Access } from '../../redesign/Access';
+import { CodeBoxes } from '../../redesign/profile';
+import { Loading } from '../../redesign/ui';
 import {
   getWhatsAppVerificationStatus,
   sendWhatsAppOtp,
@@ -15,16 +13,11 @@ import {
 
 type GateStep = 'error' | 'loading' | 'phone' | 'otp' | 'advisor' | 'verified';
 
-export function AdvisorOpening() {
-  return <div className="max-w-lg rounded-2xl rounded-tl-sm bg-sky-50 p-4 text-sm leading-relaxed text-slate-800">
-    Hi! I’m your Fly Masters study advisor. Let’s verify your WhatsApp number, then talk about your study plans. Once you confirm your answers, I’ll show you your dashboard.
-  </div>;
-}
-
 export function WhatsAppVerificationGate({ children, portalUserId, onSignOut, advisor }: { advisor?: React.ReactNode; children: React.ReactNode; portalUserId?: string; onSignOut?: () => void }) {
   const [step, setStep] = useState<GateStep>('loading');
   const [phone, setPhone] = useState('');
   const [displayPhone, setDisplayPhone] = useState('');
+  const [code, setCode] = useState('');
   const [status, setStatus] = useState('');
   const [sending, setSending] = useState(false);
   const [remaining,setRemaining]=useState(0);
@@ -134,93 +127,27 @@ export function WhatsAppVerificationGate({ children, portalUserId, onSignOut, ad
     }
   };
 
-  if (step === 'error') {
-    return <div className="mx-auto max-w-xl space-y-4 p-6">
-      <p role="alert">{status}</p>
-      <Button onClick={() => window.location.reload()}>Retry</Button>
-      {onSignOut && <Button variant="ghost" onClick={onSignOut}>Sign out</Button>}
-    </div>;
-  }
-
-  if (step === 'loading') {
-    return (
-      <Card className="glass-card">
-        <CardContent className="py-16 text-center text-muted-foreground">
-          <Loader2 className="w-8 h-8 mx-auto mb-3 animate-spin" />
-          Checking WhatsApp verification...
-        </CardContent>
-      </Card>
-    );
-  }
-
   if (step === 'verified') return <>{children}</>;
-
-  return (
-    <section className={portalUserId ? "fm fm-entry" : "flex min-h-0 flex-col overflow-auto"}>
-      {portalUserId && (
-        <header className="shrink-0">
-          <MessageCircle aria-hidden />
-          <div className="flex-1">
-            <h1 className="font-semibold">Fly Masters Advisor</h1>
-            <p className="text-xs">{step === 'advisor' ? 'WhatsApp verified · Study plans' : 'Getting started · WhatsApp verification'}</p>
-          </div>
-          <Button variant="ghost" onClick={onSignOut}>Sign out</Button>
-        </header>
-      )}
-      {step === 'advisor' ? advisor : (
-        <div className="flex flex-1 flex-col gap-4 overflow-auto p-4">
-          <div aria-live="polite">
-            <h2>{step==='otp'?'Enter the code':'Verify your WhatsApp number'}</h2>
-            <p>{step==='otp'?'We sent a six-digit code to '+displayPhone+'.':'Your advisor will help you build your study plan after verification.'}</p>
-          </div>
-          <div className="space-y-3">
-        {step === 'phone' ? (
-          <>
-            <div className="flex gap-2">
-              <Input
-                type="tel"
-                inputMode="tel"
-                autoComplete="tel"
-                aria-label="WhatsApp number with country code"
-                value={phone}
-                onChange={(event) => setPhone(event.target.value)}
-                placeholder="+91 98765 43210"
-                onKeyDown={(event) => {
-                  if (event.key === 'Enter') {
-                    event.preventDefault();
-                    void requestCode();
-                  }
-                }}
-              />
-            </div>
-            <p className="text-xs text-muted-foreground">India: 10 digits. Elsewhere: include + and your country code (11–15 digits total).</p>
-            <Button className="fm-action" onClick={() => void requestCode()} disabled={sending || !studentOtpPhone(phone)}>
-              {sending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : null}
-              Send WhatsApp code
-            </Button>
-          </>
-        ) : (
-          <div className="w-full">
-            <ChatInput
-              otpMode
-              phoneNumber={displayPhone || `+${studentOtpPhone(phone)}`}
-              isLoading={sending}
-              onSendMessage={submitCode}
-            />
-            <div className="px-6 pb-4">
-              <Button variant="ghost" size="sm" onClick={() => void requestCode()} disabled={sending || remaining>0}>
-                {remaining ? "Resend in "+remaining+"s" : "Resend code"}
-              </Button>
-              <Button variant="ghost" size="sm" onClick={() => setStep('phone')} disabled={sending}>
-                Use a different number
-              </Button>
-            </div>
-          </div>
-        )}
-        {status ? <p role="alert" className="text-sm text-destructive">{status}</p> : null}
-          </div>
-        </div>
-      )}
-    </section>
-  );
+  const wrap = (content: React.ReactNode) => portalUserId ? <Access started home={false} onSignOut={onSignOut}>{content}</Access> : <section className="st-screen">{content}</section>;
+  if (step === 'loading') return wrap(<Loading label="Checking your WhatsApp number"/>);
+  if (step === 'error') return wrap(<div className="st-form"><LoadFailure message={status}/></div>);
+  if (step === 'advisor') return wrap(advisor);
+  const shown = displayPhone || `+${studentOtpPhone(phone)}`;
+  return wrap(step === 'phone'
+    ? <form className="st-form" onSubmit={(event) => { event.preventDefault(); void requestCode(); }}>
+        <div className="st-tight"><h1>Check your WhatsApp number</h1><p className="fm-help">We send a six-digit code to it. You do this once.</p></div>
+        <div className="st-field"><label htmlFor="gate-phone">WhatsApp number</label><input id="gate-phone" type="tel" inputMode="tel" autoComplete="tel" placeholder="+91 98765 43210" value={phone} onChange={(event) => setPhone(event.target.value)}/>
+          <small>Outside India, start with + and the country code.</small></div>
+        {status && <p role="alert" className="st-note" data-tone="danger">{status}</p>}
+        <div className="st-foot"><button className="st-btn" disabled={sending || !studentOtpPhone(phone)}>{sending ? 'Please wait…' : 'Send code'}</button></div>
+      </form>
+    : <form className="st-form" onSubmit={(event) => { event.preventDefault(); if (code.length === 6) void submitCode(code); }}>
+        <div className="st-tight"><h1>Enter the code</h1><p className="fm-help">Sent on WhatsApp to <span dir="ltr">{shown}</span></p></div>
+        <CodeBoxes value={code} onChange={setCode} label="Six-digit code" disabled={sending}/>
+        {status && <p role="alert" className="st-note" data-tone="danger">{status}</p>}
+        <div className="st-between"><button type="button" className="st-link" disabled={sending} onClick={() => { setCode(''); setStatus(''); setStep('phone'); }}>Change number</button>
+          {remaining > 0 ? <span className="fm-help">New code in {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}</span>
+            : <button type="button" className="st-link" disabled={sending} onClick={() => { setCode(''); void requestCode(); }}>Send a new code</button>}</div>
+        <div className="st-foot"><button className="st-btn" disabled={sending || code.length !== 6}>{sending ? 'Checking…' : 'Continue'}</button></div>
+      </form>);
 }

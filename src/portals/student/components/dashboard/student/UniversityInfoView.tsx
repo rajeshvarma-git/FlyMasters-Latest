@@ -1,8 +1,6 @@
-import { Program } from '../../../redesign/Catalog';
 import { useEffect, useState } from 'react';
-import { Badge } from '@student/components/ui/badge';
 import { Button } from '@student/components/ui/button';
-import { Calendar, ExternalLink, FileText, GraduationCap, Info, MapPin } from 'lucide-react';
+import { Calendar, ExternalLink, FileText, MapPin } from 'lucide-react';
 import { AuthImage, openAssetInTab } from '@shared/components/AuthAsset';
 import { formatDate, normalizeUniversityInfo, type UniversityInfo } from '@shared/universityInfo';
 import { fetchUniversityInfo, studentToken, universityAssetUrl, type PublishedUniversity } from '@student/lib/universityInfoApi';
@@ -49,24 +47,23 @@ export function UniversityInfoView({ universityId }: { universityId: string | nu
   }, [universityId]);
 
   if (state.loading) {
-    return <div className="flex justify-center py-6" aria-label="Loading university information"><div className="h-6 w-6 animate-spin rounded-full border-b-2 border-primary" /></div>;
+    return <div className="st-skeleton" style={{height:80}} role="status" aria-label="Loading university information"/>;
   }
   if (state.error) {
-    return <p className="rounded-md border border-dashed p-3 text-sm text-muted-foreground" data-testid="university-info-error">{state.error}</p>;
+    return <p className="fm-help" role="alert" data-testid="university-info-error">{state.error}</p>;
   }
   const raw = state.data?.info;
   if (!universityId || !raw) {
     return (
-      <p className="flex items-start gap-2 rounded-md border border-dashed p-3 text-sm text-muted-foreground" data-testid="university-info-empty">
-        <Info className="mt-0.5 h-4 w-4 shrink-0" />
-        <span>Detailed information for this university has not been published yet. Please check back soon, or ask your counselor.</span>
+      <p className="fm-help" data-testid="university-info-empty">
+        Nothing more is published about this university yet. Ask your counselor.
       </p>
     );
   }
 
   const info: UniversityInfo = normalizeUniversityInfo(raw);
   const asset = (file: string) => universityAssetUrl(universityId, file);
-  const where = [info.basic.campus_location, [info.basic.city, info.basic.country].filter(Boolean).join(', ')].filter(Boolean).join(' · ');
+  const where = [info.basic.campus_location, [info.basic.city, info.basic.country].filter(Boolean).join(', ')].filter(Boolean).join(', ');
   const images = [...info.branding.campus_images, ...info.branding.gallery];
   const feeLine = info.fees.tuition.trim() && [info.fees.tuition, info.fees.currency, info.fees.period ? `per ${info.fees.period.replace(/^per\s+/i, '')}` : ''].filter(Boolean).join(' ');
   const hasAdmission = info.admission.academic || info.admission.english || info.admission.other;
@@ -88,9 +85,9 @@ export function UniversityInfoView({ universityId }: { universityId: string | nu
         </div>
       </div>
 
-      <nav aria-label="University information" className="grid grid-cols-3 gap-1">
-        {['Overview','Costs & intake','All programmes'].map((label,index)=>
-          <button key={label} aria-pressed={tab===index} className="font-bold aria-pressed:bg-blue-50 aria-pressed:text-blue-800" onClick={()=>setTab(index)}>{label}</button>)}
+      <nav aria-label="University information" className="st-choices">
+        {['Overview','Costs and dates','Courses'].map((label,index)=>
+          <button key={label} aria-pressed={tab===index} type="button" className="st-choice" onClick={()=>setTab(index)}>{label}</button>)}
       </nav>
       <div hidden={tab!==0} className="space-y-4">
       {info.basic.overview ? (
@@ -120,15 +117,15 @@ export function UniversityInfoView({ universityId }: { universityId: string | nu
 
       </div>
       <div hidden={tab!==2}>
-        {!info.programs.length && <p>Programmes have not been published yet.</p>}
+        {!info.programs.length && <p>Courses have not been published yet.</p>}
       {info.programs.length ? (
-        <Block title="Programmes" testId="info-programs">
+        <Block title="Courses" testId="info-programs">
           <ul className="space-y-2">
             {info.programs.map((program, index) => (
               <li key={`${program.name}-${index}`} className="rounded-md border p-2.5">
-                <Program name={program.name} level={program.degree_level} duration={program.duration}>
-                  <Text value={program.courses} label="Courses" />
-                </Program>
+                <p className="st-strong">{program.name}</p>
+                <p className="fm-help">{[program.degree_level, program.duration].filter(Boolean).join(', ')}</p>
+                <Text value={program.courses} />
               </li>
             ))}
           </ul>

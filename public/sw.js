@@ -1,6 +1,7 @@
-const CACHE_NAME = 'flymasters-v1.2.2';
+const CACHE_NAME = 'flymasters-v1.2.3';
 const STATIC_ASSETS = [
   '/manifest.json',
+  '/logo.png',
   '/icon-192.png',
   '/icon-512.png',
   '/icon-maskable-192.png',

@@ -1,35 +1,24 @@
-import { Results } from '../../../redesign/Catalog';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { useAuth } from '@student/hooks/useAuth';
-import { supabase, universityPage } from '@student/integrations/supabase/client';
-import { Card, CardContent } from '@student/components/ui/card';
-import { Button } from '@student/components/ui/button';
-import { Badge } from '@student/components/ui/badge';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@student/components/ui/dialog';
-import { useToast } from '@student/hooks/use-toast';
-import { Calendar, Check, DollarSign, GraduationCap, Info, MapPin, RotateCcw, User, X } from 'lucide-react';
-import { format } from 'date-fns';
-import { collectStudentShortlistKeys, shortlistBelongsToStudent } from '@student/lib/studentShortlists';
-import { rankedIds, decideShortlist, fetchShortlistDetails, requestApplicationStart, shortlistMyPick, type ShortlistDetails } from '@student/lib/shortlistDecisions';
-
-import { UniversityDetailsDialog } from './UniversityDetailsDialog';
-import { UniversityInfoView } from './UniversityInfoView';
+import { ArrowDown, ArrowUp } from 'lucide-react';
+import { LoadFailure } from '@shared/ScreenState';
 import { statusInfo } from '@shared/applicationJourney';
+import { useAuth } from '@student/hooks/useAuth';
+import { useToast } from '@student/hooks/use-toast';
+import { supabase, universityPage } from '@student/integrations/supabase/client';
+import { universityLink } from '@student/lib/universityBrowser';
+import { keyFacts, locationLine, overview, programTitle } from '@student/lib/universityInfo';
+import { collectStudentShortlistKeys, shortlistBelongsToStudent } from '@student/lib/studentShortlists';
+import { rankedIds, saveRanking, decideShortlist, fetchShortlistDetails, requestApplicationStart, shortlistMyPick, type ShortlistDetails } from '@student/lib/shortlistDecisions';
+import { useCounselor, useSummary } from '../../../redesign/summary';
+import { Chip, Empty, Loading, Pair, Screen, Sheet, shortDate } from '../../../redesign/ui';
+import { UniversityInfoView } from './UniversityInfoView';
 
 /**
- * My Shortlists - exactly two lists of universities that are only *interests*:
- *   A. Your choices - hearted or picked by the student.
- *   B. Recommended by your counselor.
- * Neither is an application. A tick tells the counselor you want to go ahead;
- * only the counselor can start an application, and once they do the entry
- * shows the application's real stage and links to My Applications.
+ * My list - the student's own choices in the order they prefer, and what the
+ * counselor or the AI advisor suggests. Neither is an application. "Yes, apply"
+ * gives the counselor permission; only the counselor can start an application,
+ * and once they do the row shows its real stage and links to Applications.
  */
 
 type ShortlistRow = {
@@ -58,7 +47,7 @@ type ShortlistRow = {
   course_link?: string | null;
 };
 
-type SavedUniversity = { id: string; name: string; country: string; city: string | null; website_url: string | null };
+type SavedUniversity = { id: string; name: string; country: string; city: string | null; website_url: string | null; course_name?: string | null };
 
 type ApplicationRow = { id: string; shortlist_id?: string | null; university_id?: string | null; university_name?: string | null; status: string; counselor_comments?: string | null; updated_at?: string | null; created_at?: string | null };
 
@@ -74,25 +63,24 @@ function decisionOf(row: ShortlistRow): 'applied' | 'accepted' | 'declined' | 'p
   return 'pending';
 }
 
-function safeDate(value: string | null | undefined, pattern = 'MMM dd, yyyy') {
-  if (!value) return null;
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : format(date, pattern);
-}
-
 export function UniversityShortlists() {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { who, Who } = useCounselor();
+  const { reload } = useSummary();
   const [shortlists, setShortlists] = useState<ShortlistRow[]>([]);
   const [saved, setSaved] = useState<SavedUniversity[]>([]);
   const [applications, setApplications] = useState<ApplicationRow[]>([]);
   const [counselorNames, setCounselorNames] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [busyKey, setBusyKey] = useState('');
-  const [details, setDetails] = useState<Item | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [openKey, setOpenKey] = useState('');
+  const [asking, setAsking] = useState(false);
+  const [chosen, setChosen] = useState<string[]>([]);
+  /** Every saved university in the student's order, as stored. The server refuses an order made from an older one. */
+  const [order, setOrder] = useState<string[]>([]);
   const [catalog, setCatalog] = useState<Record<string, ShortlistDetails>>({});
-  const [viewing, setViewing] = useState<ShortlistRow | null>(null);
-  const [notices, setNotices] = useState<Record<string, string>>({});
 
   const load = useCallback(async () => {
     if (!user) return;
@@ -105,7 +93,8 @@ export function UniversityShortlists() {
         supabase.from('applications').select('*').eq('user_id', user.id),
       ]);
       const keys = collectStudentShortlistKeys(user, leads || []);
-      const mine = ((error ? [] : rows || []) as ShortlistRow[]).filter((row) => shortlistBelongsToStudent(row, user, keys));
+      if (error) throw error;
+      const mine = ((rows || []) as ShortlistRow[]).filter((row) => shortlistBelongsToStudent(row, user, keys));
       setShortlists(mine);
 
       const savedNames: Record<string,string> = catalogPage.saved || {};
@@ -119,7 +108,10 @@ export function UniversityShortlists() {
           for(const row of page?.rows || [])byId.set(String(row.id),row);
         }));
       }
-      setSaved(favoriteIds.map(id=>byId.get(id) || {id,name:savedNames[id],city:null,country:'',website_url:null}));
+      const courses = new Map((favs || []).map((row: any) => [String(row.university_id), row.course_name || null]));
+      setOrder(rankedIds(favs || []).map(String));
+      setSaved(favoriteIds.map(id=>({...(byId.get(id) || {id,name:savedNames[id],city:null,country:'',website_url:null}),id,course_name:courses.get(id) as string | null})));
+      setFailed(false);
       setApplications((apps || []) as ApplicationRow[]);
       // The real university and programme behind each recommendation (catalogue records, not copies).
       fetchShortlistDetails().then(setCatalog).catch((error) => console.error('Could not load university details:', error));
@@ -136,6 +128,7 @@ export function UniversityShortlists() {
       }
     } catch (error) {
       console.error('Error loading shortlists:', error);
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -160,16 +153,18 @@ export function UniversityShortlists() {
     return list;
   }, [shortlists, saved]);
 
-  // A: the student's own interest (heart or own pick). B: the counselor's recommendations.
+  const universityOf = (item: Item) => item.kind === 'saved' ? item.uni.id : String(item.row.university_id || '');
   const groups = useMemo(() => {
-    const mine: Item[] = [];
-    const recommended: Item[] = [];
+    const mine: Item[] = [], suggested: Item[] = [], declined: Item[] = [];
     for (const item of items) {
-      if (item.kind === 'saved' || item.row.source === 'student') mine.push(item);
-      else recommended.push(item);
+      const state = item.kind === 'saved' ? 'pending' : decisionOf(item.row);
+      if (state === 'declined') declined.push(item);
+      else if (item.kind === 'saved' || item.row.source === 'student' || state !== 'pending') mine.push(item);
+      else suggested.push(item);
     }
-    return { mine, recommended };
-  }, [items]);
+    const place = (item: Item) => { const at = order.indexOf(universityOf(item)); return at < 0 ? order.length : at; };
+    return { mine: mine.sort((x, y) => place(x) - place(y)), suggested, declined };
+  }, [items, order]);
 
   const applicationFor = (row: ShortlistRow) => {
     const linked = applications.find((app) =>
@@ -189,211 +184,154 @@ export function UniversityShortlists() {
     try {
       await action();
       toast({ title: done });
+      setOpenKey('');
       await load();
+      reload();
     } catch (error: any) {
-      toast({ title: 'Could not save that', description: error?.message || 'Please try again.', variant: 'destructive' });
+      toast({ title: 'Not saved', description: error?.message || 'Please try again.', variant: 'destructive' });
     } finally {
       setBusyKey('');
     }
   };
 
-  const accept = (item: Item) => item.kind === 'saved'
-    ? run(item.key, () => shortlistMyPick({
-        university_id: item.uni.id,
-        university_name: item.uni.name,
-        location: [item.uni.city, item.uni.country].filter(Boolean).join(', '),
-      }), 'Sent to your counsellor - they will decide whether to start an application')
-    : run(item.key, () => decideShortlist(item.row.id, 'accept'), 'Accepted - your counsellor will decide whether to start an application');
-
-  const decline = (item: Item) => item.kind === 'saved'
+  /** The student's permission for the counselor to apply. */
+  const allow = (item: Item) => item.kind === 'saved'
+    ? shortlistMyPick({ university_id: item.uni.id, university_name: item.uni.name, course_name: item.uni.course_name || undefined,
+        location: [item.uni.city, item.uni.country].filter(Boolean).join(', ') })
+    : decideShortlist(item.row.id, 'accept');
+  const keep = (item: Item) => run(item.key, async () => {
+    await allow(item);
+    // An added suggestion joins the ranked choices. Its permission is already saved if this fails.
+    const id = universityOf(item);
+    if (id && !order.includes(id)) await supabase.from('user_favorites').insert({ user_id: user!.id, university_id: id, course_name: courseOf(item) || null } as any);
+  }, 'Added to my list');
+  const refuse = (item: Item) => item.kind === 'saved'
     ? run(item.key, async () => {
         const { error } = await supabase.from('user_favorites').delete().eq('user_id', user!.id).eq('university_id', item.uni.id);
         if (error) throw error;
-      }, 'Removed from your list')
-    : run(item.key, () => decideShortlist(item.row.id, 'decline'), 'Marked as not interested');
+      }, 'Removed from my list')
+    : run(item.key, () => decideShortlist(item.row.id, 'decline'), item.row.source === 'student' ? 'Removed from my list' : 'Suggestion removed');
+  const undo = (item: Item, done: string) => item.kind === 'shortlist' ? run(item.key, () => decideShortlist(item.row.id, 'undo'), done) : undefined;
+  // Only the counselor starts an application. This asks them to.
+  const askToStart = (row: ShortlistRow) => run('s-' + row.id, () => requestApplicationStart(row.id), Who + ' has been asked to start this application');
 
-  const undo = (item: Item) => item.kind === 'shortlist'
-    ? run(item.key, () => decideShortlist(item.row.id, 'undo'), 'Moved back to your decisions')
-    : Promise.resolve();
-
-  // Only request action by the counselor.
-  const startApplication = async (row: ShortlistRow) => {
-    const setNotice = (message: string) => setNotices((current) => ({ ...current, [row.id]: message }));
-    const consented = row.student_consent || String(row.status || '').toLowerCase() === 'consented';
-    if (!consented) {
-      setNotice('Please give your consent for this university first. Your counselor can start the application once you have.');
-      return;
-    }
-    setNotice('');
-    setBusyKey(`s-${row.id}`);
+  const askForAll = async () => {
+    const list = groups.mine.filter((item) => chosen.includes(item.key));
+    setBusyKey('all');
+    let sent = 0;
     try {
-      await requestApplicationStart(row.id);
-      toast({ title: 'Request sent', description: 'Your counselor has been asked to start this application.' });
-      await load();
+      for (const item of list) { await allow(item); sent++; }
+      toast({ title: Who + ' can now apply for you', description: sent + (sent === 1 ? ' course sent.' : ' courses sent.') });
+      setAsking(false);
     } catch (error: any) {
-      setNotice(error?.message || 'Could not send your request. Please try again.');
+      toast({ title: sent ? sent + ' of ' + list.length + ' sent' : 'Not sent', description: error?.message || 'Please try again.', variant: 'destructive' });
     } finally {
       setBusyKey('');
+      await load();
+      reload();
     }
   };
 
-  if (loading) {
-    return (
-      <div className="flex min-h-[400px] items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-b-2 border-primary" />
-      </div>
-    );
-  }
-
-  const title = (item: Item) => item.kind === 'saved' ? item.uni.name : (item.row.university_name || 'University');
-  const subtitle = (item: Item) => item.kind === 'saved'
-    ? [item.uni.city, item.uni.country].filter(Boolean).join(', ')
-    : [item.row.course_name, item.row.location].filter(Boolean).join(' • ');
-  const sourceLabel = (item: Item) => {
-    // Legacy favourites don't record whether a student or the advisor added them.
-    if (item.kind === 'saved') return 'In your list';
-    if (item.row.source === 'ai') return 'Suggested by AI';
-    if (item.row.source === 'student') return 'Your pick';
-    const name = counselorNames[String(item.row.source_counselor_id || item.row.counselor_id || '')];
-    return name ? `Recommended by ${name}` : 'Recommended by your counsellor';
+  // Moves one choice past its neighbour on this page. Choices that are not shown keep their place.
+  const move = async (item: Item, delta: number) => {
+    const ranked = groups.mine.map(universityOf).filter((id) => order.includes(id));
+    const from = universityOf(item), to = ranked[ranked.indexOf(from) + delta];
+    if (!to || busyKey) return;
+    const next = [...order];
+    next[order.indexOf(from)] = to;
+    next[order.indexOf(to)] = from;
+    setBusyKey(item.key);
+    setOrder(next);
+    try { await saveRanking(order, next); }
+    catch (error: any) {
+      setOrder(order);
+      toast({ title: 'Order not saved', description: error?.message || 'Please try again.', variant: 'destructive' });
+      await load();
+    } finally { setBusyKey(''); }
   };
 
-  const renderCard = (item: Item) => {
-    const busy = busyKey === item.key;
-    const state = item.kind === 'saved' ? 'pending' : decisionOf(item.row);
+  if (loading) return <Loading label="Loading my list"/>;
+  const back = { to: '/student/universities', label: 'Courses' };
+  if (failed && !items.length) return <Screen title="My list" back={back}><LoadFailure message="Your list could not be loaded." retry={() => void load()}/></Screen>;
+
+  function courseOf(item: Item) { return item.kind === 'saved' ? item.uni.course_name || '' : programTitle(item.row, catalog[item.row.id]); }
+  const schoolOf = (item: Item) => item.kind === 'saved' ? item.uni.name : item.row.university_name || 'University';
+  const placeOf = (item: Item) => item.kind === 'saved' ? [item.uni.city, item.uni.country].filter(Boolean).join(', ') : locationLine(item.row, catalog[item.row.id]);
+  const titleOf = (item: Item) => courseOf(item) || schoolOf(item);
+  const underOf = (item: Item) => [courseOf(item) && schoolOf(item), placeOf(item)].filter(Boolean).join(', ');
+  const nameOfCounselor = (item: Item) => item.kind === 'shortlist' ? counselorNames[String(item.row.source_counselor_id || item.row.counselor_id || '')]?.split(/\s+/)[0] || '' : '';
+  const stateOf = (item: Item) => {
     const app = item.kind === 'shortlist' ? applicationFor(item.row) : null;
-    const applicationStatus = app?.status || (item.kind === 'shortlist' ? item.row.application_status || null : null);
-    return (
-      <article key={item.key} className="fm-panel space-y-2">
-        <div className="flex items-start gap-3">
-          {groups.mine.includes(item) && <strong className="rounded-full bg-muted px-3 py-1">{groups.mine.indexOf(item)+1}</strong>}
-          <button className="min-w-0 text-left min-h-12 break-words" data-testid="view-university"
-            onClick={()=>item.kind==='shortlist' && item.row.source!=='student' ? setViewing(item.row) : setDetails(item)}>
-            <strong>{title(item)}</strong>
-            <span className="block text-sm text-muted-foreground">{subtitle(item)}</span>
-          </button>
-        </div>
-        <p className="text-xs">{sourceLabel(item)} · {applicationStatus || (state==='pending'?'Awaiting your choice':state)}</p>
-        {item.kind==='shortlist' && item.row.application_deadline && <p>Deadline {safeDate(item.row.application_deadline)}</p>}
-        {!app && state==='pending' && <>
-          <p className="text-sm">Add gives your counselor permission to apply.</p>
-          <div className="grid grid-cols-2 gap-2">
-            <Button className="fm-secondary" disabled={busy} onClick={()=>void decline(item)}>{item.kind==='saved'?'Remove':'Not for me'}</Button>
-            <Button className="fm-secondary" disabled={busy} onClick={()=>void accept(item)}>Add</Button>
-          </div>
-        </>}
-        {!app && item.kind==='shortlist' && (state==='accepted'||state==='declined') &&
-          <div className="flex flex-wrap gap-2">
-            <Button className="fm-secondary" disabled={busy} onClick={()=>void undo(item)}>{state==='accepted'?'Withdraw consent':'Change decision'}</Button>
-            {state==='accepted' && <Button className="fm-secondary" disabled={busy} onClick={()=>void startApplication(item.row)}>Ask counselor to apply</Button>}
-          </div>}
-        {item.kind==='shortlist' && notices[item.row.id] && <p role="status">{notices[item.row.id]}</p>}
-      </article>
-    );
+    const status = app?.status || (item.kind === 'shortlist' && item.row.application_status) || '';
+    const decision = item.kind === 'saved' ? 'pending' as const : decisionOf(item.row);
+    return { app, status, decision, waiting: !app && !status && decision === 'pending' };
+  };
+  const unasked = groups.mine.filter((item) => stateOf(item).waiting);
+  const ranked = groups.mine.filter((item) => order.includes(universityOf(item)));
+  const opened = items.find((item) => item.key === openKey);
+  const names = [...new Set(groups.suggested.map(nameOfCounselor).filter(Boolean))];
+  const suggestTitle = groups.suggested.every((item) => item.kind === 'shortlist' && item.row.source === 'ai') ? 'The AI advisor suggests' : (names.length === 1 ? names[0] : Who) + ' suggests';
+
+  const line = (item: Item) => {
+    const { app, status, decision } = stateOf(item);
+    return app || status ? <Chip tone={status === 'rejected' || status === 'withdrawn' ? 'neutral' : 'info'}>{statusInfo(status).label}</Chip>
+      : decision === 'accepted' ? <Chip tone="success">{Who} can apply</Chip> : null;
   };
 
-  const detailRow = details?.kind === 'shortlist' ? details.row : null;
-  const detailApp = detailRow ? applicationFor(detailRow) : null;
+  return <Screen title="My list" sub="Favourite first. Your counselor applies in this order." back={back}
+    foot={unasked.length > 0 && <><p className="fm-help">This gives {who} permission to apply for you.</p>
+      <button type="button" className="st-btn" disabled={!!busyKey} onClick={() => { setChosen(unasked.map((item) => item.key)); setAsking(true); }}>Ask {who} to apply</button></>}>
+    {groups.mine.length > 0 ? <ol className="st-list" aria-label="My choices">{groups.mine.map((item, index) => {
+      const at = ranked.indexOf(item);
+      return <li key={item.key} className="st-item st-choice-row">
+        <span className="st-num" aria-hidden>{index + 1}</span>
+        <button type="button" className="st-open" data-testid="view-university" onClick={() => setOpenKey(item.key)}><span className="st-strong">{titleOf(item)}</span><span className="fm-help">{underOf(item)}</span>{line(item)}</button>
+        {at >= 0 && ranked.length > 1 && <span className="st-move">{[-1, 1].map((delta) => <button key={delta} type="button" className="st-icon" disabled={!!busyKey || at + delta < 0 || at + delta >= ranked.length}
+          aria-label={'Move ' + titleOf(item) + (delta < 0 ? ' up' : ' down')} onClick={() => void move(item, delta)}>{delta < 0 ? <ArrowUp size={18} aria-hidden/> : <ArrowDown size={18} aria-hidden/>}</button>)}</span>}
+      </li>;
+    })}</ol> : <Empty title="Save your first course" action={<Link className={'st-btn' + (groups.suggested.length ? ' st-soft' : '')} to="/student/universities">See my courses</Link>}>Tap the heart on a course and it appears here.</Empty>}
 
-  return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="text-3xl font-bold">My list</h1>
-        <p className="mt-1 text-muted-foreground">Put your favourite first. Your counselor applies in this order.</p>
-      </header>
+    {groups.suggested.length > 0 && <section className="st-stack" aria-labelledby="suggested">
+      <div className="st-tight"><h2 id="suggested">{suggestTitle}</h2><p className="fm-help">Adding one gives {who} permission to apply for it.</p></div>
+      {groups.suggested.map((item) => <article key={item.key} className="st-card st-stack">
+        <button type="button" className="st-open" data-testid="view-university" onClick={() => setOpenKey(item.key)}><h3>{titleOf(item)}</h3><span className="fm-help">{underOf(item)}</span>
+          {item.kind === 'shortlist' && item.row.application_deadline && <span className="fm-help">Apply by {shortDate(item.row.application_deadline)}</span>}</button>
+        <div className="st-two st-actions"><button type="button" className="st-btn st-soft" disabled={!!busyKey} onClick={() => void keep(item)}>Add to my list</button>
+          <button type="button" className="st-btn st-line" disabled={!!busyKey} onClick={() => void refuse(item)}>No, thanks</button></div>
+      </article>)}
+    </section>}
 
-      <section className="space-y-3" aria-labelledby="shortlist-mine">
-        <h2 id="shortlist-mine" className="text-lg font-semibold">Your choices ({groups.mine.length})</h2>
-        {groups.mine.length === 0 ? (
-          <Card className="glass-card">
-            <CardContent className="flex flex-wrap items-center justify-between gap-3 py-6">
-              <p className="text-sm text-muted-foreground">Universities you save with the heart, or pick yourself, appear here.</p>
-              <Button asChild className={groups.recommended.length ? 'fm-secondary' : 'fm-primary'} size="sm"><Link to="/student/universities">Browse universities</Link></Button>
-            </CardContent>
-          </Card>
-        ) : <Results items={groups.mine} card={renderCard}/>}
-      </section>
+    {groups.declined.length > 0 && <details className="st-more"><summary className="st-link">Removed ({groups.declined.length})</summary>
+      <div className="st-list">{groups.declined.map((item) => <div key={item.key} className="st-item"><span className="st-grow st-tight"><span className="st-strong">{titleOf(item)}</span><span className="fm-help">{underOf(item)}</span></span>
+        <button type="button" className="st-link" disabled={!!busyKey} onClick={() => void undo(item, 'Back in my list')}>Bring back</button></div>)}</div></details>}
 
-      <details className="space-y-3 fm-panel" open={groups.recommended.length>0}>
-        <summary className="min-h-12 font-bold cursor-pointer">Counselor picks · Review consent ({groups.recommended.length})</summary>
-        <section className="space-y-3" aria-label="Counselor recommendations">
-        {groups.recommended.length === 0 ? (
-          <Card className="glass-card">
-            <CardContent className="flex flex-wrap items-center justify-between gap-3 py-6">
-              <p className="text-sm text-muted-foreground">Your counselor&apos;s recommendations will appear here.</p>
-              <Button asChild variant="outline" size="sm"><Link to="/student/messages">Message your advisor</Link></Button>
-            </CardContent>
-          </Card>
-        ) : <Results items={groups.recommended} card={renderCard}/>}
-        </section>
-      </details>
+    <Sheet open={asking} onClose={() => setAsking(false)} title={'Ask ' + who + ' to apply'} sub={'Choose the courses ' + who + ' may apply for. You can take this back until an application starts.'}>
+      <div className="st-list">{unasked.map((item) => <label key={item.key} className="st-check"><input type="checkbox" checked={chosen.includes(item.key)} onChange={(event) => setChosen((list) => event.target.checked ? [...list, item.key] : list.filter((key) => key !== item.key))}/>
+        <span className="st-tight"><span className="st-strong">{titleOf(item)}</span><span className="fm-help">{underOf(item)}</span></span></label>)}</div>
+      <button type="button" className="st-btn" disabled={!!busyKey || !chosen.length} onClick={() => void askForAll()}>{busyKey ? 'Sending…' : 'Yes, apply for me'}</button>
+    </Sheet>
 
-      <UniversityDetailsDialog
-        open={Boolean(viewing)}
-        onOpenChange={(open) => { if (!open) setViewing(null); }}
-        row={viewing}
-        details={viewing ? catalog[viewing.id] : null}
-      />
-
-      <Dialog open={Boolean(details)} onOpenChange={(open) => { if (!open) setDetails(null); }}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl" data-testid="university-panel">
-          {details ? (
-            <>
-              <DialogHeader>
-                <DialogTitle>{title(details)}</DialogTitle>
-                <DialogDescription>{sourceLabel(details)}</DialogDescription>
-              </DialogHeader>
-              <div className="space-y-3 text-sm">
-                <section data-testid="published-university-info">
-                  <UniversityInfoView universityId={details.kind === 'saved' ? details.uni.id : (details.row.university_id || catalog[details.row.id]?.university_id || null)} />
-                </section>
-                {details.kind === 'shortlist' && details.row.course_name ? (
-                  <p className="flex items-start gap-2"><GraduationCap className="mt-0.5 h-4 w-4 shrink-0" /> {details.row.course_name}</p>
-                ) : null}
-                {subtitle(details) && details.kind === 'saved' ? (
-                  <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /> {subtitle(details)}</p>
-                ) : null}
-                {detailRow?.location ? (
-                  <p className="flex items-start gap-2"><MapPin className="mt-0.5 h-4 w-4 shrink-0" /> {detailRow.location}</p>
-                ) : null}
-                {detailRow?.estimated_fees ? (
-                  <p className="flex items-start gap-2"><DollarSign className="mt-0.5 h-4 w-4 shrink-0" /> Estimated fees: {Number(detailRow.estimated_fees).toLocaleString()}</p>
-                ) : null}
-                {safeDate(detailRow?.application_deadline) ? (
-                  <p className="flex items-start gap-2"><Calendar className="mt-0.5 h-4 w-4 shrink-0" /> Application deadline: {safeDate(detailRow?.application_deadline)}</p>
-                ) : null}
-                {safeDate(detailRow?.shortlisted_at || detailRow?.created_at) ? (
-                  <p className="flex items-start gap-2"><User className="mt-0.5 h-4 w-4 shrink-0" /> Added on {safeDate(detailRow?.shortlisted_at || detailRow?.created_at)}</p>
-                ) : null}
-                {detailRow?.counselor_notes ? (
-                  <div className="rounded-md bg-muted/50 p-3">
-                    <p className="mb-1 font-medium">Why your counsellor suggests it</p>
-                    <p>{detailRow.counselor_notes}</p>
-                  </div>
-                ) : null}
-                {detailApp ? (
-                  <div className="rounded-md border p-3">
-                    <p className="font-medium">{statusInfo(detailApp.status).label}</p>
-                    {detailApp.counselor_comments ? <p className="mt-1 text-muted-foreground">{detailApp.counselor_comments}</p> : null}
-                    {safeDate(detailApp.updated_at) ? <p className="mt-1 text-xs text-muted-foreground">Updated {safeDate(detailApp.updated_at)}</p> : null}
-                    <Link className="mt-2 inline-block text-primary underline" to={`/student/applications#${encodeURIComponent(detailApp.id)}`}>View application</Link>
-                  </div>
-                ) : null}
-                {details.kind === 'saved' && details.uni.website_url ? (
-                  <a href={details.uni.website_url} target="_blank" rel="noopener noreferrer" className="text-primary underline">
-                    University website
-                  </a>
-                ) : null}
-                {detailRow?.course_link ? (
-                  <a href={detailRow.course_link} target="_blank" rel="noopener noreferrer" className="text-primary underline">
-                    Course page
-                  </a>
-                ) : null}
-              </div>
-            </>
-          ) : null}
-        </DialogContent>
-      </Dialog>
-    </div>
-  );
+    <Sheet open={!!opened} onClose={() => setOpenKey('')} title={opened ? titleOf(opened) : ''} sub={opened ? underOf(opened) || undefined : undefined}>{opened && (() => {
+      const row = opened.kind === 'shortlist' ? opened.row : null;
+      const more = row ? catalog[row.id] : null;
+      const { app, status, decision, waiting } = stateOf(opened);
+      const facts = row ? keyFacts(row, more) : [];
+      const site = opened.kind === 'saved' ? opened.uni.website_url : more?.university?.website_url;
+      const busy = !!busyKey;
+      return <div className="st-stack" data-testid="university-panel">
+        {line(opened) && <div>{line(opened)}</div>}
+        {row?.counselor_notes && <p className="st-note">{row.counselor_notes}</p>}
+        {facts.length > 0 && <div className="st-list">{facts.map((fact) => <Pair key={fact.label} label={fact.label} value={fact.label === 'Application deadline' ? shortDate(fact.value) || fact.value : fact.value}/>)}</div>}
+        {overview(more) && <p className="fm-help">{overview(more)}</p>}
+        <details className="st-more"><summary className="st-link">About the university</summary><UniversityInfoView universityId={opened.kind === 'saved' ? opened.uni.id : row!.university_id || more?.university_id || null}/></details>
+        {[[site, 'University website'], [row?.course_link, 'Course page']].map(([url, label]) => url && /^https?:\/\//i.test(url) && <a key={label} className="st-link" onClick={universityLink} href={url} target="_blank" rel="noopener noreferrer">{label}</a>)}
+        {app ? <Link className="st-btn" to={'/student/applications#' + encodeURIComponent(app.id)}>See the application</Link>
+          : waiting && groups.suggested.includes(opened) ? <><button type="button" className="st-btn" disabled={busy} onClick={() => void keep(opened)}>Add to my list</button><button type="button" className="st-btn st-line" disabled={busy} onClick={() => void refuse(opened)}>No, thanks</button></>
+          : waiting ? <button type="button" className="st-btn st-line" disabled={busy} onClick={() => void refuse(opened)}>Remove from my list</button>
+          : decision === 'accepted' && row ? <>{row.application_start_requested_at ? <p className="st-note">You asked {who} to start this on {shortDate(row.application_start_requested_at)}.</p>
+              : <button type="button" className="st-btn" disabled={busy} onClick={() => void askToStart(row)}>Ask {who} to start now</button>}
+            <button type="button" className="st-btn st-line" disabled={busy} onClick={() => void undo(opened, 'Permission taken back')}>Take back permission</button></> : null}
+      </div>;
+    })()}</Sheet>
+  </Screen>;
 }

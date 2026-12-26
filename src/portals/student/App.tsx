@@ -60,7 +60,7 @@ function StudentAccess({ children }: { children: React.ReactNode }) {
   if (loading) return <div role="status">Checking your session…</div>;
   if (isStoreReview() || !user || pathname === "/auth" || ["/privacy","/terms","/delete-account"].includes(pathname)) return <>{children}</>;
   return (
-    <WhatsAppVerificationGate key={user.id} portalUserId={user.id} onSignOut={signOut} advisor={<VerifiedStudentCaseChat compact onboarding />}>
+    <WhatsAppVerificationGate key={user.id} portalUserId={user.id} onSignOut={signOut} advisor={<VerifiedStudentCaseChat onboarding />}>
       {children}
     </WhatsAppVerificationGate>
   );
@@ -106,7 +106,7 @@ const App = () => {
       <HelmetProvider>
         <>
           <AuthProvider>
-            <div className="min-h-screen w-full overflow-x-hidden bg-gradient-background">
+            <div className="min-h-screen w-full overflow-x-clip bg-gradient-background">
               <Toaster />
               <Sonner />
               <Connectivity />
