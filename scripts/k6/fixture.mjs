@@ -14,7 +14,7 @@ export async function fixture(work,large=false){
   Object.assign(process.env,{HR_ENABLED:'true',ADMIN_ALL_BRANCHES:'false',JWT_SECRET:randomUUID()});
   const {pool}=await import('../../server/lib/db.mjs');
   const {getPool}=await import('../../server/student/postgres.ts');
-  let server;
+
   try{
     await (await import('../../server/lib/migrate.mjs')).migrate();
     const {createAccount}=await import('../../server/lib/accountWrites.mjs');
@@ -53,6 +53,18 @@ export async function fixture(work,large=false){
         SELECT 'p'||i,'u'||(1+i%2475),'Course '||i,'course'||i,'file','sheet',i,(SELECT id FROM catalog_imports LIMIT 1),1,'hash'||i FROM generate_series(1,189899)i`);
       await pool.query('ANALYZE catalog_universities; ANALYZE app_records');
     }
+    await serveFixture(work,teams,pool,getPool,large);
+  }finally{
+
+    await Promise.all([pool.end(),getPool().end()]);
+    await root.query('DROP SCHEMA '+schema+' CASCADE');
+    await root.end();
+  }
+}
+
+export async function serveFixture(work,teams,pool,getPool,large){
+  let server;
+  try{
     const app=express();
     if(process.env.PERF_LOG==='1') app.use((await import('../../server/lib/requestTiming.mjs')).requestTiming);
     // Observe the driver code before the HTTP error scrubber removes it.
@@ -83,8 +95,5 @@ export async function fixture(work,large=false){
     await work({teams,pool,base,call});
   }finally{
     if(server)server.close();
-    await Promise.all([pool.end(),getPool().end()]);
-    await root.query('DROP SCHEMA '+schema+' CASCADE');
-    await root.end();
   }
 }
