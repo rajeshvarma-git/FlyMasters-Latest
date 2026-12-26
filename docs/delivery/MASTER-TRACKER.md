@@ -35,12 +35,12 @@
 | 7 | Notifications and chat | Live. Sound and WhatsApp on real phones still to be tested |
 | 8 | Leads and calls | In review, #96. One change needed first |
 | 6 | Universities | **Next**, Codex. Merging duplicates needs the backup |
-| 10 | Student screens | Live in #97. Real phones and a new app build still to come |
+| 10 | Student screens | Live in #97 and #99. Real phones and a new app build still to come |
 | 11 | Structure clean-up: split `core.mjs`, one portal kit, old branches | After launch |
 
 ## 3. Pull requests
 
-#96, step 8, leads and calls. The student UI fixes found on live are in the pull request that carries this page.
+#96, step 8, leads and calls. It waits for one fix from Codex.
 
 Merged since 23 Dec:
 
@@ -72,6 +72,8 @@ Merged since 23 Dec:
 | #95 | afa19ec | Step 9 part 2, staff admin fixes |
 | #97 | f04a173 | New student screens for phone and web, company logo |
 | #98 | 480f5e5 | Public website fixes. Tests no longer clash over database extensions |
+| #99 | 0383651 | Student page fixes found on live: levels, fees, order, wide screens, logo |
+| #101 | 477ecfc | Counselor documents show their own countries |
 
 Earlier work: [tracker to 25 Dec](../archive/2026-12-delivery/master-tracker-to-2026-12-25.md) and [history](history.md).
 

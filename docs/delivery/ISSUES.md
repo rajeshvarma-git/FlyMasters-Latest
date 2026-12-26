@@ -1,21 +1,21 @@
 # Issues
 
-Every known issue, once. Updated 26 Dec 2026 against main `f04a173` (#97).
+Every known issue, once. Updated 26 Dec 2026 against main `477ecfc` (#101).
 
 Only the Lead (Claude) edits this file. Everyone else reports an issue in chat or in the pull request. Access and security issues are described in general words here, because this repository is public.
 
 | Status | Meaning | All | Blocker or High |
 |---|---|---|---|
-| Open | Not started, or not finished | 15 | 6 |
-| Recheck | May have changed. Check again | 1 | 0 |
-| In review | Built and in an open pull request | 15 | 3 |
+| Open | Not started, or not finished | 15 | 7 |
+| Recheck | May have changed. Check again | 0 | 0 |
+| In review | Built and in an open pull request | 13 | 2 |
 | Waiting | Needs something from a person | 7 | 3 |
 | Decision | Needs an answer | 3 | 1 |
 | On hold | Part of the student UI work | 0 | 0 |
-| Fixed, on live | Merged and tested automatically. Not checked by hand on live | 61 | 21 |
-| Fixed, checked on live | Merged and seen working | 44 | 21 |
+| Fixed, on live | Merged and tested automatically. Not checked by hand on live | 64 | 21 |
+| Fixed, checked on live | Merged and seen working | 45 | 21 |
 | After launch | Planned for later | 3 | 0 |
-| **Total** | | **149** | **55** |
+| **Total** | | **150** | **55** |
 
 ## Step 0 · Monitoring and safety
 
@@ -71,7 +71,7 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 | BUG-19 | High | Fixed, checked on live | Country pages say "Country Not Found" | #98 |
 | BUG-23 | High | Fixed, checked on live | An internal panel shows on the home page after sign-in | #98 |
 | BUG-25 | High | Fixed, on live | The contact form saves nothing | #98 |
-| BUG-26 | Medium | Recheck | Visitor chat has nowhere to type | Recheck on the restored site |
+| BUG-26 | Medium | Fixed, on live | Visitor chat has nowhere to type | Retested on a local copy, gone |
 | BUG-20 | Blocker | Waiting | Privacy and Terms say "Draft placeholder" | Rajesh |
 | BUG-21 | Medium | Waiting | Page says 25+ countries and 500+ partners. The catalogue has 11 countries | Rajesh |
 | BUG-83 | Medium | Waiting | No FAQ answers for contact, office hours or fees | Rajesh |
@@ -85,7 +85,7 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 
 | Issue | Severity | Status | What happens | Note |
 |---|---|---|---|---|
-| BUG-85 | Low | Open | A New Zealand document says "All countries" to the counselor |  |
+| BUG-85 | Low | Fixed, on live | A New Zealand document says "All countries" to the counselor | #101 |
 | BUG-54 | High | Waiting | Real document lists are missing. 8 countries use a QA list with only a Resume | Rajesh |
 | BUG-100 | High | Fixed, on live | A checklist can be published with nothing required, or twice for one country | #76. Automated tests only |
 | BUG-31 | Medium | Fixed, on live | The checklist dropdown is empty with no reason | #76. Automated tests only |
@@ -120,7 +120,7 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 |---|---|---|---|---|
 | BUG-06 | High | Open | USA universities appear twice, one is blank | 856 quoted names. Merge after the backup, do not delete |
 | BUG-84 | High | Open | A university page takes 9 to 11 seconds |  |
-| BUG-86 | High | In review | Bachelors and Masters filters miss most courses | Level names are grouped in the open student UI pull request. Rest in step 6 |
+| BUG-86 | High | Open | Bachelors and Masters filters miss most courses | Level names grouped in #99. Rest in step 6 |
 | BUG-87 | High | Open | Normal searches return nothing |  |
 | BUG-89 | High | Open | Counselors scroll a list of 1,758 names |  |
 | BUG-127 | High | Open | Safe, Good fit and Stretch are always empty. Canada + Masters took 67 seconds |  |
@@ -142,7 +142,8 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 | Issue | Severity | Status | What happens | Note |
 |---|---|---|---|---|
 | BUG-148 | Low | In review | Message and document popups do not follow the quiet hours and shift settings | #96 |
-| BUG-149 | Medium | In review | On a wide screen the student pages sit on the left. Closed applications come before the accepted offer. A fee per semester was called yearly | Found on live after #97 |
+| BUG-149 | Medium | Fixed, checked on live | On a wide screen the student pages sit on the left. Closed applications come before the accepted offer. A fee per semester was called yearly | #99 |
+| BUG-150 | Medium | Open | On a phone the telecaller menu breaks words. The Branches and Partners pages slide sideways. Some staff labels take two lines | Layout report by Fable, 26 Dec |
 | BUG-116 | High | Decision | What a telecaller sees after handover | Shiva |
 | BUG-113 | High | Fixed, on live | The keyboard covers the chat on Android | #97. Test on a real phone |
 | BUG-101 | Medium | Fixed, on live | "Check your email for offer letters" leads nowhere | #97. |
@@ -186,7 +187,7 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 
 | Issue | Severity | Status | What happens | Note |
 |---|---|---|---|---|
-| BUG-02 | Medium | Open | Telecaller name hidden in a narrow window | Retest |
+| BUG-02 | Medium | Fixed, on live | Telecaller name hidden in a narrow window | Retested on a local copy, gone |
 | BUG-69 | High | Fixed, on live | Changing a login role had no confirmation | #90 |
 | BUG-106 | High | Fixed, on live | Attendance ownership check | #90 |
 | BUG-107 | High | Fixed, on live | Closing a branch that still has people in it | #90 |
