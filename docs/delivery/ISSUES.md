@@ -6,13 +6,13 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 
 | Status | Meaning | All | Blocker or High |
 |---|---|---|---|
-| Open | Not started, or not finished | 5 | 3 |
+| Open | Not started, or not finished | 3 | 2 |
 | Recheck | May have changed. Check again | 0 | 0 |
-| In review | Built and in an open pull request | 5 | 0 |
+| In review | Built and in an open pull request | 6 | 0 |
 | Waiting | Needs something from a person | 7 | 3 |
 | Decision | Needs an answer | 0 | 0 |
 | On hold | Part of the student UI work | 0 | 0 |
-| Fixed, on live | Merged and tested automatically. Not checked by hand on live | 90 | 28 |
+| Fixed, on live | Merged and tested automatically. Not checked by hand on live | 91 | 29 |
 | Fixed, checked on live | Merged and seen working | 45 | 21 |
 | After launch | Planned for later | 0 | 0 |
 | **Total** | | **152** | **55** |
@@ -125,8 +125,8 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 | BUG-86 | High | Fixed, on live | Bachelors and Masters filters miss most courses | #100 |
 | BUG-87 | High | Fixed, on live | Normal searches return nothing | #100 |
 | BUG-89 | High | Fixed, on live | Counselors scroll a list of 1,758 names | #100 |
-| BUG-127 | High | Open | Safe, Good fit and Stretch are always empty. Canada + Masters took 67 seconds |  |
-| BUG-08 | Medium | Open | AI picks appear as the student's own choice | Retest |
+| BUG-127 | High | Fixed, on live | Safe, Good fit and Stretch are always empty. Canada + Masters took 67 seconds | The groups were removed in #97 because there are no approved marks. Canada + Masters now takes 5.6 s on a cold start and about 10 ms after that, on local full-size data |
+| BUG-08 | Medium | In review | AI picks appear as the student's own choice | #104 |
 | BUG-71 | Medium | Fixed, on live | No university search in Admin | #100 |
 | BUG-88 | Medium | Fixed, on live | MIT, UCL and Oxford are not first | #100 |
 | BUG-91 | Medium | Fixed, on live | Fee exists but the card says "Contact your counselor" | #100 |

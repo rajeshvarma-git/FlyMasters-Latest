@@ -16,7 +16,6 @@ import {
   pingPostgres,
   readAppState,
   readStorageFile,
-  writeAppState,
   writeStorageFile,
 } from "./postgres";
 import {
@@ -604,19 +603,6 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
         throw error;
       }
       sendJson(res, 200, { ok: true, ...result });
-      return;
-    }
-
-    if (url === "/__local_db" && req.method === "PUT") {
-      // Replaces the entire database. Only a super admin may, and the
-      // portal never does.
-      const viewer = await viewerFromRequest(req);
-      if (viewer?.role !== "super_admin") {
-        sendJson(res, 403, { error: "Not allowed." });
-        return;
-      }
-      await writeAppState(JSON.parse((await readBody(req)) || "{}"));
-      sendJson(res, 200, { ok: true });
       return;
     }
 

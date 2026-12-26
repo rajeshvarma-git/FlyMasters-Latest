@@ -34,13 +34,13 @@
 | 9 | Staff admin and HR | Live. Real clicks by staff still to be tested |
 | 7 | Notifications and chat | Live. Sound and WhatsApp on real phones still to be tested |
 | 8 | Leads and calls | Live in #96. Real calls by staff still to be tested |
-| 6 | Universities | Search and speed live in #100. Empty Safe, Good fit and Stretch still open. Merging duplicates needs the backup |
+| 6 | Universities | Search and speed live in #100. Merging duplicates needs the backup |
 | 10 | Student screens | Live in #97 and #99. Real phones and a new app build still to come |
 | 11 | Structure clean-up: split `core.mjs`, one portal kit, old branches | After launch |
 
 ## 3. Pull requests
 
-#102, student phone: one sliding quick menu and polish. #103, staff layout on phones. The pull request that carries this page: offer answers and the store preview. Merge #102 first.
+#102, student phone: one sliding quick menu and polish. #103, staff layout on phones. The pull request that carries this page: offer answers and the store preview. Merge #102 first. From Codex: #104 AI suggestions, #105 branch privacy tests, #106 password reset tests, #107 workbook packages, #109 duplicate USA universities (local script), #110 country check (local script), #111 speed, #112 build tools.
 
 Merged since 23 Dec:
 
