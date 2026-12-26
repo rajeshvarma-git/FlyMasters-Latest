@@ -18,9 +18,16 @@ function publicPage(pool,key,read){
 
 async function directory(pool, selected, query, offset) {
   const {words,level} = searchTerms(query);
-  const {rows} = await pool.query(`SELECT id,data FROM catalog_records WHERE table_name='universities'
-    AND coalesce(data->>'is_active','true')='true' ORDER BY lower(data->>'name'),id`);
+  const bounded = !query && !selected.length;
+  const source = `FROM catalog_records WHERE table_name='universities' AND coalesce(data->>'is_active','true')='true'`;
+  const {rows} = await pool.query(`SELECT id,data ${source} ORDER BY lower(data->>'name'),id
+    ${bounded ? 'LIMIT 26 OFFSET $1' : ''}`,bounded ? [offset] : []);
+  const start = bounded ? 0 : offset;
   const countries = new Set();
+  if (bounded && !offset) {
+    const options = await pool.query(`SELECT DISTINCT data->>'country' AS country ${source}`);
+    for (const row of options.rows) if (row.country) countries.add(canonical(row.country));
+  }
   const schools = new Map();
   const needsCourse = [];
   for (const {id,data} of rows) {
@@ -47,7 +54,7 @@ async function directory(pool, selected, query, offset) {
     for (const {id} of needsCourse) if (!schools.get(id).matched_program) schools.delete(id);
   }
   const ranked = [...schools.values()].sort((a,b)=>b.score-a.score);
-  const page = ranked.slice(offset,offset+25).map(({score,...school})=>school);
+  const page = ranked.slice(start,start+25).map(({score,...school})=>school);
   if (page.length) {
     const fees = await pool.query(`SELECT DISTINCT ON (k.public_id) k.public_id,p.name,p.fee_text,p.fee_currency,p.fee_amount
       FROM catalog_school_keys k JOIN catalog_programs p ON p.university_id=k.original
@@ -60,7 +67,7 @@ async function directory(pool, selected, query, offset) {
       school.description=[fee.name+': '+feeLabel(fee),school.description].filter(Boolean).join(' · ');
     }
   }
-  return {rows:page,more:ranked.length>offset+25,countries:offset?undefined:[...countries].sort()};
+  return {rows:page,more:ranked.length>start+25,countries:offset?undefined:[...countries].sort()};
 }
 
 export async function universityPage(pool,userId,countries,q,offset){

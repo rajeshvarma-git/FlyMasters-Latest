@@ -2454,11 +2454,13 @@ router.get("/api/case/inbox", anySession, requireStaff, branchScope, async (req,
         .filter(lead => staffOwnsLiveCase(req, lead, ids));
     } else if (role === ROLES.COUNSELOR) {
       const aliases = [...(await counselorAliases(req.user))];
-      const asCounselor = await rowsWhere("student_leads", "assigned_counselor_id", aliases);
-      const asTelecaller = await rowsWhere("student_leads", "assigned_telecaller_id", aliases);
+      const {rows}=await pool.query(
+        `SELECT id,data,branch_id,created_at FROM app_records WHERE table_name=$1
+         AND (data->>$2=ANY($3::text[]) OR data->>$4=ANY($3::text[]))`,
+        ['student_leads','assigned_counselor_id',aliases,'assigned_telecaller_id']);
       const ids = new Set(aliases);
-      leads = [...new Map([...asCounselor, ...asTelecaller].map((l) => [String(l.id), l])).values()]
-        .filter(lead => staffOwnsLiveCase(req, lead, ids));
+      leads = rows.map(r=>({...r.data,id:r.id,branch_id:r.branch_id,_created_at:r.created_at}))
+        .filter(lead=>staffOwnsLiveCase(req,lead,ids));
     } else {
       const all = await jsonTable("case_conversations");
       const byUser = await rowsWhere("student_leads", "user_id", all.map((c) => c.student_user_id));
@@ -2489,6 +2491,13 @@ router.get("/api/case/inbox", anySession, requireStaff, branchScope, async (req,
       byConv.set(String(m.conversation_id), list);
     }
 
+    // A counselor often owns every result. Never share identity data across requests.
+    const ownerReads = new Map();
+    function inboxOwner(lead) {
+      const key = JSON.stringify([lead.assigned_counselor_id,lead.assigned_telecaller_id]);
+      if (!ownerReads.has(key)) ownerReads.set(key,ownerOf(lead));
+      return ownerReads.get(key);
+    }
     const items = await Promise.all(leads.map(async (lead) => {
       const conv = convFor(lead);
       // A portal student can also have a separate WhatsApp thread from a
@@ -2508,7 +2517,7 @@ router.get("/api/case/inbox", anySession, requireStaff, branchScope, async (req,
         // A portal student's WhatsApp number that was never OTP-verified:
         // replies stay in the app until they verify it.
         whatsapp_unverified: unverifiedSide || (Boolean(conv?.whatsapp_phone) && !(await whatsappTrusted(conv))),
-        owner: await ownerOf(lead),
+        owner: await inboxOwner(lead),
         last_message: last ? { body: last.body, sender_role: last.sender_role, created_at: sentAt(last) } : null,
         last_message_at: last ? sentAt(last) : null,
         unread: list.filter((m) => m.sender_role === "student"
