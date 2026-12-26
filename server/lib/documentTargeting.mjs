@@ -157,3 +157,19 @@ export function studentForTargeting(lead, extraIds = []) {
     counselorIds: [lead?.assigned_counselor_id].filter(Boolean).map(String),
   };
 }
+
+/**
+ * The countries a student's uploaded document belongs to, read from the setup rows with the same name.
+ * A row that asks this student for the document wins over one that does not. [] means every country:
+ * the document is set up for all countries, or is not in the setup at all.
+ */
+export function countriesForDocument(doc, setupRows, lead) {
+  const name = String(doc?.document_type || "").trim().toLowerCase();
+  if (!name) return [];
+  const named = (setupRows || []).filter((row) => row && row.is_active !== false && String(row.document_type || "").trim().toLowerCase() === name);
+  const student = lead ? studentForTargeting(lead) : null;
+  const asked = student ? named.filter((row) => documentAppliesToStudent(row, student, { includeStaffOnly: true })) : [];
+  const rows = asked.length ? asked : named;
+  if (!rows.length || rows.some((row) => !documentCountries(row).length)) return [];
+  return [...new Set(rows.flatMap(documentCountries))];
+}

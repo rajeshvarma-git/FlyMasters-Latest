@@ -52,7 +52,7 @@ test("Android release, public pages, deletion and document fallback",()=>{
   assert.match(read(".github/workflows/android-apk.yml"),/ANDROID_KEYSTORE_BASE64[\s\S]*bundleRelease[\s\S]*jarsigner/);
   assert.match(read("src/portals/student/App.tsx"),/privacy.*terms.*delete-account/);
   assert.match(read("src/portals/student/components/StoreInfo.tsx"),/confirm!=="DELETE"[\s\S]*request_erasure/);
-  assert.match(read("src/portals/counselor/counselor/Documents.tsx"),/\|\| "All countries"/);
+  assert.match(read("src/portals/counselor/counselor/Documents.tsx"),/countriesLabel\(doc\.countries\)/);
 });
 test("Nexus nested Skipped directories only",()=>{
   const expr=read("src/portals/admin/admin/CatalogImports.tsx").match(/filter\(f=>(.*)\);e.target.value/)[1];

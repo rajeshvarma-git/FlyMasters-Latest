@@ -13,6 +13,7 @@ import { Badge } from "@counselor/components/ui/Badge";
 import { Button } from "@counselor/components/ui/Button";
 import { Card } from "@counselor/components/ui/Card";
 import { Input, Label, Select, Textarea } from "@counselor/components/ui/Field";
+import { countriesLabel } from "@counselor/lib/countriesLabel";
 
 const FILTERS = [
   { id: "all", label: "All" },
@@ -172,7 +173,7 @@ export default function Documents() {
           <Card key={doc.id} className="p-4">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div className="min-w-0">
-                <p className="font-semibold">{doc.document_type} · {doc.countries?.join(", ") || "All countries"}</p>
+                <p className="font-semibold">{doc.document_type} · {countriesLabel(doc.countries)}</p>
                 {!!doc.versions?.length && <details className="mt-2 text-sm">
                   <summary>Earlier versions ({doc.versions.length})</summary>
                   {doc.versions.map(v=><div key={v.id} className="py-2">
