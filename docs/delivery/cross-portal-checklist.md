@@ -1,3 +1,5 @@
+> **Closed on 26 Dec 2026.** Kept for history. Current: [tracker](MASTER-TRACKER.md) · [issues](ISSUES.md) · [test log](TEST-LOG.md) · [architecture](../ARCHITECTURE.md).
+
 # FlyMasters cross-portal delivery checklist
 
 25 Dec · [Step 5](evidence.md#step-5-applications-and-journey) · S18/T08 local checks passed. Hosted QA pending for course, intake, correction history, accepted offers, reply dates and single-task priority after reload. Verify one alert per date edit and no locked uploads on Home.

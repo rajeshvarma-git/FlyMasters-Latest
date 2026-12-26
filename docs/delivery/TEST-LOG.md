@@ -1,0 +1,61 @@
+# Test log
+
+One row for each test run, newest first. Only the Lead edits it. Details are in the pull request. Runs before 26 Dec are in [evidence.md](evidence.md), which is now closed.
+
+## Automated runs
+
+| Date | Version | Result | Also passed |
+|---|---|---|---|
+| 26 Dec | #90 + #91 + #92 + #93 together | 1,422 of 1,422, none skipped | Type check. Both builds on #93 |
+| 26 Dec | #90 + #92 together | 1,387 of 1,387 | Type check, build |
+| 26 Dec | #90 | 1,385 of 1,385 | Type check, build |
+| 25 Dec | #84 | 1,345 of 1,345 | Type check, both builds |
+| 25 Dec | #78 | 1,320 of 1,320 | Type check, both builds |
+| 25 Dec | #76 | 1,313 of 1,313 | Type check, both builds |
+| 24 Dec | #74 | 1,290 of 1,290 | Type check, both builds |
+
+## Checks by hand
+
+| Date | Where | What | Result |
+|---|---|---|---|
+| 26 Dec | Local, 4 roles | #93: edit staff as Super Admin, Admin and Branch Head. Bad and taken numbers refused. Counselor profile saves. Lead phone corrected. Phone width | Passed |
+| 26 Dec | Live | Public home, country page, university search | BUG-19 and BUG-23 seen again. Rank test values are gone |
+| 26 Dec | Live | Steps 0 to 5, table below | 14 passed, 5 issues, 2 not tested |
+| 26 Dec | Local, 3 roles | #90: attendance, leave, branches, role changes in two branches | Passed |
+| 25 Dec | Live | Start-up and portals after #83 to #89 | Passed |
+
+## Live test of steps 0 to 5, 26 Dec, `648c4b6`
+
+| Step | Checked | Result |
+|---|---|---|
+| 0 | Refusals show a clear message and a reference | Passed |
+| 0 | A fault reaches Sentry and the alert email arrives | Passed |
+| 1 | A Branch Head sees only their own branch | Passed |
+| 1 | Update dates are real and stay the same, branch name shown | Passed |
+| 1 | Branch move waits for approval, nothing moves early, the decision reaches the requester | Passed |
+| 1 | Every student record has a branch | **Issue** BUG-137, old records |
+| 1 | Timeline shows branch names | **Issue** BUG-42, fixed in #92 |
+| 2 | Staff stay signed in after reload and overnight | Passed |
+| 2 | Create account opens with empty fields | Passed |
+| 2 | A lead added by a telecaller, converted, then signs up with a WhatsApp code | **Not tested.** Shiva will do it |
+| 3 | Public site opens, search answers in under half a second | Passed |
+| 3 | A search with an apostrophe | **Issue** BUG-143 |
+| 4 | Wrong file type, over-size file and another folder are refused | Passed |
+| 4 | Request, upload, right branch, replacement: same time and status on both sides | Passed |
+| 4 | A country that does not exist is refused | Passed |
+| 4 | Publishing an empty checklist | **Not tested on live.** Automated tests cover it |
+| 5 | Accepted offers stay in the counselor's active list | Passed |
+| 5 | Admin Applications opens with records | Passed |
+| 5 | Submit without course or intake, start without consent, undo without reason: refused | Passed |
+| 5 | Leaving an accepted offer needs a reason | **Issue** BUG-81, fixed in #92 |
+| Any | Sentry review | **Issue** BUG-136, fixed in #92 |
+
+## Still to run
+
+| Test | Needs | Who |
+|---|---|---|
+| Converted lead signs up with a WhatsApp code | An unused WhatsApp number | Shiva |
+| Restore a backup | A working backup | Shiva, Lead |
+| Android: install, upload, weak network, keyboard | Two phones | Vivek |
+| iPhone Safari: sign in, chat, upload | An iPhone | Vivek |
+| Ten people at once on full-size data | A copy of the database | Lead |

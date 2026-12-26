@@ -1,3 +1,5 @@
+> **Closed on 26 Dec 2026.** Kept for history. Current: [tracker](MASTER-TRACKER.md) · [issues](ISSUES.md) · [test log](TEST-LOG.md) · [architecture](../ARCHITECTURE.md).
+
 # Dated development and verification log
 
 ## Step 5 applications and journey

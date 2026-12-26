@@ -1,14 +1,25 @@
-# FlyMasters delivery continuity
+# Rules for every person and AI working on Fly Masters
 
-> New session? Read docs/delivery/MASTER-TRACKER.md (status, plan, pending, decisions) then docs/delivery/HANDOFF.md.
-> Update MASTER-TRACKER.md in every batch: batch row, pending list, decisions and deviations.
+Read [the tracker](docs/delivery/MASTER-TRACKER.md) first, then [the architecture](docs/ARCHITECTURE.md).
 
-For FlyMasters implementation and QA batches, read [the delivery record](docs/delivery/README.md) first. Follow the current user request and the existing student sequence. Keep unrelated enhancements in the backlog.
+## Building
 
-- Record the starting branch, revision, comparison base and existing work. Preserve concurrent changes.
-- Keep S01–S28 and T01–T14 stable. Update the affected diagrams, scope rows, student progress and cross-portal checklist when behavior or evidence changes.
-- Append the date, implementation SHA, linked PR if known, affected portals and data, verification, unresolved risks and next pass condition in docs/delivery/evidence.md. Use measured effort only. Keep previous failures and fixes traceable.
-- Distinguish local tests, skipped checks, browser QA, external delivery and owner acceptance. Never infer deployment from a commit or build.
-- At the end of every batch, update the [Admin features status tracker](docs/delivery/admin-features-guide.md#status-tracker) with the date, reviewed revision and affected feature rows. Record built, tested, browser-verified and client-approved separately. Link evidence, preserve pending checks and note when the batch changes no feature status.
-- For an authorized development push, refresh the history index after the implementation commit using scripts/delivery-history.py, review the documentation diff and verify the remote branch after pushing. If publishing is outside the task, keep the updates local and report their state.
-- Keep credentials, personal data, raw sessions, private client documents and real test messages out of the repository. This guide grants no deployment or production permission.
+- One step per branch, started from the latest `main`. One pull request for it.
+- Do only what the task lists. Report anything else you find in the pull request, under "Found, not fixed".
+- Never merge, deploy, or change live data or settings. The Lead merges after Shiva's yes.
+- Preserve other people's work. Never force-push a shared branch.
+- Follow the rules in the architecture page. If the task needs a different design, stop and ask.
+
+## Testing
+
+- Reproduce the issue with a test that fails, then fix it.
+- Test in two branches that are not Head Office, and as each role the change touches.
+- Run the full suite on Node 20 with PostgreSQL, the type check and both builds. Zero skipped.
+- Say plainly what was tested automatically, in a browser, on live, and what was not tested.
+
+## Recording
+
+- Put your results in the pull request text. The template asks for them.
+- **Do not edit files in `docs/delivery`.** The Lead updates the tracker, issue list and test log after each merge. This replaces the earlier rule to update evidence, history, checklists and guides in every batch.
+- Update a page outside `docs/delivery` only when your change makes it wrong.
+- Never write credentials, personal data, private client documents or details of an access or security weakness in this repository. It is public. Tell the Lead in chat.
