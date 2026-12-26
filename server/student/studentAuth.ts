@@ -36,7 +36,7 @@ function emailLocalPart(value: string) {
 }
 
 function publicUser(row: any): PublicUser {
-  const {pending_case, pending_mobile, pending_referral, ...safe} = row.user_metadata || {};
+  const {pending_case, pending_mobile, pending_referral, pending_city, ...safe} = row.user_metadata || {};
   return {
     id: String(row.id),
     email: String(row.email || ""),
@@ -318,7 +318,7 @@ export async function signUpUser(input: {
         await client.query("ROLLBACK");
         return {status:409,error:"This email or phone is already registered. Sign in or reset your password."};
       }
-      await client.query("UPDATE auth_users SET user_metadata=user_metadata || jsonb_build_object('pending_case', $2::text,'pending_mobile',$3::text,'pending_referral',$4::text) WHERE id=$1",[user.id,match.id,expected,referralCode.toUpperCase()]);
+      await client.query("UPDATE auth_users SET user_metadata=user_metadata || jsonb_build_object('pending_case', $2::text,'pending_mobile',$3::text,'pending_referral',$4::text,'pending_city',$5::text) WHERE id=$1",[user.id,match.id,expected,referralCode.toUpperCase(),home_city.trim().slice(0,100)]);
     }
     for (const r of records) {
       if (match && r.table === "student_leads") continue;

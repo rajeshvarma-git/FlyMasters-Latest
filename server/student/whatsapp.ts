@@ -570,6 +570,7 @@ async function linkCaseWork(client: PoolClient, lead: string, old: string, uid: 
 async function markVerified(client: PoolClient, user: PublicUser, phone: string, now: string) {
   const account = (await client.query("SELECT user_metadata FROM auth_users WHERE id=$1 FOR UPDATE",[user.id])).rows[0];
   let pending = account?.user_metadata?.pending_case;
+  let city = String(account?.user_metadata?.pending_city || "").trim();
   // A site signup can first supply its mobile in chat, after the provisional
   // lead has been created. Preserve the original staff case and its ownership.
   if (!pending) {
@@ -585,6 +586,7 @@ async function markVerified(client: PoolClient, user: PublicUser, phone: string,
             (match.data.email && match.data.email.trim().toLowerCase()!==user.email.trim().toLowerCase()))
           throw Object.assign(new UserFacingError("This number matches an existing case. Ask staff to review it."),{status:409});
         pending = match.id;
+        city = String(draft.data.home_city || "").trim();
         await client.query(`UPDATE app_records SET data=(data-'user_id')||jsonb_build_object(
           'merged_into',$2::text,'lead_status','merged','merged_at',$3::text) WHERE id=$1 AND table_name='student_leads'`,
           [draft.id,pending,now]);
@@ -606,8 +608,12 @@ async function markVerified(client: PoolClient, user: PublicUser, phone: string,
       AND NOT EXISTS(SELECT 1 FROM auth_users WHERE id=app_records.data->>'user_id')`,[user.id,pending,"+"+phone,account.user_metadata.pending_referral || ""]);
     if (!linked.rowCount) throw Object.assign(new UserFacingError("Contact changed. Ask staff to review the match."),{status:409});
     await client.query("UPDATE student_leads SET user_id=$1 WHERE id::text=$2",[user.id,pending]);
+    // The city given at sign-up is not asked again. A lead still waiting for its branch is asked, because
+    // that answer also finds the branch.
+    if (city) await client.query(`UPDATE app_records SET data=data||jsonb_build_object('home_city',$2::text) WHERE id=$1 AND table_name='student_leads'
+      AND coalesce(data->>'home_city','')='' AND NOT (coalesce(data->>'branch_source','')='default' AND coalesce(data->>'branch_confirmed_at','')='')`,[pending,city]);
     await linkCaseWork(client,pending,previous,user.id);
-    await client.query("UPDATE auth_users SET user_metadata=user_metadata-'pending_case'-'pending_mobile'-'pending_referral' WHERE id=$1",[user.id]);
+    await client.query("UPDATE auth_users SET user_metadata=user_metadata-'pending_case'-'pending_mobile'-'pending_referral'-'pending_city' WHERE id=$1",[user.id]);
   }
   const { rows } = await client.query(
     `UPDATE app_records SET updated_at = now(), data = data || $2::jsonb

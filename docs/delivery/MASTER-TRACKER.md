@@ -14,7 +14,7 @@
 
 | Item | State |
 |---|---|
-| Live version | `a397669` (#114), checked 26 Dec |
+| Live version | `27b6742` (#118), checked 26 Dec |
 | Launch | **On hold.** No date, the client is not available |
 | Backup | **None verified.** Railway shows no backups on the current plan (BUG-145) |
 | Database | 3.8 GB of 4.7 GB, 76% |
@@ -40,7 +40,7 @@
 
 ## 3. Pull requests
 
-The pull request that carries this page: staff round 2 (staff layout, own dialog, public home page and the faults found in the two-branch retest).
+The pull request that carries this page: round 3 (counselor card order, documents for all my students, home city, approvals name).
 
 Merged since 23 Dec:
 
@@ -84,6 +84,9 @@ Merged since 23 Dec:
 | #113 | b844996 | Student phone: search, updates and me at the top |
 | #115 | 78aabf0 | New student Home, smoother phone screens |
 | #114 | a397669 | Database connections ready before the site takes visitors |
+| #117 | c78ad3a | Staff round 2: phone layout, own dialog, retest faults |
+| #116 | 0b1b50e | Fast first course search, lighter counselor inbox |
+| #118 | 27b6742 | One phone number, +91 95021 27788 |
 
 Earlier work: [tracker to 25 Dec](../archive/2026-12-delivery/master-tracker-to-2026-12-25.md) and [history](history.md).
 

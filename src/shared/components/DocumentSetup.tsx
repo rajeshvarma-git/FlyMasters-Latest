@@ -255,8 +255,9 @@ export default function DocumentSetup({ title = "Documents setup", backSlot }: {
           max_file_size_mb: size,
           is_required: required,
           staff_only: staffOnly,
-          all_countries: singleCountry ? false : allCountries,
-          countries: singleCountry ? [singleCountry] : allCountries ? [] : pickedCountries,
+          // "All my students" means every one of them, so no country limit is sent for a one-country counselor.
+          all_countries: singleCountry ? everyone : allCountries,
+          countries: singleCountry ? (everyone ? [] : [singleCountry]) : allCountries ? [] : pickedCountries,
           all_students: everyone,
           student_ids: everyone ? [] : picked,
         },
@@ -435,7 +436,7 @@ export default function DocumentSetup({ title = "Documents setup", backSlot }: {
                 />
               ) : (
                 <p className="mt-2 text-xs text-amber-700">
-                  Every {data?.role === "counselor" ? "one of your students" : data?.limitedAudience ? "student in your assigned branches" : "student"}{!singleCountry && !allCountries ? " in the chosen countries" : ""} will be asked for this document.
+                  Every {data?.role === "counselor" ? "one of your students" : data?.limitedAudience ? "student in your assigned branches" : "student"}{!singleCountry && !allCountries ? " in the chosen countries" : ""} will be asked for this document{!singleCountry && !allCountries ? ", after country documents are enabled for the student" : ""}.
                 </p>
               )}
             </div>

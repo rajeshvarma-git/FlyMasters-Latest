@@ -385,8 +385,9 @@ router.post(["/api/document-setup", "/api/counselor/document-setup"], docAuth, a
     let countries;
     if (body.all_countries || !asList(body.countries).length) {
       // Admin "All" really means every country. A counsellor's "All my
-      // countries" means the ones on their profile.
-      countries = isAdmin(req) || req.user.role === ROLES.BRANCH_HEAD ? ["All"] : allowedCountries;
+      // countries" means the ones on their profile. "All my students" in all countries has no country
+      // limit: it stays with that counsellor's students, and must not wait for country documents.
+      countries = isAdmin(req) || req.user.role === ROLES.BRANCH_HEAD || body.all_students === true ? ["All"] : allowedCountries;
     } else {
       countries = [...new Set(asList(body.countries).map(normalizeCountry))];
       const outside = countries.filter((c) => !allowedLower.has(c.toLowerCase()));
