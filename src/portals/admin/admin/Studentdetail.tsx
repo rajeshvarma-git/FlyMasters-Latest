@@ -26,6 +26,7 @@ import { Card } from "@admin/components/ui/Card";
 import type { DocumentRow } from "@admin/lib/types";
 import StudentChecklistPanel from "@shared/components/StudentChecklistPanel";
 import { buildTimeline, statusInfo, universitySubmitted, offerAnswerText } from "@shared/applicationJourney";
+import { askText } from "@shared/dialogs";
 
 interface ChecklistItem {
   document_type: string;
@@ -207,7 +208,7 @@ export default function StudentDetail() {
     setBusyId(docId);
     setError("");
     try {
-      const comments = status === "rejected" ? window.prompt("Why does this document need correction?")?.trim() : "";
+      const comments = status === "rejected" ? (await askText("Why does this document need correction?"))?.trim() : "";
       if (status === "rejected" && !comments) return;
       await api(`/documents/${docId}`, { method: "PATCH", body: { status, comments, file_path: docs.find(doc => doc.id === docId)?.file_path } });
       await refreshStore();

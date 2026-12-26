@@ -48,6 +48,7 @@ import NotificationBell from "@admin/components/NotificationBell";
 import AlertCenter from "@shared/components/AlertCenter";
 import { useCaseUnread } from "@shared/lib/useCaseUnread";
 import { useFeature } from "@shared/ReleaseUI";
+import { DialogHost } from "@shared/DialogHost";
 
 /** Icons by address. The items, their names and their role rules live in adminMenu.ts. */
 const icons: Record<string, typeof Shield> = {
@@ -204,6 +205,7 @@ export default function AdminLayout() {
 
   return (
     <div className="flex min-h-screen bg-slate-50">
+      <DialogHost />
       <Button variant="ghost" size="sm" className="fixed left-3 top-3 z-50 md:hidden" aria-label={open ? "Close menu" : "Open menu"} aria-expanded={open} onClick={() => setOpen(!open)}>
         {open ? <X /> : <Menu />}
       </Button>

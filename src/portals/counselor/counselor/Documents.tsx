@@ -14,6 +14,7 @@ import { Button } from "@counselor/components/ui/Button";
 import { Card } from "@counselor/components/ui/Card";
 import { Input, Label, Select, Textarea } from "@counselor/components/ui/Field";
 import { countriesLabel } from "@counselor/lib/countriesLabel";
+import { showAlert } from "@shared/dialogs";
 
 const FILTERS = [
   { id: "all", label: "All" },
@@ -88,7 +89,7 @@ export default function Documents() {
       const file=frameFile(previewData);
       setFileFrame(file);
       return file.release;
-    }catch{window.alert("Unable to preview this file.");}
+    }catch{void showAlert("Unable to preview this file.");}
   },[previewData]);
 
   const openFile = async (id: string, inline = false) => {
@@ -104,7 +105,7 @@ export default function Documents() {
       link.target = "_blank";
       link.click();
     } catch {
-      window.alert("Could not open this file.");
+      await showAlert("Could not open this file.");
     }
   };
 
@@ -116,7 +117,7 @@ export default function Documents() {
       setReviewId(null);
       setComments("");
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : "Could not save the review.");
+      await showAlert(error instanceof Error ? error.message : "Could not save the review.");
     } finally {
       setBusy(false);
     }

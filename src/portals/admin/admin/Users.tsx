@@ -14,6 +14,7 @@ import { Badge } from "@admin/components/ui/Badge";
 import { Button } from "@admin/components/ui/Button";
 import { Card } from "@admin/components/ui/Card";
 import { Input, Label, Select, Textarea } from "@admin/components/ui/Field";
+import { askConfirm, showAlert } from "@shared/dialogs";
 
 const ROLES: Role[] = ["student", "telecaller", "counselor", "branch_head", "accountant", "admin", "super_admin"];
 
@@ -162,13 +163,13 @@ export default function UsersPage() {
     const data = new FormData(e.currentTarget);
     const role = String(data.get("role"));
     if (role === "counselor" && counselorCountries.length === 0) {
-      window.alert("Choose at least one country specialization for the counselor.");
+      await showAlert("Choose at least one country specialization for the counselor.");
       return;
     }
     // A branch-scoped account with no branch can see nothing at all, so this is
     // blocked here as well as on the server.
     if (BRANCH_SCOPED.includes(role as Role) && selectedBranches.length === 0) {
-      window.alert(`Choose at least one branch for this ${label(role)}.`);
+      await showAlert(`Choose at least one branch for this ${label(role)}.`);
       return;
     }
     setBusy(true);
@@ -195,7 +196,7 @@ export default function UsersPage() {
       resetCreateForm(formEl);
       await refreshStore();
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : "Could not create user");
+      await showAlert(error instanceof Error ? error.message : "Could not create user");
     } finally {
       setBusy(false);
     }
@@ -225,11 +226,11 @@ export default function UsersPage() {
       // Always confirm, naming the person and both roles. Cancel sends nothing, so the old role stays.
       await changeRoleWithConfirm({
         name: displayName(person.first_name, person.last_name, person.email), role: person.role, newRole: role, label,
-        ask: question => window.confirm(question),
+        ask: question => askConfirm(question),
         save: newRole => api(`/users/${id}/role`, { method: "PUT", body: { role: newRole } }),
       });
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : "Could not update role");
+      await showAlert(error instanceof Error ? error.message : "Could not update role");
     } finally {
       // Always re-sync, so a rejected change snaps the dropdown back.
       await refreshStore();
@@ -239,13 +240,13 @@ export default function UsersPage() {
   /** Gives a suspended employee their access back. The server re-enables their role row. */
   const restore = async (id: string) => {
     const person = store.users.find(row => row.id === id);
-    if (!person || !window.confirm(`Restore access for ${displayName(person.first_name, person.last_name, person.email)}? They can sign in again as ${label(person.role)}.`)) return;
+    if (!person || !(await askConfirm(`Restore access for ${displayName(person.first_name, person.last_name, person.email)}? They can sign in again as ${label(person.role)}.`))) return;
     setBusy(true);
     try {
       await api(`/users/${id}/restore`, { method: "POST" });
       await refreshStore();
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : "Could not restore access");
+      await showAlert(error instanceof Error ? error.message : "Could not restore access");
     } finally {
       setBusy(false);
     }
@@ -256,14 +257,14 @@ export default function UsersPage() {
   const resetPassword = async (id: string, password: string) => {
     if (resetting) return;
     if (!password) return;
-    if (!strongPassword(password,store.users.find(u => u.id===id)?.email)) return window.alert(passwordMessage);
+    if (!strongPassword(password,store.users.find(u => u.id===id)?.email)) { await showAlert(passwordMessage); return; }
     try {
       setResetting(true);
       await api(`/users/${id}/password`, { method: "PUT", body: { password } });
       setResetId(null);
-      window.alert("Password updated.");
+      await showAlert("Password updated.");
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : "Could not update password");
+      await showAlert(error instanceof Error ? error.message : "Could not update password");
     } finally { setResetting(false); }
   };
 

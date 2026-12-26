@@ -9,6 +9,7 @@ import { displayName, personName } from "@admin/lib/utils";
 import { Button } from "@admin/components/ui/Button";
 import { Card } from "@admin/components/ui/Card";
 import { Input, Label, Select, Textarea } from "@admin/components/ui/Field";
+import { showAlert } from "@shared/dialogs";
 
 export default function Notifications() {
   const store = useAdminStore();
@@ -35,7 +36,7 @@ export default function Notifications() {
       formEl.reset();
       await refreshStore();
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : "Could not send");
+      await showAlert(error instanceof Error ? error.message : "Could not send");
     } finally {
       setBusy(false);
     }

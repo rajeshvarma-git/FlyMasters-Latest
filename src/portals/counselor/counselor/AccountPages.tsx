@@ -18,6 +18,7 @@ import { Button } from "@counselor/components/ui/Button";
 import { Card } from "@counselor/components/ui/Card";
 import { Input, Label, Select, Textarea } from "@counselor/components/ui/Field";
 import { api } from "@counselor/lib/api";
+import { showAlert } from "@shared/dialogs";
 
 export function CounselorProfile() {
   const { user, updateProfile } = useAuth();
@@ -181,7 +182,7 @@ export function NotificationsPage() {
             onClick={() => {
               if (!user) return;
               markNotificationsRead(user.id).catch((err) =>
-                window.alert(err instanceof Error ? err.message : "Could not mark notifications read."),
+                showAlert(err instanceof Error ? err.message : "Could not mark notifications read."),
               );
             }}
           >
@@ -253,7 +254,7 @@ export function LeavePage() {
       reason: String(data.get("reason")),
       total_days: days,
       status: "pending",
-    }).then(() => formEl.reset()).catch((error) => window.alert(error instanceof Error ? error.message : "Could not request leave."));
+    }).then(() => formEl.reset()).catch((error) => showAlert(error instanceof Error ? error.message : "Could not request leave."));
   };
 
   return (
@@ -325,7 +326,7 @@ export function AttendancePage() {
     updateAttendance(todayRow.id, {
       clock_out: time,
       total_hours: (end.getTime() - start.getTime()) / 3600000,
-    }).catch((error) => window.alert(error instanceof Error ? error.message : "Could not clock out."));
+    }).catch((error) => showAlert(error instanceof Error ? error.message : "Could not clock out."));
   };
 
   const dayLabel = (value: string) => {

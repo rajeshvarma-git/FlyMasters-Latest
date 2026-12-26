@@ -31,6 +31,7 @@ import AlertCenter from "@shared/components/AlertCenter";
 import { useCaseUnread } from "@shared/lib/useCaseUnread";
 import { askServerAboutHr, type HrState } from "@counselor/lib/hr";
 import { api } from "@counselor/lib/api";
+import { DialogHost } from "@shared/DialogHost";
 
 // Two jobs, one login: "Telecalling" (leads Admin gave you to call) and "Counseling" (students assigned to you).
 const work: { to: string; label: string; icon: typeof Phone; end?: boolean; section: string }[] = [
@@ -160,6 +161,7 @@ export default function CounselorLayout() {
 
   return (
     <div className="flex min-h-screen bg-slate-50">
+      <DialogHost />
       <Button
         variant="ghost"
         size="sm"

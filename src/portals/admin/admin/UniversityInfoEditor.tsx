@@ -9,6 +9,7 @@ import {
   DEGREE_LEVELS, STATUS_LABEL, emptyUniversityInfo, normalizeUniversityInfo,
   type AssetRef, type UniversityInfo, type UniversityInfoStatus,
 } from "@shared/universityInfo";
+import { askConfirm } from "@shared/dialogs";
 
 type Payload = {
   university: { id: string; name: string; country: string; city: string; website_url: string };
@@ -174,7 +175,7 @@ export function UniversityInfoEditor({ universityId, onBack }: { universityId: s
   };
 
   const unpublish = async () => {
-    if (!window.confirm("Hide this university's information from students? Your draft is kept.")) return;
+    if (!(await askConfirm("Hide this university's information from students? Your draft is kept."))) return;
     setBusy("unpublish"); setErrors([]); setMessage("");
     try {
       const data = await send(`${base}/unpublish`, "POST", {});
@@ -230,7 +231,7 @@ export function UniversityInfoEditor({ universityId, onBack }: { universityId: s
       <input ref={fileInput} type="file" className="hidden" onChange={(e) => void onFile(e)} data-testid="info-file-input" />
       <div className="sticky top-0 z-10 -mx-1 mb-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-100 bg-white/95 p-4 shadow-card backdrop-blur">
         <div className="min-w-0">
-          <Button variant="ghost" size="sm" onClick={() => { if (!dirty || window.confirm("Leave without saving your changes?")) onBack(); }}>
+          <Button variant="ghost" size="sm" onClick={async () => { if (!dirty || (await askConfirm("Leave without saving your changes?"))) onBack(); }}>
             <ArrowLeft className="h-4 w-4" /> Back to universities
           </Button>
           <h1 className="mt-1 truncate text-xl font-bold" data-testid="editor-title">{payload.university.name}</h1>

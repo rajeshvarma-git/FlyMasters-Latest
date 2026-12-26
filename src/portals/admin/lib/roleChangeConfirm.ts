@@ -12,10 +12,10 @@ export function roleChangeQuestion(name: string, oldRole: string, newRole: strin
  */
 export async function changeRoleWithConfirm(input: {
   name: string; role: string; newRole: string;
-  label: (role: string) => string; ask: (question: string) => boolean; save: (role: string) => Promise<unknown>;
+  label: (role: string) => string; ask: (question: string) => boolean | Promise<boolean>; save: (role: string) => Promise<unknown>;
 }) {
   if (input.newRole === input.role) return false;
-  if (!input.ask(roleChangeQuestion(input.name, input.role, input.newRole, input.label))) return false;
+  if (!(await input.ask(roleChangeQuestion(input.name, input.role, input.newRole, input.label)))) return false;
   await input.save(input.newRole);
   return true;
 }
