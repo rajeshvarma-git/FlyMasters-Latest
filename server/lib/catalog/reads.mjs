@@ -1,3 +1,4 @@
+import { levelSQL, levelFilter, levelOf, searchTerms, feeLabel } from './searchTerms.mjs';
 export function catalogReads(pool){
   function catalogFilters({ country = "", university = "", degree = "", course = "" } = {}) {
     const clauses = [];
@@ -7,7 +8,7 @@ export function catalogReads(pool){
     const exact = [
       ["country", country],
       ["university_name", university],
-      ["degree", degree],
+
       ["course", course],
     ];
     for (const [field, value] of exact) {
@@ -18,6 +19,9 @@ export function catalogReads(pool){
       index += 1;
     }
 
+    if (degree) {
+      clauses.push(levelFilter('degree',levelOf(degree)));
+    }
     const where = clauses.length ? `AND ${clauses.join(" AND ")}` : "";
     return { where, params };
   }
@@ -35,18 +39,27 @@ export function catalogReads(pool){
     const safeOffset = Math.max(Number(offset) || 0, 0);
     let { where, params } = catalogFilters({ country, university, degree, course });
     let order="",source="catalog_search";
-    // Separate program and school predicates so PostgreSQL can use trigram
-    // indexes before joining schools. UNION removes a hit matching both.
-    if(!advisor && String(q||"").trim()){
-      params.push("%"+String(q).trim()+"%");
-      const term="$"+params.length;
-      source=`(
-        SELECT * FROM catalog_search
-        WHERE program_name ILIKE ${term} OR course ILIKE ${term} OR specialization ILIKE ${term}
-        UNION
-        SELECT * FROM catalog_search
-        WHERE university_name ILIKE ${term} OR country ILIKE ${term} OR location ILIKE ${term}
-      ) hits`;
+    if (!advisor && String(q||'').trim()) {
+      const terms = searchTerms(q);
+      if (terms.level) {
+        where += ' AND '+levelFilter('degree',terms.level);
+      }
+      // Keep separate indexed programme and school predicates for global searches.
+      if (!university && terms.words.length) {
+        params.push('%'+terms.words.shift()+'%');
+        const term='$'+params.length;
+        source=`(
+          SELECT * FROM catalog_search WHERE program_name ILIKE ${term} OR course ILIKE ${term} OR specialization ILIKE ${term}
+          UNION
+          SELECT * FROM catalog_search WHERE university_name ILIKE ${term} OR country ILIKE ${term} OR location ILIKE ${term}
+        ) hits`;
+      }
+      for (const word of terms.words) {
+        params.push('%'+word+'%');
+        const term='$'+params.length;
+        where += ` AND (program_name ILIKE ${term} OR course ILIKE ${term} OR specialization ILIKE ${term}
+          OR university_name ILIKE ${term} OR country ILIKE ${term} OR location ILIKE ${term})`;
+      }
     }
     if(advisor){
       params=[country,advisor.aliases,advisor.terms];
@@ -83,7 +96,7 @@ export function catalogReads(pool){
     return {
       rows: ids.map(id=>byId.get(id)).filter(Boolean).map((row) => {
         const data = row.data && typeof row.data === "object" ? row.data : {};
-        return { ...data, id: data.id || row.id };
+        return { ...data, fee: feeLabel(data), id: data.id || row.id };
       }),
       total: Number(countResult.rows[0]?.count || 0),
       limit: safeLimit,
@@ -139,13 +152,12 @@ export function catalogReads(pool){
   async function catalogDegrees(country, university) {
     const result = await pool.query(
       `SELECT
-         coalesce(nullif(degree, ''), 'Other') AS name,
+         ${levelSQL('degree')} AS name,
          COUNT(*)::int AS program_count
        FROM catalog_search
        WHERE lower(country) = lower($1)
          AND lower(university_name) = lower($2)
-       GROUP BY coalesce(nullif(degree, ''), 'Other')
-       ORDER BY lower(coalesce(nullif(degree, ''), 'Other'))`,
+       GROUP BY 1 ORDER BY 1`,
       [country, university],
     );
     return result.rows.map((row) => ({

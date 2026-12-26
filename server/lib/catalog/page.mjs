@@ -1,3 +1,5 @@
+import { schoolMatch } from '../../../src/shared/schoolSearch.mjs';
+import { searchTerms, levelFilter, feeLabel } from './searchTerms.mjs';
 const aliases={uk:'UK',britain:'UK','united kingdom':'UK',usa:'USA',us:'USA','united states':'USA','united states of america':'USA'};
 const canonical=value=>aliases[value.trim().toLowerCase()]||value.trim();
 // Only public school pages are shared. Student favourites always use a separate query.
@@ -13,32 +15,60 @@ function publicPage(pool,key,read){
   entry.result.then(()=>{entry.until=Date.now()+4000;},()=>{if(entries.get(key)===entry)entries.delete(key);});
   return entry.result;
 }
+
+async function directory(pool, selected, query, offset) {
+  const {words,level} = searchTerms(query);
+  const {rows} = await pool.query(`SELECT id,data FROM catalog_records WHERE table_name='universities'
+    AND coalesce(data->>'is_active','true')='true' ORDER BY lower(data->>'name'),id`);
+  const countries = new Set();
+  const schools = new Map();
+  const needsCourse = [];
+  for (const {id,data} of rows) {
+    const country = canonical(data.country || '');
+    if (country) countries.add(country);
+    if (selected.length && !selected.includes(country.toLowerCase())) continue;
+    const {left,score} = schoolMatch(data.name,[data.city,data.country,country].join(' '),query,words);
+    schools.set(id,{...data,id,score});
+    if (level || left.length) needsCourse.push({id,terms:left.map(w=>'%'+w+'%')});
+  }
+  // Group all remaining words on one course. A match cannot combine two unrelated courses.
+  if (needsCourse.length) {
+    const hits = await pool.query(`WITH wanted AS MATERIALIZED (
+        SELECT k.original, w.id,w.terms FROM jsonb_to_recordset($1) AS w(id text,terms text[])
+        JOIN catalog_school_keys k ON k.public_id=w.id
+      )
+      SELECT w.id,min(p.name) AS name FROM wanted w JOIN catalog_programs p ON p.university_id=w.original
+      WHERE p.active AND lower(concat_ws(' ',p.name,p.course,p.specialization)) LIKE ALL(w.terms)
+      ${level ? 'AND '+levelFilter('p.level',level) : ''}
+      GROUP BY w.id`,[JSON.stringify(needsCourse)]);
+    for (const hit of hits.rows) schools.get(hit.id).matched_program=hit.name;
+    for (const {id} of needsCourse) if (!schools.get(id).matched_program) schools.delete(id);
+  }
+  const ranked = [...schools.values()].sort((a,b)=>b.score-a.score);
+  const page = ranked.slice(offset,offset+25).map(({score,...school})=>school);
+  if (page.length) {
+    const fees = await pool.query(`SELECT DISTINCT ON (k.public_id) k.public_id,p.name,p.fee_text,p.fee_currency,p.fee_amount
+      FROM catalog_school_keys k JOIN catalog_programs p ON p.university_id=k.original
+      WHERE k.public_id=ANY($1::text[]) AND p.active AND (nullif(trim(p.fee_text),'') IS NOT NULL OR p.fee_amount>0)
+      ORDER BY k.public_id,(p.name=($2::jsonb->>k.public_id)) DESC NULLS LAST,p.name,p.id`,
+      [page.map(r=>r.id),Object.fromEntries(page.map(r=>[r.id,r.matched_program]))]);
+    for (const fee of fees.rows) {
+      const school=page.find(r=>r.id===fee.public_id);
+      if (school.matched_program && school.matched_program!==fee.name) continue;
+      school.description=[fee.name+': '+feeLabel(fee),school.description].filter(Boolean).join(' · ');
+    }
+  }
+  return {rows:page,more:ranked.length>offset+25,countries:offset?undefined:[...countries].sort()};
+}
+
 export async function universityPage(pool,userId,countries,q,offset){
-  const selected=countries.map(canonical).filter(Boolean);
+  const selected=countries.map(canonical).filter(Boolean).map(s=>s.toLowerCase());
   const query=q.trim().slice(0,160);
   const source="FROM catalog_records WHERE table_name='universities' AND coalesce(data->>'is_active','true')='true'";
-  const country="coalesce($1::jsonb->>lower(trim(data->>'country')),data->>'country')";
-  const [[page,options],saved]=await Promise.all([
-    publicPage(pool,JSON.stringify([selected,query,offset]),()=>Promise.all([
-    pool.query(`${query ? `WITH matches AS (
-      SELECT k.public_id, min(p.name) AS matched_program
-      FROM catalog_programs p JOIN catalog_school_keys k ON k.original=p.university_id
-      WHERE p.active AND strpos(lower(concat_ws(' ',p.name,p.course,p.specialization)),$3)>0
-      GROUP BY k.public_id
-    )` : ''}
-      SELECT id,data${query ? ',m.matched_program' : ''}
-      FROM catalog_records ${query ? 'LEFT JOIN matches m ON m.public_id=id' : ''}
-      WHERE table_name='universities' AND coalesce(data->>'is_active','true')='true'
-      AND (cardinality($2::text[])=0 OR lower(${country})=ANY($2))
-      AND ($3='' OR strpos(lower(concat_ws(' ',data->>'name',data->>'country',data->>'city')),$3)>0 OR lower(${country})=$4
-        ${query ? 'OR m.public_id IS NOT NULL' : ''})
-      ORDER BY lower(data->>'name'),id LIMIT 26 OFFSET $5`,
-      [aliases,selected.map(c=>c.toLowerCase()),query.toLowerCase(),canonical(query).toLowerCase(),offset]),
-    offset?null:pool.query(`SELECT DISTINCT ${country} AS country ${source}`,[aliases])])),
+  const [page,saved]=await Promise.all([
+    publicPage(pool,JSON.stringify([selected,query,offset]),()=>directory(pool,selected,query,offset)),
     offset?null:pool.query("SELECT data->>'university_id' AS id FROM app_records WHERE table_name='user_favorites' AND data->>'user_id'=$1",[userId])
       .then(({rows})=>rows.length ? pool.query(`SELECT id,data->>'name' AS name ${source} AND id=ANY($1::text[])`,[rows.map(r=>r.id)]) : {rows:[]})
   ]);
-  return {rows:page.rows.slice(0,25).map(({id,data,matched_program})=>({...data,id,...(matched_program ? {matched_program} : {})})),more:page.rows.length>25,
-    countries:options?.rows.map(r=>r.country).filter(Boolean).sort(),
-    saved:saved&&Object.fromEntries(saved.rows.map(r=>[r.id,r.name]))};
+  return {...page,saved:saved&&Object.fromEntries(saved.rows.map(r=>[r.id,r.name]))};
 }

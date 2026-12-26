@@ -1,3 +1,4 @@
+import { filterSchools } from "@shared/schoolSearch.mjs";
 import { applicationField } from "@shared/applicationFields.mjs";
 import { RankedChoices } from "@shared/RankedChoices";
 import { FormEvent, useEffect, useMemo, useState } from "react";
@@ -29,6 +30,7 @@ interface CatalogDegree {
 }
 
 interface CatalogProgram {
+  fee?: string;
   id: string;
   university_name: string;
   program_name: string;
@@ -72,6 +74,8 @@ export default function Shortlists() {
   const [programs, setPrograms] = useState<{ rows: CatalogProgram[]; total: number }>({ rows: [], total: 0 });
 
   const [country, setCountry] = useState("");
+  const [schoolQuery, setSchoolQuery] = useState("");
+  const visibleSchools: typeof universities = filterSchools(universities, schoolQuery);
   const [university, setUniversity] = useState("");
   const [degree, setDegree] = useState("");
   const [programId, setProgramId] = useState("");
@@ -241,6 +245,7 @@ export default function Shortlists() {
                   value={country}
                   onChange={(event) => {
                     setCountry(event.target.value);
+                    setSchoolQuery("");
                     setUniversity("");
                     setDegree("");
                     setProgramId("");
@@ -257,7 +262,16 @@ export default function Shortlists() {
               </div>
               {country ? (
                 <div>
-                  <Label>University</Label>
+                  <Label>Search universities</Label>
+                  <Input type="search" aria-label="Search universities" placeholder="Name or city"
+                    value={schoolQuery} onChange={e => {
+                      setSchoolQuery(e.target.value);
+                      setUniversity("");
+                      setDegree("");
+                      setProgramId("");
+                      setPage(0);
+                    }} />
+                  <p role="status" className="text-sm">{visibleSchools.length} options in {country}</p>
                   <Select
                     required
                     value={university}
@@ -269,7 +283,7 @@ export default function Shortlists() {
                     }}
                   >
                     <option value="">Choose a university</option>
-                    {universities.map((item) => (
+                    {visibleSchools.map((item) => (
                       <option key={item.name} value={item.name}>
                         {item.name} ({item.program_count} programs)
                       </option>
@@ -355,6 +369,7 @@ export default function Shortlists() {
               {selectedProgram ? (
                 <Card className="bg-slate-50 p-3 text-sm">
                   <p className="font-semibold">{selectedProgram.university_name}</p>
+                  {selectedProgram.fee && <p>Fee: {selectedProgram.fee}</p>}
                   <p className="text-slate-600">
                     {[selectedProgram.program_name, selectedProgram.course, selectedProgram.specialization]
                       .filter(Boolean)
