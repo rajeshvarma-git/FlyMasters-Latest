@@ -286,8 +286,7 @@ export function LeavePage() {
       reason: String(data.get("reason")),
       total_days: days,
       status: "pending",
-    });
-    formEl.reset();
+    }).then(() => formEl.reset()).catch((error) => window.alert(error instanceof Error ? error.message : "Could not request leave."));
   };
 
   return (
@@ -327,7 +326,8 @@ export function LeavePage() {
 export function AttendancePage() {
   const { user } = useAuth();
   const store = useLocalStore();
-  const today = format(new Date(), "yyyy-MM-dd");
+  // Same India date the server records.
+  const today = new Date().toLocaleDateString("sv-SE", { timeZone: "Asia/Kolkata" });
   const rows = [...store.attendance]
     .filter((item) => item.counselor_id === user?.id)
     .sort((a, b) => String(b.date).localeCompare(String(a.date)));
@@ -358,7 +358,7 @@ export function AttendancePage() {
     updateAttendance(todayRow.id, {
       clock_out: time,
       total_hours: (end.getTime() - start.getTime()) / 3600000,
-    });
+    }).catch((error) => window.alert(error instanceof Error ? error.message : "Could not clock out."));
   };
 
   const dayLabel = (value: string) => {

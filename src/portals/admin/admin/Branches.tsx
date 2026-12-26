@@ -40,7 +40,8 @@ export default function Branches() {
   const [togglingId, setTogglingId] = useState<string | null>(null);
   const [listError, setListError] = useState("");
 
-  const canManage = user?.role === "admin" || user?.role === "super_admin";
+  // Only a Super Admin creates, closes or reopens a branch. The server enforces the same rule.
+  const canManage = user?.role === "super_admin";
 
   const load = () =>
     api<{ branches: Branch[] }>("/branches")
@@ -261,7 +262,7 @@ export default function Branches() {
                         ) : confirmingId === branch.id ? (
                           <div role="group" aria-label={`Confirm deactivating ${branch.name}`} className="inline-flex flex-wrap items-center justify-end gap-2">
                             <span className="text-xs text-rose-800">
-                              Deactivate? {branch.staff_count ?? 0} staff and {branch.lead_count ?? 0} leads stay as they are.
+                              Deactivate {titleCase(branch.name)}? Move all staff, open leads and students to another branch first.
                             </span>
                             <Button size="sm" variant="danger" disabled={togglingId === branch.id} onClick={() => void setActive(branch, false)}>
                               {togglingId === branch.id ? "Saving…" : "Yes, deactivate"}
