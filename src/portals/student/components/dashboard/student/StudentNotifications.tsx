@@ -1,26 +1,22 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
-import { useAuth } from '@student/hooks/useAuth';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@student/components/ui/card';
-import { Button } from '@student/components/ui/button';
-import { Badge } from '@student/components/ui/badge';
-import { Separator } from '@student/components/ui/separator';
-import { 
-  Bell, 
-  CheckCircle, 
-  AlertCircle, 
-  Info
-} from 'lucide-react';
-import { format } from 'date-fns';
+import { useNavigate } from 'react-router-dom';
+import { ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
-import { loadStudentInbox, markInboxRead, type StudentInboxItem } from '@student/lib/studentInbox';
-
+import { LoadFailure } from '@shared/ScreenState';
 import { useAutoRefresh } from '@shared/hooks/useAutoRefresh';
+import { useAuth } from '@student/hooks/useAuth';
+import { loadStudentInbox, markInboxRead, type StudentInboxItem } from '@student/lib/studentInbox';
+import { useSummary } from '../../../redesign/summary';
+import { Empty, Loading, Screen, when } from '../../../redesign/ui';
+
+/** Updates: what changed, newest first. Opening one marks it read and goes to the page it is about. */
 export function StudentNotifications() {
   const { user } = useAuth();
   const [notifications, setNotifications] = useState<StudentInboxItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [markingAsRead, setMarkingAsRead] = useState<string[]>([]);
+  const [failed, setFailed] = useState(false);
+  const navigate = useNavigate();
+  const { reload } = useSummary();
 
   useEffect(() => {
     if (!user) return;
@@ -41,32 +37,21 @@ export function StudentNotifications() {
       if (!silent) setLoading(true);
       const items = await loadStudentInbox(user.id);
       setNotifications(items);
+      setFailed(false);
     } catch (error) {
       console.error('Error fetching notifications:', error);
-      if (!silent) toast.error('Failed to load notifications');
+      if (!silent) setFailed(true);
     } finally {
       if (!silent) setLoading(false);
     }
   };
 
-  const markAsRead = async (notificationId: string) => {
-    setMarkingAsRead(prev => [...prev, notificationId]);
-    
-    try {
-      await markInboxRead([notificationId]);
-      setNotifications(prev => 
-        prev.map(notif => 
-          notif.id === notificationId 
-            ? { ...notif, is_read: true }
-            : notif
-        )
-      );
-    } catch (error) {
-      console.error('Error marking notification as read:', error);
-      toast.error('Failed to mark as read');
-    } finally {
-      setMarkingAsRead(prev => prev.filter(id => id !== notificationId));
+  const open = (item: StudentInboxItem) => {
+    if (!item.is_read) {
+      setNotifications(prev => prev.map(other => other.id === item.id ? { ...other, is_read: true } : other));
+      markInboxRead([item.id]).then(reload).catch(() => {});
     }
+    if (item.action_url?.startsWith('/')) navigate(item.action_url);
   };
 
   const markAllAsRead = async () => {
@@ -78,127 +63,21 @@ export function StudentNotifications() {
       setNotifications(prev => 
         prev.map(notif => ({ ...notif, is_read: true }))
       );
-      toast.success('All notifications marked as read');
+      reload();
     } catch (error) {
       console.error('Error marking all notifications as read:', error);
-      toast.error('Failed to mark all as read');
+      toast.error('Not saved. Please try again.');
     }
   };
 
-  const getNotificationIcon = (type: string) => {
-    switch (type) {
-      case 'success': return <CheckCircle className="w-5 h-5 text-green-500" />;
-      case 'warning': return <AlertCircle className="w-5 h-5 text-yellow-500" />;
-      case 'error': return <AlertCircle className="w-5 h-5 text-red-500" />;
-      default: return <Info className="w-5 h-5 text-blue-500" />;
-    }
-  };
-
-  const getNotificationBadgeVariant = (type: string) => {
-    switch (type) {
-      case 'success': return 'default';
-      case 'warning': return 'secondary';
-      case 'error': return 'destructive';
-      default: return 'outline';
-    }
-  };
-
-  const unreadCount = notifications.filter(n => !n.is_read).length;
-
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-wrap gap-3 items-center justify-between">
-        <h1 className="text-2xl font-bold">Updates</h1>
-        <div className="flex gap-2">
-          {unreadCount > 0 && (
-            <Button variant="outline" size="sm" onClick={markAllAsRead}>
-              Mark all read ({unreadCount})
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {/* Notifications List */}
-      <Card className="glass-card">
-        <CardContent className="p-3">
-          {notifications.length === 0 ? (
-            <div className="text-center py-8 text-muted-foreground">
-              <Bell className="w-12 h-12 mx-auto mb-4 opacity-50" />
-              <p>No notifications yet</p>
-              <p className="text-sm">When your counselor reviews a document, requests a file, or messages you, it will show here.</p>
-            </div>
-          ) : (
-            <div className="space-y-1">
-              {notifications.map((notification, index) => (
-                <div key={notification.id}>
-                  <div className={`flex gap-2 px-1 py-3 rounded-lg transition-all ${
-                    !notification.is_read 
-                      ? 'bg-primary/5 border border-primary/20' 
-                      : 'bg-muted/30'
-                  }`}>
-                    <div className="flex-shrink-0 mt-1">
-                      {getNotificationIcon(notification.type)}
-                    </div>
-                    <div className="min-w-0 flex-1 space-y-1 break-words">
-                      <div className="flex flex-wrap items-start justify-between gap-2">
-                        <h3 className="font-semibold text-sm">
-                          {notification.title}
-                        </h3>
-                        <div className="flex items-center gap-2">
-                          <Badge className="shrink-0 whitespace-nowrap" variant={getNotificationBadgeVariant(notification.type)}>
-                            {notification.type === 'success' ? 'Approved' : notification.type === 'error' ? 'Action needed' : notification.type === 'warning' ? 'Request' : 'Update'}
-                          </Badge>
-                          {!notification.is_read && (
-                            <div className="w-2 h-2 bg-primary rounded-full"></div>
-                          )}
-                        </div>
-                      </div>
-                      <p className="text-sm text-muted-foreground">
-                        {notification.message}
-                      </p>
-                      <div className="flex flex-wrap gap-3 items-center justify-between">
-                        <span className="text-xs text-muted-foreground">
-                          {format(new Date(notification.created_at), "MMM d, yyyy 'at' HH:mm")}
-                        </span>
-                        <div className="flex gap-2">
-                          {notification.action_url && (
-                            <Button size="sm" variant="ghost" asChild>
-                              <Link to={notification.action_url}>
-                                View
-                              </Link>
-                            </Button>
-                          )}
-                          {!notification.is_read && (
-                            <Button 
-                              size="sm" 
-                              variant="ghost"
-                              onClick={() => markAsRead(notification.id)}
-                              disabled={markingAsRead.includes(notification.id)}
-                            >
-                              <CheckCircle className="w-3 h-3 mr-1" />
-                              Mark Read
-                            </Button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                  {index < notifications.length - 1 && <Separator className="my-2" />}
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </div>
-  );
+  if (loading) return <Loading label="Loading your updates"/>;
+  const unread = notifications.some(item => !item.is_read);
+  return <Screen read title="Updates" back={{to:'/student',label:'Home'}} side={unread && <button type="button" className="st-link" onClick={() => void markAllAsRead()}>Mark all read</button>}>
+    {failed && <LoadFailure message="Your updates could not be loaded." retry={() => void fetchNotifications()}/>}
+    {notifications.length ? <div className="st-list">{notifications.map(item => <button key={item.id} type="button" className="st-item" style={{alignItems:'flex-start'}} onClick={() => open(item)}>
+      <span className="st-unread" style={{marginTop:7}} data-on={!item.is_read || undefined} role={item.is_read ? undefined : 'img'} aria-label={item.is_read ? undefined : 'New'}/>
+      <span className="st-grow st-tight"><span className={item.is_read ? undefined : 'st-strong'}>{item.title}</span>{item.message && <span className="fm-help">{item.message}</span>}<span className="fm-help">{when(item.created_at)}</span></span>
+      {item.action_url && <ChevronRight size={18} aria-hidden style={{alignSelf:'center'}}/>}</button>)}</div>
+      : !failed && <Empty title="No updates yet">When your counselor checks a document or moves an application, it shows here.</Empty>}
+  </Screen>;
 }

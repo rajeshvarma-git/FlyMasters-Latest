@@ -169,14 +169,14 @@ export function useGlobalSearch({ userRole, userId, open }: UseGlobalSearchProps
       } else if (userRole === 'student') {
         // Student search options
         const studentOptions: SearchResult[] = [
-          { id: 'student-dashboard', title: 'Home', description: 'View your dashboard', category: 'Navigation', path: '/student', icon: 'LayoutDashboard' },
-          { id: 'student-profile', title: 'My Profile', description: 'Update your profile information', category: 'Settings', path: '/student/profile', icon: 'User' },
-          { id: 'student-universities', title: 'Matches', description: 'Browse and search universities', category: 'Applications', path: '/student/universities', icon: 'Building' },
-          { id: 'student-shortlists', title: 'My list', description: 'View your university shortlists', category: 'Applications', path: '/student/shortlists', icon: 'Bookmark' },
+          { id: 'student-dashboard', title: 'Home', description: 'What to do next', category: 'Navigation', path: '/student', icon: 'LayoutDashboard' },
+          { id: 'student-profile', title: 'Me', description: 'Your details and study plan', category: 'Settings', path: '/student/profile', icon: 'User' },
+          { id: 'student-universities', title: 'Courses', description: 'Search courses and universities', category: 'Applications', path: '/student/universities', icon: 'Building' },
+          { id: 'student-shortlists', title: 'My list', description: 'Courses you saved and suggestions', category: 'Applications', path: '/student/shortlists', icon: 'Bookmark' },
           { id: 'student-applications', title: 'Applications', description: 'Track your application status', category: 'Applications', path: '/student/applications', icon: 'FileCheck' },
           { id: 'student-documents', title: 'Documents', description: 'Manage your documents', category: 'Documents', path: '/student/documents', icon: 'FileText' },
-          { id: 'student-chat', title: 'Chat with Counselor', description: 'Message your assigned counselor', category: 'Support', path: '/student/messages', icon: 'MessageSquare' },
-          { id: 'student-notifications', title: 'Notifications', description: 'View your notifications', category: 'Updates', path: '/student/notifications', icon: 'Bell' },
+          { id: 'student-chat', title: 'Chat', description: 'Message your assigned counselor', category: 'Support', path: '/student/messages', icon: 'MessageSquare' },
+          { id: 'student-notifications', title: 'Updates', description: 'What changed', category: 'Updates', path: '/student/notifications', icon: 'Bell' },
         ];
 
         if(userId && open && lowerQuery.trim().length>=2){
@@ -194,7 +194,7 @@ export function useGlobalSearch({ userRole, userId, open }: UseGlobalSearchProps
           results.push(...local.filter(row=>row.title?.toLowerCase().includes(lowerQuery)).slice(0,8));
           for(const row of (page?.rows || []).slice(0,5)){
             results.push({id:'private:school:'+row.id,title:row.name,description:row.country || '',category:'Universities',
-              path:'/student/universities?'+new URLSearchParams({school:row.id,q:query.trim()})});
+              path:'/student/universities?'+new URLSearchParams({q:row.name})});
           }
         }
         // Add matching student options

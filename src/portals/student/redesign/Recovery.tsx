@@ -38,7 +38,6 @@ export function Recovery(){
   const [done,setDone]=useState(false);
   const mobile=method===methods[0];
   const options=methods.filter(m=>!disabled.includes(m));
-  const input='block w-full min-h-12 rounded-md border bg-background p-3';
   function switchTo(m:Method){
     setMethod(m);
     setChallenge('');
@@ -91,29 +90,25 @@ export function Recovery(){
       setMessage('Could not connect. Please try again.');
     }finally{setBusy(false);}
   }
-  if(loading)return <p role="status">Checking reset options…</p>;
-  if(done)return <p role="status">Password changed. Sign in with your new password.</p>;
-  if(!options.length)return <section className="space-y-3">
-    <p>Both reset methods are unavailable right now.</p>
-    <a className="fm-action" href={whatsappLink('I need help resetting my student password.')}>WhatsApp us</a>
-  </section>;
-  return <section className="space-y-4">
-    <div className="flex gap-2" role="group" aria-label="Password reset method">
-      {options.map(m=><button key={m} type="button" disabled={busy} aria-pressed={m===method}
-        className="min-h-12 flex-1 rounded-lg border p-2 aria-pressed:border-current aria-pressed:font-bold"
-        onClick={()=>{if(m!==method)switchTo(m);}}>{m}</button>)}
-    </div>
-    <form key={method} onSubmit={submit} className="space-y-3">
-      {mobile?<label className="block">WhatsApp number
-        <input type="tel" autoComplete="tel" className={input} required readOnly={!!challenge} placeholder="+91 or international number" value={phone} onChange={e=>setPhone(e.target.value)}/>
-      </label>:<label className="block">Email<input id="reset-email" type="email" name="email" autoComplete="email" className={input} required/></label>}
-      {challenge && <>
-        <label className="block">Six-digit code<input className={input} name="code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" required/></label>
-        <label className="block">New password<input className={input} name="password" autoComplete="new-password" type="password" minLength={8} required/></label>
-        <button type="button" className="min-h-12" disabled={busy} onClick={()=>switchTo(method)}>Request a new code</button>
-      </>}
-      {message && <p role="status">{message}</p>}
-      <button type="submit" className="fm-action min-h-12 w-full" disabled={busy}>{busy?'Please wait…':challenge?'Reset password':mobile?'Send WhatsApp code':'Send reset link'}</button>
-    </form>
-  </section>;
+  if(loading)return <p role="status" className="fm-help">Checking reset options…</p>;
+  if(done)return <p role="status" className="st-note" data-tone="success">Password changed. Sign in with your new password.</p>;
+  if(!options.length)return <>
+    <p>Password reset is not working right now.</p>
+    <a className="st-btn" href={whatsappLink('I need help resetting my student password.')}>WhatsApp us</a>
+  </>;
+  return <form key={method} onSubmit={submit}>
+    {options.length>1 && <div className="st-choices" role="group" aria-label="Password reset method">
+      {options.map(m=><button key={m} type="button" disabled={busy} aria-pressed={m===method} className="st-choice" onClick={()=>{if(m!==method)switchTo(m);}}>{m}</button>)}
+    </div>}
+    {mobile?<div className="st-field"><label htmlFor="reset-phone">WhatsApp number</label>
+        <input id="reset-phone" type="tel" autoComplete="tel" required readOnly={!!challenge} placeholder="+91 98765 43210" value={phone} onChange={e=>setPhone(e.target.value)}/></div>
+      :<div className="st-field"><label htmlFor="reset-email">Email</label><input id="reset-email" type="email" name="email" autoComplete="email" required/></div>}
+    {challenge && <>
+      <div className="st-field"><label htmlFor="reset-code">Six-digit code</label><input id="reset-code" name="code" autoComplete="one-time-code" inputMode="numeric" pattern="[0-9]{6}" required/></div>
+      <div className="st-field"><label htmlFor="reset-password">New password</label><input id="reset-password" name="password" autoComplete="new-password" type="password" minLength={8} required/></div>
+      <button type="button" className="st-link" style={{alignSelf:'flex-start'}} disabled={busy} onClick={()=>switchTo(method)}>Send a new code</button>
+    </>}
+    {message && <p role="status" className="st-note">{message}</p>}
+    <button className="st-btn" disabled={busy}>{busy?'Please wait…':challenge?'Save new password':mobile?'Send code':'Send reset link'}</button>
+  </form>;
 }

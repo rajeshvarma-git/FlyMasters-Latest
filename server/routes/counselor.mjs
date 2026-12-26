@@ -35,7 +35,7 @@ export { sqlCounselorKey };
 import { syncConversationFromLead } from "../lib/whatsappStore.mjs";
 import { pool, jsonTable, jsonUpsert, withTransaction, activityActor } from "../lib/db.mjs";
 import { counselorHrEnabled, hrOff } from "../lib/hrSwitch.mjs";
-import { documentAppliesToStudent, staffOnlyDocumentTypes, studentForTargeting } from "../lib/documentTargeting.mjs";
+import { countriesForDocument, documentAppliesToStudent, staffOnlyDocumentTypes, studentForTargeting } from "../lib/documentTargeting.mjs";
 import { saveCounselorApplication } from "../lib/applicationWrites.mjs";
 import { commonCountryDocumentsFor, countryDocumentsEnabled } from "../lib/countryDocumentApproval.mjs";
 import { counselorAuth } from "../lib/auth.mjs";
@@ -800,6 +800,8 @@ async function counselorState(req, res) {
     WHERE c.is_active AND c.student_id=ANY($1::text[]) AND i.document_record_id IS NOT NULL
     GROUP BY i.document_record_id`,[[...mineSet.leadIds]]);
   const countries = new Map(coverage.rows.map(r=>[r.id,r.countries]));
+  const setupRows = await jsonTable("document_checklists");
+  const leadByUser = new Map(mineSet.leads.filter(lead=>lead.user_id).map(lead=>[String(lead.user_id),lead]));
   const countedLeads = mergedLeads.map(lead => {
     const thread = counts.get(String(lead.id));
     const keys = new Set([lead.id,lead.user_id].filter(Boolean).map(String));
@@ -832,7 +834,9 @@ async function counselorState(req, res) {
     documents: mergeById(
       documents.rows.map(asDocument),
       shared.documents,
-    ).filter((d) => ownsStudent(d.user_id)).map(d=>({...d,countries:countries.get(d.id) || d.countries || []})),
+    ).filter((d) => ownsStudent(d.user_id)).map(d=>({...d,
+      // From the student's checklist when the file is linked to one, else from the document setup.
+      countries:countries.get(d.id) || (d.countries?.length ? d.countries : countriesForDocument(d, setupRows, leadByUser.get(String(d.user_id))))})),
     shortlists: mergeById(
       shortlists.rows.map((row) => asShortlist(row, id)),
       shared.shortlists,

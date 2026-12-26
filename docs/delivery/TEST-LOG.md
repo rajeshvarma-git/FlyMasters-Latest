@@ -42,7 +42,9 @@ One row for each test run, newest first. Only the Lead edits it. Details are in 
 | 2 | Create account opens with empty fields | Passed |
 | 2 | A lead added by a telecaller, converted, then signs up with a WhatsApp code | **Not tested.** Shiva will do it |
 | 3 | Public site opens, search answers in under half a second | Passed |
-| 3 | A search with an apostrophe | **Issue** BUG-143 |
+| 3 | A search with an apostrophe | Passed after #98 |
+| 3 | A country page opens, no debug panel when signed in | Passed after #98 |
+| 10 | Student Home, Courses, My list, Documents, Applications and Me open with real records on a laptop | Passed after #97. **Issue** BUG-149 |
 | 4 | Wrong file type, over-size file and another folder are refused | Passed |
 | 4 | Request, upload, right branch, replacement: same time and status on both sides | Passed |
 | 4 | A country that does not exist is refused | Passed |

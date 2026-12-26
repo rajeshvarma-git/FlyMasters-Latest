@@ -603,18 +603,25 @@ export async function mutateAppState(mutation: {
       await client.query("SELECT pg_advisory_xact_lock(hashtext('favorites:' || $1))", [studentId]);
       if (mutation.action === "insert") {
         const university = mutation.rows![0].university_id;
+        // The course the student saved it for. A name from the catalogue, kept as plain text.
+        const course = typeof mutation.rows![0].course_name === "string" ? mutation.rows![0].course_name.trim().slice(0, 200) : "";
         const saved = await client.query(
           "SELECT id,data FROM app_records WHERE table_name='user_favorites' AND data->>'user_id'=$1 AND data->>'university_id'=$2 ORDER BY id LIMIT 1",
           [studentId, university]);
         if (saved.rowCount) {
+          const kept = { ...saved.rows[0].data, id: saved.rows[0].id };
+          if (course && course !== kept.course_name) {
+            kept.course_name = course;
+            await writeRecord(client, kept.id, mutation.table, JSON.stringify(kept), kept);
+          }
           await client.query("COMMIT");
-          return { data: { ...saved.rows[0].data, id: saved.rows[0].id }, count: 1 };
+          return { data: kept, count: 1 };
         }
         const school = await client.query(
           "SELECT id FROM catalog_records WHERE table_name='universities' AND id=$1 AND coalesce(data->>'is_active','true')='true'",
           [university]);
         if (!school.rowCount) throw Object.assign(new Error("University unavailable. Refresh the catalogue."), { code: "UNAVAILABLE_UNIVERSITY" });
-        const item = { id: crypto.randomUUID(), user_id: studentId, university_id: university, created_at: new Date().toISOString() };
+        const item = { id: crypto.randomUUID(), user_id: studentId, university_id: university, ...(course ? { course_name: course } : {}), created_at: new Date().toISOString() };
         if (studentDocument) {
           if (current.some(row => row.id === item.id)) throw Object.assign(new Error("Replace the existing file."), { code: "INVALID_DOCUMENT" });
           await syncChecklistFile(client, item, { studentId });

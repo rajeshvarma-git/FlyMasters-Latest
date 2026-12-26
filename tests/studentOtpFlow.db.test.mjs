@@ -876,6 +876,10 @@ async function verifyRanking({ pool, call, own, i, user, subject }) {
   await call(rank, { before, after:before }, 409);
   await save("A");
   assert.deepEqual(await read(), after);
+  // A saved course is named on the choice. Saving another one there renames it and keeps its place.
+  for (const name of ["MSc " + subject, " MSc Robotics ", { bad:1 }, undefined]) await save("A", 200, { course_name:name });
+  assert.equal((await own("user_favorites")).find(row => row.university_id === "A").course_name, "MSc Robotics");
+  assert.deepEqual(await read(), after);
   const filters = [{ op:"eq", column:"user_id", value:user }, { op:"eq", column:"university_id", value:after[2] }];
   await call("/__local_db", { action:"update", table:"user_favorites", filters, payload:{ preference_rank:1 } }, 403);
   await call("/__local_db", { action:"delete", table:"user_favorites", filters });

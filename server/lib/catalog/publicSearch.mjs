@@ -17,19 +17,39 @@ const WORDS = { usa: ["usa"], us: ["usa"], america: ["usa"], uk: ["uk"], britain
 const PHRASES = [[/\bunited states( of america)?\b/g, "usa"], [/\bunited kingdom\b|\bgreat britain\b/g, "uk"]];
 const SKIP = new Set(["in", "at", "the", "of", "and", "for", "a", "an", "university", "universities", "college", "course", "courses", "degree"]);
 
+const APOSTROPHE = /(?<=[\p{L}\p{N}])['’‘`´ʼ＇](?=\p{L})/gu;
+/** An apostrophe inside a word joins it: "king's" is the one word "kings", in the search text and in the stored names alike. */
+const joined = (value) => value.replace(APOSTROPHE, "");
+
+/**
+ * The words to look for. A word matches the start of a stored word, so "tor" finds Toronto. A word typed
+ * with an apostrophe is a whole name, so it ends with a space and matches only that whole word:
+ * "king's" finds King's College and not Kingston.
+ */
 export function searchWords(text) {
-  let q = String(text || "").toLowerCase().normalize("NFKC").slice(0, 120).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+  let q = String(text || "").toLowerCase().normalize("NFKC").slice(0, 120).replace(APOSTROPHE, "\u0001").replace(/[^\p{L}\p{N}\u0001]+/gu, " ").trim();
   for (const [from, to] of PHRASES) q = q.replace(from, to);
-  const all = q.split(" ").filter(Boolean);
+  const whole = (word) => (word.includes("\u0001") ? word.replaceAll("\u0001", "") + " " : word);
+  const all = q.split(" ").filter(Boolean).map(whole);
   const useful = all.filter((word) => !SKIP.has(word));
   return [...new Set((useful.length ? useful : all).flatMap((word) => WORDS[word] || [word]))].slice(0, 8);
 }
 
 
+/**
+ * Import files write one level in many ways: "'bachelors'", "bachelors", "accelerated bachelors", "postgraduate".
+ * A visitor who picks Bachelors means all of them, so each is filed under one short name. Anything else keeps its own.
+ */
+const LEVELS = [["bachelors", /\b(bachelors?|undergraduate|ug)\b/], ["masters", /\b(masters?|postgraduate|pg)\b/], ["phd", /\b(ph\.? ?d|doctora(l|te))\b/]];
+export function levelGroup(value) {
+  const text = clean(value).toLowerCase();
+  return LEVELS.find(([, pattern]) => pattern.test(text))?.[0] || text;
+}
+
 const RECHECK = 60000;
 
-/** Lower-case words with a space first, so ' ' + word is a match at the start of a word. */
-const plain = (...parts) => " " + parts.filter(Boolean).join(" ").toLowerCase().normalize("NFKC").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+/** Lower-case words with a space before and after each, so ' ' + word matches the start of a word and ' ' + word + ' ' a whole word. */
+const plain = (...parts) => " " + joined(parts.filter(Boolean).join(" ").toLowerCase().normalize("NFKC")).replace(/[^\p{L}\p{N}]+/gu, " ").trim() + " ";
 /** Some imported names carry stray quotes. They are the same school, so they are shown once. */
 const clean = (value) => String(value || "").replace(/\s+/g, " ").replace(/^[\s"'“”‘’]+|[\s"'“”‘’]+$/gu, "");
 const COUNTRY = { "united kingdom": "UK", "great britain": "UK", "united states": "USA", "united states of america": "USA", us: "USA" };
@@ -75,8 +95,8 @@ async function build(pool) {
       const school = byId.get(row.public_id);
       if (!school) continue;
       school.courses.push({ id: row.id, words: plain(row.name, row.course, row.specialization, row.level), title: String(row.name || "").toLowerCase(),
-        level: row.level || "", field: row.course || "", fee: row.fee > 0 ? row.fee : 0, currency: row.currency || "" });
-      add(levels, row.level);
+        level: levelGroup(row.level), field: row.course || "", fee: row.fee > 0 ? row.fee : 0, currency: row.currency || "" });
+      add(levels, levelGroup(row.level));
       add(fields, row.course);
       if (row.fee > 0 && row.currency) add(money, school.country + "|" + row.currency);
     }
@@ -126,7 +146,7 @@ export function readFilters(query = {}) {
   const offset = Number(query.offset || 0);
   if (!Number.isSafeInteger(offset) || offset < 0 || offset > 100000)
     throw Object.assign(new UserFacingError("Invalid page."), { status: 400 });
-  return { q: text(query.q, 120), words: searchWords(text(query.q, 120)), country: text(query.country), level: text(query.level),
+  return { q: text(query.q, 120), words: searchWords(text(query.q, 120)), country: text(query.country), level: levelGroup(text(query.level)),
     field: text(query.field, 160), maxFee: Number.isFinite(max) && max > 0 ? max : null, offset };
 }
 

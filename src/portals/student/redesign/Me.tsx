@@ -1,39 +1,49 @@
-import {BranchChange} from './BranchChange';
 import React from 'react';
-import { Link } from 'react-router-dom';
+import {Link} from 'react-router-dom';
 import {useAuth} from '@student/hooks/useAuth';
 import {whatsappLink} from '@student/lib/contact';
+import {studentDisplayName,studentInitials} from '../components/dashboard/student/studentIdentity';
+import {useBranchName} from './BranchChange';
+import {ProfileRows,planRows,useProfile} from './profile';
+import {Go,Screen} from './ui';
 
 export function Me(){
-  const {signOut,userProfile}=useAuth();
-  const name=[userProfile?.first_name,userProfile?.last_name].filter(Boolean).join(' ');
-  return <div className="mobile-page-content space-y-5">
-    <header>
-      <h1 className="text-3xl">Me</h1>
-      {name && <p className="font-bold break-words">{name}</p>}
-      {userProfile?.phone && <p dir="ltr">{userProfile.phone}</p>}
+  const {signOut,user,userProfile}=useAuth();
+  const state=useProfile();
+  const branch=useBranchName();
+  const name=studentDisplayName(user,userProfile);
+  const p=state.profile;
+  const plan=p?[p.target_degree,p.course_preferences,p.interested_countries.join(', ')].filter(Boolean).join(', '):'';
+  return <section className="st-screen">
+    <header className="st-row">
+      <span className="st-avatar" aria-hidden>{studentInitials(name)}</span>
+      <div><h1>{name}</h1>{(p?.phone||userProfile?.phone)&&<p className="fm-help" dir="ltr">{p?.phone||userProfile?.phone}</p>}</div>
     </header>
-    <section className="fm-panel space-y-4">
-      <h2 className="text-xl">My profile</h2>
-      <p>Keep your qualifications, study goals and contact details up to date.</p>
-      <Link className="fm-action" to="/student/profile">Edit profile →</Link>
-    </section>
-    <nav className="fm-panel divide-y" aria-label="My account">
-      {['My list','Documents','Applications','Updates'].map((label,i)=>
-        <Link key={label} className="flex justify-between items-center min-h-14 font-bold" to={'/student/'+['shortlists','documents','applications','notifications'][i]}>{label}<span aria-hidden>›</span></Link>)}
-      <Link className="flex items-center min-h-14 font-bold" to="/student?journey=open">My journey</Link>
-      <BranchChange/>
-      <Link className="flex items-center min-h-14 text-red-700" to="/student/profile?section=delete">Delete my account</Link>
-    </nav>
-    <div className="flex flex-wrap gap-x-5 text-[var(--link)]">
-      <a className="py-4" href={whatsappLink('Hi, I need help with my study abroad application.')}>WhatsApp support</a>
-      <a className="py-4" href="tel:+919259597979">Call support</a>
-      <button className="py-4" type="button" onClick={()=>void signOut()}>Sign out</button>
+    <div className="st-cols">
+      <section className="st-stack st-only-wide"><h2>My study plan</h2><ProfileRows rows={planRows} state={state}/><p className="fm-help">Your courses come from these answers.</p></section>
+      <div className="st-stack">
+        <h2 className="st-only-wide">My details</h2>
+        <nav className="st-list" aria-label="My details">
+          <div className="st-only-phone"><Go title="My study plan" sub={p?plan||'Not added yet':'Your goals and budget'} to="/student/profile?section=plan"/></div>
+          <Go title="Passport and marks" sub={p?(p.passport_number?'Passport added':'Passport not added yet'):'For your applications'} to="/student/profile?section=marks"/>
+          <Go title="Contact details" sub="WhatsApp number and email" to="/student/profile?section=contact"/>
+          <Go title="My branch" sub={branch||'Your Fly Masters office'} to="/student/profile?section=branch"/>
+        </nav>
+        <h2>Need help?</h2>
+        <div className="st-two">
+          <a className="st-btn st-soft" href={whatsappLink('Hi, I need help with my study abroad application.')}>WhatsApp us</a>
+          <a className="st-btn st-soft" href="tel:+919259597979">Call us</a>
+        </div>
+      </div>
     </div>
-    <footer className="flex gap-5 text-blue-700">
-      <Link className="py-4" to="/privacy">Privacy</Link><Link className="py-4" to="/terms">Terms</Link>
+    <footer className="st-end">
+      <div className="st-between">
+        <button type="button" className="st-link" data-tone="ink" onClick={()=>void signOut()}>Sign out</button>
+        <Link className="st-link" data-tone="danger" to="/student/profile?section=delete">Delete my account</Link>
+      </div>
+      <div className="st-row"><Link className="st-link" to="/privacy">Privacy</Link><Link className="st-link" to="/terms">Terms</Link></div>
     </footer>
-  </div>;
+  </section>;
 }
 export function Connectivity({initiallyOffline=typeof navigator!=='undefined' && navigator.onLine===false}:{initiallyOffline?:boolean}={}){
   const [offline,setOffline]=React.useState(initiallyOffline);
@@ -46,14 +56,4 @@ export function Connectivity({initiallyOffline=typeof navigator!=='undefined' &&
   return offline?<aside role="status" className="sticky top-0 z-50 border-b bg-amber-50 p-3 text-center text-sm">
     <strong>You’re offline</strong><p>Reconnect before sending a message or saving changes.</p>
   </aside>:null;
-}
-
-export function EmailDetails({email}:{email?:string}){
-  return <section className="mobile-page-content space-y-4">
-    <h1 className="fm-title">Email for offer letters</h1>
-    {email&&<p className="fm-panel">{email}</p>}
-    <p>Email verification by code is unavailable. If this address needs changing, contact your counselor.</p>
-    <Link className="fm-action" to="/student/messages">Open chat</Link>
-    <Link className="block py-4" to="/student">Back to Home</Link>
-  </section>;
 }

@@ -1,4 +1,6 @@
-import {useEffect,useState} from 'react';
+import React,{useEffect,useState} from 'react';
+import {Link} from 'react-router-dom';
+import {Screen} from './ui';
 import {apiUrl} from '@student/lib/apiBase';
 import {useAuth} from '@student/hooks/useAuth';
 import {supabase} from '@student/integrations/supabase/client';
@@ -49,33 +51,31 @@ export function BranchPicker({error,clear}:{error:string;clear:()=>void}){
     if(!groups.has(key))groups.set(key,[]);
     groups.get(key)!.push(row);
   }
-  const style='block w-full min-w-0 min-h-12 rounded-md border bg-background px-3';
-  return <div className="space-y-2 min-w-0">
-    <label htmlFor="branch-city">Home city (optional, for branch matching)</label>
-    <input id="branch-city" name="home_city" className={style} autoComplete="address-level2" value={city}
-      onChange={e=>{setCity(e.target.value);setPicked(undefined);setQuery('');clear();}}/>
-    <label className="block" htmlFor="signup-branch">Nearest Fly Masters branch</label>
-    {rows.length>8 && <input className={style} aria-label="Search branches" placeholder="Search by city or branch" value={query} onChange={e=>setQuery(e.target.value)}/>}
-    <select id="signup-branch" className={style} name={picked?"branch_id":undefined} value={selected}
-      aria-invalid={!!error} aria-describedby={error?'branch-error':undefined}
-      onChange={e=>{setPicked(e.target.value);clear();}}>
-      <option value="">Not sure — we'll pick for you</option>
-      {Array.from(groups,([key,list])=><optgroup key={key} label={list[0].city}>
-        {list.map(row=><option key={row.id} value={row.id}>{row.city} — {row.name}</option>)}
-      </optgroup>)}
-    </select>
-    {error && <p id="branch-error" role="alert" className="text-destructive">{error}</p>}
-  </div>;
+  return <>
+    <div className="st-field"><label htmlFor="branch-city">Home city</label>
+      <input id="branch-city" name="home_city" autoComplete="address-level2" value={city} onChange={e=>{setCity(e.target.value);setPicked(undefined);setQuery('');clear();}}/>
+      <small>We use it to find your nearest branch.</small></div>
+    <div className="st-field"><label htmlFor="signup-branch">Nearest branch</label>
+      {rows.length>8 && <input aria-label="Search branches" placeholder="Search by city or branch" value={query} onChange={e=>setQuery(e.target.value)}/>}
+      <select id="signup-branch" name={picked?"branch_id":undefined} value={selected} aria-invalid={!!error} aria-describedby={error?'branch-error':undefined}
+        onChange={e=>{setPicked(e.target.value);clear();}}>
+        <option value="">Not sure, pick for me</option>
+        {Array.from(groups,([key,list])=><optgroup key={key} label={list[0].city}>
+          {list.map(row=><option key={row.id} value={row.id}>{row.city}, {row.name}</option>)}
+        </optgroup>)}
+      </select>
+      {error && <p id="branch-error" role="alert" className="st-note" data-tone="danger">{error}</p>}</div>
+  </>;
 }
 
-export type Assignment={branch_name?:string;branch_id?:string};
-export function BranchChange({assignment}:{assignment?:Assignment}){
+type Assignment={branch_name?:string;branch_id?:string};
+export function useBranchName(){
   const {user,userProfile}=useAuth();
   const [name,setName]=useState('');
   useEffect(()=>{
     const controller=new AbortController();
     async function load(){
-      const lead=assignment || (user && (await supabase.from('student_leads').select('*').eq('user_id',user.id).maybeSingle()).data);
+      const lead=user && (await supabase.from('student_leads').select('*').eq('user_id',user.id).maybeSingle()).data as Assignment|null;
       const record=lead?.branch_id||lead?.branch_name?lead:userProfile as Assignment|null;
       const label=record?.branch_name || (record?.branch_id && (await branches(controller.signal)).find(row=>row.id===record.branch_id)?.name);
       if(!controller.signal.aborted)setName(label||'');
@@ -83,9 +83,12 @@ export function BranchChange({assignment}:{assignment?:Assignment}){
     setName('');
     load().catch(()=>{});
     return ()=>controller.abort();
-  },[assignment,user?.id,userProfile]);
-  return <section className="fm-panel break-words">
-    <h2 className="fm-section">Your branch: {name||'Not available'}</h2>
-    <p>Ask your counselor to change it</p>
-  </section>;
+  },[user?.id,userProfile]);
+  return name;
+}
+export function BranchChange(){
+  const name=useBranchName();
+  return <Screen read title="My branch" back={{to:'/student/profile',label:'Me'}} foot={<Link className="st-btn st-soft" to="/student/messages">Open chat</Link>}>
+    <div className="st-card st-tight"><h2>{name||'Not chosen yet'}</h2><p className="fm-help">Your counselor works from this Fly Masters office. Ask your counselor to change it.</p></div>
+  </Screen>;
 }
