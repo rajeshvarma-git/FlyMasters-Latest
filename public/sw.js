@@ -80,9 +80,7 @@ self.addEventListener('push', (event) => {
   const options = {
     body: event.data ? event.data.text() : 'New notification from Fly Masters',
     icon: '/logo-mark.png',
-  '/icon-192.png',
     badge: '/logo-mark.png',
-  '/icon-192.png',
     vibrate: [100, 50, 100],
     data: {
       dateOfArrival: Date.now(),
