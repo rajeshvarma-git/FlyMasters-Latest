@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import {publicImage} from '@shared/publicMedia';
 import Header from '@student/components/Header';
-import { WHATSAPP_DISPLAY, whatsappLink } from '@student/lib/contact';
+import { WHATSAPP_DISPLAY, whatsappLink, PHONE_DISPLAY, PHONE_LINK } from '@student/lib/contact';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@student/integrations/supabase/client';
 import { Button } from '@student/components/ui/button';
@@ -312,7 +312,7 @@ export default function Travel() {
                       <h3 className="text-2xl font-bold mb-3 text-foreground group-hover:text-primary transition-colors">{offer.title}</h3>
                       {offer.description && <p className="text-muted-foreground mb-4 line-clamp-3">{offer.description}</p>}
                       {offer.price_text && <div className="text-3xl font-bold text-primary mb-4">{offer.price_text}</div>}
-                      <Button asChild className="w-full bg-gradient-primary hover:shadow-hover transition-all"><a href="tel:+919010425365">Grab This Offer</a></Button>
+                      <Button asChild className="w-full bg-gradient-primary hover:shadow-hover transition-all"><a href={PHONE_LINK}>Grab This Offer</a></Button>
                     </CardContent>
                   </Card>
                 </motion.div>
@@ -334,7 +334,7 @@ export default function Travel() {
           </motion.p>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
             {[
-              { icon: Phone, title: 'Call Us', link: 'tel:+919010425365', text: '+91 90104 25365', color: 'text-primary' },
+              { icon: Phone, title: 'Call Us', link: PHONE_LINK, text: PHONE_DISPLAY, color: 'text-primary' },
               { icon: MessageCircle, title: 'WhatsApp', link: whatsappLink(), text: WHATSAPP_DISPLAY, color: 'text-success' },
               { icon: MapPin, title: 'Visit Us', text: 'Fly Masters Travels\nHyderabad, India', color: 'text-primary' }
             ].map((contact, idx) => (

@@ -1,8 +1,10 @@
 /**
- * Fly Masters contact numbers used by the student site's buttons.
- * WhatsApp chat goes to the dedicated WhatsApp line; calls keep the main line.
+ * The Fly Masters phone number, once, for every call and WhatsApp button on the website and in the app.
+ * If WhatsApp ever uses another line, change only the two WHATSAPP values.
  */
-export const WHATSAPP_NUMBER = '919010425365';
-export const WHATSAPP_DISPLAY = '+91 90104 25365';
+export const PHONE_DISPLAY = '+91 95021 27788';
+export const PHONE_LINK = 'tel:+919502127788';
+export const WHATSAPP_NUMBER = '919502127788';
+export const WHATSAPP_DISPLAY = PHONE_DISPLAY;
 export const whatsappLink = (text?: string) =>
   `https://wa.me/${WHATSAPP_NUMBER}${text ? `?text=${encodeURIComponent(text)}` : ''}`;

@@ -1,3 +1,4 @@
+import { PHONE_DISPLAY, PHONE_LINK } from '@student/lib/contact';
 import React from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@student/components/ui/card';
 import { Button } from '@student/components/ui/button';
@@ -50,7 +51,7 @@ const ContactSection = () => {
                       <div>
                         <h4 className="font-semibold">Phone Numbers</h4>
                         <div className="text-muted-foreground">
-                          <a className="hover:text-primary" href="tel:+919010425365">+91 90104 25365</a>
+                          <a className="hover:text-primary" href={PHONE_LINK}>{PHONE_DISPLAY}</a>
 
                         </div>
                       </div>
