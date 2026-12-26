@@ -55,6 +55,7 @@ import { appliedMigrations, resolveBuildInfo } from "./lib/buildInfo.mjs";
 
 assertBootConfig();
 
+import {prepareCatalogue} from "./lib/catalog/publicSearch.mjs";
 import {busyResponse,prepareConnections,databaseBusy} from './lib/dbCapacity.mjs';
 import {getPool} from './student/postgres.ts';
 const app = express();
@@ -190,6 +191,7 @@ async function start() {
     const applied = await migrate();
     await prepareConnections(pool,getPool(),{warn:(message)=>appLog.warn(message)});
     starting=false;
+    void prepareCatalogue(pool, error => reportFailure("job_failed", {job:"catalogue_index"}, error));
     const coverage = await adminCoverage(pool);
     appLog.log("Admin branch coverage " + JSON.stringify(coverage.summary));
     setInterval(scheduled("integrity",900000,integrityCheck(pool,reportFailure)),900000).unref();
