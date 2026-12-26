@@ -1,3 +1,4 @@
+import { inboxNotification } from "../lib/inboxEvents.mjs";
 import { activityActor, withTransaction, jsonUpsert } from "./db.mjs";
 import { syncChecklistFile } from "./checklistFiles.mjs";
 import { staffOnlyForStudentRef } from "./staffOnlyDocuments.mjs";
@@ -56,7 +57,7 @@ export async function reviewDocument(req, res, document, via, status, comments) 
     await jsonUpsert("documents", next, { client, preserveBranch: true });
     await syncChecklistFile(client, next);
     if (quiet) return { ok: true, notified: false };
-    await jsonUpsert("notifications", {
+    await inboxNotification({
       id: crypto.randomUUID(),
       user_id: found.user_id,
       title: status === "approved" ? "Document approved" : "Document rejected",

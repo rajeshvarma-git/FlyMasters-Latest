@@ -2520,25 +2520,20 @@ router.post("/api/telecaller/whatsapp/messages", telecallerAuth, async (req, res
  */
 async function markNotificationsRead(req, res) {
   try {
-    const all = Boolean(req.body?.all);
-    const ids = new Set(
-      (Array.isArray(req.body?.ids) ? req.body.ids : [req.body?.id]).filter(Boolean).map(String),
-    );
-    const userId = String(req.user.id);
-    const rows = await jsonTable("notifications");
-    let count = 0;
-    for (const row of rows) {
-      if (String(row.user_id) !== userId) continue;
-      if (row.is_read) continue;
-      if (!all && !ids.has(String(row.id))) continue;
-      await jsonUpsert("notifications", { ...row, is_read: true });
-      count += 1;
-    }
-    if (all) {
-      await pool.query("UPDATE notifications SET is_read = true WHERE user_id::text = $1 AND is_read IS DISTINCT FROM true", [userId]).catch(() => null);
-    } else if (ids.size) {
-      await pool.query("UPDATE notifications SET is_read = true WHERE user_id::text = $1 AND id::text = ANY($2::text[])", [userId, [...ids]]).catch(() => null);
-    }
+    const all = req.body?.all === true;
+    const ids = (Array.isArray(req.body?.ids) ? req.body.ids : [req.body?.id]).filter(Boolean).map(String);
+    if (!all && !ids.length) return res.status(400).json({error:"Select notifications to mark as read."});
+    const params = [String(req.user.id), all ? null : ids];
+    const count = await withTransaction(async client => {
+      const records = await client.query(
+        `UPDATE app_records SET data=data || '{"is_read":true}'::jsonb, updated_at=now()
+         WHERE table_name IN ('notifications','document_notifications') AND data->>'user_id'=$1
+         AND ($2::text[] IS NULL OR id=ANY($2)) AND data->>'is_read' IS DISTINCT FROM 'true'`,params);
+      const legacy = await client.query(
+        `UPDATE notifications SET is_read=true WHERE user_id::text=$1
+         AND ($2::text[] IS NULL OR id::text=ANY($2)) AND is_read IS NOT TRUE`,params);
+      return records.rowCount + legacy.rowCount;
+    });
     res.json({ ok: true, count });
   } catch (error) {
     failRequest(res, 500, "save", error);

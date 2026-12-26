@@ -23,9 +23,9 @@ export function mapInboxType(raw: string) {
 export function inboxActionUrl(raw: string, fallback?: string | null) {
   if (fallback) return fallback;
   const type = String(raw || "").toLowerCase();
-  if (type.includes("chat") || type.includes("message")) return "/student/chat";
+  if (type.includes("chat") || type.includes("message")) return "/student/messages";
   if (type.includes("shortlist")) return "/student/shortlists";
-  if (type.includes("application")) return "/student/shortlists";
+  if (type.includes("application")) return "/student/applications";
   return "/student/documents";
 }
 

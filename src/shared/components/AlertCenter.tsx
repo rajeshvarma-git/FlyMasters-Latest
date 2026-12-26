@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import { AlarmClock, X } from "lucide-react";
 
 /**
@@ -78,12 +78,17 @@ function playTone(name: string) {
 export default function AlertCenter({
   fetchJson,
   pollMs = 30000,
+  aboveBottomMenu = false,
 }: {
   /** the portal's own api helper, so this component carries no auth logic */
   fetchJson: <T>(path: string, options?: { method?: string; body?: unknown }) => Promise<T>;
   pollMs?: number;
+  /** The student phone screens have a menu at the bottom. Popups sit above it. */
+  aboveBottomMenu?: boolean;
 }) {
   const navigate = useNavigate();
+  const path = useRef("");
+  path.current = useLocation().pathname;
   const [queue, setQueue] = useState<Alert[]>([]);
   const [states, setStates] = useState<Record<string, "saving" | "failed">>({});
   const pending = useRef(new Set<string>());
@@ -97,22 +102,24 @@ export default function AlertCenter({
       const data = await fetchJson<{ alerts: Alert[] }>("/alerts/feed?popup=1");
       if (request !== version.current) return;
       const active = new Set(data.alerts.map(row => row.id));
-      const fresh = data.alerts.filter(row => row.popup && !seen.current.has(row.id));
-      seen.current = active;
+      const fresh = data.alerts.filter(row => row.popup && !seen.current.has(row.id)
+        // A student has one chat. No popup or sound for the chat they are already reading.
+        && !(row.link === "/student/messages" && /\/messages\/?$/.test(path.current)));
+      seen.current = new Set([...seen.current,...fresh.map(row=>row.id)].filter(id=>active.has(id)));
       setQueue(current => {
         const pinned = current.filter(row => pending.current.has(row.id));
         const retained = current.filter(row => !pending.current.has(row.id) && active.has(row.id));
         return [...pinned, ...fresh.filter(row => !pending.current.has(row.id)), ...retained].slice(0, 4);
       });
-      const loudest = fresh.find((alert) => alert.sound);
-      if (loudest) playTone(loudest.sound);
+      fresh.filter(row=>row.sound).forEach((row,i)=>window.setTimeout(()=>playTone(row.sound),i*500));
     } catch {
       // A failed poll is not worth a message. The next one will succeed.
     }
   }, [fetchJson]);
 
   useEffect(() => {
-    void poll();
+    // StrictMode repeats the mount effect. Cancel its first poll before claiming delivery.
+    const initial = setTimeout(poll, 0);
     const timer = setInterval(poll, pollMs);
     const converted = (event: Event) => {
       const id = (event as CustomEvent<string>).detail;
@@ -126,6 +133,7 @@ export default function AlertCenter({
     };
     window.addEventListener("fm:converted", converted);
     return () => {
+      clearTimeout(initial);
       clearInterval(timer);
       window.removeEventListener("fm:converted", converted);
     };
@@ -172,7 +180,7 @@ export default function AlertCenter({
 
   return (
     <>
-      <div className="pointer-events-none fixed bottom-4 right-4 z-[60] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2">
+      <div className={`pointer-events-none fixed right-4 z-[60] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2 ${aboveBottomMenu ? "bottom-24" : "bottom-4"}`}>
         {queue.map((alert) => {
           const saving = states[alert.id] === "saving";
           const tone = TONE[alert.color] || TONE.sky;

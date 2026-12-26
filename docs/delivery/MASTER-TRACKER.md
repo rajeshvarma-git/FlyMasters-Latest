@@ -12,8 +12,8 @@ Read this file first. Detailed history stays in [README.md](README.md) (changelo
 | Item | Value |
 |---|---|
 | Production URL | https://flymasters-latest-production.up.railway.app |
-| Main | fda5996 · PRs #83–#85 merged. Owner reports live. |
-| Development | fix/approvals-count-and-error-messages · 244e1bc · [Approvals and messages](evidence.md#approvals-and-messages) pending review |
+| Main | 648c4b6 · includes #87, #86, #88 and #89. #90 still open at branch cut. |
+| Development | fix/step-7-notifications-chat · [Step 7](evidence.md#step-7-notifications-and-chat) · BUG-97, 98, 99, 79, 33, 35, 62, 63 in review. Hosted QA pending. |
 | Student and public redesign | Merged in #64, #67, #68 and #71 |
 | Launch | **HOLD** · prior target 25 Dec 2026, 10:00 IST — web portals + signed Android APK download link |
 | Not in this launch | Google Play / App Store listing, iOS app (January) |

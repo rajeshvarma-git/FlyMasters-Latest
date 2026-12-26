@@ -66,6 +66,10 @@ export interface CaseOwner {
   name: string;
 }
 
+export function studentAlerts<T>(path:string, options?:{method?:string;body?:unknown}) {
+  return call<T>(path,{method:options?.method, body:JSON.stringify(options?.body)});
+}
+
 export function getMyCase() {
   return call<{ conversation_id: string; owner: CaseOwner; summary_version: string | null; intake_field: string | null; intake_complete: boolean; messages: CaseMessage[] }>('/case/me');
 }

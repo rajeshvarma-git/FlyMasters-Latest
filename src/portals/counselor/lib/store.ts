@@ -48,7 +48,7 @@ export interface LocalMessage {
 
 export interface LocalNotification {
   lead_id?: string;
-  additional_data?: {lead_id?: string | null};
+  additional_data?: {student_id?:string; lead_id?: string | null};
   id: string;
   user_id: string;
   title: string;
@@ -271,7 +271,7 @@ export async function saveCounselorExtra(extra: CounselorExtra) {
 }
 
 export async function markNotificationsRead(_userId: string) {
-  await api("/notifications/read", { method: "POST" });
+  await api("/notifications/read", { method: "POST", body: {all:true} });
   await refreshStore();
 }
 
