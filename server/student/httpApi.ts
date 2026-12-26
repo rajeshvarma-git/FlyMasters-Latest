@@ -549,7 +549,7 @@ export async function handleApiRequest(req: IncomingMessage, res: ServerResponse
         sendJson(res,200,await universityPage(getPool(),viewer.userId,params.getAll("country"),params.get("q")||"",offset));
         return;
       }
-      const state = await readAppState({ table, includeStorage: false });
+      const state = await readAppState({ table, includeStorage: false, includeUsers: table !== "documents" });
       const rows = await visibleRows(viewer, table, state.tables[table] || []);
       if (rows === null) {
         sendJson(res, viewer ? 403 : 401, { error: viewer ? "Not allowed." : "Sign in required." });

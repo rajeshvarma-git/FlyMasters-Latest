@@ -174,14 +174,15 @@ async function ensureSchemaOnce() {
   }
 }
 
-export async function readAppState(options?: { includeStorage?: boolean; table?: string }) {
+export async function readAppState(options?: { includeUsers?: boolean; includeStorage?: boolean; table?: string }) {
   await ensureSchema();
   const pool = getPool();
   const includeStorage = options?.includeStorage === true;
   const table = options?.table;
 
   const [users, records, files] = await Promise.all([
-    pool.query("SELECT id, email, password, user_metadata FROM auth_users ORDER BY created_at"),
+    options?.includeUsers === false && table === "documents" ? Promise.resolve({ rows: [] }) :
+      pool.query("SELECT id, email, user_metadata FROM auth_users ORDER BY created_at"),
     table
       ? pool.query(table === "universities" ? "SELECT id,table_name,data FROM catalog_records WHERE table_name=$1" :
           "SELECT id, table_name, data, created_at, branch_id FROM app_records WHERE table_name = $1", [table])
