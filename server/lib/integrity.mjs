@@ -15,7 +15,7 @@ export const rules={
     ) s
     ON s.table_name='student_leads' AND coalesce(nullif(w.data->>'lead_id',''),w.data->>'student_lead_id',
       w.data->>'student_id',w.data->>'user_id')=s.identity_key
-    WHERE w.table_name IN ('applications','university_shortlists','notifications','whatsapp_conversations','document_requests')
+    WHERE w.table_name IN ('applications','university_shortlists','notifications','whatsapp_conversations','document_requests','documents')
     AND (w.branch_id IS NULL OR w.branch_id IS DISTINCT FROM s.branch_id)`,
   missing_date: `SELECT count(*) FROM app_records WHERE table_name IN
     ('applications','notifications','university_shortlists','document_requests','whatsapp_messages')

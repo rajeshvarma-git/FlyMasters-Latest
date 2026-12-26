@@ -2,7 +2,7 @@ import { applicationField } from "@shared/applicationFields.mjs";
 import { replyLabel } from "@shared/documentDue.mjs";
 import { activeApplication, applicationFilter, STATUS_INFO } from "@shared/applicationJourney";
 import { useAuth } from "@admin/context/AuthContext";
-import { buildTimeline, statusInfo } from "@shared/applicationJourney";
+import { buildTimeline, decisionNeedsReason, statusInfo } from "@shared/applicationJourney";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { format } from "date-fns";
@@ -55,7 +55,7 @@ export default function Applications() {
 
   const decide = async (status: string) => {
     if (!reviewApp) return;
-    if (reviewApp.status === "rejected" && !comments.trim()) return setError("Enter a reason for changing the decision.");
+    if (decisionNeedsReason(reviewApp.status, status) && !comments.trim()) return setError("Enter a reason for changing the decision.");
     if (status === "submitted_to_university" && (!applicationField(course) || !applicationField(intake) || !comments.trim())) {
       return setError("Enter the course, intake and university reference or note.");
     }
@@ -120,7 +120,7 @@ export default function Applications() {
                   {!applicationField(app.course_name) && <label>Course for submission<Input maxLength={200} value={course} onChange={e=>setCourse(e.target.value)} /></label>}
                   <label>Intake for submission<Input maxLength={40} value={intake} onChange={e=>setIntake(e.target.value)} /></label>
                 </>}
-                <Label>{app.status === "rejected" ? "Reason for changing decision (required)" : "Internal note or university reference for submission"}</Label>
+                <Label>{app.status === "rejected" ? "Reason for changing decision (required)" : app.status.startsWith("offer_") ? "Note (a reason is required to undo an offer)" : "Internal note or university reference for submission"}</Label>
                 <Textarea value={comments} onChange={(e) => setComments(e.target.value)} />
                 {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
                 <div className="mt-3 flex flex-wrap gap-2">

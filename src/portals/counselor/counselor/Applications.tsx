@@ -10,7 +10,7 @@ import { Badge } from "@counselor/components/ui/Badge";
 import { Button } from "@counselor/components/ui/Button";
 import { Card } from "@counselor/components/ui/Card";
 import { Input, Label, Select, Textarea } from "@counselor/components/ui/Field";
-import { buildTimeline, statusInfo, universitySubmitted } from "@shared/applicationJourney";
+import { buildTimeline, decisionNeedsReason, statusInfo, universitySubmitted } from "@shared/applicationJourney";
 
 const FILTERS = [
   { id: "active", label: "Active" },
@@ -198,7 +198,7 @@ export default function Applications() {
                     onChange={e => {
                       const status = e.target.value;
                       if (!status) return;
-                      if (status === "submitted_to_university" || status === "offer_received" || app.status === "rejected") {
+                      if (status === "submitted_to_university" || status === "offer_received" || decisionNeedsReason(app.status, status)) {
                         setSubmission({id:app.id,status});
                       } else void moveTo(app.id,status);
                     }}
@@ -240,8 +240,8 @@ export default function Applications() {
                       min={app.reply_by && app.reply_by < indiaDate() ? undefined : indiaDate()}
                       onInput={e=>{const field=e.currentTarget; field.min=field.value===app.reply_by?"":indiaDate();}} />
                   </label>}
-                  {(app.status === "rejected" || submission.status === "submitted_to_university") &&
-                    <label>{app.status === "rejected" ? "Reason for changing decision" : "University reference or submission note"}<Input name="note" required /></label>}
+                  {(decisionNeedsReason(app.status, submission.status) || submission.status === "submitted_to_university") &&
+                    <label>{decisionNeedsReason(app.status, submission.status) ? "Reason for changing decision" : "University reference or submission note"}<Input name="note" required /></label>}
                   <Button disabled={Boolean(stepBusy)} type="submit">{submission.status === "submitted_to_university" ? "Confirm submission" : "Save"}</Button>
                   <Button type="button" variant="secondary" onClick={()=>setSubmission({id:"",status:""})}>Cancel</Button>
                 </form>}

@@ -45,7 +45,7 @@ import { documentAppliesToStudent, studentForTargeting } from "../lib/documentTa
 import { applyRoleChange } from "../lib/roleChange.mjs";
 import { staffOnlyForStudentRef } from "../lib/staffOnlyDocuments.mjs";
 import { applyApplicationStatus, buildApplicationEvent } from "../lib/applicationWorkflow.mjs";
-import { STATUS_INFO } from "../../src/shared/applicationJourney.ts";
+import { STATUS_INFO, decisionNeedsReason } from "../../src/shared/applicationJourney.ts";
 import { leadsCalledBy, studentsCounseledBy } from "../../src/shared/workload.ts";
 import {
   ROOT as root,
@@ -3675,7 +3675,7 @@ router.patch("/api/applications/:id", auth, coverScope, async (req, res) => {
   }
   const now = new Date().toISOString();
   const actor = { id: req.user.id, role: req.user.role, name: "" };
-  const changed = applyApplicationStatus(found, status, { comments: comments || (found.status === "rejected" ? "" : found.counselor_comments || ""), actor, at: now });
+  const changed = applyApplicationStatus(found, status, { comments: comments || (decisionNeedsReason(found.status, status) ? "" : found.counselor_comments || ""), actor, at: now });
   if (changed.error) return res.status(409).json({ error: changed.error });
   const intake = String(req.body?.intake_term || "").trim().slice(0,40);
   if (intake) changed.next.intake_term=intake;

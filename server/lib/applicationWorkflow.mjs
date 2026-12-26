@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import { checkTransition, STUDENT_WITHDRAWABLE, universitySubmitted } from "../../src/shared/applicationJourney.ts";
+import { checkTransition, decisionNeedsReason, STUDENT_WITHDRAWABLE, universitySubmitted } from "../../src/shared/applicationJourney.ts";
 
 export { STUDENT_WITHDRAWABLE, universitySubmitted };
 
@@ -115,8 +115,8 @@ export function buildApplicationEvent({
  */
 export function applyApplicationStatus(application, status, { comments = "", actor, at }) {
   if (application.status === "withdrawn" && status !== "withdrawn") return { error: "The application was withdrawn." };
-  if (application.status === "rejected" && status !== "rejected" && !comments.trim()) {
-    return { error: "Enter a reason to change an unsuccessful decision." };
+  if (decisionNeedsReason(application.status, status) && !comments.trim()) {
+    return { error: application.status === "rejected" ? "Enter a reason to change an unsuccessful decision." : "Enter a reason to change an offer." };
   }
   const check = checkTransition(application, status);
   if (!check.ok) return { error: check.error };
