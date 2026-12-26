@@ -17,15 +17,21 @@ import {
 } from 'lucide-react';
 import { supabase } from '@student/integrations/supabase/client';
 import Header from '@student/components/Header';
+import { DestinationUniversities } from '@student/components/DestinationUniversities';
+import { destinationFor, type Destination } from '@student/lib/destinations';
+import { searchUniversities } from '@student/lib/publicUniversities';
 import ContactSection from '@student/components/ContactSection';
 
 export default function CountryDetail() {
   const { slug } = useParams();
   const [country, setCountry] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [destination, setDestination] = useState<Destination | null>(null);
 
   useEffect(() => {
     if (slug) {
+      setLoading(true);
+      setDestination(null);
       fetchCountryDetail();
     }
   }, [slug]);
@@ -49,7 +55,15 @@ export default function CountryDetail() {
       if (error) throw error;
       setCountry(data);
     } catch (error) {
-      console.error('Error fetching country:', error);
+      // No written guide for this address. If it is a country with universities in the catalogue,
+      // the visitor still gets a real page that leads to them.
+      setCountry(null);
+      try {
+        const page = await searchUniversities({ q: '', country: '', level: '', field: '', max_fee: '' }, 0);
+        setDestination(destinationFor(slug, page.options?.countries || []));
+      } catch {
+        setDestination(null);
+      }
     } finally {
       setLoading(false);
     }
@@ -68,6 +82,22 @@ export default function CountryDetail() {
               ))}
             </div>
           </div>
+        </div>
+      </>
+    );
+  }
+
+  if (!country && destination) {
+    return (
+      <>
+        <Helmet>
+          <title>{destination.title} - Study Abroad Guide | Fly Masters</title>
+          <meta name="description" content={`Universities and courses in ${destination.title}`} />
+        </Helmet>
+        <Header />
+        <div className="min-h-screen pt-20 pb-12 bg-gradient-to-br from-background via-background to-primary/5">
+          <DestinationUniversities destination={destination} />
+          <ContactSection />
         </div>
       </>
     );

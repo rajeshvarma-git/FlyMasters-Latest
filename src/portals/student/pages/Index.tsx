@@ -31,7 +31,6 @@ import WhatsAppButton from "@student/components/WhatsAppButton";
 const CompanyExperience = lazy(() => import("@student/components/CompanyExperience"));
 const StudentGallery = lazy(() => import("@student/components/StudentGallery"));
 const FoundersSection = lazy(() => import("@student/components/FoundersSection"));
-import { AdminTestComponent } from "@student/components/AdminTestComponent";
 import { useAuth } from "@student/hooks/useAuth";
 import { Card, CardContent, CardHeader, CardTitle } from "@student/components/ui/card";
 import { Button } from "@student/components/ui/button";
@@ -109,14 +108,11 @@ const Index = () => {
         {/* WhatsApp Sticky Button */}
         <WhatsAppButton variant="sticky" />
         
-        {/* Admin Access Panel - Only show for logged in users */}
-        {user && (
+        {/* Admin shortcut - only for a signed-in Admin */}
+        {user && isAdmin && (
           <section className="py-12 px-4 bg-muted/30">
             <div className="container mx-auto max-w-4xl">
               <div className="grid gap-6 md:grid-cols-2">
-                <AdminTestComponent />
-                
-                {isAdmin && (
                   <Card className="glass-card">
                     <CardHeader>
                       <CardTitle className="flex items-center gap-2">
@@ -136,7 +132,6 @@ const Index = () => {
                       </Button>
                     </CardContent>
                   </Card>
-                )}
               </div>
             </div>
           </section>
