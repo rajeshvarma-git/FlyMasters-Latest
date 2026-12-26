@@ -214,8 +214,8 @@ export default function Partners() {
         </div>
         {/* relative: screen-reader-only labels inside the table stay inside this scroll area, so the page itself never slides. */}
         <div className="relative overflow-x-auto">
-          <table className="w-full min-w-[860px] text-sm">
-            <thead className="bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
+          <table className="w-full [&_button]:whitespace-nowrap min-w-[860px] text-sm">
+            <thead className="whitespace-nowrap bg-slate-50 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
               <tr>
                 <th scope="col" className="px-5 py-3">Partner</th>
                 <th scope="col" className="px-5 py-3">Referral code</th>

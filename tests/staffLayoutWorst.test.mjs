@@ -51,9 +51,10 @@ test("telecaller phone menu: five equal places, labels that cannot wrap, and a M
 test("Branches and Partners: the table's scroll area holds everything inside it", () => {
   for (const [file, width] of [["Branches.tsx", "min-w-[720px]"], ["Partners.tsx", "min-w-[860px]"]]) {
     const page = read("portals/admin/admin/" + file);
-    const wrap = page.match(new RegExp('<div className="([^"]+)">\\s*<table className="w-full ' + width.replace(/[[\]]/g, "\\$&")));
+    const wrap = page.match(new RegExp('<div className="([^"]+)">\\s*<table className="w-full \\[&_button\\]:whitespace-nowrap ' + width.replace(/[[\]]/g, "\\$&")));
     assert.ok(wrap, file + ": the table sits in its scroll area");
     assert.ok(has(wrap[1], "relative", "overflow-x-auto"), file + ": scroll area is the positioning box for hidden labels");
+    assert.match(page, /<thead className="whitespace-nowrap /, file + ": a heading never breaks inside a word");
   }
 });
 
