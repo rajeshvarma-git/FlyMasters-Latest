@@ -30,18 +30,39 @@ function savedSpot():Spot{
  * Phone: one round button for every page. The student can slide it anywhere and it stays there.
  * The place is kept as a share of the free space, so it is right on every screen size and after turning the phone.
  */
-export function QuickButton({badge=0,open=false,onOpen}:{badge?:number;open?:boolean;onOpen?:(button:DOMRect)=>void}){
+export function QuickButton({pathname='',badge=0,open=false,onOpen}:{pathname?:string;badge?:number;open?:boolean;onOpen?:(button:DOMRect)=>void}){
   const [spot,setSpot]=useState(savedSpot);
   const [sliding,setSliding]=useState(false);
   const button=useRef<HTMLButtonElement>(null);
-  const drag=useRef<{dx:number;dy:number;x:number;y:number;from:DOMRect;to:DOMRect;moved:boolean}|null>(null);
+  const drag=useRef<{dx:number;dy:number;x:number;y:number;from:{left:number;top:number};to:{left:number;top:number};moved:boolean}|null>(null);
   const handled=useRef(0);
   const latest=useRef(spot);
+  const [aside,setAside]=useState(0);
+  // After the page has loaded, scrolled or changed size, step aside if a control is underneath.
+  useEffect(()=>{
+    let timer=0;
+    const look=()=>{
+      const el=button.current;
+      if(!el||drag.current||!el.offsetParent&&getComputedStyle(el).display==='none')return;
+      const {from,to}=ends(el),left=el.offsetLeft,top=el.offsetTop,size=el.offsetWidth;
+      const taken=[...document.querySelectorAll(controls)].map(item=>item.getBoundingClientRect()).filter(box=>box.width&&box.bottom>0&&box.top<window.innerHeight);
+      setAside(clearOf({left,right:left+size,top,bottom:top+size},taken,from.top,to.top));
+    };
+    const soon=()=>{window.clearTimeout(timer);timer=window.setTimeout(look,180);};
+    again.current=soon;
+    const page=document.querySelector('.fm-page'),watch=new ResizeObserver(soon);
+    if(page)watch.observe(page);
+    window.addEventListener('scroll',soon,{passive:true});
+    window.addEventListener('resize',soon);
+    soon();
+    return ()=>{window.clearTimeout(timer);watch.disconnect();window.removeEventListener('scroll',soon);window.removeEventListener('resize',soon);};
+  },[pathname]);
+  const again=useRef<()=>void>(()=>{});
   const place=(next:Spot)=>{latest.current=next;setSpot(next);};
   const keep=()=>{try{localStorage.setItem(PLACE,JSON.stringify(latest.current));}catch{/* the place lasts until the app closes */}};
   // The first and last place the button can have, measured, so notches and the message box are respected.
   const ends=(el:HTMLElement)=>{
-    const put=(x:number,y:number)=>{el.style.setProperty('--x',String(x));el.style.setProperty('--y',String(y));return el.getBoundingClientRect();};
+    const put=(x:number,y:number)=>{el.style.setProperty('--x',String(x));el.style.setProperty('--y',String(y));return {left:el.offsetLeft,top:el.offsetTop};};
     const from=put(0,0),to=put(1,1);
     put(latest.current.x,latest.current.y);
     return {from,to};
@@ -56,7 +77,7 @@ export function QuickButton({badge=0,open=false,onOpen}:{badge?:number;open?:boo
     const d=drag.current;
     if(!d)return;
     if(!d.moved&&Math.hypot(event.clientX-d.x,event.clientY-d.y)<8)return;
-    if(!d.moved){d.moved=true;setSliding(true);}
+    if(!d.moved){d.moved=true;setSliding(true);setAside(0);}
     place({x:inside((event.clientX-d.dx-d.from.left)/Math.max(1,d.to.left-d.from.left)),y:inside((event.clientY-d.dy-d.from.top)/Math.max(1,d.to.top-d.from.top))});
   };
   const show=()=>onOpen?.(button.current!.getBoundingClientRect());
@@ -66,7 +87,7 @@ export function QuickButton({badge=0,open=false,onOpen}:{badge?:number;open?:boo
     drag.current=null;
     if(!d)return;
     handled.current=Date.now();
-    if(d.moved){setSliding(false);keep();}
+    if(d.moved){setSliding(false);keep();again.current();}
     else if(lifted)show();
   };
   const keys=(event:React.KeyboardEvent)=>{
@@ -76,11 +97,21 @@ export function QuickButton({badge=0,open=false,onOpen}:{badge?:number;open?:boo
     place({x:inside(latest.current.x+step[0]),y:inside(latest.current.y+step[1])});
     keep();
   };
-  return <button ref={button} type="button" className="st-quick" data-sliding={sliding||undefined} style={{'--x':spot.x,'--y':spot.y} as React.CSSProperties}
+  return <button ref={button} type="button" className="st-quick" data-sliding={sliding||undefined} style={{'--x':spot.x,'--y':spot.y,'--aside':aside+'px'} as React.CSSProperties}
     aria-haspopup="dialog" aria-expanded={open} aria-label="Quick menu" title="Quick menu. Slide it anywhere."
     onPointerDown={start} onPointerMove={slide} onPointerUp={()=>stop(true)} onPointerCancel={()=>stop(false)} onTouchEnd={event=>event.preventDefault()} onKeyDown={keys}
     onClick={()=>{if(Date.now()-handled.current>600)show();}}>
     <LayoutGrid size={24} aria-hidden/><Count n={badge} label="waiting for you"/></button>;
+}
+
+const controls='.fm-page :is(.st-btn,.st-link,.st-icon,.st-heart,.st-choice,.st-send,.st-fold,input,select,textarea)';
+type Box={left:number;right:number;top:number;bottom:number};
+/** How far to move the button, up or down, so that it covers nothing the student may want to press. 0 when no near place is free. */
+export function clearOf(button:Box,taken:Box[],min:number,max:number){
+  const near=taken.filter(box=>box.right>button.left&&box.left<button.right);
+  const free=(by:number)=>near.every(box=>box.bottom+4<=button.top+by||box.top-4>=button.bottom+by);
+  for(let step=0;step<=360;step+=4)for(const by of [-step,step])if(button.top+by>=min&&button.top+by<=max&&free(by))return by+0;
+  return 0;
 }
 
 /** Phone: search, updates and the student's own page, at the top right of every page except Chat. */
@@ -158,6 +189,6 @@ export function StudentNavigation({unread,chats}:{unread:number;chats:number}){
     <GlobalSearch open={search} onOpenChange={setSearch} userRole="student" userId={user?.id}/>
     <TopIcons pathname={pathname} unread={unread} onSearch={()=>setSearch(true)}/>
     <QuickMenu open={!!menu} at={menu} onClose={()=>setMenu(null)} pathname={pathname} chats={chats}/>
-    <QuickButton badge={(summary?.toUpload||0)+(summary?.suggestions||0)+chats} open={!!menu} onOpen={setMenu}/>
+    <QuickButton pathname={pathname} badge={(summary?.toUpload||0)+(summary?.suggestions||0)+chats} open={!!menu} onOpen={setMenu}/>
   </>;
 }

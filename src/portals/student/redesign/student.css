@@ -77,7 +77,7 @@
 .fm .st-tight{display:flex;flex-direction:column;gap:4px}
 .fm .st-row{display:flex;align-items:center;gap:12px}
 .fm .st-between{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.fm .st-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));gap:8px}
+.fm .st-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,max(132px,9.4em)),1fr));gap:8px}
 .fm .st-grow{flex:1}
 .fm .st-strong{font-weight:700}
 .fm .st-foot{display:flex;flex-direction:column;gap:8px;margin-top:auto;padding-top:8px}
@@ -399,3 +399,41 @@ body:has(.fm) .st-toast button{top:50%;translate:0 -50%;right:6px;display:grid;p
 @media (max-width:339px){.fm .st-top{gap:4px}.fm .st-top :is(a,button){width:40px;height:40px}.fm .st-screen>.st-head:first-child{padding-right:134px}}
 @media (min-width:900px){.fm .st-top{display:none}}
 @media (max-height:430px) and (min-width:560px) and (max-width:899px){.fm .st-menu-panel{grid-template-columns:repeat(6,1fr);max-width:640px}}
+
+/* Home */
+.fm .st-home{display:flex;flex-direction:column;gap:var(--gap)}
+.fm .st-fold{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.fm .st-fold .st-tight{gap:0}
+.fm .st-fold>svg{color:var(--muted-ink);transition:rotate .18s ease}
+.fm .st-fold[aria-expanded=true]>svg{rotate:180deg}
+.fm :is(.st-fold,.st-done)>.st-mark,.fm .st-done .st-row>.st-mark{background:var(--success);border-color:var(--success);color:#fff}
+.fm #journey-steps:empty{display:none}
+.fm .st-done{display:flex;flex-direction:column;gap:14px;padding:18px;border:1px solid #BFE3CB;border-radius:var(--card);background:var(--success-tint);color:#11602F}
+.fm .st-done .st-row{align-items:flex-start}
+.fm .st-done .st-row>.st-mark{width:36px;height:36px}
+.fm .st-done h2{font-size:19px;font-weight:800}
+.fm .st-done p{font-size:14px}
+.fm .st-done .st-list{display:block;border-color:#BFE3CB;color:var(--ink);text-decoration:none}
+/* The last message stays clear of the quick menu button. */
+@media (max-width:899px){.fm .st-log{padding-bottom:80px}.fm-chat-shell:has(.st-compose:focus-within) .st-log{padding-bottom:16px}}
+@media (min-width:900px){.fm .st-done{flex-direction:row;align-items:center;justify-content:space-between}.fm .st-done .st-list{flex:none;width:min(420px,50%)}}
+/* Movement: short, and none for people who switch it off. */
+@media (prefers-reduced-motion:no-preference){
+  .fm .st-screen{animation:st-appear .16s ease-out}
+  .fm-scrim[data-state=open]{animation:st-appear .18s ease-out}
+  .fm-scrim[data-state=closed]{animation:st-leave .14s ease-in}
+  .fm.st-sheet[data-state=open]{animation:st-rise .24s cubic-bezier(.2,.8,.3,1)}
+  .fm.st-sheet[data-state=closed]{animation:st-fall .16s ease-in}
+  .fm.st-menu[data-state=open]{animation:st-grow .18s cubic-bezier(.2,.8,.3,1)}
+  .fm.st-menu[data-state=closed]{animation:st-leave .12s ease-in}
+  @keyframes st-appear{from{opacity:0}}
+  @keyframes st-leave{to{opacity:0}}
+  @keyframes st-rise{from{transform:translateY(40px);opacity:0}}
+  @keyframes st-fall{to{transform:translateY(40px);opacity:0}}
+  @keyframes st-grow{from{transform:scale(.94);opacity:0}}
+}
+
+/* The quick menu button steps aside for a control underneath it, and follows the finger at once while it slides. */
+.fm .st-quick{translate:0 var(--aside,0px)}
+@media (prefers-reduced-motion:no-preference){.fm .st-quick:not([data-sliding]){transition:translate .22s ease,transform .12s ease}}
+.fm .st-quick[data-sliding]{transition:none;transform:scale(1.06)}
