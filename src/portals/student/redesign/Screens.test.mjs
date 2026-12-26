@@ -15,7 +15,7 @@ const entry=screens.map(name=>'export {'+name+'} from "../components/dashboard/s
 const result=await build({
   stdin:{resolveDir:fileURLToPath(new URL('.',import.meta.url)),contents:entry+`
     export {SummaryContext,journeyStages} from './summary';
-    export {StudentTabs,StudentNavigation} from './StudentNavigation';
+    export {QuickButton,StudentNavigation} from './StudentNavigation';
     export {default as ReferralLanding} from '../../../shared/ReferralLanding';
     export {BranchChange} from './BranchChange';
     export {VerifiedStudentCaseChat,ChatHeading,CallReceipt} from '../components/dashboard/student/StudentCaseChat';
@@ -85,7 +85,7 @@ screen('Applications','StudentApplications',{},['Applications','Example College'
 screen('Offer','StudentApplications',{},['Example College has offered you a place','Reply by','15 February 2099','Talk to Priya'],{location:'/student/applications#app1'});
 screen('Updates','StudentNotifications',{},['Updates','No updates yet']);
 screen('Chat','VerifiedStudentCaseChat',{},['Write a message','AI advisor','Your counselor reads this chat','Send a document']);
-screen('Me','Me',{},['Anika Rao','My study plan','Passport and marks','Contact details','My branch','WhatsApp us','Call us','Sign out','Delete my account','/privacy','/terms']);
+screen('Me','Me',{},['Anika Rao','My study plan','Passport and marks','Contact details','My branch','Talk to Fly Masters','WhatsApp','Call','Sign out','Delete my account','/privacy','/terms']);
 screen('Contact details','ContactForm',{profile:{first_name:'Anika',last_name:'Rao',phone:'+910000000000'},state:{user:{email:'student@example.test'},saving:false}},['student@example.test','Offer letters go to this email.','Save changes','We send a code to check a new number.']);
 screen('My branch','BranchChange',{},['My branch','Ask your counselor to change it']);
 screen('Delete my account','DeleteAccount',{expanded:true},['We delete','We keep','Type DELETE','disabled','Cancel']);
@@ -96,13 +96,13 @@ screen('Load failure','LoadFailure',{message:'Unable to load'},['role="alert"','
 screen('Referral link','ReferralLanding',{},['Checking your link']);
 screen('Call requested','CallReceipt',{},['Your call request']);
 
-for(const [path,label] of Object.entries({'':'Home',documents:'Home',applications:'Home',notifications:'Home',shortlists:'Courses',universities:'Courses',messages:'Chat',profile:'Me'})){
-  test('/student/'+path+' highlights '+label,()=>{
-    const html=draw('StudentTabs',{pathname:'/student/'+path,chats:0});
-    assert.equal(html.match(/aria-current="page"/g)?.length,1);
-    assert.equal(html.match(/aria-current="page"[^>]*>.*?<span>([^<]+)/)?.[1],label);
-  });
-}
+test('The phone has one quick menu button and no bottom bar',()=>{
+  const html=draw('StudentNavigation',{unread:0,chats:2});
+  assert.equal(html.match(/aria-label="Quick menu"/g)?.length,1);
+  assert.doesNotMatch(html,/fm-tabs/);
+  // First time: bottom right. After that it is wherever the student left it.
+  assert.match(draw('QuickButton',{badge:3}),/--x:1;--y:1[\s\S]*>3</);
+});
 test('The laptop menu marks each page and shows what is waiting',()=>{
   for(const [path,label] of [['documents','Documents'],['shortlists','My list'],['applications','Applications'],['notifications','Updates']]){
     const side=draw('StudentNavigation',{unread:4,chats:0},'/student/'+path).split('</aside>')[0];
@@ -120,7 +120,6 @@ test('Study plan and passport rows show each answer, and say when one is missing
 test('Labels that must stay on one line are set not to break',async()=>{
   const css=await readFile(new URL('./student.css',import.meta.url),'utf8');
   assert.match(css,/\.st-chip,\.fm-chip\)\{[^}]*white-space:nowrap/);
-  assert.match(css,/\.fm-tabs a\{[^}]*white-space:nowrap/);
   assert.doesNotMatch(css,/overflow-wrap:anywhere|word-break:break-all/);
 });
 test('Chat names the assigned counselor',()=>{

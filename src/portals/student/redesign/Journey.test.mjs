@@ -41,7 +41,7 @@ test('One task only: late or returned, then soonest date, then undated',()=>{
   assert.equal(task().title,'Send again: Photo');
   assert.equal(task().detail,'Cut off');
   items.at(-1).rejection_reason='QA line\n'.repeat(30);
-  assert.ok(task().detail.length<=80);
+  assert.ok(task().detail.length<=160);
   assert.doesNotMatch(task().detail,/\n/);
   items.pop();
   assert.equal(task().title,'Upload English');

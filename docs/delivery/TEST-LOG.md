@@ -45,6 +45,7 @@ One row for each test run, newest first. Only the Lead edits it. Details are in 
 | 3 | A search with an apostrophe | Passed after #98 |
 | 3 | A country page opens, no debug panel when signed in | Passed after #98 |
 | 10 | Student Home, Courses, My list, Documents, Applications and Me open with real records on a laptop | Passed after #97. **Issue** BUG-149 |
+| 10 | Courses lists Bachelors, Applications shows the accepted offer first, wide pages are centred, new logo shows | Passed after #99 |
 | 4 | Wrong file type, over-size file and another folder are refused | Passed |
 | 4 | Request, upload, right branch, replacement: same time and status on both sides | Passed |
 | 4 | A country that does not exist is refused | Passed |

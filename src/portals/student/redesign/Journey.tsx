@@ -7,7 +7,7 @@ export type Step = { title: string; detail: string; action: string; to: string }
 
 function shortReason(reason?: string | null) {
   const text = reason?.trim().replace(/\s+/g, ' ') || '';
-  return text.length > 80 ? text.slice(0, 79).replace(/\s+\S*$/, '') + '…' : text;
+  return text.length > 160 ? text.slice(0, 159).replace(/\s+\S*$/, '') + '…' : text;
 }
 
 function journeyComplete(statuses: string[]) {

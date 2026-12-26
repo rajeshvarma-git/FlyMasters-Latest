@@ -1,8 +1,8 @@
 import './student.css';
-import React,{useEffect,useState} from 'react';
+import React,{useEffect,useRef,useState} from 'react';
 import {Link,useLocation} from 'react-router-dom';
 import * as Dialog from '@radix-ui/react-dialog';
-import {Bell,FileText,GraduationCap,Heart,House,LayoutGrid,MessageSquare,Search,Send,SlidersHorizontal,UserRound,X} from 'lucide-react';
+import {Bell,FileText,GraduationCap,Heart,House,LayoutGrid,MessageSquare,Search,Send,UserRound,X} from 'lucide-react';
 import {useAuth} from '@student/hooks/useAuth';
 import {GlobalSearch} from '@student/components/GlobalSearch';
 import {studentDisplayName,studentInitials} from '../components/dashboard/student/studentIdentity';
@@ -15,39 +15,102 @@ export function sectionOf(pathname:string){
   if(['messages','chat','telecaller-chat'].includes(section))return 'messages';
   return section==='me'?'profile':section;
 }
-const tabs=[['Home','',House],["Courses","universities",GraduationCap],['Chat','messages',MessageSquare],['Me','profile',UserRound]] as const;
 const href=(path:string)=>path?'/student/'+path:'/student';
 const Count=({n,label}:{n:number;label:string})=>n>0?<span className="st-count" aria-label={n+' '+label}>{n>9?'9+':n}</span>:null;
 
-/** Phone: four places, and one round button in the middle for everything else. */
-export function StudentTabs({pathname,chats,badge=0,open=false,onQuick}:{pathname:string;chats:number;badge?:number;open?:boolean;onQuick?:()=>void}){
-  const section=sectionOf(pathname);
-  const current=section==='shortlists'?'universities':['','universities','messages','profile'].includes(section)?section:'';
-  const tab=([label,path,Icon]:typeof tabs[number])=><Link key={label} to={href(path)} aria-current={current===path?'page':undefined}>
-    <Icon aria-hidden size={22}/><span>{label}</span>{path==='messages'&&<Count n={chats} label="new messages"/>}</Link>;
-  return <nav className="fm-tabs" aria-label="Student">
-    {tabs.slice(0,2).map(tab)}
-    <button type="button" className="st-quick" aria-haspopup="dialog" aria-expanded={open} aria-label="Quick menu" onClick={onQuick}><LayoutGrid size={22} aria-hidden/><Count n={badge} label="waiting for you"/></button>
-    {tabs.slice(2).map(tab)}
-  </nav>;
+type Spot={x:number;y:number};
+const PLACE='student:quick-menu-place';
+const inside=(n:number)=>Math.min(1,Math.max(0,n));
+function savedSpot():Spot{
+  try{const {x,y}=JSON.parse(localStorage.getItem(PLACE)||'');if(Number.isFinite(x)&&Number.isFinite(y))return {x:inside(x),y:inside(y)};}catch{/* first visit, or storage is off */}
+  return {x:1,y:1};
 }
 
-export function QuickMenu({open,onClose,onSearch,pathname,unread}:{open:boolean;onClose:()=>void;onSearch:()=>void;pathname:string;unread:number}){
+/**
+ * Phone: one round button for every page. The student can slide it anywhere and it stays there.
+ * The place is kept as a share of the free space, so it is right on every screen size and after turning the phone.
+ */
+export function QuickButton({badge=0,open=false,onOpen}:{badge?:number;open?:boolean;onOpen?:(button:DOMRect)=>void}){
+  const [spot,setSpot]=useState(savedSpot);
+  const [sliding,setSliding]=useState(false);
+  const button=useRef<HTMLButtonElement>(null);
+  const drag=useRef<{dx:number;dy:number;x:number;y:number;from:DOMRect;to:DOMRect;moved:boolean}|null>(null);
+  const handled=useRef(0);
+  const latest=useRef(spot);
+  const place=(next:Spot)=>{latest.current=next;setSpot(next);};
+  const keep=()=>{try{localStorage.setItem(PLACE,JSON.stringify(latest.current));}catch{/* the place lasts until the app closes */}};
+  // The first and last place the button can have, measured, so notches and the message box are respected.
+  const ends=(el:HTMLElement)=>{
+    const put=(x:number,y:number)=>{el.style.setProperty('--x',String(x));el.style.setProperty('--y',String(y));return el.getBoundingClientRect();};
+    const from=put(0,0),to=put(1,1);
+    put(latest.current.x,latest.current.y);
+    return {from,to};
+  };
+  const start=(event:React.PointerEvent<HTMLButtonElement>)=>{
+    if(event.button)return;
+    const el=event.currentTarget,rect=el.getBoundingClientRect();
+    drag.current={dx:event.clientX-rect.left,dy:event.clientY-rect.top,x:event.clientX,y:event.clientY,...ends(el),moved:false};
+    el.setPointerCapture(event.pointerId);
+  };
+  const slide=(event:React.PointerEvent)=>{
+    const d=drag.current;
+    if(!d)return;
+    if(!d.moved&&Math.hypot(event.clientX-d.x,event.clientY-d.y)<8)return;
+    if(!d.moved){d.moved=true;setSliding(true);}
+    place({x:inside((event.clientX-d.dx-d.from.left)/Math.max(1,d.to.left-d.from.left)),y:inside((event.clientY-d.dy-d.from.top)/Math.max(1,d.to.top-d.from.top))});
+  };
+  const show=()=>onOpen?.(button.current!.getBoundingClientRect());
+  // Opens as the finger lifts. A phone can drop the click of a tap that comes right after a slide.
+  const stop=(lifted:boolean)=>{
+    const d=drag.current;
+    drag.current=null;
+    if(!d)return;
+    handled.current=Date.now();
+    if(d.moved){setSliding(false);keep();}
+    else if(lifted)show();
+  };
+  const keys=(event:React.KeyboardEvent)=>{
+    const step=({ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,-.1],ArrowDown:[0,.1]} as Record<string,number[]>)[event.key];
+    if(!step)return;
+    event.preventDefault();
+    place({x:inside(latest.current.x+step[0]),y:inside(latest.current.y+step[1])});
+    keep();
+  };
+  return <button ref={button} type="button" className="st-quick" data-sliding={sliding||undefined} style={{'--x':spot.x,'--y':spot.y} as React.CSSProperties}
+    aria-haspopup="dialog" aria-expanded={open} aria-label="Quick menu" title="Quick menu. Slide it anywhere."
+    onPointerDown={start} onPointerMove={slide} onPointerUp={()=>stop(true)} onPointerCancel={()=>stop(false)} onTouchEnd={event=>event.preventDefault()} onKeyDown={keys}
+    onClick={()=>{if(Date.now()-handled.current>600)show();}}>
+    <LayoutGrid size={24} aria-hidden/><Count n={badge} label="waiting for you"/></button>;
+}
+
+export function QuickMenu({open,at,onClose,onSearch,pathname,unread,chats}:{open:boolean;at?:DOMRect|null;onClose:()=>void;onSearch:()=>void;pathname:string;unread:number;chats:number}){
   const {summary}=useSummary();
   const section=sectionOf(pathname);
   const places=[
-    ['My list','shortlists',Heart,summary?.suggestions||0,'new suggestions'],['Documents','documents',FileText,summary?.toUpload||0,'to upload'],
-    ['Applications','applications',Send,0,''],['Updates','notifications',Bell,unread,'unread'],
+    ['Home','',House,0,''],['Courses','universities',GraduationCap,0,''],['My list','shortlists',Heart,summary?.suggestions||0,'new suggestions'],
+    ['Documents','documents',FileText,summary?.toUpload||0,'to upload'],['Applications','applications',Send,0,''],['Chat','messages',MessageSquare,chats,'new messages'],
+    ['Updates','notifications',Bell,unread,'unread'],['Me','profile',UserRound,0,''],
   ] as const;
+  // Turning the phone moves the button, so the menu closes.
+  useEffect(()=>{
+    if(!open)return;
+    window.addEventListener('resize',onClose);
+    return ()=>window.removeEventListener('resize',onClose);
+  },[open]);
+  // Opens level with the button and always whole on the screen.
+  const settle=(el:HTMLDivElement|null)=>{
+    if(!el||!at)return;
+    const room=window.innerHeight-el.offsetHeight;
+    el.style.top=Math.max(0,Math.min(room,at.top+at.height/2-el.offsetHeight/2))+'px';
+  };
   return <Dialog.Root open={open} onOpenChange={next=>{if(!next)onClose();}}>
     <Dialog.Portal>
       <Dialog.Overlay className="fm-scrim"/>
-      <Dialog.Content className="fm st-menu" aria-describedby={undefined}>
+      <Dialog.Content ref={settle} className="fm st-menu" aria-describedby={undefined} onOpenAutoFocus={event=>{event.preventDefault();(event.currentTarget as HTMLElement|null)?.focus();}}>
         <Dialog.Title className="sr-only">Quick menu</Dialog.Title>
         <nav className="st-menu-panel" aria-label="Quick menu">
-          {places.map(([label,path,Icon,n,what])=><Link key={path} to={href(path)} onClick={onClose} aria-current={section===path?'page':undefined}>
+          {places.map(([label,path,Icon,n,what])=><Link key={label} to={href(path)} onClick={onClose} aria-current={section===path?'page':undefined}>
             <span><Icon size={24} aria-hidden/><Count n={n} label={what}/></span><span>{label}</span></Link>)}
-          <Link to="/student/profile?section=plan" onClick={onClose}><span><SlidersHorizontal size={24} aria-hidden/></span><span>Study plan</span></Link>
           <button type="button" onClick={()=>{onClose();onSearch();}}><span><Search size={24} aria-hidden/></span><span>Search</span></button>
         </nav>
         <Dialog.Close className="st-menu-close" aria-label="Close quick menu"><X size={24} aria-hidden/></Dialog.Close>
@@ -61,7 +124,7 @@ export function StudentNavigation({unread,chats}:{unread:number;chats:number}){
   const {user,userProfile}=useAuth();
   const {summary}=useSummary();
   const [search,setSearch]=useState(false);
-  const [menu,setMenu]=useState(false);
+  const [menu,setMenu]=useState<DOMRect|null>(null);
   useEffect(()=>{
     const shortcut=(event:KeyboardEvent)=>{
       if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();setSearch(true);}
@@ -84,7 +147,7 @@ export function StudentNavigation({unread,chats}:{unread:number;chats:number}){
       <Link to="/student/profile" className="st-me" aria-current={section==='profile'?'page':undefined}><span className="st-avatar" aria-hidden>{studentInitials(name)}</span>{name}</Link>
     </aside>
     <GlobalSearch open={search} onOpenChange={setSearch} userRole="student" userId={user?.id}/>
-    <QuickMenu open={menu} onClose={()=>setMenu(false)} onSearch={()=>setSearch(true)} pathname={pathname} unread={unread}/>
-    <StudentTabs pathname={pathname} chats={chats} badge={(summary?.toUpload||0)+(summary?.suggestions||0)} open={menu} onQuick={()=>setMenu(true)}/>
+    <QuickMenu open={!!menu} at={menu} onClose={()=>setMenu(null)} onSearch={()=>setSearch(true)} pathname={pathname} unread={unread} chats={chats}/>
+    <QuickButton badge={(summary?.toUpload||0)+(summary?.suggestions||0)+chats} open={!!menu} onOpen={setMenu}/>
   </>;
 }

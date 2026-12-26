@@ -60,6 +60,9 @@ export function StudentCaseChat(props: StudentCaseChatProps = {}) {
   return <WhatsAppVerificationGate><VerifiedStudentCaseChat {...props} /></WhatsAppVerificationGate>;
 }
 
+/** Shown until the student writes for the first time. A tap fills the box, so it can be changed before sending. */
+const STARTERS = ['Which documents do I need?', 'Help me choose a course', 'What happens next?'];
+
 export function VerifiedStudentCaseChat({ onboarding }: StudentCaseChatProps) {
   const draft = (useLocation().state as { draft?: string } | null)?.draft;
   const [messages, setMessages] = useState<DisplayMessage[]>([]);
@@ -68,6 +71,16 @@ export function VerifiedStudentCaseChat({ onboarding }: StudentCaseChatProps) {
   const [loadError, setLoadError] = useState('');
   const [intakeDone, setIntakeDone] = useState(false);
   const [sending, setSending] = useState(false);
+  const [starter, setStarter] = useState('');
+  // The quick menu button stays above the message box, however tall it is.
+  const composer = useCallback((el: HTMLDivElement | null) => {
+    const root = document.documentElement;
+    watch.current?.disconnect();
+    if (!el) { root.style.removeProperty('--fm-low'); return; }
+    watch.current = new ResizeObserver(() => root.style.setProperty('--fm-low', el.offsetHeight + 'px'));
+    watch.current.observe(el);
+  }, []);
+  const watch = useRef<ResizeObserver | null>(null);
   const scroll=useChatScroll("student",messages.at(-1)?.id);
 
   const summary = useRef<string | null>(null);
@@ -171,7 +184,7 @@ export function VerifiedStudentCaseChat({ onboarding }: StudentCaseChatProps) {
           const unis = m.kind === 'recommendations' ? (m.data?.universities || []) as UniversityRecommendation[] : [];
           return <React.Fragment key={m.id}>
             {newDay && <p className="st-day">{day}</p>}
-            {m.kind === 'system' ? <p className="st-day">{m.body}</p>
+            {m.kind === 'system' ? <p className="st-day">{m.body.replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '')}</p>
               : <Bubble m={m} showName={newDay || !before || before.kind === 'system' || before.sender_role !== m.sender_role || before.sender_name !== m.sender_name}
                   onRetry={m.local_status === 'failed' ? () => void send(m.body, m.client_message_id, m.expectedField, m.summaryVersion) : undefined}/>}
             {unis.length > 0 && <div className="st-list st-matches">{unis.map(u => <Go key={u.id} title={u.name} sub={[u.programs?.[0]?.split(' · ').pop(), u.location].filter(Boolean).join(', ')} to={'/student/universities?'+new URLSearchParams({q:u.name})}/>)}</div>}
@@ -181,10 +194,12 @@ export function VerifiedStudentCaseChat({ onboarding }: StudentCaseChatProps) {
       </div>
       {scroll.unseen && <button type="button" className="st-choice st-new" onClick={scroll.jump}>New messages ↓</button>}
       {/* Discard a draft if polling replaces the question or summary in another tab. */}
-      <div className="fm-chat-composer">
+      <div className="fm-chat-composer" ref={composer}>
         {requested && <CallReceipt/>}
+        {intakeDone && !draft && !starter && !messages.some(m => m.sender_role === 'student') && <div className="st-choices st-starters" role="group" aria-label="Questions to start with">
+          {STARTERS.map(text => <button key={text} type="button" className="st-choice" onClick={()=>setStarter(text)}>{text}</button>)}</div>}
         {!intakeDone && field.current && ["country","field","target_degree"].includes(field.current) && <p className="fm-help">You can also write Not sure.</p>}
-        <ChatInput key={summary.current ?? field.current ?? 'advisor'} onSendMessage={send} isLoading={sending} initial={draft}
+        <ChatInput key={(summary.current ?? field.current ?? 'advisor')+starter} onSendMessage={send} isLoading={sending} initial={starter || draft}
           before={<Link className="st-icon" to="/student/documents" aria-label="Send a document" title="Send a document"><FileText size={20} aria-hidden/></Link>}/>
       </div>
     </section>
@@ -194,7 +209,7 @@ export function VerifiedStudentCaseChat({ onboarding }: StudentCaseChatProps) {
 export function ChatHeading({owner,call}:{owner:CaseOwner|null;call?:React.ReactNode}){
   const staff=owner && owner.role!=='ai' ? owner : null;
   return <header className="st-chat-head"><div className="st-grow"><h1>{staff?.name || 'AI advisor'}</h1>
-    <p className="fm-help">{staff ? 'Your '+(ROLE_LABEL[staff.role]||'counselor').toLowerCase()+'. The AI advisor answers simple questions here too.' : 'Quick answers, any time. Your counselor reads this chat.'}</p></div>{call}
+    <p className="fm-help">{staff ? 'Your '+(ROLE_LABEL[staff.role]||'counselor').toLowerCase()+'. The AI advisor helps here too.' : 'Quick answers, any time. Your counselor reads this chat.'}</p></div>{call}
   </header>;
 }
 

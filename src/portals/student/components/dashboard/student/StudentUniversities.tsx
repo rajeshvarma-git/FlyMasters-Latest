@@ -198,7 +198,7 @@ function CourseCard({pick:{school,course},saved,busy,current,onOpen,onSave}:{pic
       <button type="button" className="st-open" data-testid="view-university" onClick={onOpen}><h2>{name}</h2>{course&&<span>{school.name}</span>}<span className="fm-help">{placeOf(school)}</span></button>
       <button type="button" className="st-heart" aria-pressed={saved} disabled={busy} aria-label={(saved?'Remove from my list: ':'Save to my list: ')+name} onClick={onSave}><Heart size={20} aria-hidden fill={saved?'currentColor':'none'}/></button>
     </div>
-    {facts.length>0&&<dl className="st-facts">{facts.map(fact=><div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>}
+    {facts.length>0&&<dl className="st-inline-facts">{facts.map(fact=><div key={fact.label}><dt>{fact.label}</dt><dd>{fact.value}</dd></div>)}</dl>}
     {school.programs_total>1&&<button type="button" className="st-link st-tail" onClick={onOpen}>{plural(school.programs_total-1,'more course')} here</button>}
   </article>;
 }
