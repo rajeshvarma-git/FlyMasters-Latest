@@ -14,6 +14,7 @@
  * document treats overdue follow-ups and hot leads as things that must not be
  * missed; it just arrives without sound.
  */
+import { indiaClock } from "./indiaClock.mjs";
 import { pool } from "./db.mjs";
 
 export const inboxDefaults = {
@@ -75,7 +76,8 @@ export async function deliverySound(setting,userId,now=new Date(),db=pool) {
   const urgent = setting.priority === "urgent";
   let sound = setting.sound_enabled && setting.channels.includes("sound") ? setting.tone : "";
 
-  const nowMinutes = now.getHours() * 60 + now.getMinutes();
+  // Quiet hours and shifts are written in Indian time.
+  const { minutes: nowMinutes, weekday } = indiaClock(now);
   if (setting.quiet_start && setting.quiet_end && inWindow(nowMinutes, setting.quiet_start, setting.quiet_end)) {
     if (!urgent) return null;
     sound = "";
@@ -88,7 +90,6 @@ export async function deliverySound(setting,userId,now=new Date(),db=pool) {
       sound = "";
     }
     if (setting.respect_hours) {
-      const weekday = now.getDay() === 0 ? 7 : now.getDay();
       const onDay = (availability.work_days || []).includes(weekday);
       const onShift = inWindow(nowMinutes, availability.work_start, availability.work_end);
       const away = availability.status === "on_leave" || availability.status === "off_shift";

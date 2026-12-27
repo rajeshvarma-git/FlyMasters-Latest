@@ -120,6 +120,7 @@ export function planRows(p:Profile):Editor[]{
     {label:'Start',value:p.preferred_intake,kind:'intake',field:'preferred_intake'},
     {label:'Budget a year',value:p.study_budget,kind:'text',field:'study_budget',placeholder:'For example 25 lakh rupees'},
     {label:'English test',value:testText(english)||p.english,kind:'tests',tests:englishTests,help:'Leave this empty if you have not taken a test yet.'},
+    {label:'Note for counselor',value:p.student_notes,kind:'long',field:'student_notes',help:'Anything your counselor should know. Your counselor and your branch can read it.',placeholder:'For example I want a course with a paid internship'},
   ];
 }
 export function markRows(p:Profile):Editor[]{
@@ -179,6 +180,7 @@ function EditSheet({row,profile,saving,onClose,onSave}:{row:Editor;profile:Profi
     <form className="st-stack" onSubmit={submit}>
       {(row.kind==='text'||row.kind==='date')&&<input id={id} aria-label={row.label} type={row.kind==='date'?'date':'text'} max={row.kind==='date'?new Date().toISOString().slice(0,10):undefined}
         placeholder={row.placeholder} value={value} autoComplete="off" maxLength={300} onChange={event=>setValue(event.target.value)}/>}
+      {row.kind==='long'&&<textarea id={id} aria-label={row.label} rows={5} placeholder={row.placeholder} value={value} maxLength={1000} onChange={event=>setValue(event.target.value)}/>}
       {row.kind==='choice'&&<div className="st-choices">{[...new Set([value,...row.options!].filter(Boolean))].map(option=>
         <button key={option} type="button" className="st-choice" aria-pressed={value===option} onClick={()=>setValue(option)}>{option}</button>)}</div>}
       {row.kind==='countries'&&<>
