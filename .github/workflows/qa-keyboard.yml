@@ -1,0 +1,35 @@
+name: QA keyboard
+on: { push: { branches: [qa/keyboard-check] } }
+permissions: { contents: read }
+jobs:
+  kb:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix: { api: [34, 35, 36], app: [old, new] }
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }
+      - if: matrix.app == 'old'
+        run: git checkout origin/main -- android src
+      - uses: actions/setup-node@v4
+        with: { node-version: 20, cache: npm }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci
+      - run: npm run build:student
+        env: { VITE_API_BASE_URL: 'https://flymasters-latest-production.up.railway.app' }
+      - run: npx cap sync android && cd android && bash gradlew assembleDebug --no-daemon -q
+      - run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          npm i --no-save ws@8
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          script: node scripts/qa-keyboard.cjs "Android API ${{ matrix.api }} ${{ matrix.app }}"
