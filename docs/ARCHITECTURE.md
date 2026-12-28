@@ -1,6 +1,6 @@
 # Architecture
 
-One page. Updated 26 Dec 2026. A change to this design needs a decision row in the [tracker](delivery/MASTER-TRACKER.md) and Shiva's yes before anyone builds it.
+One page. Updated 29 Dec 2026 against `4458ecd` (#121). A change to this design needs a decision row in the [tracker](delivery/MASTER-TRACKER.md) and Shiva's yes before anyone builds it.
 
 ```mermaid
 flowchart TD
@@ -50,4 +50,4 @@ flowchart TD
 | Each portal has its own copy of the API client, store and bell | One shared portal kit | Step 11 |
 | Uploaded files are stored in the database | Object storage | After launch |
 
-Details: [roles and flows](ROLES-AND-FLOWS.md), [engineering notes](delivery/engineering.md), [monitoring](delivery/observability.md), [recovery](delivery/backup-recovery.md), [access by route](access-03a-matrix.md).
+Details: [how the business works, step by step](delivery/client-guide.md), [engineering notes](delivery/engineering.md), [monitoring](delivery/observability.md), [recovery](delivery/backup-recovery.md), [access by route](access-03a-matrix.md).

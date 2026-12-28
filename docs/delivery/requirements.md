@@ -2,7 +2,7 @@
 
 25 Dec · [Step 2 local checks](evidence.md#step-2-sign-in-and-sign-up) · Verify staff reload, converted student verification and one case per enquiry. Live delivery and device QA pending.
 
-23 Dec 2026 · BUG-09 supersedes automatic caller-branch placement on conversion. Signup accepts an optional active branch. Unique home city, staff membership and partner attribution determine placement for their respective paths. Unconfirmed defaults enter To route. See [workflow](client-guide.md#branch-routing--23-dec-2026--development).
+23 Dec 2026 · BUG-09 supersedes automatic caller-branch placement on conversion. Signup accepts an optional active branch. Unique home city, staff membership and partner attribution determine placement for their respective paths. Unconfirmed defaults enter To route. See [workflow](../archive/2026-12-delivery/client-guide-to-2026-12-26.md#branch-routing--23-dec-2026--development).
 
 **Admin rollout · LAUNCH-A.** Admin access defaults to assigned branches. Super Admin stays global. Before deploying to an environment with global Admin access, set `ADMIN_ALL_BRANCHES=true` on the application service to preserve that access temporarily. Leave it off in already scoped environments. In Super Admin → Users → Admin branch coverage, review every account, assign explicit memberships and confirm zero missing with the owner. After approval remove the override, restart and verify both branches. An unassigned scoped Admin can lose access. The former enforcement setting has no effect.
 
@@ -124,7 +124,7 @@ These decisions supersede earlier assumptions. Recording a decision does not cer
 
 ## Other original requirements to retain outside the immediate sequence
 
-The [testing sheet](https://docs.google.com/spreadsheets/d/1BhaAEDH-t4nJx6b09JemafGDmapjfKC7WCgTcK1c1P4/edit?usp=drivesdk), [initial architecture comparison](https://docs.google.com/spreadsheets/d/1iA1e-Y8dRC9vIfu3K0J7_h-s69onyoZJge7A3j-Fik4/edit?usp=drivesdk) and [earlier requirements](../handover/02_REQUIREMENTS_AND_GAPS.md) record additional items. These are review questions, not a claim that each reported defect still reproduces.
+The [testing sheet](https://docs.google.com/spreadsheets/d/1BhaAEDH-t4nJx6b09JemafGDmapjfKC7WCgTcK1c1P4/edit?usp=drivesdk), [initial architecture comparison](https://docs.google.com/spreadsheets/d/1iA1e-Y8dRC9vIfu3K0J7_h-s69onyoZJge7A3j-Fik4/edit?usp=drivesdk) and [earlier requirements](../archive/2026-12-handover/02_REQUIREMENTS_AND_GAPS.md) record additional items. These are review questions, not a claim that each reported defect still reproduces.
 
 - **Manager operations.** Check account creation feedback, duplicate navigation, assignment labels, post-conversion actions, batch lead import permissions, recent activity versus actual work, and the reminder schedule.
 - **Student and staff views.** Compare country recommendations, document previews and accepted versus rejected files, counselor identity on applications, separate navigation scrolling, mobile chat layout and accidental conversation mixing.

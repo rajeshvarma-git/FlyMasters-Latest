@@ -75,7 +75,7 @@ flowchart TB
  linkStyle default stroke:#2563eb,stroke-width:2px
 ```
 
-Five frontend folders serve several roles. [Portal selection](../../src/App.tsx) and [server startup](../../server/index.mjs) connect the screens to a shared Express server. Check mount order before editing similarly named WhatsApp handlers. The route inventory in the [11 December handover](../handover/00_START_HERE.md) is historical. Do not apply its old patch over later commits.
+Five frontend folders serve several roles. [Portal selection](../../src/App.tsx) and [server startup](../../server/index.mjs) connect the screens to a shared Express server. Check mount order before editing similarly named WhatsApp handlers. The route inventory in the [11 December handover](../archive/2026-12-handover/00_START_HERE.md) is historical. Do not apply its old patch over later commits.
 
 ## Screen, write and receiving portal
 

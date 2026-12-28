@@ -67,7 +67,7 @@ The student journey is the active scope. Complete the existing journey and its s
 |---|---|
 | Client or trainer | [Admin menu, document workflows, permissions and status tracker](admin-features-guide.md) · [Role-by-role walkthrough](client-guide.md) |
 | Project lead | [28 tasks, 14 scenarios and decisions](requirements.md) · [Cross-portal checklist](cross-portal-checklist.md) |
-| Engineer or new AI session | [Architecture, contracts and handoff](engineering.md) · [Student baseline](../student-architecture-baseline.md) · [Student progress](../student-progress.md) |
+| Engineer or new AI session | [Architecture, contracts and handoff](engineering.md) · [Student baseline](../archive/2026-12-delivery/student-architecture-baseline.md) · [Student progress](../student-progress.md) |
 | Reviewer | [Dated evidence and approvals](evidence.md) · [Commit and PR index](history.md) · [Live branch comparison](https://github.com/rajeshvarma-git/FlyMasters-Latest/compare/main...fix/student-atomic-intake) |
 
 ## Where development stands
@@ -120,7 +120,7 @@ Run one direct and one referred signup on the same approved test revision. Use a
 
 ### Cross-portal work already developed
 
-- Case assignment, conversion and branch isolation share one operational journey. The four branch controls are supporting work, tracked in [the branch guide](client-guide.md#4-choosing-the-right-branch-action).
+- Case assignment, conversion and branch isolation share one operational journey. The four branch controls are supporting work, tracked in [the branch guide](../archive/2026-12-delivery/client-guide-to-2026-12-26.md#4-choosing-the-right-branch-action).
 - Membership editing, masked search, single-case access, approved transfer and temporary cover have isolated checks. Include their visible acceptance in the existing T07 and T11 work. No new enhancement phase is scheduled.
 - The role document also describes HR, finance, partner, Associate and reporting needs. See [remaining scope](requirements.md#other-original-requirements-to-retain-outside-the-immediate-sequence) before promising completion of those modules.
 

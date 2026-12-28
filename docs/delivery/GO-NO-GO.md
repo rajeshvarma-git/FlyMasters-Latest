@@ -1,3 +1,5 @@
+> Written on 23 Dec for version `fcbfbcd`. The checks still apply. The current version, app build and open problems are in the [tracker](MASTER-TRACKER.md) and [issues](ISSUES.md).
+
 # FlyMasters launch decision
 
 23 Dec 2026 · Web and signed Android APK · Production baseline fcbfbcd · **HOLD**

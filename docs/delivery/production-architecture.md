@@ -1,3 +1,5 @@
+> This is the target, not what runs today. Backups and the off-site copy are not set up yet. What runs today: [architecture](../ARCHITECTURE.md).
+
 # Release 1 production architecture
 
 Target configuration, pending owner setup and verification. One API instance. PostgreSQL owns sessions, workflow state, catalogue, audit history and base64 documents. Future rate limits use Postgres.
