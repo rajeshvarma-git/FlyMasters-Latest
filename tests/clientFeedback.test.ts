@@ -2,6 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { mastersFirst, popularFirst } from "../src/portals/student/redesign/courses.mjs";
+import { catalogueAnswer } from "../server/lib/catalog/advisor.mjs";
 import { showFor } from "../src/portals/student/hooks/use-toast";
 import { oneProfile } from "../server/lib/oneProfile.mjs";
 const read = (path: string) => readFileSync(new URL("../" + path, import.meta.url), "utf8");
@@ -33,4 +34,15 @@ test("two profiles of one person become one, and the student's own answers win",
 test("the phone app makes room for the keyboard on every Android version", () => {
   assert.match(read("android/app/src/main/AndroidManifest.xml"), /windowSoftInputMode="adjustResize"/);
   assert.match(read("android/app/src/main/java/com/flymasters/app/MainActivity.java"), /makeRoomForKeyboard\(\);[\s\S]*Type\.ime\(\)/);
+});
+
+test("the advisor asks for what is missing and never searches for Not sure", async () => {
+  const asked: unknown[] = [];
+  const reads = { searchUniversityPrograms: async (q: unknown) => { asked.push(q); return { rows: [] }; } };
+  const none = await catalogueAnswer({ target_degree: "Not sure", course_preferences: "Not sure", interested_countries: [] }, reads, "Suggest universities for me");
+  assert.match(none.reply, /I need a country, a degree and a subject/);
+  assert.doesNotMatch(none.reply, /not sure/i);
+  const one = await catalogueAnswer({ target_degree: "Masters", course_preferences: "Computer Science", interested_countries: ["Not sure"] }, reads, "Suggest universities for me");
+  assert.match(one.reply, /I need a country\. /);
+  assert.equal(asked.length, 0);
 });

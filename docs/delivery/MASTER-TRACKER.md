@@ -15,8 +15,8 @@
 
 | Item | State |
 |---|---|
-| Live version | `4458ecd` (#121), 27 Dec |
-| Launch | **On hold.** Sign-up fault BUG-166 is open, and the client has [10 questions](client-guide.md#open-questions) to answer |
+| Live version | `cb28dba` (#122), 29 Dec |
+| Launch | **On hold.** The client has [10 questions](client-guide.md#open-questions) to answer |
 | Backup | **None verified.** Railway shows no backups on the current plan (BUG-145) |
 | Database | 3.8 GB of 4.7 GB, 76% |
 | Gate | Code checks run every test on each pull request. `main` accepts only a pull request with green checks |
@@ -41,7 +41,7 @@
 
 ## 3. Pull requests
 
-The pull request that carries this page: #122, documents only.
+The pull request that carries this page: #123, client feedback.
 
 Merged since 23 Dec:
 
@@ -91,7 +91,8 @@ Merged since 23 Dec:
 | #119 | a7a9e85 | Document for all my students, city not asked twice, name in approvals |
 | #120 | eae0e3d | Logo opening in the phone app, first-time guide. App version 1.0.3 |
 | #121 | 4458ecd | Note for counselor, plain words in the Timeline and Activity log, quiet hours in Indian time |
-| #122 | See GitHub | One clear client guide, old architecture pages in the archive, problems of 27 Dec listed |
+| #122 | cb28dba | One clear client guide, old architecture pages in the archive, problems of 27 Dec listed |
+| #123 | See GitHub | Client feedback: sign-up, keyboard, marks, messages, undecided students, search. App version 1.0.4 |
 
 Earlier work: [tracker to 25 Dec](../archive/2026-12-delivery/master-tracker-to-2026-12-25.md) and [history](history.md).
 
