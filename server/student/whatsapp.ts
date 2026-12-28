@@ -1,3 +1,4 @@
+import { oneProfile } from "../lib/oneProfile.mjs";
 import {whatsappFailure} from "../lib/whatsappUtil.mjs";
 import {fail as failRequest} from "../lib/operations.mjs";
 import {clientMessage,UserFacingError} from "../lib/UserFacingError.mjs";
@@ -613,6 +614,7 @@ async function markVerified(client: PoolClient, user: PublicUser, phone: string,
     if (city) await client.query(`UPDATE app_records SET data=data||jsonb_build_object('home_city',$2::text) WHERE id=$1 AND table_name='student_leads'
       AND coalesce(data->>'home_city','')='' AND NOT (coalesce(data->>'branch_source','')='default' AND coalesce(data->>'branch_confirmed_at','')='')`,[pending,city]);
     await linkCaseWork(client,pending,previous,user.id);
+    await oneProfile(client,user.id);
     await client.query("UPDATE auth_users SET user_metadata=user_metadata-'pending_case'-'pending_mobile'-'pending_referral'-'pending_city' WHERE id=$1",[user.id]);
   }
   const { rows } = await client.query(

@@ -7,7 +7,7 @@ const order=['home_city','country','target_degree','budget','field','intake','qu
 const questions: Record<string,Question> = {
   home_city:{title:'Where do you live?',help:'Your city. We use it to find your nearest branch.',kind:'text',placeholder:'For example Vizag'},
   country:{title:'Where would you like to study?',help:'Choose all that you would consider.',kind:'many',choices:['USA','UK','Canada','Australia','Germany','Ireland']},
-  target_degree:{title:'What do you want to study next?',kind:'choice',choices:['Bachelors','Masters','PhD','Diploma','Not sure']},
+  target_degree:{title:'What do you want to study next?',kind:'choice',choices:['Masters','Bachelors','PhD','Diploma','Not sure']},
   budget:{title:'What is your budget a year?',help:'Include fees and living costs, with the currency.',kind:'text',placeholder:'For example 25 lakh rupees',choices:['Need guidance']},
   field:{title:'Which subject interests you?',kind:'text',placeholder:'For example Computer Science',choices:['Computer Science','Data Science','Business','Mechanical Engineering','Not sure']},
   intake:{title:'When do you want to start?',help:'Write a month and a year.',kind:'text',placeholder:'For example September 2027',choices:['Not decided']},

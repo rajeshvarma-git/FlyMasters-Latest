@@ -41,3 +41,11 @@ export function meetsEnglish(required,tests,answer=''){
   if(!(need>0&&need<=9&&mine>0&&mine<=9))return null;
   return mine>=need?{meets:true,text:'Your IELTS '+mine+' meets the requirement'}:{meets:false,text:'This course asks for IELTS '+need+'. Yours is '+mine+'.'};
 }
+
+const popular=['USA','UK','Canada','Australia'];
+const countryKey=name=>({'united states':'USA','united states of america':'USA','us':'USA','united kingdom':'UK','great britain':'UK'})[tidy(name).toLowerCase()]||tidy(name);
+const first=(list,rank)=>list.map((item,at)=>({item,at,rank:rank(item)})).sort((a,b)=>a.rank-b.rank||a.at-b.at).map(row=>row.item);
+/** USA, UK, Canada and Australia first, because most students look for them. The others keep their order. */
+export const popularFirst=(list,name=item=>item)=>first(list,item=>{const at=popular.indexOf(countryKey(name(item)));return at<0?popular.length:at;});
+/** Masters first. The other levels keep their order. */
+export const mastersFirst=list=>first(list,item=>/^(master|postgrad)/i.test(tidy(item))?0:1);
