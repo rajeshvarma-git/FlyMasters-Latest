@@ -14,11 +14,15 @@ flowchart LR
 Every person becomes one record, however they reach us.
 
 ```mermaid
-flowchart LR
-  A0["<b>Person</b><br/>Contacts us: website form, sign-up, partner link or a walk-in"] --> A1
-  A1["<b>System</b><br/>Checks the phone and email"] --> A2
-  A2["<b>System</b><br/>Saves one lead with its source"] --> A3
-  A3["<b>System</b><br/>Sends it to a branch"]
+flowchart TD
+  A(["Person contacts us"]) --> B{{"Phone or email already known?"}}:::ask
+  B -->|No| C["New lead with its source"]
+  B -->|Yes, one person| D["Add the message to the same record"]
+  B -->|Yes, two different people| E["Staff check and choose"]
+  E --> D
+  D --> F["Owner is told"]
+  C --> G(["Go to Branch"])
+  classDef ask fill:#fff1e8,stroke:#c2410c,color:#0f1b2d
 ```
 
 | When | What happens |
@@ -33,11 +37,19 @@ flowchart LR
 Every student belongs to one branch.
 
 ```mermaid
-flowchart LR
-  A0["<b>Student</b><br/>Picks the nearest branch, or skips"] --> A1
-  A1["<b>System</b><br/>If skipped, uses the branch in their home city"] --> A2
-  A2["<b>System</b><br/>If no single match, uses Head Office"] --> A3
-  A3["<b>Admin</b><br/>Keeps it in Head Office or moves it"]
+flowchart TD
+  A(["New lead or student"]) --> B{{"Where did they come from?"}}:::ask
+  B -->|Partner| C["Partner's branch"]
+  B -->|Added by staff| D["Staff member's branch"]
+  B -->|Signed up alone| E{{"Picked a branch?"}}:::ask
+  E -->|Yes| F["That branch"]
+  E -->|No| G{{"Exactly one branch in the home city?"}}:::ask
+  G -->|Yes| H["That city's branch"]
+  G -->|No| I["Head Office"]
+  I --> J{{"Admin: keep or move?"}}:::ask
+  J -->|Keep| K(["Branch confirmed"])
+  J -->|Move, with a reason| K
+  classDef ask fill:#fff1e8,stroke:#c2410c,color:#0f1b2d
 ```
 
 | When | What happens |
@@ -56,11 +68,18 @@ Still open: [Question 1](#open-questions).
 One caller owns each lead and records every call.
 
 ```mermaid
-flowchart LR
-  A0["<b>Admin or Branch Head</b><br/>Gives the lead to a telecaller or a counselor"] --> A1
-  A1["<b>Caller</b><br/>Calls the person"] --> A2
-  A2["<b>Caller</b><br/>Records the result and a note"] --> A3
-  A3["<b>Caller</b><br/>Sets the next call date"]
+flowchart TD
+  A(["Lead has a branch"]) --> B["Admin or Branch Head gives it to a caller"]
+  B --> C{{"Called within 2 hours?"}}:::ask
+  C -->|No| D["Caller gets a reminder"]
+  D --> E["Caller calls"]
+  C -->|Yes| E
+  E --> F{{"Result?"}}:::ask
+  F -->|No answer, busy or callback| G["Set the next call date"]
+  G --> E
+  F -->|Wrong number or not interested| H["Save the reason. Question 2"]
+  F -->|Interested| I(["Go to Lead becomes a student"])
+  classDef ask fill:#fff1e8,stroke:#c2410c,color:#0f1b2d
 ```
 
 | When | What happens |
@@ -79,11 +98,18 @@ Still open: [Question 2](#open-questions).
 The caller converts the lead. A counselor takes over.
 
 ```mermaid
-flowchart LR
-  A0["<b>Caller</b><br/>Fills in the needed details"] --> A1
-  A1["<b>Caller</b><br/>Converts the lead"] --> A2
-  A2["<b>Admin or Branch Head</b><br/>Assigns one counselor"] --> A3
-  A3["<b>Counselor</b><br/>Starts work with the student"]
+flowchart TD
+  A(["Interested lead"]) --> B{{"Phone, country, subject and next degree filled in?"}}:::ask
+  B -->|No| C["Show what is missing"]
+  C --> B
+  B -->|Yes| D{{"Still with this caller?"}}:::ask
+  D -->|No| E["Refused. Shows the new owner"]
+  D -->|Yes| F["Lead becomes a student"]
+  F --> G{{"Counselor already chosen, in this branch?"}}:::ask
+  G -->|Yes| H(["Counselor starts"])
+  G -->|No| I["Admin or Branch Head assigns one"]
+  I --> H
+  classDef ask fill:#fff1e8,stroke:#c2410c,color:#0f1b2d
 ```
 
 | When | What happens |
@@ -100,11 +126,23 @@ flowchart LR
 A student signs up once and joins their old record.
 
 ```mermaid
-flowchart LR
-  A0["<b>Student</b><br/>Gives name, phone, email and password"] --> A1
-  A1["<b>Student</b><br/>Enters the WhatsApp code"] --> A2
-  A2["<b>Student</b><br/>Answers a few study questions"] --> A3
-  A3["<b>Student</b><br/>Checks the answers and opens Home"]
+flowchart TD
+  A(["Student signs up"]) --> B{{"Phone already has an account?"}}:::ask
+  B -->|Yes| C(["Sign in"])
+  B -->|No| D["WhatsApp code sent"]
+  D --> E{{"Right code within 5 minutes?"}}:::ask
+  E -->|No| F["Try again or ask for a new code"]
+  F --> E
+  E -->|Yes| G{{"Staff already have this person?"}}:::ask
+  G -->|Yes| H["Join the old record. Same counselor and history"]
+  G -->|No| I["New record"]
+  H --> J["Answer the study questions"]
+  I --> J
+  J --> K{{"Answers right?"}}:::ask
+  K -->|No| L["Change an answer"]
+  L --> K
+  K -->|Yes| M(["Home opens"])
+  classDef ask fill:#fff1e8,stroke:#c2410c,color:#0f1b2d
 ```
 
 | When | What happens |
@@ -123,11 +161,15 @@ Still open: [Question 3](#open-questions), [Question 4](#open-questions).
 The student chooses. The counselor advises.
 
 ```mermaid
-flowchart LR
-  A0["<b>Student</b><br/>Searches, or asks the AI advisor"] --> A1
-  A1["<b>Student</b><br/>Saves courses and puts them in order"] --> A2
-  A2["<b>Counselor</b><br/>Suggests a course"] --> A3
-  A3["<b>Student</b><br/>Says yes or no"]
+flowchart TD
+  A(["Student looks for a course"]) --> B["Search or ask the AI advisor"]
+  B --> C["Save to My list and put in order"]
+  C --> D["Counselor suggests a course"]
+  D --> E{{"Student says yes?"}}:::ask
+  E -->|No| F["No application for this course"]
+  F --> D
+  E -->|Yes| G(["Counselor can start the application"])
+  classDef ask fill:#fff1e8,stroke:#c2410c,color:#0f1b2d
 ```
 
 | When | What happens |
@@ -145,11 +187,22 @@ Still open: [Question 5](#open-questions).
 The counselor checks every file before it counts.
 
 ```mermaid
-flowchart LR
-  A0["<b>Super Admin</b><br/>Publishes the list for a country and degree"] --> A1
-  A1["<b>Counselor</b><br/>Turns it on for the student and allows uploads"] --> A2
-  A2["<b>Student</b><br/>Uploads the files"] --> A3
-  A3["<b>Counselor</b><br/>Approves, or sends back with a reason"]
+flowchart TD
+  A(["Student has a counselor"]) --> B["Counselor turns on the country list"]
+  B --> C{{"Uploads allowed?"}}:::ask
+  C -->|No| D["Student sees the list but it is locked. Question 6"]
+  D --> C
+  C -->|Yes| E["Student uploads a file"]
+  E --> F{{"Right type and size?"}}:::ask
+  F -->|No| G["Shows the problem"]
+  G --> E
+  F -->|Yes| H{{"Counselor approves?"}}:::ask
+  H -->|No| I["Sent back with a reason"]
+  I --> E
+  H -->|Yes| J{{"All required documents approved?"}}:::ask
+  J -->|No| E
+  J -->|Yes| K(["Ready to send"])
+  classDef ask fill:#fff1e8,stroke:#c2410c,color:#0f1b2d
 ```
 
 | When | What happens |
@@ -169,11 +222,22 @@ Still open: [Question 6](#open-questions), [Question 7](#open-questions).
 Nothing goes to a university until the documents are ready.
 
 ```mermaid
-flowchart LR
-  A0["<b>Counselor</b><br/>Starts the application after the student’s yes"] --> A1
-  A1["<b>Counselor</b><br/>Sends it when all required documents are approved"] --> A2
-  A2["<b>Counselor</b><br/>Records the university’s decision"] --> A3
-  A3["<b>Student</b><br/>Accepts or declines the offer"]
+flowchart TD
+  A(["Student said yes to a course"]) --> B["Counselor starts the application"]
+  B --> C{{"All required documents approved?"}}:::ask
+  C -->|No| D["Sending is blocked. Missing items shown"]
+  D --> C
+  C -->|Yes| E["Sent to the university and recorded"]
+  E --> F{{"University's decision?"}}:::ask
+  F -->|Waitlist| G["Wait"]
+  G --> F
+  F -->|Not successful| H(["Closed"])
+  F -->|Offer| I{{"Student accepts?"}}:::ask
+  I -->|No| J["Counselor tells the university"]
+  J --> H
+  I -->|Yes| K["Counselor tells the university and records it"]
+  K --> L(["Offer accepted. This release ends here"])
+  classDef ask fill:#fff1e8,stroke:#c2410c,color:#0f1b2d
 ```
 
 | When | What happens |
