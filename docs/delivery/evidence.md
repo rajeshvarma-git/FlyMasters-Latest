@@ -310,7 +310,7 @@ Local handler timings in milliseconds, first call then three repeats on small sy
 | [Beginner architecture and feature flow](https://docs.google.com/spreadsheets/d/1iA1e-Y8dRC9vIfu3K0J7_h-s69onyoZJge7A3j-Fik4/edit?usp=drivesdk) | Early gap analysis. Ratings predate the integrated platform |
 | [Testing sheet](https://docs.google.com/spreadsheets/d/1BhaAEDH-t4nJx6b09JemafGDmapjfKC7WCgTcK1c1P4/edit?usp=drivesdk) | Client feedback and reported defects. Reproduce on a named revision before classifying a fix |
 | [Student Architecture Control](https://docs.google.com/spreadsheets/d/1-BvvoYzjuIEPLEvDa83ZH89h2ciw0mHA/edit?usp=drivesdk&ouid=110006050793238486613&rtpof=true&sd=true) | 11 December baseline, 28 scope items, 14 acceptance scenarios and change control |
-| [Repository handover](../handover/00_START_HERE.md) and [student baseline](../student-architecture-baseline.md) | Preserved historical contracts. Later decision entries qualify older open gaps |
+| [Repository handover](../archive/2026-12-handover/00_START_HERE.md) and [student baseline](../archive/2026-12-delivery/student-architecture-baseline.md) | Preserved historical contracts. Later decision entries qualify older open gaps |
 | [Student progress](../student-progress.md), [cross-portal checklist](cross-portal-checklist.md) and 17 December Login Journey QA | Local evidence and browser observations summarized below. Raw login records and credentials stay outside Git |
 
 Connected originals retain their own access permissions. The [history index](history.md) covers every commit reachable from the recorded integrated development revision. It excludes unreachable, deleted, unmerged and earlier independent repository history. PR numbers are taken from explicit titles. Review comments, CI results and uncommitted work require separate evidence.
@@ -472,7 +472,7 @@ The supplied production report recorded healthy service and 12/12 migrations. Re
 
 ## Dashboard read safety
 
-18 December 2026 IST · Development `fix/student-atomic-intake` · S10, S21, S22, S24 · T10, T11, T13 · [Client flow](client-guide.md#5-conversation-follow-up-and-escalation) · [Engineering contract](engineering.md#counselor-identity-and-passive-refresh--18-december-2026)
+18 December 2026 IST · Development `fix/student-atomic-intake` · S10, S21, S22, S24 · T10, T11, T13 · [Client flow](../archive/2026-12-delivery/client-guide-to-2026-12-26.md#5-conversation-follow-up-and-escalation) · [Engineering contract](engineering.md#counselor-identity-and-passive-refresh--18-december-2026)
 
 Implementation [1dd5204](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/1dd5204) started from clean 6d12e7a, compared with main ee34431. The changes remove dashboard-triggered profile publishing, account and lead creation, shortlist repair, chat alert replay and caller thread synchronization. Explicit edits use the authenticated counselor. The former shared chat identity cannot supply a personal alert. Chat grouping serializes concurrent messages for the same recipient and conversation.
 

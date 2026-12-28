@@ -1,3 +1,5 @@
+> Kept for history. Not current. Use the [client guide](../../delivery/client-guide.md) and the [architecture](../../ARCHITECTURE.md).
+
 # Student architecture baseline v1.0
 
 Agreed scope: student acquisition through applications and documents, including scoped staff handoff.

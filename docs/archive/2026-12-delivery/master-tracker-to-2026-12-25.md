@@ -263,7 +263,7 @@ flowchart TD
 | Client guide / admin guide | [client-guide.md](../../delivery/client-guide.md), [admin-features-guide.md](../../delivery/admin-features-guide.md) |
 | Ops | [production-architecture.md](../../delivery/production-architecture.md), [observability.md](../../delivery/observability.md), [operations-runbook.md](../../delivery/operations-runbook.md), [backup-recovery.md](../../delivery/backup-recovery.md), [environments.md](../../delivery/environments.md) |
 | Student redesign mockups | `docs/design/student-redesign/` (Lane B adds) |
-| Roles and flows | [../ROLES-AND-FLOWS.md](../../ROLES-AND-FLOWS.md) |
+| Roles and flows | [../ROLES-AND-FLOWS.md](roles-and-flows-2026-11-29.md) |
 
 ## REDESIGN-2 implementation notes
 

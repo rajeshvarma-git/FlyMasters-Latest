@@ -1,3 +1,5 @@
+> Kept for history. Not current. Use the [client guide](../../delivery/client-guide.md) and the [architecture](../../ARCHITECTURE.md).
+
 # Roles and flows — who does what
 
 One login has one role. The role decides which portal opens. Updated 29 Nov 2026.

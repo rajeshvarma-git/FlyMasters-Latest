@@ -78,7 +78,7 @@ The role shown for a menu item describes the Admin portal. Other portals may off
 **In use · [CRM §2.6](#crm-26)** · Super Admin, Admin and Branch Head can browse. Super Admin maintains the catalogue. Admin and Super Admin can edit university information pages.
 
 1. Search by country and university. Check the course, intake and cost against the client sheet.
-2. On development, Super Admin opens Catalogue imports. [Confirm the mapping and reconcile the preview](client-guide.md#catalogue-imports) for each file. Leave retirement off for partial country files.
+2. On development, Super Admin opens Catalogue imports. [Confirm the mapping and reconcile the preview](../archive/2026-12-delivery/client-guide-to-2026-12-26.md#catalogue-imports) for each file. Leave retirement off for partial country files.
 3. Review the university information page and publish verified details. Check the student view.
 
 **Client input** — Course and university sheet, fees, entry requirements, sources and an owner for corrections.
@@ -274,11 +274,11 @@ Sound, visual alerts and notification settings. See [staff reminders and launch 
 
 ### CRM 2.6.2
 
-Country checklists, status wording and progress. See [the student document workflow](client-guide.md#3a-stage-10--who-unlocks-documents).
+Country checklists, status wording and progress. See [the student document workflow](../archive/2026-12-delivery/client-guide-to-2026-12-26.md#3a-stage-10--who-unlocks-documents).
 
 ### CRM 2.7
 
-Communication, templates, chat oversight and automation. See [conversation and escalation](client-guide.md#5-conversation-follow-up-and-escalation).
+Communication, templates, chat oversight and automation. See [conversation and escalation](../archive/2026-12-delivery/client-guide-to-2026-12-26.md#5-conversation-follow-up-and-escalation).
 
 ## Differences at the original bc4c1cc review
 

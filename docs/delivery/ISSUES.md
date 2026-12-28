@@ -1,21 +1,21 @@
 # Issues
 
-Every known issue, once. Updated 27 Dec 2026 against main `eae0e3d` (#120).
+Every known issue, once. Updated 29 Dec 2026 against main `4458ecd` (#121).
 
 Only the Lead (Claude) edits this file. Everyone else reports an issue in chat or in the pull request. Access and security issues are described in general words here, because this repository is public.
 
 | Status | Meaning | All | Blocker or High |
 |---|---|---|---|
-| Open | Not started, or not finished | 3 | 2 |
-| Recheck | May have changed. Check again | 0 | 0 |
+| Open | Not started, or not finished | 9 | 4 |
+| Recheck | May have changed. Check again | 2 | 2 |
 | In review | Built and in an open pull request | 0 | 0 |
-| Waiting | Needs something from a person | 7 | 3 |
+| Waiting | Needs something from a person | 8 | 3 |
 | Decision | Needs an answer | 0 | 0 |
 | On hold | Part of the student UI work | 0 | 0 |
 | Fixed, on live | Merged and tested automatically. Not checked by hand on live | 109 | 29 |
 | Fixed, checked on live | Merged and seen working | 46 | 21 |
 | After launch | Planned for later | 0 | 0 |
-| **Total** | | **165** | **55** |
+| **Total** | | **174** | **59** |
 
 ## Step 0 · Monitoring and safety
 
@@ -236,3 +236,19 @@ Only the Lead (Claude) edits this file. Everyone else reports an issue in chat o
 | BUG-131 | Medium | Fixed, on live | No "Ask advisor" button on every page | Chat is in the menu on every page since #97 |
 | BUG-133 | Medium | Fixed, on live | Play Store reviewer preview stops at sign-in | #108. Sign-in and all pages work with fictional data. Courses opens the real public list |
 | BUG-132 | Low | Fixed, on live | Preference chips fill the top of Home | #97. Home no longer has them |
+
+## Client feedback and staff testing · 27 December
+
+Reported, not yet repeated by the Lead unless the note says so.
+
+| Issue | Severity | Status | What happens | Note |
+|---|---|---|---|---|
+| BUG-166 | Blocker | Open | A converted student cannot finish sign-up. The study-year question does not accept 2025 or "Not sure" | Fix first |
+| BUG-167 | High | Open | On a Redmi Note 13 the keyboard hides what the student types | Needs that phone, or one like it |
+| BUG-168 | Medium | Open | Marks cannot be saved while no country is chosen | Seen in the code |
+| BUG-169 | Medium | Open | The "Saved" message stays until it is closed by hand, also in My list | |
+| BUG-170 | Medium | Open | The advisor treats "Not sure" as a country | Seen in a screenshot |
+| BUG-171 | High | Recheck | Document counts differ between screens | |
+| BUG-172 | High | Recheck | Older chat messages differ between screens | |
+| BUG-173 | Medium | Waiting | The same course can be suggested more than once | Client question 5 |
+| BUG-174 | Low | Open | Asked for: popular countries and Masters first, and a Search button beside Reset | |

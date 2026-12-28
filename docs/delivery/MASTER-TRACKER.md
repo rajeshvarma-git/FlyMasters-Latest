@@ -1,11 +1,12 @@
 # Master tracker
 
-**Start here.** Updated 26 Dec 2026. One page for status, plan, pull requests and decisions. Only the Lead (Claude) edits it.
+**Start here.** Updated 29 Dec 2026. One page for status, plan, pull requests and decisions. Only the Lead (Claude) edits it.
 
 | Need | The one place |
 |---|---|
 | Status, plan, decisions | This page |
 | Every issue | [ISSUES.md](ISSUES.md) |
+| How the business works, for the client | [client-guide.md](client-guide.md) |
 | Every test run | [TEST-LOG.md](TEST-LOG.md) |
 | How the system is built, and its rules | [ARCHITECTURE.md](../ARCHITECTURE.md) |
 | Details of one change | Its pull request |
@@ -14,8 +15,8 @@
 
 | Item | State |
 |---|---|
-| Live version | `eae0e3d` (#120), checked 26 Dec |
-| Launch | **On hold.** No date, the client is not available |
+| Live version | `4458ecd` (#121), 27 Dec |
+| Launch | **On hold.** Sign-up fault BUG-166 is open, and the client has [10 questions](client-guide.md#open-questions) to answer |
 | Backup | **None verified.** Railway shows no backups on the current plan (BUG-145) |
 | Database | 3.8 GB of 4.7 GB, 76% |
 | Gate | Code checks run every test on each pull request. `main` accepts only a pull request with green checks |
@@ -40,7 +41,7 @@
 
 ## 3. Pull requests
 
-The pull request that carries this page: round 3 (counselor card order, documents for all my students, home city, approvals name).
+The pull request that carries this page: #122, documents only.
 
 Merged since 23 Dec:
 
@@ -89,7 +90,8 @@ Merged since 23 Dec:
 | #118 | 27b6742 | One phone number, +91 95021 27788 |
 | #119 | a7a9e85 | Document for all my students, city not asked twice, name in approvals |
 | #120 | eae0e3d | Logo opening in the phone app, first-time guide. App version 1.0.3 |
-| #121 | See GitHub | Note for counselor, plain words in the Timeline and Activity log, quiet hours in Indian time |
+| #121 | 4458ecd | Note for counselor, plain words in the Timeline and Activity log, quiet hours in Indian time |
+| #122 | See GitHub | One clear client guide, old architecture pages in the archive, problems of 27 Dec listed |
 
 Earlier work: [tracker to 25 Dec](../archive/2026-12-delivery/master-tracker-to-2026-12-25.md) and [history](history.md).
 
