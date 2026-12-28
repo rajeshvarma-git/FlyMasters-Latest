@@ -2,27 +2,61 @@
 
 For the client. Checked against the live version `4458ecd` (#121) on 29 Dec 2026.
 
-One student’s way from the first enquiry to the offer, in 8 steps. Then the rules that apply all the time. The [open questions](#open-questions) are at the end.
+One student’s way from the first enquiry to the offer, in 8 steps. Then the rules that apply all the time. There are 13 flowcharts. Every box has a number, so you can say “look at 7.6”. The [open questions](#open-questions) are at the end.
 
 ```mermaid
 flowchart LR
   S1["1. Enquiry"] --> S2["2. Branch"] --> S3["3. Calls"] --> S4["4. Lead becomes a student"] --> S5["5. Student sign-up"] --> S6["6. Courses and My list"] --> S7["7. Documents"] --> S8["8. Application and offer"]
 ```
 
+**Colours in the flowcharts:** blue is the student or visitor, green is staff, grey is the app by itself, yellow is a decision, dark is the end or the next step. A dotted line is an exception.
+
+| No. | Flowchart |
+|---|---|
+| 1 | [From enquiry to one record](#flowchart-1-from-enquiry-to-one-record) |
+| 2 | [Which branch gets the student](#flowchart-2-which-branch-gets-the-student) |
+| 3 | [From lead to interested](#flowchart-3-from-lead-to-interested) |
+| 4 | [From lead to student with a counselor](#flowchart-4-from-lead-to-student-with-a-counselor) |
+| 5 | [From sign-up to Home](#flowchart-5-from-sign-up-to-home) |
+| 6 | [From search to the student's yes](#flowchart-6-from-search-to-the-students-yes) |
+| 7 | [From the list to approved files](#flowchart-7-from-the-list-to-approved-files) |
+| 8 | [From the student's yes to the offer](#flowchart-8-from-the-students-yes-to-the-offer) |
+| 9 | [Moving to another branch](#flowchart-9-moving-to-another-branch) |
+| 10 | [Leave cover and one-case view](#flowchart-10-leave-cover-and-one-case-view) |
+| 11 | [Chat and help](#flowchart-11-chat-and-help) |
+| 12 | [Deleting an account](#flowchart-12-deleting-an-account) |
+| 13 | [Adding universities and courses](#flowchart-13-adding-universities-and-courses) |
+
 ## 1. Enquiry
 
 Every person becomes one record, however they reach us.
 
+### Flowchart 1: From enquiry to one record
+
 ```mermaid
 flowchart TD
-  A(["Person contacts us"]) --> B{{"Phone or email already known?"}}:::ask
-  B -->|No| C["New lead with its source"]
-  B -->|Yes, one person| D["Add the message to the same record"]
-  B -->|Yes, two different people| E["Staff check and choose"]
-  E --> D
-  D --> F["Owner is told"]
-  C --> G(["Go to Branch"])
-  classDef ask fill:#fff1e8,stroke:#c2410c,color:#0f1b2d
+  A["1.1 Person contacts us"]:::s
+  B["1.2 Check the phone and email"]:::y
+  C{"1.3 Already known?"}:::q
+  D["1.4 New lead with its source"]:::y
+  E["1.5 Add the message to the same record"]:::y
+  F["1.6 Staff check and choose the person"]:::t
+  G["1.7 Tell the owner"]:::y
+  H(["Go to 2. Branch"]):::e
+  A --> B
+  B --> C
+  C -->|No| D
+  C -->|One person| E
+  C -->|Two people| F
+  F --> E
+  E --> G
+  D --> H
+  classDef s fill:#dbe8ff,stroke:#1747a6,color:#0f1b2d
+  classDef t fill:#dcfce7,stroke:#15803d,color:#0f2e1a
+  classDef y fill:#eef1f5,stroke:#64748b,color:#0f1b2d
+  classDef q fill:#fff1ce,stroke:#b45309,color:#5c2c06
+  classDef e fill:#0f1b2d,stroke:#0f1b2d,color:#ffffff
+  linkStyle default stroke:#2563eb,stroke-width:2px
 ```
 
 | When | What happens |
@@ -36,20 +70,43 @@ flowchart TD
 
 Every student belongs to one branch.
 
+### Flowchart 2: Which branch gets the student
+
 ```mermaid
 flowchart TD
-  A(["New lead or student"]) --> B{{"Where did they come from?"}}:::ask
-  B -->|Partner| C["Partner's branch"]
-  B -->|Added by staff| D["Staff member's branch"]
-  B -->|Signed up alone| E{{"Picked a branch?"}}:::ask
-  E -->|Yes| F["That branch"]
-  E -->|No| G{{"Exactly one branch in the home city?"}}:::ask
-  G -->|Yes| H["That city's branch"]
-  G -->|No| I["Head Office"]
-  I --> J{{"Admin: keep or move?"}}:::ask
-  J -->|Keep| K(["Branch confirmed"])
-  J -->|Move, with a reason| K
-  classDef ask fill:#fff1e8,stroke:#c2410c,color:#0f1b2d
+  A["2.1 New lead or student"]:::y
+  B{"2.2 Came from?"}:::q
+  C["2.3 Partner's branch"]:::y
+  D["2.4 Staff member's branch"]:::y
+  E{"2.5 Branch picked?"}:::q
+  F["2.6 Picked branch"]:::y
+  G{"2.7 One branch in the home city?"}:::q
+  H["2.8 That city's branch"]:::y
+  I["2.9 Head Office"]:::y
+  J["2.10 Admin reviews it. Reminder after 24 hours"]:::t
+  K{"2.11 Keep or move?"}:::q
+  L(["Branch confirmed. Go to 3. Calls"]):::e
+  A --> B
+  B -->|Partner| C
+  B -->|Staff| D
+  B -->|Signed up| E
+  E -->|Yes| F
+  E -->|No| G
+  G -->|Yes| H
+  G -->|No| I
+  I --> J
+  J --> K
+  K -->|Keep, or move with a reason| L
+  C --> L
+  D --> L
+  F --> L
+  H --> L
+  classDef s fill:#dbe8ff,stroke:#1747a6,color:#0f1b2d
+  classDef t fill:#dcfce7,stroke:#15803d,color:#0f2e1a
+  classDef y fill:#eef1f5,stroke:#64748b,color:#0f1b2d
+  classDef q fill:#fff1ce,stroke:#b45309,color:#5c2c06
+  classDef e fill:#0f1b2d,stroke:#0f1b2d,color:#ffffff
+  linkStyle default stroke:#2563eb,stroke-width:2px
 ```
 
 | When | What happens |
@@ -67,19 +124,40 @@ Still open: [Question 1](#open-questions).
 
 One caller owns each lead and records every call.
 
+### Flowchart 3: From lead to interested
+
 ```mermaid
 flowchart TD
-  A(["Lead has a branch"]) --> B["Admin or Branch Head gives it to a caller"]
-  B --> C{{"Called within 2 hours?"}}:::ask
-  C -->|No| D["Caller gets a reminder"]
-  D --> E["Caller calls"]
-  C -->|Yes| E
-  E --> F{{"Result?"}}:::ask
-  F -->|No answer, busy or callback| G["Set the next call date"]
-  G --> E
-  F -->|Wrong number or not interested| H["Save the reason. Question 2"]
-  F -->|Interested| I(["Go to Lead becomes a student"])
-  classDef ask fill:#fff1e8,stroke:#c2410c,color:#0f1b2d
+  A["3.1 Admin or Branch Head gives the lead to a caller"]:::t
+  B{"3.2 Who calls?"}:::q
+  C["3.3 Telecaller, in My leads"]:::t
+  D["3.4 Counselor, in Leads to call"]:::t
+  E{"3.5 Called within 2 hours?"}:::q
+  F["3.6 Reminder to the caller"]:::y
+  G["3.7 Call and record the result"]:::t
+  H{"3.8 Result?"}:::q
+  I["3.9 Set the next call date"]:::t
+  J["3.10 Save the reason. Question 2"]:::t
+  K(["Go to 4. Lead becomes a student"]):::e
+  A --> B
+  B -->|Telecaller| C
+  B -->|Counselor| D
+  C --> E
+  D --> E
+  E -->|No| F
+  F --> G
+  E -->|Yes| G
+  G --> H
+  H -->|No answer or callback| I
+  I --> G
+  H -->|Not interested or wrong number| J
+  H -->|Interested| K
+  classDef s fill:#dbe8ff,stroke:#1747a6,color:#0f1b2d
+  classDef t fill:#dcfce7,stroke:#15803d,color:#0f2e1a
+  classDef y fill:#eef1f5,stroke:#64748b,color:#0f1b2d
+  classDef q fill:#fff1ce,stroke:#b45309,color:#5c2c06
+  classDef e fill:#0f1b2d,stroke:#0f1b2d,color:#ffffff
+  linkStyle default stroke:#2563eb,stroke-width:2px
 ```
 
 | When | What happens |
@@ -97,19 +175,37 @@ Still open: [Question 2](#open-questions).
 
 The caller converts the lead. A counselor takes over.
 
+### Flowchart 4: From lead to student with a counselor
+
 ```mermaid
 flowchart TD
-  A(["Interested lead"]) --> B{{"Phone, country, subject and next degree filled in?"}}:::ask
-  B -->|No| C["Show what is missing"]
-  C --> B
-  B -->|Yes| D{{"Still with this caller?"}}:::ask
-  D -->|No| E["Refused. Shows the new owner"]
-  D -->|Yes| F["Lead becomes a student"]
-  F --> G{{"Counselor already chosen, in this branch?"}}:::ask
-  G -->|Yes| H(["Counselor starts"])
-  G -->|No| I["Admin or Branch Head assigns one"]
-  I --> H
-  classDef ask fill:#fff1e8,stroke:#c2410c,color:#0f1b2d
+  A["4.1 Caller fills in the details"]:::t
+  B{"4.2 Phone, country, subject, next degree?"}:::q
+  C["4.3 Show what is missing"]:::y
+  D{"4.4 Still this caller's lead?"}:::q
+  E["4.5 Refuse and show the new owner"]:::y
+  F["4.6 Lead becomes a student. Credit saved"]:::y
+  X["4.7 Super Admin converts directly. Next degree still needed"]:::t
+  G{"4.8 Counselor chosen in this branch?"}:::q
+  H["4.9 Admin or Branch Head assigns one"]:::t
+  I(["Counselor starts work"]):::e
+  A --> B
+  B -->|Missing| C
+  C --> A
+  B -->|Complete| D
+  D -->|No| E
+  D -->|Yes| F
+  X -.->|Exception| F
+  F --> G
+  G -->|No| H
+  H --> I
+  G -->|Yes| I
+  classDef s fill:#dbe8ff,stroke:#1747a6,color:#0f1b2d
+  classDef t fill:#dcfce7,stroke:#15803d,color:#0f2e1a
+  classDef y fill:#eef1f5,stroke:#64748b,color:#0f1b2d
+  classDef q fill:#fff1ce,stroke:#b45309,color:#5c2c06
+  classDef e fill:#0f1b2d,stroke:#0f1b2d,color:#ffffff
+  linkStyle default stroke:#2563eb,stroke-width:2px
 ```
 
 | When | What happens |
@@ -125,24 +221,47 @@ flowchart TD
 
 A student signs up once and joins their old record.
 
+### Flowchart 5: From sign-up to Home
+
 ```mermaid
 flowchart TD
-  A(["Student signs up"]) --> B{{"Phone already has an account?"}}:::ask
-  B -->|Yes| C(["Sign in"])
-  B -->|No| D["WhatsApp code sent"]
-  D --> E{{"Right code within 5 minutes?"}}:::ask
-  E -->|No| F["Try again or ask for a new code"]
+  A["5.1 Student gives name, phone, email, password"]:::s
+  B{"5.2 Account exists?"}:::q
+  C(["Sign in"]):::e
+  D["5.3 Send the WhatsApp code"]:::y
+  E{"5.4 Right code in 5 minutes?"}:::q
+  F["5.5 Try again or ask for a new code"]:::s
+  G{"5.6 Staff know this person?"}:::q
+  H["5.7 Join the old record. Same counselor and history"]:::y
+  I["5.8 Make a new record"]:::y
+  J["5.9 Answer the study questions"]:::s
+  R["5.10 Leaves and comes back: same question"]:::y
+  K{"5.11 Answers correct?"}:::q
+  L["5.12 Change an answer"]:::s
+  M(["Home opens"]):::e
+  A --> B
+  B -->|Yes| C
+  B -->|No| D
+  D --> E
+  E -->|No| F
   F --> E
-  E -->|Yes| G{{"Staff already have this person?"}}:::ask
-  G -->|Yes| H["Join the old record. Same counselor and history"]
-  G -->|No| I["New record"]
-  H --> J["Answer the study questions"]
+  E -->|Yes| G
+  G -->|Yes| H
+  G -->|No| I
+  H --> J
   I --> J
-  J --> K{{"Answers right?"}}:::ask
-  K -->|No| L["Change an answer"]
+  J -.-> R
+  R -.-> J
+  J --> K
+  K -->|No| L
   L --> K
-  K -->|Yes| M(["Home opens"])
-  classDef ask fill:#fff1e8,stroke:#c2410c,color:#0f1b2d
+  K -->|Yes| M
+  classDef s fill:#dbe8ff,stroke:#1747a6,color:#0f1b2d
+  classDef t fill:#dcfce7,stroke:#15803d,color:#0f2e1a
+  classDef y fill:#eef1f5,stroke:#64748b,color:#0f1b2d
+  classDef q fill:#fff1ce,stroke:#b45309,color:#5c2c06
+  classDef e fill:#0f1b2d,stroke:#0f1b2d,color:#ffffff
+  linkStyle default stroke:#2563eb,stroke-width:2px
 ```
 
 | When | What happens |
@@ -160,16 +279,33 @@ Still open: [Question 3](#open-questions), [Question 4](#open-questions).
 
 The student chooses. The counselor advises.
 
+### Flowchart 6: From search to the student's yes
+
 ```mermaid
 flowchart TD
-  A(["Student looks for a course"]) --> B["Search or ask the AI advisor"]
-  B --> C["Save to My list and put in order"]
-  C --> D["Counselor suggests a course"]
-  D --> E{{"Student says yes?"}}:::ask
-  E -->|No| F["No application for this course"]
-  F --> D
-  E -->|Yes| G(["Counselor can start the application"])
-  classDef ask fill:#fff1e8,stroke:#c2410c,color:#0f1b2d
+  A["6.1 Student searches or asks the AI advisor"]:::s
+  B{"6.2 Courses found?"}:::q
+  C["6.3 Offer a wider search or counselor help"]:::y
+  D["6.4 Save to My list and put in order"]:::s
+  E["6.5 Counselor sees the order and suggests a course"]:::t
+  F{"6.6 Student agrees?"}:::q
+  G["6.7 No application for this course"]:::y
+  H(["Go to 8. Application"]):::e
+  A --> B
+  B -->|No| C
+  C --> A
+  B -->|Yes| D
+  D --> E
+  E --> F
+  F -->|No| G
+  G --> E
+  F -->|Yes| H
+  classDef s fill:#dbe8ff,stroke:#1747a6,color:#0f1b2d
+  classDef t fill:#dcfce7,stroke:#15803d,color:#0f2e1a
+  classDef y fill:#eef1f5,stroke:#64748b,color:#0f1b2d
+  classDef q fill:#fff1ce,stroke:#b45309,color:#5c2c06
+  classDef e fill:#0f1b2d,stroke:#0f1b2d,color:#ffffff
+  linkStyle default stroke:#2563eb,stroke-width:2px
 ```
 
 | When | What happens |
@@ -186,23 +322,49 @@ Still open: [Question 5](#open-questions).
 
 The counselor checks every file before it counts.
 
+### Flowchart 7: From the list to approved files
+
 ```mermaid
 flowchart TD
-  A(["Student has a counselor"]) --> B["Counselor turns on the country list"]
-  B --> C{{"Uploads allowed?"}}:::ask
-  C -->|No| D["Student sees the list but it is locked. Question 6"]
-  D --> C
-  C -->|Yes| E["Student uploads a file"]
-  E --> F{{"Right type and size?"}}:::ask
-  F -->|No| G["Shows the problem"]
-  G --> E
-  F -->|Yes| H{{"Counselor approves?"}}:::ask
-  H -->|No| I["Sent back with a reason"]
-  I --> E
-  H -->|Yes| J{{"All required documents approved?"}}:::ask
-  J -->|No| E
-  J -->|Yes| K(["Ready to send"])
-  classDef ask fill:#fff1e8,stroke:#c2410c,color:#0f1b2d
+  A["7.1 Super Admin publishes the country list"]:::t
+  B["7.2 Counselor turns it on for the student"]:::t
+  C["7.3 Counselor asks for one extra document"]:::t
+  D["7.4 One list for the student"]:::y
+  E{"7.5 Upload allowed?"}:::q
+  F["7.6 Counselor opens uploads. Question 6"]:::t
+  G["7.7 Student uploads the file"]:::s
+  H{"7.8 Right type and size?"}:::q
+  I["7.9 Show the problem"]:::y
+  J{"7.10 Counselor approves?"}:::q
+  K["7.11 Send back with the reason. Old file kept"]:::y
+  W["7.12 Admin excuses a document, with a reason"]:::t
+  L["7.13 Progress updated for everyone"]:::y
+  M{"7.14 All required done?"}:::q
+  N(["Ready to send"]):::e
+  A --> B
+  B --> D
+  C --> D
+  D --> E
+  E -->|No| F
+  F --> G
+  E -->|Yes| G
+  G --> H
+  H -->|No| I
+  I --> G
+  H -->|Yes| J
+  J -->|No| K
+  K --> G
+  J -->|Yes| L
+  W -.->|Exception| L
+  L --> M
+  M -->|No| G
+  M -->|Yes| N
+  classDef s fill:#dbe8ff,stroke:#1747a6,color:#0f1b2d
+  classDef t fill:#dcfce7,stroke:#15803d,color:#0f2e1a
+  classDef y fill:#eef1f5,stroke:#64748b,color:#0f1b2d
+  classDef q fill:#fff1ce,stroke:#b45309,color:#5c2c06
+  classDef e fill:#0f1b2d,stroke:#0f1b2d,color:#ffffff
+  linkStyle default stroke:#2563eb,stroke-width:2px
 ```
 
 | When | What happens |
@@ -221,23 +383,44 @@ Still open: [Question 6](#open-questions), [Question 7](#open-questions).
 
 Nothing goes to a university until the documents are ready.
 
+### Flowchart 8: From the student's yes to the offer
+
 ```mermaid
 flowchart TD
-  A(["Student said yes to a course"]) --> B["Counselor starts the application"]
-  B --> C{{"All required documents approved?"}}:::ask
-  C -->|No| D["Sending is blocked. Missing items shown"]
-  D --> C
-  C -->|Yes| E["Sent to the university and recorded"]
-  E --> F{{"University's decision?"}}:::ask
-  F -->|Waitlist| G["Wait"]
-  G --> F
-  F -->|Not successful| H(["Closed"])
-  F -->|Offer| I{{"Student accepts?"}}:::ask
-  I -->|No| J["Counselor tells the university"]
-  J --> H
-  I -->|Yes| K["Counselor tells the university and records it"]
-  K --> L(["Offer accepted. This release ends here"])
-  classDef ask fill:#fff1e8,stroke:#c2410c,color:#0f1b2d
+  A["8.1 Counselor starts the application once"]:::t
+  B{"8.2 Required documents approved?"}:::q
+  C["8.3 Block sending and show what is missing"]:::y
+  D["8.4 Send to the university and record it"]:::t
+  E{"8.5 Decision?"}:::q
+  F["8.6 Waitlist. Keep waiting"]:::y
+  G(["Closed. History kept"]):::e
+  H["8.7 Record the offer and its last date"]:::t
+  I{"8.8 Student accepts?"}:::q
+  J["8.9 Tell the university and record no"]:::t
+  K["8.10 Tell the university and record yes"]:::t
+  L(["Offer accepted. This release ends here"]):::e
+  W["8.11 Student asks the counselor to withdraw"]:::s
+  A --> B
+  B -->|No| C
+  C --> B
+  B -->|Yes| D
+  D --> E
+  E -->|Waitlist| F
+  F --> E
+  E -->|Not successful| G
+  E -->|Offer| H
+  H --> I
+  I -->|No| J
+  J --> G
+  I -->|Yes| K
+  K --> L
+  W -.->|Any time| G
+  classDef s fill:#dbe8ff,stroke:#1747a6,color:#0f1b2d
+  classDef t fill:#dcfce7,stroke:#15803d,color:#0f2e1a
+  classDef y fill:#eef1f5,stroke:#64748b,color:#0f1b2d
+  classDef q fill:#fff1ce,stroke:#b45309,color:#5c2c06
+  classDef e fill:#0f1b2d,stroke:#0f1b2d,color:#ffffff
+  linkStyle default stroke:#2563eb,stroke-width:2px
 ```
 
 | When | What happens |
@@ -254,6 +437,64 @@ Still open: [Question 8](#open-questions).
 ## Who sees what
 
 The server checks the role, the branch and the owner every time.
+
+### Flowchart 9: Moving to another branch
+
+```mermaid
+flowchart TD
+  A["9.1 Staff choose the new branch and give a reason"]:::t
+  B{"9.2 Branch confirmed before?"}:::q
+  C{"9.3 Who asks?"}:::q
+  D{"9.4 Receiving Branch Head or Super Admin approves?"}:::q
+  E["9.5 Nothing changes"]:::y
+  F["9.6 Move the record, calls, chat and files"]:::y
+  G["9.7 Remove staff who do not work there"]:::y
+  H(["New branch takes over"]):::e
+  A --> B
+  B -->|No| F
+  B -->|Yes| C
+  C -->|Super Admin| F
+  C -->|Admin or Branch Head| D
+  D -->|No| E
+  D -->|Yes. Question 1| F
+  F --> G
+  G --> H
+  classDef s fill:#dbe8ff,stroke:#1747a6,color:#0f1b2d
+  classDef t fill:#dcfce7,stroke:#15803d,color:#0f2e1a
+  classDef y fill:#eef1f5,stroke:#64748b,color:#0f1b2d
+  classDef q fill:#fff1ce,stroke:#b45309,color:#5c2c06
+  classDef e fill:#0f1b2d,stroke:#0f1b2d,color:#ffffff
+  linkStyle default stroke:#2563eb,stroke-width:2px
+```
+
+### Flowchart 10: Leave cover and one-case view
+
+```mermaid
+flowchart TD
+  A{"10.1 What is needed?"}:::q
+  B["10.2 Choose a colleague and the dates"]:::t
+  C["10.3 Ask to see one student from another branch"]:::t
+  D{"10.4 Super Admin approves?"}:::q
+  E["10.5 Nothing changes"]:::y
+  F["10.6 Colleague covers. Up to 30 days"]:::y
+  G["10.7 Read-only summary. 24 hours"]:::y
+  H(["Access ends by itself"]):::e
+  A -->|Leave cover| B
+  A -->|One case| C
+  B --> D
+  C --> D
+  D -->|No| E
+  D -->|Yes, cover| F
+  D -->|Yes, one case| G
+  F --> H
+  G --> H
+  classDef s fill:#dbe8ff,stroke:#1747a6,color:#0f1b2d
+  classDef t fill:#dcfce7,stroke:#15803d,color:#0f2e1a
+  classDef y fill:#eef1f5,stroke:#64748b,color:#0f1b2d
+  classDef q fill:#fff1ce,stroke:#b45309,color:#5c2c06
+  classDef e fill:#0f1b2d,stroke:#0f1b2d,color:#ffffff
+  linkStyle default stroke:#2563eb,stroke-width:2px
+```
 
 | Role | Sees | Can do |
 |---|---|---|
@@ -276,6 +517,36 @@ Still open: [Question 9](#open-questions).
 
 The app tells people inside the app. WhatsApp is for codes only.
 
+### Flowchart 11: Chat and help
+
+```mermaid
+flowchart TD
+  A["11.1 Student writes in the chat"]:::s
+  B{"11.2 Can the AI answer?"}:::q
+  C["11.3 AI answers from real courses and help pages"]:::y
+  D["11.4 Message goes to the staff member"]:::y
+  E{"11.5 Student asks for a call?"}:::q
+  F{"11.6 Asked in the last 24 hours?"}:::q
+  G["11.7 Keep the first request"]:::y
+  H["11.8 New request. Staff are told"]:::y
+  I["11.9 Staff reply in the same chat"]:::t
+  A --> B
+  B -->|Yes| C
+  B -->|No| D
+  D --> I
+  C --> E
+  E -->|Yes| F
+  F -->|Yes| G
+  F -->|No| H
+  H --> I
+  classDef s fill:#dbe8ff,stroke:#1747a6,color:#0f1b2d
+  classDef t fill:#dcfce7,stroke:#15803d,color:#0f2e1a
+  classDef y fill:#eef1f5,stroke:#64748b,color:#0f1b2d
+  classDef q fill:#fff1ce,stroke:#b45309,color:#5c2c06
+  classDef e fill:#0f1b2d,stroke:#0f1b2d,color:#ffffff
+  linkStyle default stroke:#2563eb,stroke-width:2px
+```
+
 | When | What happens |
 |---|---|
 | WhatsApp to students | Only security codes in this release. |
@@ -287,6 +558,63 @@ The app tells people inside the app. WhatsApp is for codes only.
 ## History and deletion
 
 We can always see who did what.
+
+### Flowchart 12: Deleting an account
+
+```mermaid
+flowchart TD
+  A["12.1 Student asks to delete the account"]:::s
+  B["12.2 Sign out everywhere and stop messages"]:::y
+  C["12.3 Super Admin sees it with a 30-day limit"]:::t
+  D{"12.4 Approved?"}:::q
+  E["12.5 Stays on the list, marked late after 30 days"]:::y
+  F["12.6 Remove the profile, chat and files"]:::y
+  G(["Only what the law needs is kept"]):::e
+  A --> B
+  B --> C
+  C --> D
+  D -->|Not yet| E
+  E --> D
+  D -->|Yes| F
+  F --> G
+  classDef s fill:#dbe8ff,stroke:#1747a6,color:#0f1b2d
+  classDef t fill:#dcfce7,stroke:#15803d,color:#0f2e1a
+  classDef y fill:#eef1f5,stroke:#64748b,color:#0f1b2d
+  classDef q fill:#fff1ce,stroke:#b45309,color:#5c2c06
+  classDef e fill:#0f1b2d,stroke:#0f1b2d,color:#ffffff
+  linkStyle default stroke:#2563eb,stroke-width:2px
+```
+
+### Flowchart 13: Adding universities and courses
+
+```mermaid
+flowchart TD
+  A["13.1 Super Admin uploads the files"]:::t
+  B["13.2 Match the columns"]:::t
+  C["13.3 Preview new, changed and refused rows"]:::y
+  D{"13.4 Rows correct?"}:::q
+  E["13.5 Approve one file"]:::t
+  F["13.6 Search uses the new list"]:::y
+  G{"13.7 Mistake found?"}:::q
+  H["13.8 Undo the newest import"]:::t
+  I(["Done"]):::e
+  A --> B
+  B --> C
+  C --> D
+  D -->|No| B
+  D -->|Yes| E
+  E --> F
+  F --> G
+  G -->|Yes| H
+  H --> A
+  G -->|No| I
+  classDef s fill:#dbe8ff,stroke:#1747a6,color:#0f1b2d
+  classDef t fill:#dcfce7,stroke:#15803d,color:#0f2e1a
+  classDef y fill:#eef1f5,stroke:#64748b,color:#0f1b2d
+  classDef q fill:#fff1ce,stroke:#b45309,color:#5c2c06
+  classDef e fill:#0f1b2d,stroke:#0f1b2d,color:#ffffff
+  linkStyle default stroke:#2563eb,stroke-width:2px
+```
 
 | When | What happens |
 |---|---|
