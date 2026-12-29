@@ -6,7 +6,11 @@ import type {
 } from "@student/components/ui/toast"
 
 const TOAST_LIMIT = 1
-const TOAST_REMOVE_DELAY = 4000
+const TOAST_REMOVE_DELAY = 400
+
+/** How long a message stays. Good news closes after two seconds; something to read or do stays longer. */
+export const showFor = (toast: { variant?: string | null; description?: unknown; action?: unknown }) =>
+  toast.variant === "destructive" || toast.action ? 7000 : toast.description ? 4000 : 2000
 
 type ToasterToast = ToastProps & {
   id: string
@@ -153,6 +157,7 @@ function toast({ ...props }: Toast) {
     type: "ADD_TOAST",
     toast: {
       ...props,
+      duration: Infinity,
       id,
       open: true,
       onOpenChange: (open) => {
@@ -160,6 +165,9 @@ function toast({ ...props }: Toast) {
       },
     },
   })
+
+  // Our own clock. The built-in one stops whenever a finger or the pointer rests on the message.
+  setTimeout(dismiss, showFor(props))
 
   return {
     id: id,

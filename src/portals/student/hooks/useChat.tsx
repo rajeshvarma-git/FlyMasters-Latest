@@ -152,7 +152,7 @@ export const useChat = () => {
       } else {
         addMessage({
           type: 'ai',
-          content: `I couldn't find matching universities for ${conversationData.country}. Our counselors can still build a shortlist for you.`,
+          content: /^(not sure|not decided|)$/i.test(String(conversationData.country || '').trim()) ? 'You have not chosen a country yet. Our counselors will help you choose.' : `I couldn't find matching universities for ${conversationData.country}. Our counselors can still build a shortlist for you.`,
         });
       }
 

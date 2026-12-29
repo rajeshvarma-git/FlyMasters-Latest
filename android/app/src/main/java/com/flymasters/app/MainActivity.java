@@ -1,6 +1,11 @@
 package com.flymasters.app;
 
+import android.os.Build;
 import android.os.Bundle;
+import android.view.View;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
 import io.sentry.Sentry;
 import io.sentry.SentryEvent;
@@ -51,5 +56,22 @@ public class MainActivity extends BridgeActivity {
             });
         }
         super.onCreate(state);
+        makeRoomForKeyboard();
+    }
+
+    /**
+     * From Android 15 an app fills the whole screen, and an open keyboard covers it instead of making it
+     * smaller. The box a student types in was then behind the keyboard. Here the page gives that space up.
+     * Older versions do it themselves (adjustResize in the manifest).
+     */
+    private void makeRoomForKeyboard() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) return;
+        View content = findViewById(android.R.id.content);
+        ViewCompat.setOnApplyWindowInsetsListener(content, (view, insets) -> {
+            Insets keyboard = insets.getInsets(WindowInsetsCompat.Type.ime());
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            view.setPadding(0, 0, 0, Math.max(0, keyboard.bottom - bars.bottom));
+            return insets;
+        });
     }
 }

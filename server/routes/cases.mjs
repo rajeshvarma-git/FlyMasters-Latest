@@ -49,6 +49,7 @@ import { getReminderSettings, reminderHoursOpen, templateAllowance } from "../li
 import crypto from "crypto";
 import { isDeepStrictEqual } from "node:util";
 import { activeBranches, placement } from "../lib/branchRouting.mjs";
+import { oneProfile } from "../lib/oneProfile.mjs";
 import { pool, jsonTable, jsonFind, jsonUpsert, withTransaction } from "../lib/db.mjs";
 import { anySession, branchScope, ROLES, auditOn } from "../lib/auth.mjs";
 import { geminiJson, geminiConfigured } from "../lib/gemini.mjs";
@@ -643,7 +644,10 @@ async function withStudentRecords(userId, leadId, write) {
     if (leadId && (!lead || (uid && lead.user_id && String(lead.user_id) !== uid))) {
       throw new Error("Student lead changed");
     }
-    return write(client, current("profiles"), lead, rows.find(r=>r.table_name==="student_leads" && r.id===lead?.id)?.branch_id);
+    // Two profiles for one login are joined here too, so a student who is already stuck can go on.
+    const profile = uid && rows.filter(r => r.table_name === "profiles" && !r.data.merged_into).length > 1
+      ? await oneProfile(client, uid) : current("profiles");
+    return write(client, profile, lead, rows.find(r=>r.table_name==="student_leads" && r.id===lead?.id)?.branch_id);
   });
 }
 
@@ -773,16 +777,18 @@ async function finishIntake(conversation, known, once = null, lead = null) {
     return;
   }
   const sid = (n) => (once ? `${once}:${n}` : null);
-  await aiSay(conversation, "Perfect — I have everything I need. Let me show universities from our catalogue.", { sourceId: sid(1) });
-  const unis = await recommendations(known);
+  const undecided = !destinations(known.country).length;
+  await aiSay(conversation, undecided ? "Perfect, I have everything I need." : "Perfect — I have everything I need. Let me show universities from our catalogue.", { sourceId: sid(1) });
+  const unis = undecided ? [] : await recommendations(known);
   await addMessage(conversation, {
     senderRole: "ai",
     senderName: AI_NAME,
     sourceId: sid(2),
     kind: "recommendations",
-    data: { universities: unis, country: known.country },
+    data: { universities: unis, country: undecided ? "" : known.country },
     body: unis.length
       ? `🎓 Here are universities in ${known.country} from our catalogue. Course suitability and eligibility still need checking with your counselor.`
+      : undecided ? "You have not chosen a country yet, and that is fine. Your counselor will help you choose. You can also ask me about one, for example: Masters in Computer Science in Canada."
       : `I couldn't find matching universities for ${known.country}. Our counselors can still build a shortlist for you.`,
   });
   await aiSay(conversation, "✅ Your chat answers have been saved to your student profile. A Fly Masters advisor will be assigned to you soon — you can keep asking questions here any time.", { sourceId: sid(3) });
@@ -1701,7 +1707,7 @@ export async function saveStudentProfile(user, body) {
   const fields = [...academicFields, "first_name", "last_name", "phone", "country",
     "passport_number", "date_of_birth", "highest_qualification"];
   const submitted = body?.interested_countries;
-  if (!Array.isArray(submitted) || !submitted.length || submitted.length > 50 ||
+  if (!Array.isArray(submitted) || submitted.length > 50 ||
       submitted.some(c => typeof c !== "string" || !c.trim() || c.length > 100) ||
       fields.some(k => body[k] !== null && (typeof body[k] !== "string" || body[k].length > 5000)) ||
       !["Bachelors", "Masters", "PhD", "Diploma", "Certificate", "Other", "Not sure"].includes(body.target_degree) || !Array.isArray(body.test_scores) ||
@@ -1720,7 +1726,8 @@ export async function saveStudentProfile(user, body) {
     const updated_at = new Date(Math.max(Date.now(), (Date.parse(previous) || 0) + 1)).toISOString();
     const common = { user_id: String(user.id), updated_at };
     const preferences = {
-      ...pick(academicFields), interested_countries: countries, study_country_answer: countries.join(", "),
+      ...pick(academicFields), interested_countries: countries, // A student can still be deciding where to study.
+      study_country_answer: countries.join(", ") || "Not sure",
       degree_level: body.target_degree, test_scores: body.test_scores,
     };
     const score = body[scoreField(body.highest_qualification)] ||

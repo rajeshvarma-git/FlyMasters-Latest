@@ -64,14 +64,16 @@ export function advisorCriteria(text,p,named=[]){
   const subject=String(candidate||'').trim().replace(/^other: */i,'');
   const topic=topics.find(([name])=>name.toLowerCase()===subject.toLowerCase());
   const terms=topic?topic.slice(1):[subject.toLowerCase()];
-  return {countries,degree,aliases,subject,terms,any};
+  // "Not sure" is an answer, but never a country, a degree or a subject to search for.
+  const known=value=>/^(not sure|not decided|undecided|unknown|need guidance)$/i.test(String(value||'').trim())?'':value;
+  return {countries:any?countries:countries.filter(known),degree:known(degree),aliases,subject:known(subject),terms,any};
 }
 
 export async function catalogueAnswer(p, reads, text='',named=[]) {
   const {countries,degree,aliases,subject,terms,any}=advisorCriteria(text,p,named);
   const budget=money(p.study_budget);
   const matches=new Map();
-  if(degree && subject && !/^(not sure|undecided)$/i.test(subject)){
+  if(degree && subject){
     for(const country of new Set(countries.filter(c=>typeof c==='string' && (any||c.trim())))){
       const {rows}=await reads.searchUniversityPrograms({country,degree,q:subject,limit:100,advisor:{terms,aliases}});
       for(const r of rows){
@@ -91,6 +93,11 @@ export async function catalogueAnswer(p, reads, text='',named=[]) {
   }
   const list=[...matches.values()].sort((a,b)=>a.rank-b.rank).slice(0,5);
   const intro=degree&&subject?('Based on '+degree+' in '+subject+(budget?', budget '+p.study_budget:'')).replace(/\s+/g,' ').slice(0,140):'';
+  const missing=[!any&&!countries.length&&'a country',!degree&&'a degree',!subject&&'a subject'].filter(Boolean);
+  if(!list.length && missing.length){
+    const wanted=missing.length>1?missing.slice(0,-1).join(', ')+' and '+missing.at(-1):missing[0];
+    return {reply:"To find courses I need "+wanted+". Write them here, for example: Masters in Computer Science in Canada. Still deciding? Your counselor will help you choose.",sources:[],source:null};
+  }
   const body=list.length ? list.map((r,i)=>(i+1)+". "+r.label).join("\n") : "I couldn't verify matching programs. Check your saved destinations, intended degree and subject.";
   return {reply:[intro,body,"Your counselor will confirm availability, eligibility and fees. Budget fit is unverified where currencies or amounts are missing or differ."].filter(Boolean).join("\n\n"),
     sources:list.map(r=>r.id),source:list.length?"catalogue":null};

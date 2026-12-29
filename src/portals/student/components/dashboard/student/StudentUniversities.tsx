@@ -7,7 +7,7 @@ import {useToast} from '@student/hooks/use-toast';
 import {supabase} from '@student/integrations/supabase/client';
 import {searchUniversities,universityCourses,type PublicCourse,type PublicUniversity,type SearchOptions} from '@student/lib/publicUniversities';
 import {normalizeCountry} from '@student/lib/universityRecommendations';
-import {courseFacts,firstSubject,levelFor,levelName,meetsEnglish} from '../../../redesign/courses.mjs';
+import {courseFacts,firstSubject,levelFor,levelName,mastersFirst,meetsEnglish,popularFirst} from '../../../redesign/courses.mjs';
 import {loadProfile,type Profile} from '../../../redesign/profile';
 import {useCounselor,useSummary} from '../../../redesign/summary';
 import {Chip,Choices,Empty,Loading,Pair,Sheet,plural} from '../../../redesign/ui';
@@ -143,7 +143,7 @@ export function StudentUniversities(){
   const active=[filters.level,filters.max_fee].filter(Boolean).length;
   const openFilters=()=>{setDraft(filters);setSheet(true);};
   const preferred=[...new Set((profile?.interested_countries||[]).map(normalizeCountry))];
-  const known=options.countries.map(country=>country.name);
+  const known=popularFirst(options.countries.map(country=>country.name));
   const steps=(currency&&feeSteps[currency])||[20000,30000,40000];
 
   const details=(pick:Pick)=><CourseDetails key={keyOf(pick)} pick={pick} profile={profile} saved={isSaved(pick)} busy={!!saving} who={who} onSave={()=>void toggle(pick)}
@@ -181,10 +181,10 @@ export function StudentUniversities(){
           {preferred.filter(name=>known.includes(name)).length>0&&<optgroup label="In my study plan">{preferred.filter(name=>known.includes(name)).map(name=><option key={name}>{name}</option>)}</optgroup>}
           <optgroup label="All countries">{[...new Set([...(draft.country?[draft.country]:[]),...known])].filter(name=>!preferred.includes(name)||!known.includes(name)).map(name=><option key={name}>{name}</option>)}</optgroup>
         </select></div>
-      <Choices label="Level" value={draft.level} onChange={level=>setDraft({...draft,level})} options={[{value:'',label:'Any'},...[...new Set([...(draft.level?[draft.level]:[]),...options.levels])].map(value=>({value,label:levelName(value)}))]}/>
+      <Choices label="Level" value={draft.level} onChange={level=>setDraft({...draft,level})} options={[{value:'',label:'Any'},...[...new Set([...(draft.level?[draft.level]:[]),...mastersFirst(options.levels)])].map(value=>({value,label:levelName(value)}))]}/>
       {draft.country&&draft.country===filters.country&&currency?<Choices label="Fee" value={draft.max_fee} onChange={max_fee=>setDraft({...draft,max_fee})}
-        options={[{value:'',label:'Any'},...steps.map(step=>({value:String(step),label:'Under '+currency+' '+step.toLocaleString('en')}))]}/>:<p className="fm-help">Choose a country and show its courses to filter by fee.</p>}
-      <button type="button" className="st-btn" onClick={()=>{setSheet(false);change(draft);}}>Show courses</button>
+        options={[{value:'',label:'Any'},...steps.map(step=>({value:String(step),label:'Under '+currency+' '+step.toLocaleString('en')}))]}/>:<p className="fm-help">Choose a country and press Search. Then you can filter by fee.</p>}
+      <button type="button" className="st-btn" onClick={()=>{setSheet(false);change(draft);}}>Search</button>
       <button type="button" className="st-btn st-line" onClick={()=>{setSheet(false);change({country:'',level:'',max_fee:''});}}>Clear all</button>
     </Sheet>
   </>;

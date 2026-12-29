@@ -1,3 +1,4 @@
+import { mastersFirst, popularFirst } from '../redesign/courses.mjs';
 import { PHONE_DISPLAY, PHONE_LINK } from '@student/lib/contact';
 import React, { useState, useEffect, useRef } from 'react';
 import { Link } from 'react-router-dom';
@@ -259,14 +260,14 @@ const Universities: React.FC = () => {
             </div>
 
             {/* Filter Row */}
-            <div className="grid grid-cols-1 md:grid-cols-5 gap-4">
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
               <Select value={filters.country || 'all'} onValueChange={(value) => set({ country: value === 'all' ? '' : value, max_fee: '' })}>
                 <SelectTrigger aria-label="Country">
                   <SelectValue placeholder="Country" />
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Countries</SelectItem>
-                  {options.countries.map(country => (
+                  {popularFirst(options.countries, country => country.name).map(country => (
                     <SelectItem key={country.name} value={country.name}>{country.name} ({country.n})</SelectItem>
                   ))}
                 </SelectContent>
@@ -278,7 +279,7 @@ const Universities: React.FC = () => {
                 </SelectTrigger>
                 <SelectContent>
                   <SelectItem value="all">All Degrees</SelectItem>
-                  {options.levels.map(degree => (
+                  {mastersFirst(options.levels).map(degree => (
                     <SelectItem key={degree} value={degree}>{label(degree)}</SelectItem>
                   ))}
                 </SelectContent>
@@ -306,6 +307,12 @@ const Universities: React.FC = () => {
                 onChange={(e) => set({ max_fee: e.target.value })}
               />
 
+            </div>
+            <div className="flex flex-wrap gap-3">
+              <Button className="flex-1 sm:flex-none sm:min-w-40" onClick={() => { setAttempt((n) => n + 1); document.getElementById('results')?.scrollIntoView({ behavior: 'smooth' }); }}>
+                <Search className="w-4 h-4 mr-2" />
+                Search
+              </Button>
               <Button variant="outline" onClick={resetFilters}>
                 Reset Filters
               </Button>
@@ -314,7 +321,7 @@ const Universities: React.FC = () => {
         </Card>
 
         {/* Results Count */}
-        <div className="mb-6">
+        <div id="results" className="mb-6 scroll-mt-24">
           <p className="text-muted-foreground" aria-live="polite">
             {!page ? (loading ? 'Loading universities...' : '')
               : page.similar ? `No exact match for "${asked.q}". Closest universities:`

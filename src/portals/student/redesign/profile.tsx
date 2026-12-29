@@ -23,7 +23,7 @@ type Key=Exclude<keyof Profile,'version'|'interested_countries'|'test_scores'|'e
 
 const englishTests=['IELTS','TOEFL','PTE','Duolingo'];
 const allTests=[...englishTests,'GRE','GMAT','SAT'];
-const levels=['Bachelors','Masters','PhD','Diploma','Certificate','Other','Not sure'];
+const levels=['Masters','Bachelors','PhD','Diploma','Certificate','Other','Not sure'];
 const homes=['India','Nepal','Bangladesh','Sri Lanka','Pakistan','UAE','Qatar','Saudi Arabia','USA','UK','Canada','Australia'];
 const places=['USA','UK','Canada','Australia','Germany','Ireland','France','New Zealand','Netherlands','Switzerland','Singapore','Italy','Spain','UAE','Japan','South Korea','Sweden','India','Nepal'];
 const empty={first_name:'',last_name:'',phone:'',country:'',passport_number:'',date_of_birth:'',tenth_grade_score:'',twelfth_grade_score:'',bachelors_degree:'',
@@ -67,7 +67,6 @@ export async function loadProfile(userId:string):Promise<Profile>{
 }
 
 export async function saveProfile(profile:Profile):Promise<string>{
-  if(!profile.interested_countries.length)throw new Error('First choose the country you want to study in, in My study plan.');
   const {version,english,score,interested_countries,test_scores,...fields}=profile;
   const body={...Object.fromEntries(Object.entries(fields).map(([key,value])=>[key,value||null])),
     first_name:fields.first_name, last_name:fields.last_name, target_degree:fields.target_degree||'Not sure', degree_level:fields.target_degree||'Not sure',

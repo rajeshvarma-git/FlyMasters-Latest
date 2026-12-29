@@ -667,6 +667,11 @@ test(
           await call('/api/counselor/students/'+id+'/document-requests',{document_type:'QA Transcript'});
           await call('/api/case/lead/'+id+'/messages',{message:'QA earlier message'});
           const prior=await call('/api/case/lead/'+id);
+          // Staff save the study details before the student has a login. That makes a second profile.
+          const early=await call('/api/case/lead/'+id+'/academics');
+          const put=await realFetch(origin+'/api/case/lead/'+id+'/academics',{method:'PUT',headers:{'content-type':'application/json',authorization:'Bearer '+token},
+            body:JSON.stringify({...early,highest_qualification:'BTech',academic_score:'84%',target_degree:'Masters',expected:early})});
+          assert.equal(put.status,200,await put.text());
           token=null;
           const signup=(mobile)=>call("/__auth",{action:"signup",email,password,user_metadata:{phone:mobile},home_city:'QA Town'},mobile===phone?200:409);
 
@@ -697,6 +702,12 @@ test(
           assert.equal(saved.branch_id,branch);
           assert.ok([advisor.id,advisor.counselorId].includes(saved.data.assigned_counselor_id));
           const uid=made.session.user.id;
+          const profiles=(await pool.query("SELECT data FROM app_records WHERE table_name='profiles' AND data->>'user_id'=$1",[uid])).rows;
+          assert.equal(profiles.length,1,'one person, one profile');
+          assert.equal(profiles[0].data.highest_qualification,'BTech');
+          token=advisor.token;
+          assert.equal((await call('/api/case/lead/'+id+'/academics')).academic_score,'84%','the panel opens after verification');
+          token=made.session.access_token;
           const beforeReload=await pool.query(`SELECT id,table_name FROM app_records
             WHERE table_name IN ('document_requests','university_shortlists','notifications')
               AND (data->>'user_id'=$1 OR data->>'student_id'=$1)`,[uid]);
