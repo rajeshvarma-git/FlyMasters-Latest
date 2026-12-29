@@ -30,8 +30,8 @@ const BRANCH_SCOPED: Role[] = ["admin", "branch_head", "counselor", "telecaller"
 
 const ROLE_LABEL: Record<string, string> = {
   student: "Student",
-  telecaller: "Tele caller",
-  counselor: "Counsellor",
+  telecaller: "Telecaller",
+  counselor: "Counselor",
   branch_head: "Branch Head",
   accountant: "Accountant",
   admin: "Admin",
@@ -132,7 +132,7 @@ export default function UsersPage() {
     user.role === "admin" && user.is_active !== false && !memberships(user).some(id => branches.some(b => b.id === id && b.is_active))
   ) : [];
   const [busy, setBusy] = useState(false);
-  const [createRole, setCreateRole] = useState<Role>("student");
+  const [createRole, setCreateRole] = useState<Role | "">("");
   const [counselorCountries, setCounselorCountries] = useState<string[]>([]);
   const [counselorBio, setCounselorBio] = useState("");
 
@@ -151,7 +151,7 @@ export default function UsersPage() {
 
   const resetCreateForm = (form: HTMLFormElement) => {
     form.reset();
-    setCreateRole("student");
+    setCreateRole("");
     setCounselorCountries([]);
     setCounselorBio("");
     setSelectedBranches([]);
@@ -162,6 +162,10 @@ export default function UsersPage() {
     const formEl = e.currentTarget;
     const data = new FormData(e.currentTarget);
     const role = String(data.get("role"));
+    if (!role) {
+      await showAlert("Choose a role first.");
+      return;
+    }
     if (role === "counselor" && counselorCountries.length === 0) {
       await showAlert("Choose at least one country specialization for the counselor.");
       return;
@@ -288,7 +292,7 @@ export default function UsersPage() {
         </> : coverageError ? 'Coverage unavailable. Refresh before changing access.' : 'Checking assignments…'}
       </details>}
       {canManage && <Card className="mb-4 p-5">
-        <p className="font-semibold">Create account</p>
+        <p className="font-semibold">Create user</p>
         <p className="mt-1 text-sm text-slate-500">
           Choose the login role and its branches. Counselor accounts also need a specialization.
         </p>
@@ -302,16 +306,18 @@ export default function UsersPage() {
             <Label>Role</Label>
             <Select
               name="role"
+              required
               value={createRole}
               onChange={(e) => { setCreateRole(e.target.value as Role); setSelectedBranches([]); }}
             >
+              <option value="" disabled>Choose a role</option>
               {createRoles.map((role) => (
                 <option key={role} value={role}>{label(role)}</option>
               ))}
             </Select>
           </div>
 
-          {BRANCH_SCOPED.includes(createRole) && <BranchPicker branches={branches} ids={selectedBranches}
+          {createRole && BRANCH_SCOPED.includes(createRole) && <BranchPicker branches={branches} ids={selectedBranches}
             change={setSelectedBranches} role={createRole} enforced={enforced} />}
 
           {createRole === "counselor" && (
@@ -364,7 +370,7 @@ export default function UsersPage() {
 
           <div className="col-span-full flex items-end">
             <Button type="submit" disabled={busy || !!edit}>
-              {busy && !edit ? "Creating..." : `Create ${createRole.replace("_", " ")}`}
+              {busy && !edit ? "Creating..." : "Create user"}
             </Button>
           </div>
         </form>
