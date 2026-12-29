@@ -44,10 +44,11 @@ function whenLabel(value?: string | null) {
   return `${days} days ago`;
 }
 
-function docProgress(docs: DocumentRow[]) {
-  if (!docs.length) return 0;
-  return Math.round((docs.filter((doc) => doc.status === "approved").length / docs.length) * 100);
-}
+/** Files, counted. How much of the required list is done is on the student's own page only. */
+const approvedWords = (docs: DocumentRow[]) => {
+  const n = docs.filter((doc) => doc.status === "approved").length;
+  return `${n} file${n === 1 ? "" : "s"} approved`;
+};
 
 function docBadge(status: string) {
   if (status === "approved") return "approved";
@@ -67,7 +68,8 @@ function profileUrl(lead: Lead, counselorId: string) {
 export default function CounselorDetail() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
-  const isSuperAdmin = useAuth().user?.role === "super_admin";
+  const role = useAuth().user?.role;
+  const isSuperAdmin = role === "super_admin";
   const store = useAdminStore();
   const fileWord=useDocumentWords(store.documents,api);
   const [tab, setTab] = useState<Tab>("students");
@@ -379,6 +381,8 @@ export default function CounselorDetail() {
         </Card>
       )}
 
+      {/* Moving a person's whole work is for Admin and Super Admin (permission rule 6). */}
+      {role !== "branch_head" && (
       <Card className="mt-4 p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -441,6 +445,7 @@ export default function CounselorDetail() {
             />
         </div>
       </Card>
+      )}
 
       {error && <Card className="mt-4 border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{error}</Card>}
 
@@ -496,7 +501,6 @@ export default function CounselorDetail() {
                 <tbody>
                   {students.map((student) => {
                     const docs = docsFor(student);
-                    const progress = docProgress(docs);
                     const last = lastMessageAt(student);
                     const silent = daysSince(last || student.conversion_date) ?? 0;
                     return (
@@ -518,17 +522,7 @@ export default function CounselorDetail() {
                           <p className="text-xs text-slate-500">{student.field_of_interest || "No field"}</p>
                         </td>
                         <td className="px-4 py-3">
-                          <div className="flex items-center gap-2">
-                            <span className="h-1.5 w-24 overflow-hidden rounded-full bg-slate-200">
-                              <span
-                                className={`block h-full rounded-full ${
-                                  progress < 40 ? "bg-rose-500" : progress < 80 ? "bg-gold-500" : "bg-emerald-500"
-                                }`}
-                                style={{ width: `${progress}%` }}
-                              />
-                            </span>
-                            <span className="text-xs text-slate-600">{progress}%</span>
-                          </div>
+<p>{approvedWords(docs)}</p>
                           <p className="text-xs text-slate-500">
                             {docs.filter((doc) => doc.status === "uploaded" || doc.status === "pending").length} awaiting review
                           </p>
@@ -678,7 +672,7 @@ export default function CounselorDetail() {
             profileHref={openStudent ? `/students/${openStudent.id}` : undefined}
             headerExtra={
               openStudent ? (
-                <Badge value={`${docProgress(docsFor(openStudent))}% documents`} className="normal-case" />
+                <Badge value={`${approvedWords(docsFor(openStudent))}`} className="normal-case" />
               ) : undefined
             }
             variant="counselor"
@@ -699,7 +693,7 @@ export default function CounselorDetail() {
                   <Card key={student.id} className="overflow-hidden">
                     <div className="border-b border-slate-100 bg-slate-50 px-4 py-3 text-xs font-bold uppercase tracking-wide text-slate-500">
                       {displayName(student.first_name, student.last_name, student.email)} ·{" "}
-                      {student.preferred_countries?.join(", ") || "No country"} · {docProgress(docs)}% approved
+                      {student.preferred_countries?.join(", ") || "No country"} · {approvedWords(docs)}
                     </div>
                     {docs.map((doc) => (
                       <div

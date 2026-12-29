@@ -1,21 +1,21 @@
 # Issues
 
-Every known issue, once. Updated 29 Dec 2026 against main `cb28dba` (#122).
+Every known issue, once. Updated 29 Dec 2026 against main `33c1d30` (#123).
 
 Only the Lead (Claude) edits this file. Everyone else reports an issue in chat or in the pull request. Access and security issues are described in general words here, because this repository is public.
 
 | Status | Meaning | All | Blocker or High |
 |---|---|---|---|
 | Open | Not started, or not finished | 3 | 2 |
-| Recheck | May have changed. Check again | 2 | 2 |
+| Recheck | May have changed. Check again | 0 | 0 |
 | In review | Built and in an open pull request | 0 | 0 |
-| Waiting | Needs something from a person | 8 | 3 |
+| Waiting | Needs something from a person | 7 | 3 |
 | Decision | Needs an answer | 0 | 0 |
 | On hold | Part of the student UI work | 0 | 0 |
-| Fixed, on live | Merged and tested automatically. Not checked by hand on live | 115 | 31 |
+| Fixed, on live | Merged and tested automatically. Not checked by hand on live | 124 | 33 |
 | Fixed, checked on live | Merged and seen working | 46 | 21 |
 | After launch | Planned for later | 0 | 0 |
-| **Total** | | **174** | **59** |
+| **Total** | | **180** | **59** |
 
 ## Step 0 · Monitoring and safety
 
@@ -248,7 +248,13 @@ Reported, not yet repeated by the Lead unless the note says so.
 | BUG-168 | Medium | Fixed, on live | Marks cannot be saved while no country is chosen | #123 |
 | BUG-169 | Medium | Fixed, on live | The "Saved" message stays until it is closed by hand, also in My list | #123 |
 | BUG-170 | Medium | Fixed, on live | The advisor treats "Not sure" as a country | #123 |
-| BUG-171 | High | Recheck | Document counts differ between screens | |
-| BUG-172 | High | Recheck | Older chat messages differ between screens | |
-| BUG-173 | Medium | Waiting | The same course can be suggested more than once | Client question 5 |
+| BUG-171 | High | Fixed, on live | Document counts differ between screens, and a Branch Head does not see some older files | #124. Files saved without a branch (BUG-137) now follow the student's branch. Lists count files, the student page counts required documents |
+| BUG-172 | High | Fixed, on live | Older chat messages differ between screens | #124. One Chat tab with the whole conversation and who wrote each message |
+| BUG-173 | Medium | Fixed, on live | The same course can be suggested more than once | #124. Once per student, also after a double click. After a no it can be suggested again: client question 5 |
 | BUG-174 | Low | Fixed, on live | Asked for: popular countries and Masters first, and a Search button beside Reset | #123 |
+| BUG-175 | Medium | Fixed, on live | Counselor, Leads to call: the details form is shown again after each message | #124 |
+| BUG-176 | Low | Fixed, on live | Telecaller, Add lead: two boxes for preferred countries | #124 |
+| BUG-177 | Medium | Fixed, on live | The conversation link of a new person opens no chat | #124. It opens the empty chat |
+| BUG-178 | Medium | Fixed, on live | Branch Heads see a staff transfer box they may not use, with 0 work | #124. Hidden for Branch Heads, as decided in rule 6 |
+| BUG-179 | Low | Fixed, on live | Help explains conversion wrongly for managers. The dashboard shows no staff names | #124 |
+| BUG-180 | Medium | Fixed, on live | A document reminder does not reach the student's chat | #124. At most once a day |

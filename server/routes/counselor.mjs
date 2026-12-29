@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { leadError, destinationsFor } from "../../src/shared/leadFields.mjs";
 import { inboxNotification } from "../lib/inboxEvents.mjs";
 import {validDueDate} from "../../src/shared/documentDue.mjs";
@@ -1047,7 +1048,19 @@ router.post("/api/counselor/shortlists", counselorAuth, async (req, res) => {
       || directory.find((person) => emailsMatch(person.email, studentEmail));
     const portalId = portal?.user_id || (isUuid(resolvedId) ? resolvedId : "");
     const portalEmail = portal?.email || studentEmail;
-    const rowId = crypto.randomUUID();
+    // One open suggestion per course and student. The row's own ID holds the rule, so a double click or a
+    // retry cannot add a second one. After the student says no, the same course can be suggested again.
+    const same = (a, b) => String(a || "").trim().toLowerCase() === String(b || "").trim().toLowerCase();
+    const owners = new Set([portalId, studentId, resolvedId].filter(Boolean).map(String));
+    const earlier = (await jsonTable("university_shortlists")).filter((row) =>
+      (owners.has(String(row.student_id)) || (portalEmail && emailsMatch(row.student_email, portalEmail)))
+      && same(row.university_name, universityName) && same(row.course_name, courseName) && same(row.location, location));
+    const declined = (row) => row.student_decision === "declined" || row.status === "declined";
+    const alreadyThere = () => res.status(409).json({ error: `${courseName} at ${universityName} is already on this student's list.` });
+    if (earlier.some((row) => !declined(row))) return alreadyThere();
+    const digest = createHash("sha256").update(JSON.stringify(
+      [portalId || studentId, universityName.toLowerCase(), courseName.toLowerCase(), location.toLowerCase(), earlier.length])).digest("hex");
+    const rowId = `${digest.slice(0, 8)}-${digest.slice(8, 12)}-4${digest.slice(13, 16)}-8${digest.slice(17, 20)}-${digest.slice(20, 32)}`;
     let sqlRow = {
       id: rowId,
       student_id: portalId || studentId,
@@ -1062,10 +1075,11 @@ router.post("/api/counselor/shortlists", counselorAuth, async (req, res) => {
     if (sqlStudentId) {
       const inserted = await pool.query(
         `INSERT INTO university_shortlists (id, student_id, counselor_id, university_name, course_name, location, counselor_notes)
-         VALUES ($1,$2,$3,$4,$5,$6,$7)
+         VALUES ($1,$2,$3,$4,$5,$6,$7) ON CONFLICT (id) DO NOTHING
          RETURNING *`,
         [rowId, sqlStudentId, sqlCounselorKey(req.user.id), universityName, courseName, location, req.body.counselor_notes || ""],
       );
+      if (!inserted.rows.length) return alreadyThere();
       sqlRow = inserted.rows[0];
     }
     const payload = await publishShortlist({
@@ -1515,6 +1529,7 @@ router.post("/api/counselor/students/:id/document-requests", counselorAuth, asyn
 
     const now = new Date().toISOString();
     const created = [];
+    let reminded = 0;
     const skipped = [];
     const {items:applicable} = await staffRequirements(pool,student);
 
@@ -1541,6 +1556,7 @@ router.post("/api/counselor/students/:id/document-requests", counselorAuth, asyn
         const refreshed = { ...existing, ...datePatch, updated_at: now, requested_by:req.user.id, requested_at:now };
         await jsonUpsert("document_requests", refreshed);
         created.push(refreshed);
+        reminded++;
         continue;
       }
 
@@ -1575,7 +1591,10 @@ router.post("/api/counselor/students/:id/document-requests", counselorAuth, asyn
     }
 
     const names = created.map((row) => row.document_type).join(", ");
-    const title = created.length === 1 ? "Document requested" : "Documents requested";
+    // Asked before: the chat gets a reminder too, at most once a day (India time).
+    const isReminder = reminded === created.length;
+    const reminderDay = isReminder ? `:${new Date(Date.now() + 5.5 * 3600 * 1000).toISOString().slice(0, 10)}` : "";
+    const title = isReminder ? "Document reminder" : created.length === 1 ? "Document requested" : "Documents requested";
     const message = created.length === 1
       ? `Your counselor has requested ${names}. Please upload it in your student portal.`
       : `Your counselor has requested these documents: ${names}. Please upload them in your student portal.`;
@@ -1606,8 +1625,8 @@ router.post("/api/counselor/students/:id/document-requests", counselorAuth, asyn
     await import("./cases.mjs")
       .then(({ notifyStudentChat }) => notifyStudentChat(
         studentUserId,
-        `📄 ${created.length === 1 ? "Document requested" : "Documents requested"}: ${names}. Please upload ${created.length === 1 ? "it" : "them"} in the Documents section of your Fly Masters student portal${portalUrl ? ` (${portalUrl}/student/documents)` : ""}.`,
-        `doc-request:${studentUserId}:${created.map((row) => row.id).join(",")}`,
+        `📄 ${title}: ${names}. Please upload ${created.length === 1 ? "it" : "them"} in the Documents section of your Fly Masters student portal${portalUrl ? ` (${portalUrl}/student/documents)` : ""}.`,
+        `doc-request:${studentUserId}:${created.map((row) => row.id).join(",")}${reminderDay}`,
       ))
       .catch(() => null);
 

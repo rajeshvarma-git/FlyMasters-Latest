@@ -3,6 +3,8 @@ import {useDocumentWords} from "../../../shared/useDocumentWords";
 import {dueLabel} from "../../../shared/documentDue.mjs";
 import {documentStatusLabel} from "../../../shared/documentStatus.mjs";
 import { ChangeBranch } from "../components/BranchRouting";
+import { CaseChat } from "@admin/components/CaseChat";
+import { studentChat } from "@admin/lib/actorActivity";
 import { LeadTimeline } from "@shared/LeadTimeline";
 import { useAuth as useAcademicRole } from "@admin/context/AuthContext";
 import { AcademicDetails } from "@shared/AcademicDetails";
@@ -50,10 +52,11 @@ interface ChecklistResponse {
 }
 
 const SILENT_DAYS = 7;
-type Tab = "timeline" | "overview" | "checklist" | "documents" | "applications" | "shortlists" | "chat" | "telecaller" | "ai";
-const TAB_KEYS: Tab[] = ["timeline","overview", "checklist", "documents", "applications", "shortlists", "chat", "telecaller", "ai"];
+type Tab = "timeline" | "overview" | "checklist" | "documents" | "applications" | "shortlists" | "chat" | "ai";
+const TAB_KEYS: Tab[] = ["timeline","overview", "checklist", "documents", "applications", "shortlists", "chat", "ai"];
 
 function parseTab(value: string | null): Tab {
+  if (value === "telecaller") return "chat"; // older links
   if (value && TAB_KEYS.includes(value as Tab)) return value as Tab;
   return "overview";
 }
@@ -71,11 +74,6 @@ function whenLabel(value?: string | null) {
   if (days === 0) return "Today";
   if (days === 1) return "Yesterday";
   return `${days} days ago`;
-}
-
-function docProgress(docs: DocumentRow[]) {
-  if (!docs.length) return 0;
-  return Math.round((docs.filter((doc) => doc.status === "approved").length / docs.length) * 100);
 }
 
 function isPendingDoc(status: string) {
@@ -138,26 +136,13 @@ export default function StudentDetail() {
     () => (student ? store.shortlists.filter((row) => ownsShortlist(student, row as any)) : []),
     [student, store.shortlists],
   );
+  // One person, one conversation: the case thread, plus older messages that were never copied into it.
   const messages = useMemo(() => {
     if (!student) return [];
-    const threadIds = new Set(
-      store.conversations.filter((row) => studentOwns(student, row.student_id)).map((row) => row.id),
-    );
-    return store.messages
-      .filter((msg) => threadIds.has(msg.conversation_id))
-      .sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")));
-  }, [student, store.conversations, store.messages]);
-  const telecallerMessages = useMemo(() => {
-    if (!student) return [];
-    const threadIds = new Set(
-      store.telecallerConversations
-        .filter((row) => studentOwns(student, row.student_id))
-        .map((row) => row.id),
-    );
-    return store.telecallerMessages
-      .filter((msg) => threadIds.has(msg.conversation_id))
-      .sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")));
-  }, [student, store.telecallerConversations, store.telecallerMessages]);
+    const threadIds = new Set([...store.conversations, ...store.telecallerConversations]
+      .filter((row) => studentOwns(student, row.student_id)).map((row) => row.id));
+    return studentChat(student, [...store.messages, ...store.telecallerMessages].filter((msg) => threadIds.has(msg.conversation_id)));
+  }, [student, store.conversations, store.messages, store.telecallerConversations, store.telecallerMessages]);
   const aiMessages = useMemo(() => {
     if (!student) return [];
     const sessionIds = new Set(
@@ -246,7 +231,7 @@ export default function StudentDetail() {
   };
 
   const stats: Array<{ label: string; value: string | number; alert?: boolean }> = [
-    { label: "Documents approved", value: checklist ? `${checklist.required_approved}/${checklist.required_total}` : "—" },
+    { label: "Required documents approved", value: checklist ? `${checklist.required_approved}/${checklist.required_total}` : "—" },
     { label: "Awaiting review", value: pendingDocs.length, alert: pendingDocs.length > 0 },
     { label: "Applications", value: apps.length },
     {
@@ -265,9 +250,8 @@ export default function StudentDetail() {
     { key: "documents", label: "Documents", count: docs.length, icon: FileText },
     { key: "applications", label: "Applications", count: apps.length, icon: BookOpen },
     { key: "shortlists", label: "Shortlists", count: shortlists.length, icon: University },
-    { key: "chat", label: "Counselor chat", count: messages.length, icon: MessageCircle },
-    { key: "telecaller", label: "Telecaller chat", count: telecallerMessages.length, icon: PhoneCall },
-    { key: "ai", label: "AI chat", count: aiMessages.length, icon: MessagesSquare },
+    { key: "chat", label: "Chat", count: messages.length, icon: MessageCircle },
+    ...(aiMessages.length ? [{ key: "ai" as Tab, label: "First AI chat", count: aiMessages.length, icon: MessagesSquare }] : []),
   ];
 
   const originalCaller = student.converted_by_telecaller_id || student.assigned_telecaller_id;
@@ -289,7 +273,7 @@ export default function StudentDetail() {
     ],
     [
       "Documents submitted",
-      `${progress}% approved · ${docs.filter((d) => !isPendingDoc(d.status) && d.status !== "approved" && d.status !== "rejected").length} not uploaded`,
+      checklist ? `${checklist.required_approved} of ${checklist.required_total} required approved · ${checklist.items.filter((i) => i.is_required && i.status === "requested").length} not uploaded` : "—",
       progress > 0,
     ],
     ["Applications started", apps.length ? `${apps.length} started by the counselor` : "None yet", apps.length > 0],
@@ -718,93 +702,7 @@ export default function StudentDetail() {
             </Card>
           ))}
 
-        {tab === "chat" &&
-          (messages.length === 0 ? (
-            <Card className="p-8 text-center text-sm text-slate-500">
-              {student.assigned_counselor_id
-                ? "No messages exchanged with the counselor yet."
-                : "No counselor assigned, so there is no conversation."}
-            </Card>
-          ) : (
-            <Card className="flex max-h-[62vh] flex-col overflow-hidden">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 p-4">
-                <p className="text-sm font-semibold">
-                  {student.first_name} and {counselorLabel(store.counselors, student.assigned_counselor_id)}
-                </p>
-                <span className="text-xs text-slate-500">Last {whenLabel(lastMessage?.created_at)}</span>
-              </div>
-              <div className="flex flex-1 flex-col gap-3 overflow-y-auto bg-slate-50 p-4">
-                {messages.map((msg) => {
-                  const fromStudent = studentOwns(student, msg.sender_id);
-                  return (
-                    <div
-                      key={msg.id}
-                      className={`max-w-[76%] rounded-2xl px-3.5 py-2.5 text-sm ${
-                        fromStudent
-                          ? "self-start rounded-bl-sm border border-slate-200 bg-white"
-                          : "self-end rounded-br-sm bg-navy-900 text-white"
-                      }`}
-                    >
-                      <p>{msg.message}</p>
-                      {msg.created_at && (
-                        <p className={`mt-1 text-[11px] ${fromStudent ? "text-slate-400" : "text-white/60"}`}>
-                          {format(new Date(msg.created_at), "PP p")}
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-              <p className="border-t border-slate-200 bg-white p-3 text-xs text-slate-500">
-                Admin view is read-only. The counselor replies from the counselor portal.
-              </p>
-            </Card>
-          ))}
-
-        {tab === "telecaller" &&
-          (telecallerMessages.length === 0 ? (
-            <Card className="p-8 text-center text-sm text-slate-500">
-              {student.assigned_telecaller_id
-                ? "No messages exchanged with the telecaller yet."
-                : "No telecaller assigned, so there is no conversation."}
-            </Card>
-          ) : (
-            <Card className="flex max-h-[62vh] flex-col overflow-hidden">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 p-4">
-                <p className="text-sm font-semibold">
-                  {student.first_name} and {telecallerLabel(store.telecallers, student.assigned_telecaller_id)}
-                </p>
-                <span className="text-xs text-slate-500">
-                  Last {whenLabel(telecallerMessages[telecallerMessages.length - 1]?.created_at)}
-                </span>
-              </div>
-              <div className="flex flex-1 flex-col gap-3 overflow-y-auto bg-slate-50 p-4">
-                {telecallerMessages.map((msg) => {
-                  const fromStudent = studentOwns(student, msg.sender_id);
-                  return (
-                    <div
-                      key={msg.id}
-                      className={`max-w-[76%] rounded-2xl px-3.5 py-2.5 text-sm ${
-                        fromStudent
-                          ? "self-start rounded-bl-sm border border-slate-200 bg-white"
-                          : "self-end rounded-br-sm bg-sky-600 text-white"
-                      }`}
-                    >
-                      <p>{msg.message}</p>
-                      {msg.created_at && (
-                        <p className={`mt-1 text-[11px] ${fromStudent ? "text-slate-400" : "text-white/60"}`}>
-                          {format(new Date(msg.created_at), "PP p")}
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-              <p className="border-t border-slate-200 bg-white p-3 text-xs text-slate-500">
-                Admin view is read-only. The telecaller replies from the telecaller portal.
-              </p>
-            </Card>
-          ))}
+        {tab === "chat" && <CaseChat person={student} messages={messages} />}
 
         {tab === "ai" &&
           (aiMessages.length === 0 ? (

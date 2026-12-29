@@ -15,7 +15,7 @@
 
 | Item | State |
 |---|---|
-| Live version | `cb28dba` (#122), 29 Dec |
+| Live version | `33c1d30` (#123), 29 Dec |
 | Launch | **On hold.** The client has [10 questions](client-guide.md#open-questions) to answer |
 | Backup | **None verified.** Railway shows no backups on the current plan (BUG-145) |
 | Database | 3.8 GB of 4.7 GB, 76% |
@@ -41,7 +41,7 @@
 
 ## 3. Pull requests
 
-The pull request that carries this page: #123, client feedback.
+The pull request that carries this page: #124, staff test reports.
 
 Merged since 23 Dec:
 
@@ -92,7 +92,8 @@ Merged since 23 Dec:
 | #120 | eae0e3d | Logo opening in the phone app, first-time guide. App version 1.0.3 |
 | #121 | 4458ecd | Note for counselor, plain words in the Timeline and Activity log, quiet hours in Indian time |
 | #122 | cb28dba | One clear client guide, old architecture pages in the archive, problems of 27 Dec listed |
-| #123 | See GitHub | Client feedback: sign-up, keyboard, marks, messages, undecided students, search. App version 1.0.4 |
+| #123 | 33c1d30 | Client feedback: sign-up, keyboard, marks, messages, undecided students, search. App version 1.0.4 |
+| #124 | See GitHub | Staff test reports of 27 December: chat, document counts, suggestions, forms, reminders |
 
 Earlier work: [tracker to 25 Dec](../archive/2026-12-delivery/master-tracker-to-2026-12-25.md) and [history](history.md).
 

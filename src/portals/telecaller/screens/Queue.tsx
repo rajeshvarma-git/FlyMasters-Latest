@@ -11,7 +11,7 @@ import { daysSince, displayName, formatIndianDate, initials, isConvertedStudent,
 import { Badge } from "@telecaller/components/ui/Badge";
 import { Button } from "@telecaller/components/ui/Button";
 import { Card } from "@telecaller/components/ui/Card";
-import { Input, Label, Select } from "@telecaller/components/ui/Field";
+import { Input, Select } from "@telecaller/components/ui/Field";
 import type { Lead } from "@telecaller/lib/types";
 
 const STALE_DAYS = 2;
@@ -148,10 +148,6 @@ export default function Queue() {
           )}
           <form onSubmit={(e) => void addLead(e)} className="grid gap-3 sm:grid-cols-2">
             <LeadFields branches={branches}/>
-            <div className="sm:col-span-2">
-              <Label>Preferred countries</Label>
-              <Input name="preferred_countries" placeholder="UK, Canada" />
-            </div>
             <div className="sm:col-span-2">
               <Button type="submit" disabled={addBusy}>
                 {addBusy ? "Adding…" : "Add to my queue"}

@@ -81,7 +81,7 @@ export interface Telecaller {
 export interface Lead {
   convertedByName?:string;
   activity?:Array<{kind:string;actor_id:string;actor_name:string;occurred_at:string;calling:boolean;detail:{note?:string;outcome?:string}}>;
-  caseMessages?:Array<{id:string;message:string;created_at:string;sender_id:string;source_id?:string}>;
+  caseMessages?:Array<{id:string;message:string;created_at:string;sender_id:string;sender_role?:string;source_id?:string}>;
   pending_counselor?: { counselorId: string; selectedAt: string; selectedBy: string } | null;
   counselor_override?: { counselorId: string; selectedBy: string; outcome: "activated" | "needs_assignment" } | null;
   converted_by_telecaller_id?: string | null;

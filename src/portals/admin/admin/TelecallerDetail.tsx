@@ -63,7 +63,8 @@ function waitLabel(lead: Lead) {
 export default function TelecallerDetail() {
   const { id = "" } = useParams();
   const navigate = useNavigate();
-  const isSuperAdmin = useAuth().user?.role === "super_admin";
+  const role = useAuth().user?.role;
+  const isSuperAdmin = role === "super_admin";
   const store = useAdminStore();
   const [tab, setTab] = useState<Tab>("open");
   const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
@@ -226,6 +227,8 @@ export default function TelecallerDetail() {
         </div>
       </Card>
 
+      {/* Moving a person's whole work is for Admin and Super Admin (permission rule 6). */}
+      {role !== "branch_head" && (
       <Card className="mt-4 p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -286,6 +289,7 @@ export default function TelecallerDetail() {
         </div>
         <p className="mt-2 text-xs text-slate-500">Converted students stay linked to this telecaller for reporting only.</p>
       </Card>
+      )}
 
       {error && <Card className="mt-4 border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{error}</Card>}
 

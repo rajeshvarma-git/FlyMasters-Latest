@@ -9,7 +9,7 @@ import { counselorLabel, displayName, isConvertedStudent, openLeadNeedsOwner, te
 import { Badge } from "@admin/components/ui/Badge";
 import { Card } from "@admin/components/ui/Card";
 import { HR_ENABLED } from "@shared/lib/features";
-import { buildEmployeeRows } from "@admin/lib/employeeWorkload";
+import { buildEmployeeRows, unit } from "@admin/lib/employeeWorkload";
 
 import { Handovers, RoutingPanel } from "../components/BranchRouting";
 export default function Dashboard() {
@@ -47,6 +47,9 @@ export default function Dashboard() {
   // One list, one row per person (a counselor who also telecalls appears once), with the open leads and
   // the students each holds. Counts come only from @shared/workload (see lib/employeeWorkload.ts).
   const employees = buildEmployeeRows({ counselors: store.counselors, telecallers: store.telecallers, leads: store.leads });
+
+  const leadsHeld = employees.reduce((n, row) => n + row.leads, 0);
+  const studentsHeld = employees.reduce((n, row) => n + row.students, 0);
 
   const recent = [...store.leads]
     .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")))
@@ -135,9 +138,19 @@ export default function Dashboard() {
             <Link to="/staff-directory" className="-my-1 py-1 text-sm text-sky-600">View all</Link>
           </div>
           <p className="text-sm text-slate-600">
-            {employees.reduce((n,row)=>n+row.leads,0)} leads · {employees.reduce((n,row)=>n+row.students,0)} students
+            {leadsHeld} {unit(leadsHeld, "lead")} · {studentsHeld} {unit(studentsHeld, "student")}
             {HR_ENABLED ? " · "+clockedIn.length+" clocked in" : ""}
           </p>
+          <ul className="mt-3 divide-y">
+            {employees.slice(0, 8).map((row) => (
+              <li key={row.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+                <Link to={`/${row.isCounselor ? "counselors" : "telecallers"}/${row.id}`} className="min-w-0 truncate font-medium hover:text-sky-600">{row.name}</Link>
+                <span className="shrink-0 text-xs text-slate-500">
+                  {row.leads} {unit(row.leads, "lead")}{row.isCounselor ? ` · ${row.students} ${unit(row.students, "student")}` : ""}
+                </span>
+              </li>
+            ))}
+          </ul>
         </Card>
       </div>
     </div>

@@ -1,3 +1,5 @@
+import { CaseChat } from "@admin/components/CaseChat";
+import { studentChat } from "@admin/lib/actorActivity";
 import { LeadTimeline } from "@shared/LeadTimeline";
 import { RankedChoices } from "@shared/RankedChoices";
 import { caseById } from "@admin/lib/assignmentChoices";
@@ -95,9 +97,7 @@ export default function LeadDetail() {
         .filter((row) => studentOwns(lead, row.student_id))
         .map((row) => row.id),
     );
-    return store.telecallerMessages
-      .filter((msg) => threadIds.has(msg.conversation_id))
-      .sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")));
+    return studentChat(lead, store.telecallerMessages.filter((msg) => threadIds.has(msg.conversation_id)));
   }, [lead, store.telecallerConversations, store.telecallerMessages]);
 
   const whatsappConversation = useMemo(
@@ -158,7 +158,7 @@ export default function LeadDetail() {
   const tabs: Array<{ key: Tab; label: string; count: number | null; icon: typeof User }> = [
     { key: "overview", label: "Overview", count: null, icon: User },
     { key: "timeline", label: "Timeline", count: null, icon: User },
-    { key: "telecaller", label: "Telecaller chat", count: telecallerMessages.length, icon: MessageCircle },
+    { key: "telecaller", label: "Chat", count: telecallerMessages.length, icon: MessageCircle },
     { key: "whatsapp", label: "WhatsApp", count: whatsappMessages.length, icon: MessageCircle },
   ];
 
@@ -321,50 +321,7 @@ export default function LeadDetail() {
           </div>
         )}
 
-        {tab === "telecaller" &&
-          (telecallerMessages.length === 0 ? (
-            <Card className="p-8 text-center text-sm text-slate-500">
-              {lead.assigned_telecaller_id
-                ? "No messages exchanged with the telecaller yet."
-                : "No telecaller assigned, so there is no conversation."}
-            </Card>
-          ) : (
-            <Card className="flex max-h-[62vh] flex-col overflow-hidden">
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-200 p-4">
-                <p className="text-sm font-semibold">
-                  {lead.first_name} and {telecallerLabel(store.telecallers, lead.assigned_telecaller_id)}
-                </p>
-                <span className="text-xs text-slate-500">
-                  Last {whenLabel(telecallerMessages[telecallerMessages.length - 1]?.created_at)}
-                </span>
-              </div>
-              <div className="flex flex-1 flex-col gap-3 overflow-y-auto bg-slate-50 p-4">
-                {telecallerMessages.map((msg) => {
-                  const fromStudent = studentOwns(lead, msg.sender_id);
-                  return (
-                    <div
-                      key={msg.id}
-                      className={`max-w-[76%] rounded-2xl px-3.5 py-2.5 text-sm ${
-                        fromStudent
-                          ? "self-start rounded-bl-sm border border-slate-200 bg-white"
-                          : "self-end rounded-br-sm bg-sky-600 text-white"
-                      }`}
-                    >
-                      <p>{msg.message}</p>
-                      {msg.created_at && (
-                        <p className={`mt-1 text-[11px] ${fromStudent ? "text-slate-400" : "text-white/60"}`}>
-                          {format(new Date(msg.created_at), "PP p")}
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-              <p className="border-t border-slate-200 bg-white p-3 text-xs text-slate-500">
-                Admin view is read-only. The telecaller replies from the telecaller portal.
-              </p>
-            </Card>
-          ))}
+        {tab === "telecaller" && <CaseChat person={lead} messages={telecallerMessages} />}
 
         {tab === "whatsapp" &&
           (whatsappMessages.length === 0 ? (
