@@ -59,9 +59,7 @@ export default function Students() {
       .filter((msg) => threadIds.has(msg.conversation_id))
       .sort((a, b) => String(a.created_at || "").localeCompare(String(b.created_at || "")));
     return {
-      progress: docs.length
-        ? Math.round((docs.filter((doc) => doc.status === "approved").length / docs.length) * 100)
-        : 0,
+      approved: docs.filter((doc) => doc.status === "approved").length,
       pendingDocs: docs.filter((doc) => doc.status === "uploaded" || doc.status === "pending").length,
       apps: apps.length,
       pendingApps: apps.filter((app) => app.status === "pending_counselor" || app.status === "submitted").length,
@@ -130,7 +128,7 @@ export default function Students() {
                   {student.assigned_counselor_id
                     ? `${counselorLabel(store.counselors, student.assigned_counselor_id)} · `
                     : ""}
-                  {s.progress}% documents · {s.apps} application{s.apps === 1 ? "" : "s"} · {s.lists} shortlisted
+                  {s.approved} file{s.approved === 1 ? "" : "s"} approved · {s.apps} application{s.apps === 1 ? "" : "s"} · {s.lists} shortlisted
                 </span>
               </span>
               <span className="flex flex-wrap items-center justify-end gap-2">

@@ -203,7 +203,7 @@ export default function MyLeads() {
               {flash ? <p className="mt-3 rounded-lg border border-emerald-200 bg-emerald-50 p-2 text-sm text-emerald-700">{flash}</p> : null}
 
               {selected.assigned_telecaller_id === user?.id && (
-                <form key={selected.id} className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={async event => {
+                <form key={"details:"+selected.id} className="mt-4 grid gap-3 sm:grid-cols-2" onSubmit={async event => {
                   event.preventDefault();
                   const data = new FormData(event.currentTarget);
                   const invalid=leadError(Object.fromEntries(data));
@@ -265,7 +265,7 @@ export default function MyLeads() {
               </div>
 
               <h2 className="mt-5 font-semibold">Call history</h2>
-              <LeadTimeline key={selected.id} leadId={selected.id} callsOnly notes={selected.notes || ""} />
+              <LeadTimeline key={"calls:"+selected.id} leadId={selected.id} callsOnly notes={selected.notes || ""} />
               <p className="mt-4 border-t pt-3 text-xs text-slate-500">Call notes are for staff only. Students never see them.</p>
             </Card>
           ) : null}

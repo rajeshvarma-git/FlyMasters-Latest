@@ -1325,6 +1325,23 @@ async function scopedRows(table, orderBy, scope, extra = "") {
 }
 
 /**
+ * Files of students in the caller's branches. The student's branch decides, not the one stored on the
+ * file: a file saved before the branch rule existed can carry none, and it was missing from the staff lists.
+ */
+async function scopedDocuments(scope, compact) {
+  if (!scope || scope.allBranches) return jsonTable("documents", { scope, dashboard: compact });
+  if (!scope.branchIds?.length) return [];
+  const { rows } = await pool.query(
+    `WITH mine AS (SELECT id, data->>'user_id' AS login FROM app_records
+       WHERE table_name='student_leads' AND branch_id=ANY($1::uuid[]) AND coalesce(data->>'merged_into','')='')
+     SELECT d.id, d.data, d.branch_id, d.created_at FROM app_records d
+     WHERE d.table_name='documents' AND (d.branch_id=ANY($1::uuid[]) OR (d.branch_id IS NULL
+       AND d.data->>'user_id' IN (SELECT id FROM mine UNION SELECT login FROM mine WHERE login IS NOT NULL)))
+     ORDER BY d.created_at DESC`, [scope.branchIds]);
+  return rows.map((row) => ({ id: row.id, ...row.data, branch_id: row.branch_id, created_at: row.created_at }));
+}
+
+/**
  * Who referred each lead. The referrer lives in columns on app_records (not in
  * the JSON data), so the generic table reader never returned it and no admin
  * screen could show it. One query, keyed by lead id.
@@ -1411,7 +1428,7 @@ async function loadStateUncached(scope = null, view = 'full') {
     scopedRows("student_leads", "created_at DESC", scope),
     jsonTable("student_leads", { scope, dashboard: view === "dashboard" }),
     caller ? none : scopedRows("documents", "created_at DESC", scope),
-    caller ? [] : jsonTable("documents", { scope, dashboard: compact }),
+    caller ? [] : scopedDocuments(scope, compact),
     caller ? [] : jsonTable("applications", { scope, dashboard: compact }),
     compact ? [] : jsonTable("application_status_updates"),
     compact && !scope?.allBranches ? none : scopedRows("university_shortlists", "created_at DESC", scope),

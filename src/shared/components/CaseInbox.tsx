@@ -176,13 +176,14 @@ export default function CaseInbox({ title = "Student Chat" }: { title?: string }
 
   // Deep links from elsewhere in the portals: /chat?lead=<leadId> or /chat?student=<userId>.
   useEffect(() => {
-    if (preselected.current || !items.length) return;
+    if (preselected.current || loadingList) return;
     const lead = params.get("lead");
     const student = params.get("student");
     const match = items.find((i) => (lead && i.lead_id === lead) || (student && i.student_user_id === student));
     preselected.current = true;
-    if (match) setSelected(match.lead_id);
-  }, [items, params]);
+    // A person without messages is not in the list yet. Open their empty chat; the server decides who may.
+    if (match || lead) setSelected(match ? match.lead_id : lead);
+  }, [items, params, loadingList]);
 
   useEffect(() => {
     const poll = window.setInterval(() => {
@@ -399,6 +400,7 @@ export default function CaseInbox({ title = "Student Chat" }: { title?: string }
 
               <div ref={scroll.box} onScroll={scroll.onScroll} className="flex-1 space-y-2 overflow-y-auto bg-slate-50 p-4">
                 {threadError && <p className="text-sm text-red-600">{threadError}</p>}
+                {thread && !thread.messages.length && <p className="text-center text-sm text-slate-500">No messages yet. Write the first one below.</p>}
                 {thread?.messages.map((m) => {
                   if (m.kind === "system") {
                     return (

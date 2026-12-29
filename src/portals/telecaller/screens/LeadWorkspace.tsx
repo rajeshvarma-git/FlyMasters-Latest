@@ -303,7 +303,7 @@ export default function LeadWorkspace() {
 
           <Card className="p-5 lg:col-span-2">
             <p className="font-semibold">Call history</p>
-            <LeadTimeline key={lead.id} leadId={lead.id} callsOnly notes={formatNotesDates(lead.notes || "")} />
+            <LeadTimeline key={"calls:"+lead.id} leadId={lead.id} callsOnly notes={formatNotesDates(lead.notes || "")} />
           </Card>
         </div>
     </div>
