@@ -23,7 +23,7 @@ async function owner(db,phone){
   const {rows}=await db.query(`SELECT DISTINCT u.id FROM auth_users u
     JOIN user_roles r ON r.user_id=u.id AND r.role='student' AND r.is_active
     JOIN app_records p ON p.table_name='profiles' AND p.data->>'user_id'=u.id
-    WHERE p.data->>'whatsapp_verified'='true' AND fm_mobile(p.data->>'whatsapp_number')=fm_mobile($1)
+    WHERE p.data->>'whatsapp_verified'='true' AND coalesce(p.data->>'whatsapp_check_skipped','')<>'true' AND fm_mobile(p.data->>'whatsapp_number')=fm_mobile($1)
     AND (u.normalized_phone IS NULL OR u.normalized_phone=fm_mobile($1))`,[phone]);
   return rows.length===1?rows[0].id:null;
 }

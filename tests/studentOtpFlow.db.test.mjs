@@ -30,6 +30,7 @@ test(
     let server;
     try {
       await (await import("../server/lib/migrate.mjs")).migrate();
+      await (await import("../server/lib/switches.mjs")).setSwitch(pool,"student_signup_code",true,{id:"qa"});
       const app = express();
       app.set("trust proxy",1);
       let testIp=1;

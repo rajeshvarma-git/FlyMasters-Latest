@@ -121,6 +121,7 @@ A change to the architecture needs a row in section 5 first.
 
 | Date | Decision | By |
 |---|---|---|
+| 30 Dec | New students sign up without a WhatsApp code while the app is tested. A Super Admin switch brings the code back, and it must be on before launch. A number that staff already have still needs the code | Shiva |
 | 26 Dec | A student can say yes or no to an offer in the app. It is an answer to the counselor, who replies to the university and records the outcome (BUG-57) | Lead's proposal, approved by Shiva with #108 |
 | 26 Dec | Phones have one quick menu button that slides anywhere. No bottom bar | Shiva |
 | 26 Dec | Super Admin, Admin and Branch Head can edit staff phone and profile. Admin and Branch Head only for ordinary staff of their own branches | Shiva |
