@@ -121,6 +121,7 @@ A change to the architecture needs a row in section 5 first.
 
 | Date | Decision | By |
 |---|---|---|
+| 30 Dec | A Super Admin switch, off by default, lets test numbers 60000 00000 to 60000 00999 sign up without a WhatsApp message. All other numbers keep the real code. It must be off before launch | Shiva asked for testing without codes. Lead's design |
 | 26 Dec | A student can say yes or no to an offer in the app. It is an answer to the counselor, who replies to the university and records the outcome (BUG-57) | Lead's proposal, approved by Shiva with #108 |
 | 26 Dec | Phones have one quick menu button that slides anywhere. No bottom bar | Shiva |
 | 26 Dec | Super Admin, Admin and Branch Head can edit staff phone and profile. Admin and Branch Head only for ordinary staff of their own branches | Shiva |

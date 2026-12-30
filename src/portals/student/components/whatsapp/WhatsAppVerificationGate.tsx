@@ -18,6 +18,7 @@ export function WhatsAppVerificationGate({ children, portalUserId, onSignOut, ad
   const [phone, setPhone] = useState('');
   const [displayPhone, setDisplayPhone] = useState('');
   const [code, setCode] = useState('');
+  const [testNumber, setTestNumber] = useState(false);
   const [status, setStatus] = useState('');
   const [sending, setSending] = useState(false);
   const [remaining,setRemaining]=useState(0);
@@ -89,6 +90,7 @@ export function WhatsAppVerificationGate({ children, portalUserId, onSignOut, ad
     try {
       const result = await sendWhatsAppOtp(phone);
       setRemaining(60);
+      setTestNumber(!!result.test_number);
       setDisplayPhone(result.phone_number);
       setStep('otp');
     } catch (error: any) {
@@ -142,7 +144,7 @@ export function WhatsAppVerificationGate({ children, portalUserId, onSignOut, ad
         <div className="st-foot"><button className="st-btn" disabled={sending || !studentOtpPhone(phone)}>{sending ? 'Please wait…' : 'Send code'}</button></div>
       </form>
     : <form className="st-form" onSubmit={(event) => { event.preventDefault(); if (code.length === 6) void submitCode(code); }}>
-        <div className="st-tight"><h1>Enter the code</h1><p className="fm-help">Sent on WhatsApp to <span dir="ltr">{shown}</span></p></div>
+        <div className="st-tight"><h1>Enter the code</h1><p className="fm-help">{testNumber ? 'Test number, no message is sent. Enter the last 6 digits of ' : 'Sent on WhatsApp to '}<span dir="ltr">{shown}</span></p></div>
         <CodeBoxes value={code} onChange={setCode} label="Six-digit code" disabled={sending}/>
         {status && <p role="alert" className="st-note" data-tone="danger">{status}</p>}
         <div className="st-between"><button type="button" className="st-link" disabled={sending} onClick={() => { setCode(''); setStatus(''); setStep('phone'); }}>Change number</button>

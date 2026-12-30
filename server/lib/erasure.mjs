@@ -1,3 +1,4 @@
+import { testCode } from "./testNumbers.mjs";
 import {environment} from './opsSafety.mjs';
 import {readFileSync} from "node:fs";
 import {randomUUID,randomInt,createHash} from "node:crypto";
@@ -75,6 +76,7 @@ export async function checkDelivery(to,db){
   }
   if(!to) return;
   if(!db) db=(await import("./db.mjs")).pool;
+  if(await testCode(db,to)) throw Error("Test number. Nothing is sent.");
   const result=await db.query(`SELECT 1 FROM student_erasure e JOIN auth_users u ON e.user_id=u.id
     LEFT JOIN app_records p ON p.table_name IN ('profiles','student_leads') AND p.data->>'user_id'=u.id
     WHERE lower(u.email)=lower($1) OR fm_mobile($1) IN

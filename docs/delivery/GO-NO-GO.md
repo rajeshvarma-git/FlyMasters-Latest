@@ -19,6 +19,7 @@ Shiva makes the final release decision. A code pass, HTTP 200 or successful buil
 | Signing backup | Shiva | Local encrypted copy matched. OneDrive sync unconfirmed. | Verify independent recoverable copy and password custody. |
 | Full journey | QA and client | Integrated production acceptance pending. | Both branches, signup and referral, OTP, resume, match, call, conversion, transfer, history, checklist, file rejection and replacement, approval, consent, submission and offer. Verify counts and alerts. |
 | Cross-branch privacy | QA | Local isolation evidence only. | Verify HYD and VZG in both directions, staff roles, direct links, exports, former owners, partner restrictions and Super Admin. |
+| Test phone numbers | Super Admin | The switch "Test phone numbers" is for testing only. | Turn it off, and turn the sign-in code for staff on, before real students start. |
 | Password recovery | Main Dev and QA | FINAL-LAUNCH development checks only. | Test disabled options, approved email and WhatsApp delivery on controlled accounts, expiry, reset and sign-in. |
 | Search | Student QA | Server match tests local. | Verify displayed programme for a field search and university-only match without label. |
 | Monitoring | Operations | Public /health and /ready returned 200. Alert receipt pending. | Confirm Sentry server, web and Android events, uptime and backup alerts, named on-call recipient and 48-hour watch. |

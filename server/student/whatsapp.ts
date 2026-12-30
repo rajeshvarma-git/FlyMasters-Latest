@@ -4,6 +4,7 @@ import {fail as failRequest} from "../lib/operations.mjs";
 import {clientMessage,UserFacingError} from "../lib/UserFacingError.mjs";
 import { appLog } from "../lib/log.mjs";
 import {checkDelivery} from "../lib/erasure.mjs";
+import {testCode} from "../lib/testNumbers.mjs";
 import { personMatch } from "../lib/personMatch.mjs";
 import { allowedAttempt, clientIp } from "../lib/authAttempts.mjs";
 import { requireStudentUpdates } from "../lib/studentUpdates.mjs";
@@ -673,7 +674,8 @@ async function handleSendOtp(req: IncomingMessage, res: ServerResponse) {
     return sendJson(res, 400, {error:"Use your registered mobile or verify a change of number."});
   if ((await getPool().query("SELECT 1 FROM auth_users WHERE normalized_phone=$1 AND id<>$2 UNION ALL SELECT 1 FROM account_identity_conflicts WHERE candidate=$1",[mobile,user.id])).rowCount)
     return sendJson(res,409,{error:"This mobile number is already registered."});
-  const code = generateCode();
+  const testing = await testCode(getPool(), phone);
+  const code = testing || generateCode();
   const id = randomUUID();
   const wait = await withOtp(user.id, phone, async (client, recent) => {
     const now = Date.now();
@@ -691,8 +693,9 @@ async function handleSendOtp(req: IncomingMessage, res: ServerResponse) {
         phone_number: formatDisplayPhone(phone),
       };
     }
-    if (!await allowedAttempt(client,"otp-ip",clientIp(req),30) ||
-        !await allowedAttempt(client,"otp-mobile",mobile,5) ||
+    // A test number costs no message, so only the limit for each account applies.
+    if ((!testing && (!await allowedAttempt(client,"otp-ip",clientIp(req),30) ||
+        !await allowedAttempt(client,"otp-mobile",mobile,5))) ||
         !await allowedAttempt(client,"otp-user",user.id,10))
       return {error:"Too many code requests. Try again in 15 minutes.",retry_after_seconds:900};
     const record = {
@@ -710,8 +713,8 @@ async function handleSendOtp(req: IncomingMessage, res: ServerResponse) {
   if (wait) return sendJson(res, 429, wait);
 
   try {
-    if(!isWhatsAppConfigured()) throw new Error("WhatsApp unavailable");
-    const response = await sendWhatsAppOtpTemplate(phone, code);
+    if(!testing && !isWhatsAppConfigured()) throw new Error("WhatsApp unavailable");
+    const response = testing ? {messages:[{id:"test-number"}]} : await sendWhatsAppOtpTemplate(phone, code);
     const messageId = response?.messages?.[0]?.id;
     if (typeof messageId !== "string" || !messageId.trim()) throw new Error("WhatsApp did not confirm the OTP request.");
     await patchOtp(getPool(), id, {
@@ -740,6 +743,7 @@ async function handleSendOtp(req: IncomingMessage, res: ServerResponse) {
   sendJson(res, 200, {
     ok: true,
     phone_number: formatDisplayPhone(phone),
+    ...(testing ? {test_number:true} : {}),
     expires_in_seconds: CODE_TTL_MS / 1000,
   });
 }

@@ -55,6 +55,13 @@ export const SWITCHES = [
     risky: "If email sending stops working, new students cannot finish signing up.",
     defaultValue: () => envFlag("STUDENT_EMAIL_VERIFICATION"),
   },
+  {
+    key: "test_phone_numbers",
+    label: "Test phone numbers",
+    help: "For testing only. Numbers 60000 00000 to 60000 00999 can sign up without a WhatsApp message. The code is the last 6 digits of the number. All other numbers still get a real code.",
+    risky: "Turn this off before real students start. Anyone can create test accounts while it is on.",
+    defaultValue: () => false,
+  },
 ];
 
 // In-process copy so hot paths (every staff request checks the Admin scope) never wait on the database.
