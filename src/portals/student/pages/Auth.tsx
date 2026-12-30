@@ -102,7 +102,7 @@ const Auth = () => {
       </select>}
       <input id="signin-email" name="login" value={login} onChange={e=>setLogin(e.target.value)} autoComplete={tab==="signup"?"tel-national":"username"} inputMode={tab==="signup"?"tel":undefined} autoCapitalize="none" spellCheck={false} required/>
     </div>
-    {tab==="signup" && <small>We send a code to this number once.</small>}
+    {tab==="signup" && <small>We may send a code to check this number.</small>}
   </div>;
   // An email typed for sign-in is not a phone number, so it must not follow the student into the WhatsApp box.
   const show=(next:string)=>{

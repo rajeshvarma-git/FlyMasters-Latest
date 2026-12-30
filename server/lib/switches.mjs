@@ -55,6 +55,14 @@ export const SWITCHES = [
     risky: "If email sending stops working, new students cannot finish signing up.",
     defaultValue: () => envFlag("STUDENT_EMAIL_VERIFICATION"),
   },
+  {
+    // Off while the app is being tested (Shiva, 30 Dec 2026). The launch checklist turns it on.
+    key: "student_signup_code",
+    label: "WhatsApp code for new students at sign-up",
+    help: "A new student confirms their number once with a 6-digit code. While this is off, new students go straight in. If staff already have that number, the code is still needed.",
+    risky: "Costs one WhatsApp message per new student. Turn this on before real students start, so numbers are checked.",
+    defaultValue: () => false,
+  },
 ];
 
 // In-process copy so hot paths (every staff request checks the Admin scope) never wait on the database.

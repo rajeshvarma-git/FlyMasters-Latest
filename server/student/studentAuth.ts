@@ -432,7 +432,7 @@ export async function requestMobileReset(phone:string,send:SendCode) {
     SELECT $1,u.id,now()+interval '5 minutes' FROM auth_users u
     JOIN user_roles r ON r.user_id=u.id AND r.role='student' AND r.is_active IS NOT FALSE
     WHERE u.normalized_phone=$2 AND EXISTS(SELECT FROM app_records p WHERE p.table_name='profiles'
-      AND p.data->>'user_id'=u.id AND p.data->>'whatsapp_verified'='true'
+      AND p.data->>'user_id'=u.id AND p.data->>'whatsapp_verified'='true' AND coalesce(p.data->>'whatsapp_check_skipped','')<>'true'
       AND fm_mobile(p.data->>'whatsapp_number')=$2) RETURNING user_id`,[tokenHash,"+"+phone]);
   if(result.rowCount) {
     try {await send(phone,code);}

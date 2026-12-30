@@ -4,6 +4,7 @@ import {fail as failRequest} from "../lib/operations.mjs";
 import {clientMessage,UserFacingError} from "../lib/UserFacingError.mjs";
 import { appLog } from "../lib/log.mjs";
 import {checkDelivery} from "../lib/erasure.mjs";
+import {switchOn} from "../lib/switches.mjs";
 import { personMatch } from "../lib/personMatch.mjs";
 import { allowedAttempt, clientIp } from "../lib/authAttempts.mjs";
 import { requireStudentUpdates } from "../lib/studentUpdates.mjs";
@@ -568,7 +569,7 @@ async function linkCaseWork(client: PoolClient, lead: string, old: string, uid: 
   }
 }
 
-async function markVerified(client: PoolClient, user: PublicUser, phone: string, now: string) {
+async function markVerified(client: PoolClient, user: PublicUser, phone: string, now: string, skipped = false) {
   const account = (await client.query("SELECT user_metadata FROM auth_users WHERE id=$1 FOR UPDATE",[user.id])).rows[0];
   let pending = account?.user_metadata?.pending_case;
   let city = String(account?.user_metadata?.pending_city || "").trim();
@@ -624,7 +625,7 @@ async function markVerified(client: PoolClient, user: PublicUser, phone: string,
      WHERE table_name IN ('profiles', 'student_leads') AND data->>'user_id' = $1
        AND COALESCE(data->>'merged_into','') = ''
      RETURNING table_name, id, data`,
-    [user.id, JSON.stringify({ whatsapp_number: phone, whatsapp_verified: true, whatsapp_verified_at: now, updated_at: now }), "+"+phone],
+    [user.id, JSON.stringify({ whatsapp_number: phone, whatsapp_verified: true, whatsapp_verified_at: now, whatsapp_check_skipped: skipped, updated_at: now }), "+"+phone],
   );
   if (!rows.length) throw new UserFacingError("No student record linked to this account.");
   return rows;
@@ -818,8 +819,41 @@ async function handleStatus(_req: IncomingMessage, res: ServerResponse) {
   });
 }
 
+/**
+ * While the "code at sign-up" switch is off, a new student's own number is accepted without a code.
+ * Never when the number is already on another record, lead or WhatsApp chat: joining those needs proof,
+ * or anyone could open another person's case by typing their number.
+ */
+async function acceptWithoutCode(user: PublicUser) {
+  if (await switchOn(getPool(), "student_signup_code")) return;
+  const client = await getPool().connect();
+  let phone = "", records: any[] = [];
+  try {
+    await client.query("BEGIN");
+    const account = (await client.query(`SELECT normalized_phone AS mobile,user_metadata->>'pending_case' AS pending FROM auth_users
+      WHERE id=$1 AND EXISTS(SELECT 1 FROM user_roles WHERE user_id=$1 AND role='student') FOR UPDATE`,[user.id])).rows[0];
+    phone = String(account?.mobile || "").replace(/^\+/, "");
+    const own = (await client.query(`SELECT id,data FROM app_records WHERE table_name='student_leads'
+      AND data->>'user_id'=$1 AND coalesce(data->>'merged_into','')=''`,[user.id])).rows;
+    const known = !phone || account.pending || own.length !== 1 || own[0].data.lead_source !== "student_site" ||
+      own[0].data.whatsapp_verified === true || await personMatch(client,{phone:account.mobile},own[0].id) ||
+      (await client.query(`SELECT 1 FROM app_records WHERE table_name='whatsapp_conversations' AND fm_mobile(data->>'phone_number')=$1
+        UNION ALL SELECT 1 FROM account_identity_conflicts WHERE candidate=$1`,[account.mobile])).rowCount;
+    if (known) { await client.query("ROLLBACK"); return; }
+    records = await markVerified(client, user, phone, new Date().toISOString(), true);
+    await client.query("COMMIT");
+  } catch (error) {
+    await client.query("ROLLBACK").catch(() => {});
+    throw error;
+  } finally {
+    client.release();
+  }
+  await connectVerifiedChat(user, phone, records).catch((error) => appLog.error("[whatsapp] chat link failed:", error.message));
+}
+
 async function handleVerificationStatus(req: IncomingMessage, res: ServerResponse) {
-  const { user } = await requireSession(req);
+  const { user, role } = await requireSession(req);
+  if (role === "student" && !(await studentPortalAccess(getPool(), user.id)).verified) await acceptWithoutCode(user);
   const [profile, lead] = await Promise.all([findProfileForUserOrPhone(user.id), findLeadForUserOrPhone(user.id)]);
   const access = await studentPortalAccess(getPool(), user.id);
   res.setHeader("Cache-Control", "private, no-store");
