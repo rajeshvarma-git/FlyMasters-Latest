@@ -51,5 +51,5 @@ test("the call form keeps the lead's status after a call is saved",()=>{
 });
 test("the lead page buttons wrap, so the page never slides sideways on a phone",()=>{
   const page=read("portals/telecaller/screens/LeadWorkspace.tsx");
-  assert.match(page,/<div className="flex min-w-0 flex-wrap gap-2">\s*\{canWhatsApp/);
+  assert.match(page,/<div className="flex w-full flex-wrap gap-2 sm:ml-auto sm:w-auto">\s*\{phone/);
 });

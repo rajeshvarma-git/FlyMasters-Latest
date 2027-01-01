@@ -110,7 +110,7 @@ export function CallForm({ lead, save = "Save call", onSaved }: { lead: Lead; sa
               return <button key={days} type="button" aria-pressed={date === value} className={chip(date === value)} onClick={() => setDate(value)}>{label}</button>;
             })}
             <input type="date" aria-label="Another date" min={indiaDay()} value={date} onChange={(event) => setDate(event.target.value)}
-              className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm sm:min-h-10" />
+              className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm sm:min-h-10" />
           </div>
         </fieldset>
       )}
@@ -120,7 +120,7 @@ export function CallForm({ lead, save = "Save call", onSaved }: { lead: Lead; sa
           <div className="flex flex-wrap gap-2">
             {TIMES.map((value) => <button key={value} type="button" aria-pressed={time === value} className={chip(time === value)} onClick={() => setTime(value)}>{clock(value)}</button>)}
             <input type="time" aria-label="Another time" value={time} onChange={(event) => setTime(event.target.value)}
-              className="min-h-11 rounded-xl border border-slate-300 bg-white px-3 text-sm sm:min-h-10" />
+              className="min-h-11 rounded-lg border border-slate-300 bg-white px-3 text-sm sm:min-h-10" />
           </div>
         </fieldset>
       )}
@@ -129,9 +129,9 @@ export function CallForm({ lead, save = "Save call", onSaved }: { lead: Lead; sa
         <div className="flex flex-wrap items-end gap-3">
           <label className="min-w-0 flex-1 basis-56 text-sm font-semibold">{outcome === "other" ? "What happened?" : "Note, if needed"}
             <input value={note} maxLength={1000} onChange={(event) => setNote(event.target.value)}
-              className="mt-1.5 block min-h-11 w-full rounded-xl border border-slate-300 bg-white px-3 font-normal" />
+              className="mt-1.5 block min-h-11 w-full rounded-lg border border-slate-300 bg-white px-3 font-normal" />
           </label>
-          <button type="submit" disabled={busy} className="min-h-11 rounded-xl bg-navy-900 px-5 text-sm font-bold text-white hover:bg-navy-800 disabled:opacity-50">
+          <button type="submit" disabled={busy} className="min-h-11 rounded-lg bg-navy-900 px-5 text-sm font-bold text-white hover:bg-navy-800 disabled:opacity-50">
             {busy ? "Saving…" : save}
           </button>
         </div>

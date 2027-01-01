@@ -1,4 +1,4 @@
-type CallLead = { id?: string; lead_status?: string; created_at?: string | null; next_follow_up_date?: string | null; next_follow_up_time?: string | null; last_contact_date?: string | null; closed_at?: string | null };
+type CallLead = { id?: string; lead_status?: string; created_at?: string | null; next_follow_up_date?: string | null; next_follow_up_time?: string | null; last_contact_date?: string | null; closed_at?: string | null; step_at?: string | null };
 export const CLOSING: string[];
 export const NEXT_DAYS: Record<string, number>;
 export const UNDO_MINUTES: number;
@@ -6,7 +6,7 @@ export function indiaDay(now?: Date, plus?: number): string;
 export function indiaTime(now?: Date): string;
 export function validTime(value: unknown): boolean;
 export function isClosed(lead: CallLead, now?: Date): boolean;
-export type LeadGroup = "promised" | "late" | "new" | "today" | "later" | "closed";
+export type LeadGroup = "promised" | "active" | "late" | "new" | "today" | "later" | "closed";
 export function leadGroup(lead: CallLead, now?: Date): LeadGroup;
 export const CALL_GROUPS: LeadGroup[];
 export const GROUP_NAMES: Record<string, string>;

@@ -1,3 +1,4 @@
+import { leadDocuments, leadProfile, leadSteps } from "../lib/leadProfile.mjs";
 import { IMPORT_ROWS, importedLead, rowState } from "../lib/leadImport.mjs";
 import { callPatch, indiaDay, undoProblem, validTime } from "../../src/shared/callRules.mjs";
 import {UserFacingError} from "../lib/UserFacingError.mjs";
@@ -2457,9 +2458,10 @@ router.get("/api/telecaller/state", telecallerAuth, async (req, res) => {
         first_name: first_name || (last_name ? "" : full_name || name || "Name not provided"),
         last_name: last_name || "", email: "", phone: "", preferred_countries: [],
       }));
+    const steps = await leadSteps(mineOpen);
     res.json({
       callingHistory: await callingHistory(req),
-      leads: [...mineOpen, ...convertedByMe],
+      leads: [...mineOpen.map((lead) => ({ ...lead, ...steps.get(String(lead.id)) })), ...convertedByMe],
       notifications: state.notifications.filter((row) => String(row.user_id) === String(req.user.id)),
       counselors: state.counselors.map((row) => ({
         id: row.id,
@@ -2855,7 +2857,7 @@ async function editCallingDetails(req, res) {
   try {
     const owned = await ownedLead(req.user.id, req.params.id, req.scope);
     if (owned.error) return res.status(403).json({ error: owned.error });
-    const fields = await saveCallerDetails(owned.lead, req.body);
+    const fields = await saveCallerDetails(owned.lead, req.body, req.user);
     res.json({ ok: true, fields });
   } catch (error) {
     if ([400, 409].includes(error.status)) return failRequest(res,error.status,"request",error);
@@ -2922,7 +2924,7 @@ async function logCallHandler(req, res) {
       await activityActor(client,req,true);
       if (isConvertedForAssignment(before)) return { status: 409, error: "This lead is already converted." };
       const patch = {
-        ...callPatch(before, { outcome, date: followUp, time: callTime, stamp, by: req.user.id }),
+        ...callPatch(before, { outcome, date: followUp, time: callTime, stamp, by: req.user.id, note: req.body.note }),
         updated_at: stamp,
         notes: `${before.notes || ""}\n${entry}`.trim(),
         ...(status && { lead_status: status, lead_stage: status }),
@@ -2985,6 +2987,37 @@ const reopenLead = callingReply(async (client, lead, req) => {
   await patchCalling(client, lead, { closed_at: null, closed_reason: null, next_follow_up_date: indiaDay(), next_follow_up_time: null, call_undo: null });
   await recordCallingEvent(client, lead, req.user.id, "Opened again", { actor_role: req.user.role });
   return { ok: true };
+});
+// A note without a call. Only staff read it.
+router.post("/api/telecaller/leads/:id/note", telecallerAuth, callingReply(async (client, lead, req) => {
+  const text = String(req.body?.text || "").trim();
+  if (!text || text.length > 1000) return { status: 400, error: "Write a note of up to 1,000 letters." };
+  await patchCalling(client, lead, { notes: `${lead.notes || ""}\n${text}`.trim(), last_note: text });
+  return { ok: true };
+}));
+const noStore = (res) => res.set?.("Cache-Control", "private, no-store");
+router.get("/api/telecaller/leads/:id/profile", telecallerAuth, async (req, res) => {
+  try {
+    const owned = await ownedLead(req.user.id, req.params.id, req.scope);
+    if (owned.error || isConvertedForAssignment(owned.lead)) return res.status(403).json({ error: owned.error || "This student is with a counselor now." });
+    noStore(res);
+    res.json(await leadProfile(owned.lead));
+  } catch (error) { failRequest(res, 500, "load", error); }
+});
+// To look at, not to approve. The list of what may be opened is the same one the screen uses.
+router.get("/api/telecaller/leads/:id/documents/:documentId/file", telecallerAuth, async (req, res) => {
+  try {
+    const owned = await ownedLead(req.user.id, req.params.id, req.scope);
+    if (owned.error || isConvertedForAssignment(owned.lead)) return res.status(403).json({ error: owned.error || "This student is with a counselor now." });
+    const doc = (await leadDocuments(owned.lead)).find((row) => row.id && row.id === req.params.documentId);
+    if (!doc) return res.status(404).json({ error: "File not found." });
+    if (!doc.canOpen) return res.status(403).json({ error: "This file holds private details. A counselor opens it." });
+    const { rows: [file] } = await pool.query(`SELECT a.data_url FROM app_records d JOIN app_storage a ON a.path=d.data->>'file_path'
+      WHERE d.table_name='documents' AND d.id=$1`, [doc.id]);
+    if (!file?.data_url) return res.status(404).json({ error: "File not found." });
+    noStore(res);
+    res.json({ fileName: doc.fileName, dataUrl: file.data_url });
+  } catch (error) { failRequest(res, 500, "load", error); }
 });
 router.post("/api/telecaller/leads/:id/contact/undo", telecallerAuth, undoCall);
 router.post("/api/counselor/leads/:id/contact/undo", counselorAuth, undoCall);
