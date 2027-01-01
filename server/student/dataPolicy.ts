@@ -462,7 +462,7 @@ export async function visibleRows(viewer: Viewer | null, table: string, rows: an
   if (table === "student_leads") {
     return mine.filter(row => viewer.keys.has(String(row.id)) || String(row.user_id)===viewer.userId)
       // What staff write after a call is for staff only.
-      .map(({ pending_counselor, counselor_override, converted_by_super_admin_id, notes, call_undo, last_call_outcome,
+      .map(({ pending_counselor, counselor_override, converted_by_super_admin_id, notes, call_undo, last_call_outcome, last_note,
         no_answer_count, closed_at, closed_reason, next_follow_up_date, next_follow_up_time, ...student }) => {
         // An older AI chat kept the student's own budget in the notes. Only that line is theirs.
         const budget = String(notes || "").match(/^\s*Study budget \(AI chat\):.*$/gm);
@@ -644,7 +644,7 @@ export function studentFieldError(mutation: Mutation, matching: any[]): string |
   const defaults: Record<string, Record<string, any>> = {
     student_leads: { assigned_counselor_id: null, assigned_telecaller_id: null, branch_id: null,
       entity_type: "lead", lead_status: "hot", lead_stage: "hot", status: "new", converted_at: null, converted_by: null, whatsapp_verified: false, whatsapp_verified_at: null,
-      call_undo: null, last_call_outcome: null, no_answer_count: null, closed_at: null, closed_reason: null, next_follow_up_date: null, next_follow_up_time: null },
+      call_undo: null, last_call_outcome: null, last_note: null, no_answer_count: null, closed_at: null, closed_reason: null, next_follow_up_date: null, next_follow_up_time: null },
     profiles: { role: "student", is_active: true, disabled: false, branch_id: null, whatsapp_verified: false, whatsapp_verified_at: null },
     documents: { reviewed_via: null, reviewed_at: null, reviewed_by: null, admin_comments: null },
     applications: { reviewed_at: null, reviewed_by: null, counselor_id: null, submitted_at: null, application_number: null },

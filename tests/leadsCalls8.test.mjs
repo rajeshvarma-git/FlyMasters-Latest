@@ -13,8 +13,9 @@ const admin=source('portals/admin/admin/Leads');
 test('37 walk-in intake on Admin Leads',()=>assert.match(admin,/<AddLead/));
 test('36 owner follows row on All leads',()=>assert.doesNotMatch(admin,/owner === "telecaller" \? \(\s*<>\s*Telecaller:/));
 test('47 inline phone validation on creation and edits',()=>{
-  for(const screen of ['portals/telecaller/screens/Queue','portals/telecaller/screens/LeadWorkspace','portals/counselor/counselor/MyLeads'])
+  for(const screen of ['portals/telecaller/screens/Queue','portals/counselor/counselor/MyLeads'])
     assert.match(source(screen),/<LeadFields|<LeadPhone/);
+  assert.match(source('portals/telecaller/components/LeadDetails'),/leadError\(body\)/,'the edit form uses the same rule');
 });
 test('50 degree selection before conversion',()=>{
   assert.doesNotMatch(source('shared/AcademicDetails'),/window.prompt/);

@@ -14,12 +14,15 @@ export const isClosed = (lead, now = new Date()) =>
   Boolean(lead.closed_at) && !(day(lead.next_follow_up_date) && day(lead.next_follow_up_date) <= indiaDay(now));
 
 /**
- * Where a lead stands today. "call" groups: promised, late, new, today.
+ * Where a lead stands today. "call" groups: promised, active, late, new, today.
  * A lead called today waits until its next date, except when the promised time today has come.
  */
 export function leadGroup(lead, now = new Date()) {
   const today = indiaDay(now), due = day(lead.next_follow_up_date);
   if (isClosed(lead, now)) return "closed";
+  const promised = due === today && lead.next_follow_up_time && lead.next_follow_up_time <= indiaTime(now);
+  // The person uploaded, saved or wrote something after the last call: the best moment to call.
+  if (!promised && lead.last_contact_date && lead.step_at && new Date(lead.step_at) > new Date(lead.last_contact_date)) return "active";
   const calledToday = lead.last_contact_date && indiaDay(new Date(lead.last_contact_date)) === today;
   if (due) {
     if (due < today) return "late";
@@ -31,8 +34,8 @@ export function leadGroup(lead, now = new Date()) {
   // Called once, and nobody wrote when to call again.
   return calledToday ? "later" : "late";
 }
-export const CALL_GROUPS = ["promised", "late", "new", "today"];
-export const GROUP_NAMES = { promised: "Promised a callback today", late: "Late", new: "New, nobody has called", today: "Due today" };
+export const CALL_GROUPS = ["promised", "active", "late", "new", "today"];
+export const GROUP_NAMES = { promised: "Promised a callback today", active: "Did something since your last call", late: "Late", new: "New, nobody has called", today: "Due today" };
 const HEAT = { hot: 0, warm: 1, cold: 2 };
 
 /** The order in which to call people: the promise first, then the longest late, then the newest hope. */
@@ -46,15 +49,16 @@ export function callOrder(a, b, now = new Date()) {
 }
 
 const KEPT = ["last_contact_date", "next_follow_up_date", "next_follow_up_time", "lead_status", "lead_stage", "notes",
-  "last_call_outcome", "no_answer_count", "closed_at", "closed_reason"];
+  "last_call_outcome", "last_note", "no_answer_count", "closed_at", "closed_reason"];
 /** The fields a saved call changes. `call_undo` holds how they were, so one tap can take the call back. */
-export function callPatch(before, { outcome, date, time, stamp, by }) {
+export function callPatch(before, { outcome, date, time, stamp, by, note }) {
   const closing = CLOSING.includes(outcome);
   return {
     last_contact_date: stamp,
     next_follow_up_date: date || null,
     next_follow_up_time: date && time ? time : null,
     last_call_outcome: outcome,
+    last_note: String(note || "").trim() || before.last_note || null,
     no_answer_count: outcome === "no_answer" ? Number(before.no_answer_count || 0) + 1 : 0,
     closed_at: closing ? stamp : null,
     closed_reason: closing ? outcome : null,

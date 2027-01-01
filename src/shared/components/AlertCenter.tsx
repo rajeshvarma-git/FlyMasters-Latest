@@ -79,12 +79,15 @@ export default function AlertCenter({
   fetchJson,
   pollMs = 30000,
   aboveBottomMenu = false,
+  line = false,
 }: {
   /** the portal's own api helper, so this component carries no auth logic */
   fetchJson: <T>(path: string, options?: { method?: string; body?: unknown }) => Promise<T>;
   pollMs?: number;
   /** The student phone screens have a menu at the bottom. Popups sit above it. */
   aboveBottomMenu?: boolean;
+  /** One line in the page in place of cards in the corner. */
+  line?: boolean;
 }) {
   const navigate = useNavigate();
   const path = useRef("");
@@ -178,6 +181,22 @@ export default function AlertCenter({
     if (action === "open") navigate(alert.link);
   };
 
+  // One line above the page. It never covers a button, and the next one waits behind it.
+  if (line) {
+    const alert = queue[0];
+    if (!alert) return null;
+    const saving = states[alert.id] === "saving";
+    return (
+      <div role="status" className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-amber-200 bg-amber-50 py-1.5 pl-4 pr-2 text-[15px] text-amber-950">
+        <p className="min-w-0 flex-1 basis-48 font-semibold">{alert.title}{alert.body && <span className="font-normal"> {alert.body}</span>}
+          {queue.length > 1 && <span className="ml-2 text-[13px] font-normal">and {queue.length - 1} more</span>}</p>
+        {states[alert.id] === "failed" && <p role="alert" className="text-[13px] text-rose-700">Could not save. Try again.</p>}
+        {alert.link && <button type="button" disabled={saving} onClick={() => act(alert, "open")} className="min-h-10 rounded-lg border border-amber-300 bg-white px-4 font-semibold">Open</button>}
+        {alert.priority !== "urgent" && <button type="button" disabled={saving} onClick={() => act(alert, "snooze")} className="min-h-10 px-2 text-[13px] font-semibold">In 15 minutes</button>}
+        <button type="button" disabled={saving} onClick={() => act(alert, "read")} className="grid min-h-10 min-w-10 place-items-center" aria-label="Dismiss"><X className="h-4 w-4" /></button>
+      </div>
+    );
+  }
   return (
     <>
       <div className={`pointer-events-none fixed right-4 z-[60] flex w-[min(24rem,calc(100vw-2rem))] flex-col gap-2 ${aboveBottomMenu ? "bottom-24" : "bottom-4"}`}>

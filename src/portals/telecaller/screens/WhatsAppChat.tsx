@@ -238,7 +238,7 @@ export default function WhatsAppChat() {
       <div className="mb-5 flex items-center gap-3">
         <MessageCircle className="h-6 w-6 shrink-0 text-emerald-500" />
         <div>
-          <h1 className="text-xl font-bold sm:text-2xl">WhatsApp</h1>
+          <h1 className="text-2xl font-bold">WhatsApp</h1>
           <p className="text-sm text-slate-600">
             Every lead assigned to you with a phone number is listed here. Replies go out from the Fly Masters business number.
           </p>
@@ -315,7 +315,7 @@ export default function WhatsAppChat() {
                         }`}
                       >
                         <p className="whitespace-pre-wrap">{message.body}</p>
-                        <p className={`mt-1 text-[11px] ${mine ? "text-emerald-100" : "text-slate-400"}`}>
+                        <p className={`mt-1 text-[13px] ${mine ? "text-emerald-100" : "text-slate-400"}`}>
                           {timeLabel(message.created_at)}
                         </p>
                       </div>

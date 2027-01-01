@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { fixture } from "../scripts/k6/fixture.mjs";
 import { callOrder, indiaDay, isClosed, leadGroup, undoProblem } from "../src/shared/callRules.mjs";
+import { leadSigns, mayOpen, nextAdvice } from "../src/shared/leadAdvice.mjs";
 import { conversionDetails } from "../src/shared/conversion.mjs";
 import { guessColumns, leadRows, parseCsv } from "../src/shared/lib/readSheet.ts";
 
@@ -22,6 +23,28 @@ test("a lead stands where the telecaller expects it", () => {
   assert.equal(at({ last_contact_date: now, next_follow_up_date: "2027-01-05", next_follow_up_time: "11:30" }), "promised");
   assert.equal(at({ closed_at: before }), "closed");
   assert.equal(isClosed({ closed_at: before, next_follow_up_date: "2027-01-05" }, noon), false, "its date opens it again");
+});
+test("somebody who did something after the last call comes up again", () => {
+  const before = "2027-01-04T06:00:00Z", later = { last_contact_date: before, next_follow_up_date: "2027-01-09" };
+  assert.equal(leadGroup({ ...later, step_at: "2027-01-05T02:00:00Z" }, noon), "active");
+  assert.equal(leadGroup({ ...later, step_at: "2027-01-03T02:00:00Z" }, noon), "later", "an older step is known already");
+  assert.equal(leadGroup({ step_at: "2027-01-05T02:00:00Z" }, noon), "new", "never called stays new");
+  assert.equal(leadGroup({ ...later, next_follow_up_date: "2027-01-05", next_follow_up_time: "11:00", step_at: "2027-01-05T02:00:00Z" }, noon), "promised", "a promise is kept first");
+});
+test("signs and the next step come from what the person did", () => {
+  const nothing = { documents: [], choices: [], replies: 0, connected: 0 };
+  assert.equal(leadSigns({}, nothing).interest, "cold");
+  const keen = { documents: [{ name: "12th mark sheet", state: "problem", note: "The scan is blurred" }], choices: [{ rank: 1, name: "X" }], replies: 2, connected: 1 };
+  const signs = leadSigns({ last_note: "Her father decides" }, keen, ["email"]);
+  assert.equal(signs.interest, "hot");
+  assert.deepEqual(signs.back, ["12th mark sheet: the scan is blurred", "The family decides too", "Missing: email"]);
+  assert.match(nextAdvice({ first_name: "QA" }, keen).message, /The scan is blurred\. Please put it on a table/);
+  assert.equal(nextAdvice({ first_name: "QA", unread: 1 }, keen).open, "messages");
+  assert.equal(nextAdvice({ first_name: "QA" }, nothing).title, "Call now");
+});
+test("study papers open, private papers do not", () => {
+  for (const name of ["12th Mark Sheet", "Degree certificate", "IELTS score card", "Statement of Purpose", "Academic transcripts"]) assert.equal(mayOpen(name), true, name);
+  for (const name of ["Passport", "Bank statement", "Birth certificate", "Aadhaar card", "Income tax return", "Passport size photo", "Police certificate", ""]) assert.equal(mayOpen(name), false, name);
 });
 test("who to call first", () => {
   const before = "2027-01-04T06:00:00Z";
@@ -55,7 +78,7 @@ test("a student needs a real email", () => {
 
 test("step 2 on the real routes, in two branches", { skip: !process.env.TEST_DATABASE_URL }, async (t) => fixture(async ({ teams, call, pool }) => {
   const { refreshReminders } = await import("../server/lib/alerts.mjs");
-  const send = (team, role, path, body = {}, method = "POST") => call(team.tokens[role], path, method, body);
+  const send = (team, role, path, body = {}, method = "POST") => call(team.tokens[role], path, method, method === "GET" ? undefined : body);
   const read = async (id) => (await pool.query("SELECT data, branch_id FROM app_records WHERE table_name='student_leads' AND id=$1", [id])).rows[0];
   const sql = async (id) => (await pool.query("SELECT lead_status, notes, next_follow_up_date::text AS next FROM student_leads WHERE id=$1", [id])).rows[0];
   const patch = (id, data) => pool.query("UPDATE app_records SET data=data||$2::jsonb WHERE id=$1", [id, JSON.stringify(data)]);
@@ -135,6 +158,50 @@ test("step 2 on the real routes, in two branches", { skip: !process.env.TEST_DAT
       assert.equal((await read(lead.id)).data.email, email);
       const second = await make();
       assert.equal((await send(team, "telecaller", `/api/telecaller/leads/${second.id}/details`, { ...body, phone: second.phone, email }, "PATCH")).status, 409);
+    });
+
+    await t.test(`${team.code}: documents and steps of a lead, to look at only`, async () => {
+      const lead = await make(), user = randomUUID(), base = `/api/telecaller/leads/${lead.id}`;
+      await patch(lead.id, { user_id: user });
+      await contact(lead.id, { outcome: "connected", note: "First talk", next_follow_up_date: tomorrow });
+      const doc = async (type, status, comments) => {
+        const id = randomUUID(), path = `qa/${id}`;
+        await pool.query("INSERT INTO app_storage(path,data_url) VALUES($1,'data:text/plain;base64,UUE=')", [path]);
+        await pool.query("INSERT INTO app_records(id,table_name,data,branch_id) VALUES($1,'documents',$2,$3)", [id, { user_id: user, document_type: type, status, file_path: path, file_name: "qa.txt", admin_comments: comments }, team.branch]);
+        return id;
+      };
+      const marks = await doc("12th mark sheet", "rejected", "The scan is blurred"), passport = await doc("Passport", "uploaded");
+      const mine = JSON.parse((await send(team, "telecaller", "/api/telecaller/state", undefined, "GET")).text).leads.find((row) => row.id === lead.id);
+      assert.deepEqual([mine.step, mine.document_problem, mine.unread, mine.last_note], ["Uploaded Passport", true, 0, "First talk"]);
+      assert.equal(leadGroup(mine), "active");
+      const profile = JSON.parse((await send(team, "telecaller", `${base}/profile`, undefined, "GET")).text);
+      assert.deepEqual(profile.documents.filter((row) => row.id).map((row) => [row.name, row.state, row.note, row.canOpen]), [["12th mark sheet", "problem", "The scan is blurred", true], ["Passport", "waiting", "", false]]);
+      assert.equal(profile.connected, 1);
+      const open = (id, who = team) => send(who, "telecaller", `${base}/documents/${id}/file`, undefined, "GET");
+      assert.equal(JSON.parse((await open(marks)).text).fileName, "qa.txt");
+      assert.equal((await open(passport)).status, 403, "private details stay closed");
+      assert.equal((await open(marks, other)).status, 403);
+      assert.equal((await send(other, "telecaller", `${base}/profile`, undefined, "GET")).status, 403);
+      assert.equal((await open(randomUUID())).status, 404);
+      await pool.query("INSERT INTO app_records(id,table_name,data) VALUES($1,'user_favorites',$2)", [randomUUID(), { user_id: user, university_id: "qa-none" }]);
+      assert.equal((await pool.query("SELECT count(*)::int n FROM lead_activity WHERE lead_id=$1 AND kind='university'", [lead.id])).rows[0].n, 1, "a saved university is in the timeline");
+    });
+
+    await t.test(`${team.code}: a note without a call, and study answers`, async () => {
+      const lead = await make(), base = `/api/telecaller/leads/${lead.id}`;
+      assert.equal((await send(team, "telecaller", `${base}/note`, { text: " " })).status, 400);
+      assert.equal((await send(other, "telecaller", `${base}/note`, { text: "x" })).status, 403);
+      assert.equal((await send(team, "telecaller", `${base}/note`, { text: "Father decides" })).status, 200);
+      const noted = (await read(lead.id)).data;
+      assert.deepEqual([noted.last_note, noted.last_contact_date ?? null], ["Father decides", null], "a note is not a call");
+      const body = { preferred_countries: ["UK"], home_city: "Guntur", target_degree: "Masters", study_budget: "20 lakh rupees", highest_qualification: "Bachelors" };
+      assert.equal((await send(team, "telecaller", `${base}/details`, { ...body, target_degree: "Wizard" }, "PATCH")).status, 400);
+      assert.equal((await send(team, "telecaller", `${base}/details`, body, "PATCH")).status, 200);
+      const saved = (await read(lead.id)).data;
+      assert.deepEqual([saved.preferences.home_city, saved.preferences.target_degree, saved.preferences.study_budget, saved.current_qualification, saved.home_city ?? ""], ["Guntur", "Masters", "20 lakh rupees", "Bachelors", ""]);
+      const events = (await pool.query("SELECT kind, detail->>'text' AS text, actor_id FROM lead_activity WHERE lead_id=$1 AND kind IN ('note','details') ORDER BY id", [lead.id])).rows;
+      assert.deepEqual(events.map((row) => [row.kind, row.text]), [["note", "Father decides"], ["details", "Countries, Home city, Qualification, Degree wanted, Yearly budget"]]);
+      assert.equal(events[1].actor_id, team.telecaller);
     });
 
     await t.test(`${team.code}: leads from a file`, async () => {
