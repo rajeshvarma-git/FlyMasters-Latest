@@ -21,7 +21,7 @@ export function displayRole(role: string) {
 const kinds: Record<string, string> = {
   outcome: "Call outcome", conversion: "Converted to student", transfer: "Work moved",
   "caller assigned": "Telecaller assigned",
-  details: "Details changed", university: "University saved",
+  details: "Details changed", university: "University saved", "call time": "Chose a call time",
 };
 /** The kind of event, as a heading. */
 export const displayKind = (kind: string) => kinds[kind] || plainWords(kind);

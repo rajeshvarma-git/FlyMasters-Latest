@@ -29,11 +29,25 @@ export function FileButton({item,busy,onFile,label,soft}:{item:Upload;busy?:bool
   </>;
 }
 
+/** How to get it right the second time, from the reason the staff wrote. */
+export function howToFix(reason?:string|null,photo=true){
+  const text=(reason||'').toLowerCase();
+  if(/expired|old|validity/.test(text))return 'Send the newest one.';
+  if(/wrong|different|another|not (a|the|your)|mismatch/.test(text))return 'Check the name on the paper before you send it.';
+  if(/password|locked|open/.test(text))return 'Save the file without a password, then send it again.';
+  if(/page|both sides|back side|incomplete|missing/.test(text))return 'Send every page, front and back, in one file.';
+  if(!photo)return '';
+  if(/cut|corner|edge|crop/.test(text))return 'Put it on a table. All four corners must be in the photo.';
+  if(/dark|shadow|light|glare|shin/.test(text))return 'Go near a window. No flash, and no shadow of your hand.';
+  return 'Put it on a table near a window and take the photo from above. Hold the phone still until it is sharp.';
+}
+
 /** One document the student has to send: what it is, why, and one button. */
 export function DocumentCard({item,enabled,busy,onFile}:{item:Upload;enabled:boolean;busy?:boolean;onFile:(file:File)=>void}){
   const [over,setOver]=useState(false);
   const due=dueLabel(item.due);
   const about=item.needsFix?item.rejection_reason||'Your counselor needs a clearer or complete file.':item.description;
+  const fix=item.needsFix?howToFix(item.rejection_reason,/photo/.test(fileRule(item))):'';
   return <article className="st-card st-doc" data-tone={item.needsFix?'danger':enabled?'now':undefined} data-over={over||undefined}
     onDragOver={event=>{if(enabled){event.preventDefault();setOver(true);}}} onDragLeave={()=>setOver(false)}
     onDrop={event=>{event.preventDefault();setOver(false);const file=event.dataTransfer.files[0];if(file&&enabled&&!busy)onFile(file);}}>
@@ -41,12 +55,13 @@ export function DocumentCard({item,enabled,busy,onFile}:{item:Upload;enabled:boo
       <div className="st-row" style={{flexWrap:'wrap',gap:8}}><Chip tone={item.needsFix?'danger':item.is_required?'warning':'neutral'}>{item.needsFix?'Send again':item.is_required?'To upload':'Optional'}</Chip>
         {due&&<span className="fm-help">{due}</span>}</div>
       <div className="st-tight"><h2>{item.document_type}</h2>{about&&<p className="fm-help">{about}</p>}
+        {fix&&<p className="st-note"><strong>How to fix it: </strong>{fix}</p>}
         <p className="fm-help">{[forCountry(item.country)&&forCountry(item.country)+'.',fileRule(item)].filter(Boolean).join(' ')}</p>
         {item.next_step_note&&<p className="fm-help">{item.next_step_note}</p>}</div>
     </div>
     {enabled?<div className="st-drop"><span className="st-only-wide st-strong"><Upload size={20} aria-hidden/> Drop the file here</span>
       <FileButton item={item} busy={busy} onFile={onFile} label={item.needsFix?'Upload again':'Add a file or photo'}/></div>
-      :<p className="st-note">Your counselor opens this upload when it is needed.</p>}
+      :<p className="st-note">This upload opens when it is needed.</p>}
   </article>;
 }
 

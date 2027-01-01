@@ -9,6 +9,7 @@ import { appLog } from "../lib/log.mjs";
 import { personalAnswer } from "../lib/catalog/advisor.mjs";
 import { futureIntake, intakeError } from "../../src/shared/intakeMonth.mjs";
 import { generalAdvice, confirmedAdvice } from "../lib/studyAdvice.mjs";
+import { canCall, plannedCall } from "../../src/shared/callSlots.mjs";
 import { normalizePhone } from "../../src/shared/identity.mjs";
 import { studentUpdatesEnabled } from "../lib/studentUpdates.mjs";
 import { rankFavorites, readRankedChoices } from "../lib/studentRanking.mjs";
@@ -2115,6 +2116,51 @@ router.post("/api/case/me/notifications", anySession, requireStudent, async (req
     appLog.error("[case] event notification failed:", error);
     failRequest(res, 500, "save", error);
   }
+});
+
+/** Before joining: who calls this person and when. First name only, and only until a counselor takes over. */
+const joined = (lead) => lead.entity_type === "student" || lead.lead_status === "converted";
+router.get("/api/case/me/helper", anySession, requireStudent, async (req, res) => {
+  try {
+    const lead = await leadForStudent(req.user.id);
+    if (!lead || joined(lead)) return res.json({ helping: false, name: "", call: null });
+    const caller = lead.assigned_telecaller_id;
+    // Never a login name: without a real name the page says "Our team".
+    const row = caller ? (await pool.query("SELECT activity_name($1) AS name, (SELECT split_part(email,'@',1) FROM auth_users WHERE id::text=$1) AS login", [String(caller)])).rows[0] : null;
+    const first = row?.name && row.name !== row.login ? row.name.trim().split(/\s+/)[0] : "";
+    res.json({ helping: true, name: first, call: plannedCall(lead) });
+  } catch (error) { failRequest(res, 500, "load", error); }
+});
+
+router.post("/api/case/me/call-time", anySession, requireStudent, async (req, res) => {
+  try {
+    const date = String(req.body?.date || ""), time = String(req.body?.time || "");
+    if (!canCall(date, time)) return res.status(400).json({ error: "This time is not free any more. Please choose another one." });
+    const found = await leadForStudent(req.user.id);
+    if (!found) return res.status(404).json({ error: "We could not find your details. Please write to us in Chat." });
+    const lead = await withTransaction(async (client) => {
+      const row = (await client.query("SELECT id, branch_id, data FROM app_records WHERE table_name='student_leads' AND id=$1 FOR UPDATE", [String(found.id)])).rows[0];
+      if (!row || joined(row.data)) return null;
+      const same = String(row.data.next_follow_up_date || "").slice(0, 10) === date && row.data.next_follow_up_time === time;
+      if (same) return { ...row.data, id: row.id, same };
+      // The history names the person who chose, not the system.
+      await client.query("SELECT set_config('fm.actor',$1,true), set_config('fm.role','student',true)", [String(req.user.id)]);
+      await client.query("UPDATE app_records SET data=data||$2::jsonb, updated_at=now() WHERE table_name='student_leads' AND id=$1",
+        [row.id, JSON.stringify({ next_follow_up_date: date, next_follow_up_time: time, closed_at: null, closed_reason: null, call_undo: null })]);
+      await client.query("UPDATE student_leads SET next_follow_up_date=$2 WHERE id::text=$1", [row.id, date]);
+      await client.query("SELECT activity_add($1,$2,'call time',$3,'student',clock_timestamp(),$4::jsonb,NULL,true)", [row.id, row.branch_id, String(req.user.id), JSON.stringify({ text: `Asked for a call on ${date} at ${time}` })]);
+      return { ...row.data, id: row.id, branch_id: row.branch_id };
+    });
+    if (!lead) return res.status(409).json({ error: "Your counselor plans calls with you now. Please write in Chat." });
+    if (!lead.same) {
+      const title = `${studentNameFromLead(lead)} chose a time for a call`, message = `${date}, ${time}`;
+      const key = `call-time:${lead.id}:${date}:${time}`, caller = lead.assigned_telecaller_id;
+      if (caller) await inboxNotification({ id: applicationNotificationId(key, String(caller)), user_id: String(caller), title, message, type: "info",
+        action_url: `/telecaller/leads/${lead.id}`, is_read: false, additional_data: { lead_id: lead.id, event_key: key }, created_at: new Date().toISOString() });
+      else await notifyStaffAboutStudent(req.user.id, lead, { title, message, notificationKey: key });
+    }
+    res.json({ ok: true, call: { date, time } });
+  } catch (error) { failRequest(res, 500, "save", error); }
 });
 
 router.post("/api/case/me/preferences/rank", anySession, requireStudent, async (req, res) => {

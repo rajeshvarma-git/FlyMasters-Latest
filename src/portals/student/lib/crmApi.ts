@@ -39,6 +39,20 @@ export async function crmGet<T>(path: string): Promise<T> {
   return payload as T;
 }
 
+export async function crmPost<T>(path: string, body: unknown): Promise<T> {
+  const token = studentToken();
+  const res = await fetch(apiUrl(`/api${path}`), { method: 'POST', body: JSON.stringify(body),
+    headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) } });
+  const payload = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error((payload as { error?: string }).error || `Request failed (${res.status})`);
+  return payload as T;
+}
+
+/** Before joining: who calls this person, and when. */
+export type Helper = { helping: boolean; name: string; call: { date: string; time: string } | null };
+export const fetchHelper = () => crmGet<Helper>('/case/me/helper');
+export const chooseCall = (date: string, time: string) => crmPost<{ ok: boolean }>('/case/me/call-time', { date, time });
+
 /** One item on the checklist a counsellor activated for this student. */
 export type AssignedChecklistItem = {
   due_date?: string | null;

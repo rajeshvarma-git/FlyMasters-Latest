@@ -80,3 +80,14 @@ test('An accepted offer cannot complete another open application',()=>{
     assert.doesNotMatch(nextStep(null,statuses,false).detail,/completed/);
   }
 });
+
+test('Before joining: one small thing at a time, and an open upload still comes first',()=>{
+  const at=(before,data=null)=>nextStep(data,[],false,true,[],before);
+  const call={date:'2099-01-05',time:'16:30'};
+  assert.match(at({planReady:false,choices:0,call}).title,/Tell us what you want/);
+  assert.match(at({planReady:true,choices:0,call}).title,/Save the courses/);
+  assert.equal(at({planReady:true,choices:2,call:null}).to,'/student?call=1');
+  assert.equal(at({planReady:true,choices:2,call}).title,'We call you Monday 5 January at 4:30 pm');
+  assert.match(at({planReady:false,choices:0,call},docs(true,'resubmit')).title,/Send again: Passport/);
+  for(const before of [{planReady:false,choices:0,call:null},{planReady:true,choices:1,call}])assert.doesNotMatch(JSON.stringify(at(before)),/counselor/);
+});

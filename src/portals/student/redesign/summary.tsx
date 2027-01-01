@@ -2,7 +2,7 @@ import React,{createContext,useCallback,useContext,useEffect,useRef,useState} fr
 import {useLocation} from 'react-router-dom';
 import {useAuth} from '@student/hooks/useAuth';
 import {supabase} from '@student/integrations/supabase/client';
-import {fetchAssignedChecklists} from '../lib/crmApi';
+import {fetchAssignedChecklists,fetchHelper,type Helper} from '../lib/crmApi';
 import {loadStudentInbox,type StudentInboxItem} from '../lib/studentInbox';
 import {collectStudentShortlistKeys,shortlistBelongsToStudent} from '../lib/studentShortlists';
 import {documentRows} from './documentRows.mjs';
@@ -13,6 +13,8 @@ type App={id:string;status:string;course_name?:string|null;intake_term?:string|n
 export type Summary={
   step:Step; apps:App[]; choices:number; suggestions:number; toUpload:number; required:number; approved:number;
   planReady:boolean; counselor:string;
+  /** Set until the person becomes a student: who calls them, and when. */
+  helper?:Helper|null;
 };
 export const SummaryContext=createContext<{summary:Summary|null;failed:boolean;reload:()=>void;inbox:StudentInboxItem[]}>({summary:null,failed:false,reload:()=>{},inbox:[]});
 export const useSummary=()=>useContext(SummaryContext);
@@ -37,15 +39,15 @@ export function journeyStages(s:Summary):StepItem[]{
     {state:s.planReady?'done':'now',title:'Profile',sub:s.planReady?'Complete':'Add your study plan',to:'/student/profile?section=plan'},
     {state:s.suggestions||!(s.choices||open.length)?'now':'done',title:'My list',sub:listText||(open.length?'With your counselor':'Save the courses you like'),to:'/student/shortlists'},
     {state:s.toUpload?'now':s.required?(s.approved>=s.required?'done':'now'):'next',title:'Documents',
-      sub:s.toUpload?s.toUpload+' to upload':s.required?(s.approved>=s.required?'All approved':s.approved+' of '+s.required+' approved'):'Your counselor will tell you which',to:'/student/documents'},
-    {state:!open.length?'next':preparing||waiting||offers?'now':'done',title:'Applications',sub:applications||'Your counselor applies for you',to:'/student/applications'},
+      sub:s.toUpload?s.toUpload+' to upload':s.required?(s.approved>=s.required?'All approved':s.approved+' of '+s.required+' approved'):(s.helper?'We will tell you which':'Your counselor will tell you which'),to:'/student/documents'},
+    {state:!open.length?'next':preparing||waiting||offers?'now':'done',title:'Applications',sub:applications||(s.helper?'We apply for you':'Your counselor applies for you'),to:'/student/applications'},
     {state:offers?'now':accepted&&!preparing&&!waiting?'done':'next',title:'Offer and visa',
       sub:toAnswer?plural(toAnswer,'offer')+' to answer':offers?'Answered. Your counselor replies':accepted?'Offer accepted. Visa tracking is coming soon':'Opens after your first offer',to:offers||accepted?'/student/applications':undefined},
   ];
 }
 
 async function read(user:{id:string;email?:string|null}):Promise<Summary>{
-  const [choices,saved,apps,lead,profile,assigned,requests,documents]=await Promise.all([
+  const [shortlist,saved,apps,lead,profile,assigned,requests,documents,helping]=await Promise.all([
     supabase.from('university_shortlists').select('*'),
     supabase.from('user_favorites').select('*').eq('user_id',user.id),
     supabase.from('applications').select('id, university_name, course_name, intake_term, status, reply_by, student_offer_answer').eq('user_id',user.id),
@@ -54,10 +56,11 @@ async function read(user:{id:string;email?:string|null}):Promise<Summary>{
     fetchAssignedChecklists().catch(()=>null),
     supabase.from('document_requests').select('*').eq('student_id',user.id).in('status',['pending','uploaded']),
     supabase.from('documents').select('*').eq('user_id',user.id),
+    fetchHelper().catch(()=>null),
   ]) as any[];
-  if(choices.error||apps.error)throw new Error('Could not load your progress.');
+  if(shortlist.error||apps.error)throw new Error('Could not load your progress.');
   const keys=collectStudentShortlistKeys(user as any,lead.data?[lead.data]:[]);
-  const rows=(choices.data||[]).filter((row:any)=>shortlistBelongsToStudent(row,user as any,keys));
+  const rows=(shortlist.data||[]).filter((row:any)=>shortlistBelongsToStudent(row,user as any,keys));
   const settled=(row:any)=>row.student_consent||row.application_id||['consented','applied'].includes(row.status||'');
   const declined=(row:any)=>row.student_decision==='declined'||row.status==='declined';
   const pending=rows.filter((row:any)=>!settled(row)&&!declined(row));
@@ -81,15 +84,16 @@ async function read(user:{id:string;email?:string|null}):Promise<Summary>{
   }
   const extras=lead.data?.preferences||{};
   const plan=profile.data||{};
+  const helper=helping?.helping&&!counselor?helping as Helper:null;
+  const choices=rows.filter((row:any)=>row.source==='student'?!declined(row):settled(row)).length+(saved.data||[]).filter((row:any)=>!listed.has(String(row.university_id))).length;
+  const planReady=Boolean((plan.target_degree||extras.target_degree)&&(plan.course_preferences||extras.course_preferences||lead.data?.field_of_interest)&&
+      (plan.interested_countries?.length||lead.data?.preferred_countries?.length||extras.interested_countries?.length));
   return {
-    step:nextStep(work,appRows.map(app=>app.status),pending.length>0,!lead.error&&!lead.data?.assigned_counselor_id,appRows),
-    apps:appRows, counselor,
-    choices:rows.filter((row:any)=>row.source==='student'?!declined(row):settled(row)).length+(saved.data||[]).filter((row:any)=>!listed.has(String(row.university_id))).length,
+    step:nextStep(work,appRows.map(app=>app.status),pending.length>0,!lead.error&&!lead.data?.assigned_counselor_id,appRows,helper?{planReady,choices,call:helper.call}:undefined),
+    apps:appRows, counselor, helper, choices, planReady,
     suggestions,
     toUpload:waitingUpload.length,
     required:docs.total, approved:docs.done,
-    planReady:Boolean((plan.target_degree||extras.target_degree)&&(plan.course_preferences||extras.course_preferences||lead.data?.field_of_interest)&&
-      (plan.interested_countries?.length||lead.data?.preferred_countries?.length||extras.interested_countries?.length)),
   };
 }
 
