@@ -29,6 +29,21 @@ export interface Lead {
   priority: string;
   notes: string;
   next_follow_up_date: string | null;
+  /** India time, "16:30". Set when a callback was promised. */
+  next_follow_up_time?: string | null;
+  last_call_outcome?: string | null;
+  last_note?: string | null;
+  /** What the person did last in the app or in the chat, and when. */
+  step?: string;
+  step_at?: string | null;
+  unread?: number;
+  document_problem?: boolean;
+  preferences?: Record<string, unknown> | null;
+  current_qualification?: string;
+  home_city?: string;
+  no_answer_count?: number;
+  closed_at?: string | null;
+  closed_reason?: string | null;
   last_contact_date: string | null;
   conversion_date: string | null;
   created_at: string | null;

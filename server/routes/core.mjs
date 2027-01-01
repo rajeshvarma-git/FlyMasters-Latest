@@ -1,3 +1,6 @@
+import { leadDocuments, leadProfile, leadSteps } from "../lib/leadProfile.mjs";
+import { IMPORT_ROWS, importedLead, rowState } from "../lib/leadImport.mjs";
+import { callPatch, indiaDay, undoProblem, validTime } from "../../src/shared/callRules.mjs";
 import {UserFacingError} from "../lib/UserFacingError.mjs";
 import { fail as failRequest, readOr, reportFailure } from "../lib/operations.mjs";
 import { databaseBusy, busyResponse } from "../lib/dbCapacity.mjs";
@@ -2455,9 +2458,10 @@ router.get("/api/telecaller/state", telecallerAuth, async (req, res) => {
         first_name: first_name || (last_name ? "" : full_name || name || "Name not provided"),
         last_name: last_name || "", email: "", phone: "", preferred_countries: [],
       }));
+    const steps = await leadSteps(mineOpen);
     res.json({
       callingHistory: await callingHistory(req),
-      leads: [...mineOpen, ...convertedByMe],
+      leads: [...mineOpen.map((lead) => ({ ...lead, ...steps.get(String(lead.id)) })), ...convertedByMe],
       notifications: state.notifications.filter((row) => String(row.user_id) === String(req.user.id)),
       counselors: state.counselors.map((row) => ({
         id: row.id,
@@ -2779,8 +2783,8 @@ router.post("/api/telecaller/conversations/:id/read", telecallerAuth, async (req
 
 router.post("/api/telecaller/leads", telecallerAuth, async (req, res) => {
   try {
+    // Many callers give only a phone. The email is needed later, when the lead becomes a student.
     const email = String(req.body.email || "").trim().toLowerCase();
-    if (!email) return res.status(400).json({ error: "Email is required." });
     // A lead with no branch is invisible to every branch-scoped queue, including its own telecaller's.
     if (!req.scope?.allBranches && !req.scope?.branchId) {
       return res.status(403).json({ error: "You are not assigned to a branch yet. Ask an admin to assign one before adding leads." });
@@ -2853,7 +2857,7 @@ async function editCallingDetails(req, res) {
   try {
     const owned = await ownedLead(req.user.id, req.params.id, req.scope);
     if (owned.error) return res.status(403).json({ error: owned.error });
-    const fields = await saveCallerDetails(owned.lead, req.body);
+    const fields = await saveCallerDetails(owned.lead, req.body, req.user);
     res.json({ ok: true, fields });
   } catch (error) {
     if ([400, 409].includes(error.status)) return failRequest(res,error.status,"request",error);
@@ -2883,6 +2887,8 @@ router.patch("/api/telecaller/leads/:id", telecallerAuth, async (req, res) => {
     delete patch.assigned_counselor_id;
     delete patch.assigned_telecaller_id;
     if (patch.lead_status) patch.lead_stage = patch.lead_status;
+    // A promised time belongs to its own date.
+    if ("next_follow_up_date" in patch) patch.next_follow_up_time = null;
 
     const lead = await saveCheckedAssignment(req,owned.lead,patch);
     if(!lead)return res.status(409).json({error:"Assignment changed."});
@@ -2905,6 +2911,9 @@ async function logCallHandler(req, res) {
       : null;
     const followUp = req.body.next_follow_up_date ? String(req.body.next_follow_up_date) : null;
 
+    const callTime = req.body.next_follow_up_time ? String(req.body.next_follow_up_time) : null;
+    if (callTime && !validTime(callTime)) return res.status(400).json({ error: "Choose a valid time." });
+
     const stamp = new Date().toISOString();
     const label = outcome.replace(/_/g, " ");
     const entry = `[${stamp.slice(0, 10)}] ${label}${note ? ` — ${note}` : ""}`;
@@ -2915,9 +2924,9 @@ async function logCallHandler(req, res) {
       await activityActor(client,req,true);
       if (isConvertedForAssignment(before)) return { status: 409, error: "This lead is already converted." };
       const patch = {
-        last_contact_date: stamp, updated_at: stamp,
+        ...callPatch(before, { outcome, date: followUp, time: callTime, stamp, by: req.user.id, note: req.body.note }),
+        updated_at: stamp,
         notes: `${before.notes || ""}\n${entry}`.trim(),
-        next_follow_up_date: followUp,
         ...(status && { lead_status: status, lead_stage: status }),
       };
       if (isUuid(before.id)) {
@@ -2944,6 +2953,118 @@ async function logCallHandler(req, res) {
 // they come from. ownedLead refuses any lead that is not assigned to the caller as its telecaller.
 router.post("/api/telecaller/leads/:id/contact", telecallerAuth, logCallHandler);
 router.post("/api/counselor/leads/:id/contact", counselorAuth, logCallHandler);
+
+/** Changes only what the call rules own, in both places a lead is kept. */
+async function patchCalling(client, lead, patch) {
+  if (isUuid(lead.id)) {
+    await client.query(`UPDATE student_leads SET last_contact_date=$2, notes=$3, next_follow_up_date=$4, lead_status=$5, lead_stage=$6 WHERE id=$1`,
+      [lead.id, ...["last_contact_date", "notes", "next_follow_up_date", "lead_status", "lead_stage"].map((key) => (key in patch ? patch[key] : lead[key]) ?? null)]);
+  }
+  await client.query("UPDATE app_records SET data=data || $2::jsonb, updated_at=now() WHERE table_name='student_leads' AND id=$1",
+    [lead.id, JSON.stringify({ ...patch, updated_at: new Date().toISOString() })]);
+}
+const callingReply = (work) => async (req, res) => {
+  try {
+    const result = await withCallingLead(req, async (client, lead) => {
+      if (isConvertedForAssignment(lead)) return { status: 409, error: "This lead is already converted." };
+      return work(client, lead, req);
+    });
+    if (result.error) return res.status(result.status).json({ error: result.error });
+    if (result.already) return res.status(409).json({ error: "This lead is already converted." });
+    res.json({ ok: true });
+  } catch (error) { failRequest(res, 500, "save", error); }
+};
+// A wrong tap on the list: the call goes away and the lead is as it was. The history keeps both lines.
+const undoCall = callingReply(async (client, lead, req) => {
+  const problem = undoProblem(lead, req.user.id);
+  if (problem) return { status: 409, error: problem };
+  await patchCalling(client, lead, { ...lead.call_undo.before, call_undo: null });
+  await recordCallingEvent(client, lead, req.user.id, "Call taken back", { note: `It said: ${String(lead.last_call_outcome || "").replace(/_/g, " ")}`, actor_role: req.user.role });
+  return { ok: true };
+});
+const reopenLead = callingReply(async (client, lead, req) => {
+  if (!lead.closed_at) return { status: 409, error: "This lead is already open." };
+  await patchCalling(client, lead, { closed_at: null, closed_reason: null, next_follow_up_date: indiaDay(), next_follow_up_time: null, call_undo: null });
+  await recordCallingEvent(client, lead, req.user.id, "Opened again", { actor_role: req.user.role });
+  return { ok: true };
+});
+// A note without a call. Only staff read it.
+router.post("/api/telecaller/leads/:id/note", telecallerAuth, callingReply(async (client, lead, req) => {
+  const text = String(req.body?.text || "").trim();
+  if (!text || text.length > 1000) return { status: 400, error: "Write a note of up to 1,000 letters." };
+  await patchCalling(client, lead, { notes: `${lead.notes || ""}\n${text}`.trim(), last_note: text });
+  return { ok: true };
+}));
+const noStore = (res) => res.set?.("Cache-Control", "private, no-store");
+router.get("/api/telecaller/leads/:id/profile", telecallerAuth, async (req, res) => {
+  try {
+    const owned = await ownedLead(req.user.id, req.params.id, req.scope);
+    if (owned.error || isConvertedForAssignment(owned.lead)) return res.status(403).json({ error: owned.error || "This student is with a counselor now." });
+    noStore(res);
+    res.json(await leadProfile(owned.lead));
+  } catch (error) { failRequest(res, 500, "load", error); }
+});
+// To look at, not to approve. The list of what may be opened is the same one the screen uses.
+router.get("/api/telecaller/leads/:id/documents/:documentId/file", telecallerAuth, async (req, res) => {
+  try {
+    const owned = await ownedLead(req.user.id, req.params.id, req.scope);
+    if (owned.error || isConvertedForAssignment(owned.lead)) return res.status(403).json({ error: owned.error || "This student is with a counselor now." });
+    const doc = (await leadDocuments(owned.lead)).find((row) => row.id && row.id === req.params.documentId);
+    if (!doc) return res.status(404).json({ error: "File not found." });
+    if (!doc.canOpen) return res.status(403).json({ error: "This file holds private details. A counselor opens it." });
+    const { rows: [file] } = await pool.query(`SELECT a.data_url FROM app_records d JOIN app_storage a ON a.path=d.data->>'file_path'
+      WHERE d.table_name='documents' AND d.id=$1`, [doc.id]);
+    if (!file?.data_url) return res.status(404).json({ error: "File not found." });
+    noStore(res);
+    res.json({ fileName: doc.fileName, dataUrl: file.data_url });
+  } catch (error) { failRequest(res, 500, "load", error); }
+});
+router.post("/api/telecaller/leads/:id/contact/undo", telecallerAuth, undoCall);
+router.post("/api/counselor/leads/:id/contact/undo", counselorAuth, undoCall);
+router.post("/api/telecaller/leads/:id/reopen", telecallerAuth, reopenLead);
+// A Branch Head or Admin opens a closed lead of their own branches. The telecaller sees it on top of the list.
+router.post("/api/leads/:id/reopen", auth, safely(async (req, res) => {
+  if (!(await allow(res, checkLeadInScope(pool, req.scope, req.params.id)))) return;
+  const done = await withTransaction(async (client) => {
+    await activityActor(client, req);
+    const { rows: [row] } = await client.query("SELECT id, data, branch_id FROM app_records WHERE table_name='student_leads' AND id=$1 FOR UPDATE", [String(req.params.id)]);
+    if (!row?.data.closed_at || isConvertedForAssignment(row.data)) return null;
+    const lead = { ...row.data, id: row.id, branch_id: row.branch_id };
+    await patchCalling(client, lead, { closed_at: null, closed_reason: null, next_follow_up_date: indiaDay(), next_follow_up_time: null, call_undo: null });
+    await recordCallingEvent(client, lead, req.user.id, "Opened again", { actor_role: req.user.role });
+    return lead;
+  });
+  if (!done) return res.status(409).json({ error: "This lead is not closed." });
+  await audit(req, "lead.reopen", "student_leads", done.id, { branchId: done.branch_id });
+  if (done.assigned_telecaller_id) {
+    await notify(done.assigned_telecaller_id, "A closed lead is open again", `${done.first_name || "A lead"} is in your list for today.`, "info",
+      await callerDestination(done.assigned_telecaller_id, done.id), done.id).catch(() => undefined);
+  }
+  res.json({ ok: true });
+}));
+router.post("/api/counselor/leads/:id/reopen", counselorAuth, reopenLead);
+
+// The next call date of one person or of many at once. Each lead is checked as its own, as for a call.
+router.post("/api/telecaller/next-call", telecallerAuth, async (req, res) => {
+  try {
+    const ids = [...new Set((Array.isArray(req.body?.ids) ? req.body.ids : []).map(String))];
+    const date = String(req.body?.date || "");
+    if (!ids.length || ids.length > 100) return res.status(400).json({ error: "Choose 1 to 100 people." });
+    const wrong = !date ? "Choose the next call date." : leadError({ next_follow_up_date: date });
+    if (wrong) return res.status(400).json({ error: wrong });
+    let moved = 0;
+    for (const id of ids) {
+      const result = await withCallingLead(Object.assign(Object.create(req), { params: { id } }), async (client, lead) => {
+        if (isConvertedForAssignment(lead) || lead.closed_at || !lead.last_contact_date) return { skipped: true };
+        await patchCalling(client, lead, { next_follow_up_date: date, next_follow_up_time: null, call_undo: null });
+        await recordCallingEvent(client, lead, req.user.id, "Next call changed", { note: date, actor_role: req.user.role });
+        return { moved: true };
+      });
+      if (result.moved) moved++;
+    }
+    res.json({ moved, skipped: ids.length - moved });
+  } catch (error) { failRequest(res, 500, "save", error); }
+});
 
 router.post("/api/telecaller/leads/:id/convert", telecallerAuth, (req, res) => convertAsTelecaller(req, res));
 
@@ -3173,6 +3294,53 @@ async function insertLead(client,payload,branchId) {
     );
     return jsonUpsert("student_leads", payload, { client, branchId });
 }
+
+/**
+ * Leads from a file, in groups of up to 200 rows. dryRun only says what would happen.
+ * Nobody in the file gets a message: a list can hold thousands of people who did not write to us.
+ */
+router.post("/api/leads/import", auth, safely(async (req, res) => {
+  const rows = Array.isArray(req.body?.rows) ? req.body.rows : [];
+  if (!rows.length || rows.length > IMPORT_ROWS) return res.status(400).json({ error: `Send 1 to ${IMPORT_ROWS} rows at a time.` });
+  const dryRun = req.body.dryRun !== false;
+  const callers = [...new Set((Array.isArray(req.body.telecallerIds) ? req.body.telecallerIds : []).map(String))];
+  if (callers.length > 50) return res.status(400).json({ error: "Choose up to 50 people." });
+  const routing = await staffPlacement(pool, req);
+  if (!routing?.branch_id) return res.status(400).json({ error: "Choose a branch from the list." });
+  for (const id of callers) {
+    if (!(await allow(res, checkStaffInScope(pool, req.scope, id)))) return;
+    if (await refuseInactiveAssignee(req, res, id)) return;
+    const fits = await pool.query(`SELECT 1 FROM user_roles r WHERE r.user_id::text=$1 AND r.role='telecaller' AND r.is_active
+      AND EXISTS (SELECT 1 FROM user_branches b WHERE b.user_id::text=$1 AND b.branch_id=$2)`, [id, routing.branch_id]);
+    if (!fits.rowCount) return res.status(400).json({ error: "Choose telecallers of this branch." });
+  }
+  const source = String(req.body.source || "").trim().slice(0, 60) || "excel_file";
+  const seen = new Set((Array.isArray(req.body.seen) ? req.body.seen : []).slice(0, 20000).map(String));
+  const start = Number(req.body.start) || 0;
+  const given = {};
+  const results = [];
+  let added = 0;
+  for (const [index, raw] of rows.entries()) {
+    const one = await withTransaction(async (client) => {
+      await activityActor(client, req);
+      const found = await rowState(client, raw, seen);
+      if (found.state !== "new" || dryRun) return found;
+      const telecallerId = callers.length ? callers[(start + added) % callers.length] : null;
+      const lead = importedLead(found.row, { routing, telecallerId, source, now: new Date().toISOString() });
+      await insertLead(client, lead, routing.branch_id);
+      return { ...found, state: "added", id: lead.id, telecallerId };
+    });
+    if (one.state === "added") { added++; if (one.telecallerId) given[one.telecallerId] = (given[one.telecallerId] || 0) + 1; }
+    results.push({ row: index, state: one.state, problem: one.problem || "", phone: one.row?.phone || "" });
+  }
+  if (added) {
+    await audit(req, "lead.import", "student_leads", "", { added, branchId: routing.branch_id, source, telecallers: given });
+    for (const [id, count] of Object.entries(given)) {
+      await notify(id, "New leads from a file", `${count} new ${count === 1 ? "lead is" : "leads are"} in your list.`, "info", "/telecaller/queue").catch(() => undefined);
+    }
+  }
+  res.json({ results, added });
+}));
 
 router.post("/api/public/contact",safely(async(req,res)=>{
   if(!await allowedAttempt(pool,"public-contact",req.ip || req.socket?.remoteAddress || "unknown",30))
@@ -5138,6 +5306,8 @@ export async function coolStaleLeads(startedAt) {
     if (lead.entity_type === "student" || lead.lead_status === "converted") continue;
     if (!lead.assigned_telecaller_id) continue;          // the unassigned sweep owns those
     if (lead.lead_status === "cold") continue;
+    // A closed lead needs no call, and a lead with a next call planned is not forgotten.
+    if (lead.closed_at || String(lead.next_follow_up_date || "").slice(0, 10) >= indiaDay()) continue;
     const since = lead.last_contact_date || lead.created_at;
     if (!since) continue;
     if (hoursBetween(startedAt, since) < cutoffHours) continue;

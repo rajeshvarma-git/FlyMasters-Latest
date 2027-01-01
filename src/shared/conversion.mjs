@@ -9,5 +9,8 @@ export function conversionDetails(lead) {
     .map(value => String(value ?? "").trim().replace(/[ ()-]/g, ""))
     .find(value => /^\+?\d{7,15}$/.test(value));
   if (!phone) missing.push("phone number");
+  // Offer letters go to the email, so a student needs a real one. A WhatsApp lead starts with a stand-in.
+  const email = String(lead.email ?? "").trim();
+  if (!/^\S+@\S+\.\S+$/.test(email) || /@lead\.flymasters\.local$/i.test(email)) missing.push("email");
   return { phone, missing };
 }

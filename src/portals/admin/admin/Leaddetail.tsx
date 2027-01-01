@@ -3,6 +3,7 @@ import { studentChat } from "@admin/lib/actorActivity";
 import { LeadTimeline } from "@shared/LeadTimeline";
 import { RankedChoices } from "@shared/RankedChoices";
 import { caseById } from "@admin/lib/assignmentChoices";
+import { ClosedLead } from "./ClosedLead";
 import HandoffActions from "@admin/components/HandoffActions";
 import { useEffect, useMemo, useState } from "react";
 import { suspendedLabel, telecallerChoices } from "@admin/lib/telecallerChoices";
@@ -206,6 +207,7 @@ export default function LeadDetail() {
         </div>
       </Card>
 
+      <ClosedLead lead={lead} />
       <HandoffActions key={lead.id} lead={lead} disabled={!!saving} />
       <Card className="mt-4 p-5">
         <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-[130px_minmax(0,1fr)]">

@@ -79,6 +79,10 @@ export interface Telecaller {
 }
 
 export interface Lead {
+  closed_at?: string | null;
+  closed_reason?: string | null;
+  last_call_outcome?: string | null;
+  next_follow_up_time?: string | null;
   convertedByName?:string;
   activity?:Array<{kind:string;actor_id:string;actor_name:string;occurred_at:string;calling:boolean;detail:{note?:string;outcome?:string}}>;
   caseMessages?:Array<{id:string;message:string;created_at:string;sender_id:string;sender_role?:string;source_id?:string}>;

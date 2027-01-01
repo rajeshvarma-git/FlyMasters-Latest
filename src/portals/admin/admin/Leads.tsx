@@ -1,4 +1,6 @@
 import {AddLead} from "./AddLead";
+import { LeadImport } from "./LeadImport";
+import { isClosed } from "@shared/callRules.mjs";
 import CaseAccess from "./CaseAccess";
 
 import { useEffect, useMemo, useState } from "react";
@@ -23,7 +25,7 @@ function parseOwner(value: string | null): OwnerFilter {
 
 /** Both filters live in the URL so a link can open an exact view, and the back button works. */
 function parseStatus(value: string | null): string {
-  return value && STATUSES.includes(value) ? value : "all";
+  return value && (STATUSES.includes(value) || value === "closed") ? value : "all";
 }
 
 function isOpenLead(lead: { entity_type?: string; lead_status?: string }) {
@@ -78,7 +80,7 @@ export default function Leads() {
     const q = query.trim().toLowerCase();
     const pool = owner === "all" ? openLeads : owner === "counselor" ? counselorLeads : telecallerLeads;
     return pool
-      .filter((lead) => status === "all" || lead.lead_status === status)
+      .filter((lead) => status === "closed" ? isClosed(lead) : status === "all" || (lead.lead_status === status && !isClosed(lead)))
       .filter((lead) =>
         `${lead.first_name} ${lead.last_name} ${lead.email} ${lead.phone} ${lead.field_of_interest}`.toLowerCase().includes(q),
       )
@@ -94,7 +96,7 @@ export default function Leads() {
         </div>
       </div>
 
-      <AddLead />
+      <div className="mb-4 flex flex-wrap items-start gap-3"><AddLead /><LeadImport /></div>
       <CaseAccess />
       {store.error && (
         <Card className="mb-4 border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
@@ -163,6 +165,7 @@ export default function Leads() {
         <Select className="w-40" value={status} onChange={(e) => selectStatus(e.target.value)}>
           <option value="all">All statuses</option>
           {STATUSES.map((item) => <option key={item} value={item}>{item}</option>)}
+          <option value="closed">closed</option>
         </Select>
       </div>
 
@@ -185,7 +188,7 @@ export default function Leads() {
                   </Link>
                 </p>
                 <div className="mt-1 flex flex-wrap gap-3 text-sm text-slate-500">
-                  <span className="flex items-center gap-1"><Mail className="h-3 w-3" />{lead.email}</span>
+                  <span className="flex items-center gap-1"><Mail className="h-3 w-3" />{lead.email || "No email yet"}</span>
                   {lead.phone && <span className="flex items-center gap-1"><Phone className="h-3 w-3" />{lead.phone}</span>}
                   {!lead.referred_by_name && (lead.referral_status === "unavailable" || lead.referral_code_submitted) && (
                     <span className="text-xs text-amber-800">{lead.referral_status === "unavailable" ? "Referral lookup unavailable" : "Referral unconfirmed"}</span>
@@ -221,7 +224,7 @@ export default function Leads() {
               </div>
               <div className="flex items-center gap-2">
                 {isWhatsAppLead(lead) && <Badge value="whatsapp" className="normal-case" />}
-                <Badge value={lead.lead_status || "warm"} />
+                <Badge value={isClosed(lead) ? "closed" : lead.lead_status || "warm"} />
               </div>
             </div>
           </Card>

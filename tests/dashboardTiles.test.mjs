@@ -72,7 +72,7 @@ test("the lead list reads both filters from the URL, and keeps them there", () =
 
 test("an unknown filter value falls back rather than showing an empty page", () => {
   const src = read("src/portals/admin/admin/Leads.tsx");
-  assert.match(src, /STATUSES\.includes\(value\) \? value : "all"/,
+  assert.match(src, /\(STATUSES\.includes\(value\) \|\| value === "closed"\) \? value : "all"/,
     "a stale or mistyped ?status= would filter everything away with no explanation");
 });
 

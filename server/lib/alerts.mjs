@@ -198,21 +198,36 @@ export async function refreshReminders(user, scope, aliases) {
     SELECT id,branch_id,data,created_at FROM app_records WHERE table_name='student_leads'
       AND ($3 OR branch_id=ANY($4::uuid[]))
       AND (data->>'assigned_counselor_id'=ANY($2) OR data->>'assigned_telecaller_id'=ANY($2))
-  ), due AS (
+  ), first_calls AS (
     SELECT id||':'||coalesce(data->>'assigned_telecaller_at',created_at::text) AS ref,branch_id,
-      'call_due' kind,'Lead waiting for first call' title,
-      CASE WHEN $5='telecaller' THEN '/leads/'||id ELSE '/leads' END link
-    FROM mine WHERE data->>'assigned_telecaller_id'=ANY($2)
+      CASE WHEN $5='telecaller' THEN '/leads/'||id ELSE '/leads' END link, count(*) OVER () AS n
+    FROM mine WHERE data->>'assigned_telecaller_id'=ANY($2) AND data->>'closed_at' IS NULL
       AND coalesce(data->>'entity_type','lead')<>'student'
       AND coalesce(data->>'lead_status','')<>'converted' AND coalesce(data->>'lead_stage','')<>'converted'
       AND coalesce(nullif(data->>'assigned_telecaller_at','')::timestamptz,created_at)<=now()-interval '2 hours'
       AND coalesce(nullif(data->>'last_contact_date','')::timestamptz,'-infinity')<coalesce(nullif(data->>'assigned_telecaller_at','')::timestamptz,created_at)
+  ), due AS (
+    SELECT ref,branch_id,'call_due' kind,'Lead waiting for first call' title,link FROM first_calls WHERE n<=3
     UNION ALL
-    SELECT id||':'||left(data->>'next_follow_up_date',10),branch_id,
-      'followup_due','Follow-up today',CASE WHEN $5='telecaller' THEN '/leads/'||id ELSE '/leads' END
+    -- A file can bring hundreds of leads. One line a day says it, not hundreds of popups.
+    SELECT 'first-calls:'||to_char(now() AT TIME ZONE 'Asia/Kolkata','YYYY-MM-DD'),(array_agg(branch_id))[1],'call_due',
+      count(*)||' leads wait for a first call',CASE WHEN $5='telecaller' THEN '/queue' ELSE '/leads' END FROM first_calls WHERE n>3 HAVING count(*)>0
+    UNION ALL
+    SELECT id||':'||left(data->>'next_follow_up_date',10)||coalesce(':'||nullif(data->>'next_follow_up_time',''),''),branch_id,
+      'followup_due',CASE WHEN coalesce(data->>'next_follow_up_time','')='' THEN 'Follow-up today'
+        ELSE 'Call '||coalesce(nullif(data->>'first_name',''),'this person')||' now, as promised' END,CASE WHEN $5='telecaller' THEN '/leads/'||id ELSE '/leads' END
     FROM mine WHERE coalesce(data->>'entity_type','lead')<>'student'
       AND coalesce(data->>'lead_status','')<>'converted' AND coalesce(data->>'lead_stage','')<>'converted'
       AND left(data->>'next_follow_up_date',10)=to_char(now() AT TIME ZONE 'Asia/Kolkata','YYYY-MM-DD')
+      AND coalesce(data->>'next_follow_up_time','')<=to_char(now() AT TIME ZONE 'Asia/Kolkata','HH24:MI')
+    UNION ALL
+    -- Not interested then may be interested later: one question every 30 days, six times, then silence.
+    SELECT id||':closed:'||floor(extract(epoch from now()-(data->>'closed_at')::timestamptz)/2592000)::int,branch_id,
+      'followup_due','Closed lead: ask '||coalesce(nullif(data->>'first_name',''),'this person')||' once more?',
+      CASE WHEN $5='telecaller' THEN '/leads/'||id ELSE '/leads' END
+    FROM mine WHERE coalesce(data->>'entity_type','lead')<>'student' AND coalesce(data->>'lead_status','')<>'converted'
+      AND data->>'closed_reason'='not_interested' AND coalesce(data->>'next_follow_up_date','')=''
+      AND nullif(data->>'closed_at','')::timestamptz BETWEEN now()-interval '210 days' AND now()-interval '30 days'
     UNION ALL
     SELECT r.id||':'||extract(epoch from r.updated_at)::text,m.branch_id,
       CASE WHEN r.table_name='documents' THEN 'review_due' ELSE 'consent_due' END,

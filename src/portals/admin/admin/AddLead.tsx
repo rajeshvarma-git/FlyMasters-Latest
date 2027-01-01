@@ -45,7 +45,7 @@ export function AddLead(){
     } catch(e){setError(e instanceof Error?e.message:"Could not add lead.");}
     finally {setSaving(false);}
   }
-  return <div className="mb-4">
+  return <div className={open?"w-full":""}>
     <button className="rounded-lg bg-sky-700 px-4 py-2 text-white" disabled={saving}
       aria-expanded={open} onClick={()=>setOpen(!open)}>{open?"Close":"Add lead"}</button>
     {open && <form onSubmit={submit} className="mt-3 grid gap-3 rounded-xl border bg-white p-4 sm:grid-cols-2">
