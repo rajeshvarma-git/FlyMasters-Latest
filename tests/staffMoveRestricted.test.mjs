@@ -8,7 +8,7 @@ import assert from "node:assert/strict";
 import core from "../server/routes/core.mjs";
 
 const ROUTES = [
-  "/api/counselors/:id/transfer", "/api/telecallers/:id/transfer",
+  "/api/transfer-work/:id",
   "/api/counselors/:id/remove", "/api/telecallers/:id/remove",
 ];
 

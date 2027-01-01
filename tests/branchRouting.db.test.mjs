@@ -72,10 +72,10 @@ test('BUG-09 HYD and VZG routing, roles, review, alerts and guarded backfill',
  assert.ok((await queue()).includes('QA-default'));
  await request('admin',move('QA-default'),{keep:true});
  assert.ok(!(await queue()).includes('QA-default'));
- const change={branchId:b.branch,reason};
- for(const role of ['admin','telecaller','counselor','branch_head']) await request(role,move(a.studentLead),change,403);
+ const change={branchId:b.branch,reason_code:'other',note:'QA branch change, a note that is long enough'};
+ for(const role of ['admin','telecaller','counselor']) await request(role,move(a.studentLead),change,403);
  await request(boss,move(a.studentLead),{branchId:b.branch},400);
- const approve=async(actor,result)=>request(actor,'super/transfer-requests/'+result.requestId+'/decide',{accept:true});
+ const approve=async(actor,result)=>request(actor,'super/transfer-requests/'+result.requestId+'/decide',{accept:true,reason_code:"right_person",note:"QA yes, we have place for this person"});
  const placed=await request(boss,move('QA-null'),change);
  assert.equal(placed.pending,false);
  assert.equal(placed.to,b.branch);

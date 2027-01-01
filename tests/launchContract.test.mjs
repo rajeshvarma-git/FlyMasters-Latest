@@ -151,7 +151,7 @@ test("rule 5: public counselor sign-up cannot create a new counselor account", (
 test("rule 6: Branch Head cannot remove or transfer staff", () => {
   for (const key of [
     "POST /api/telecallers/:id/remove", "POST /api/counselors/:id/remove",
-    "POST /api/telecallers/:id/transfer", "POST /api/counselors/:id/transfer",
+    "POST /api/transfer-work/:id",
   ]) assert.deepEqual(route(key).who, ["admin", "super_admin"], key);
 });
 

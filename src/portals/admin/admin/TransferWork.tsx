@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRightLeft, CheckCircle2 } from "lucide-react";
 import { api } from "@admin/lib/api";
+import { NO_WHY, ReasonFields, whyMissing, type Why } from "@shared/components/Transfers";
+import { reasonsFor } from "@shared/transferReasons.mjs";
 import { refreshStore } from "@admin/lib/store";
 import { Card } from "@admin/components/ui/Card";
 import { Button } from "@admin/components/ui/Button";
-import { Label, Select, Textarea } from "@admin/components/ui/Field";
+import { Label, Select } from "@admin/components/ui/Field";
 
 /**
  * Transfer work between colleagues in ONE branch (CRM brief 2.4.1 and 3.2).
@@ -43,7 +45,7 @@ export default function TransferWork() {
   const [toId, setToId] = useState("");
   const [receivers, setReceivers] = useState<Receiver[]>([]);
   const [allowCross, setAllowCross] = useState(false);
-  const [reason, setReason] = useState("");
+  const [why, setWhy] = useState<Why>(NO_WHY);
   const [reviewing, setReviewing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -119,7 +121,7 @@ export default function TransferWork() {
   const selectable = items.filter(i=>allowCross || i.branchId===branchId);
   const allPicked = selectable.length > 0 && selectable.every((i) => picked.has(i.id));
   const word = kind === "counseling" ? "student" : "lead";
-  const canReview = Boolean(from && to && picked.size > 0 && reason.trim() && (allowCross || items.every(i=>!picked.has(i.id) || i.branchId===branchId)));
+  const canReview = Boolean(from && to && picked.size > 0 && !whyMissing(why, reasonsFor(kind, true)) && (allowCross || items.every(i=>!picked.has(i.id) || i.branchId===branchId)));
 
   const submit = async () => {
     if (!from || !to || !canReview) return;
@@ -129,15 +131,15 @@ export default function TransferWork() {
       setResult(null);
       if (to.needsApproval) {
         const sent = await api<{count:number}>("/transfer-requests",{method:"POST",body:{
-          fromId:from.id,toUserId:to.id,destination:to.destination,kind,leadIds:[...picked],reason:reason.trim()
+          fromId:from.id,toUserId:to.id,destination:to.destination,kind,leadIds:[...picked],...why
         }});
         setSent(`Approval requested for ${sent.count} case(s) to ${to.name} in ${to.branchName}. Ownership is unchanged.`);
-        setReviewing(false); setReason(""); setToId(""); setPicked(new Set());
+        setReviewing(false); setWhy(NO_WHY); setToId(""); setPicked(new Set());
         return;
       }
       const res = await api<Result>(`/transfer-work/${encodeURIComponent(from.id)}`, {
         method: "POST",
-        body: { toUserId: to.id, destination: to.destination, kind, leadIds: [...picked], reason: reason.trim() },
+        body: { toUserId: to.id, destination: to.destination, kind, leadIds: [...picked], ...why },
       });
       // Reload the shared data BEFORE saying it worked: every page (Leads, Students, Dashboard) reads it,
       // so by the time "Moved" shows, none of them can still show the old owner.
@@ -145,7 +147,7 @@ export default function TransferWork() {
       const names = new Map(items.map((i) => [i.id, i.name]));
       setResult({ ...res, skipped: res.skipped.map((s) => ({ ...s, id: names.get(s.id) || s.id })) });
       setReviewing(false);
-      setReason("");
+      setWhy(NO_WHY);
       await Promise.all([loadPeople(branchId), loadItems(from.id, kind)]);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not transfer this work.");
@@ -281,8 +283,7 @@ export default function TransferWork() {
             )}
           </div>
           <div className="space-y-1.5">
-            <Label>Reason</Label>
-            <Textarea id="tw-reason" rows={3} maxLength={500} value={reason} placeholder="For example: resigned on 25 Nov, or long leave" onChange={(e) => { setReason(e.target.value); setReviewing(false); }} />
+            <ReasonFields list={reasonsFor(kind, true)} value={why} onChange={(next) => { setWhy(next); setReviewing(false); }} />
           </div>
           <div className="flex flex-wrap items-center gap-3 md:col-span-2">
             {!reviewing ? (

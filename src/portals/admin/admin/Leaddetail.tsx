@@ -1,3 +1,6 @@
+import { Button } from "@admin/components/ui/Button";
+import { NO_WHY, ReasonFields, RecordTransfers, whyMissing, type Why } from "@shared/components/Transfers";
+import { reasonsFor } from "@shared/transferReasons.mjs";
 import { CaseChat } from "@admin/components/CaseChat";
 import { studentChat } from "@admin/lib/actorActivity";
 import { LeadTimeline } from "@shared/LeadTimeline";
@@ -110,14 +113,15 @@ export default function LeadDetail() {
   // Shown on the page instead of a browser pop-up, which blocks the screen and cannot be read by testers.
   const [saveError, setSaveError] = useState<{ where: "telecaller" | "branch"; text: string } | null>(null);
   /** Hands the lead to another telecaller. The server refuses anyone outside the caller's branches. */
-  const [transferReason, setTransferReason] = useState("Assignment changed");
+  const [why, setWhy] = useState<Why>(NO_WHY);
+  const [nextCaller, setNextCaller] = useState("");
   const assignTelecaller = async (telecallerId: string) => {
     if (!lead) return;
     setSaving("telecaller");
     setSaveError(null);
     try {
-      await api(`/leads/${lead.id}`, { method: "PATCH", body: { transferReason, assigned_telecaller_id: telecallerId, expectedState: "lead", expectedCallerId: lead.assigned_telecaller_id || null } });
-      setTransferReason("Assignment changed");
+      await api(`/leads/${lead.id}`, { method: "PATCH", body: { ...why, assigned_telecaller_id: telecallerId, expectedState: "lead", expectedCallerId: lead.assigned_telecaller_id || null } });
+      setWhy(NO_WHY); setNextCaller("");
       await refreshStore();
     } catch (error) {
       setSaveError({ where: "telecaller", text: error instanceof Error ? error.message : "Could not reassign this lead" });
@@ -209,6 +213,7 @@ export default function LeadDetail() {
 
       <ClosedLead lead={lead} />
       <HandoffActions key={lead.id} lead={lead} disabled={!!saving} />
+      <div className="mt-4"><RecordTransfers key={`moves:${lead.id}:${lead.assigned_telecaller_id || ""}`} leadId={lead.id} api={api} changed={refreshStore} /></div>
       <Card className="mt-4 p-5">
         <dl className="grid grid-cols-1 gap-x-4 gap-y-2 text-sm sm:grid-cols-[130px_minmax(0,1fr)]">
           <dt className="text-slate-500">Telecaller</dt>
@@ -217,18 +222,15 @@ export default function LeadDetail() {
                 through the API. The list is the one /api/state already sends, which a branch Admin
                 receives filtered to their own branches - and the server checks it again. */}
             <div className="flex flex-wrap items-center gap-2">
-              {lead.assigned_telecaller_id && !lead.pending_counselor && (
-                <label className="w-full text-xs text-slate-600 sm:w-auto">Reason for next transfer
-                  <Select value={transferReason} onChange={e => setTransferReason(e.target.value)}>
-                    {["Assignment changed", "Leave", "Absence", "Resignation", "Workload"].map(r => <option key={r}>{r}</option>)}
-                  </Select>
-                </label>
-              )}
               <Select
                 className="w-full sm:w-auto sm:min-w-56 sm:max-w-full"
-                value={lead.assigned_telecaller_id || ""}
+                value={nextCaller || lead.assigned_telecaller_id || ""}
                 disabled={saving !== "" || !!lead.pending_counselor}
-                onChange={(e) => void assignTelecaller(e.target.value)}
+                onChange={(e) => {
+                  // The first person and "Unassigned" need no reason. A change from one person to another does.
+                  if (!lead.assigned_telecaller_id || !e.target.value) void assignTelecaller(e.target.value);
+                  else setNextCaller(e.target.value === lead.assigned_telecaller_id ? "" : e.target.value);
+                }}
               >
                 <option value="">Unassigned</option>
                 {/* Counselors are offered on purpose - the client gives them telecalling work when
@@ -242,6 +244,13 @@ export default function LeadDetail() {
                   </option>
                 ))}
               </Select>
+              {nextCaller && (
+                <form className="grid w-full gap-3 rounded-xl border border-slate-200 p-4" onSubmit={(event) => { event.preventDefault(); void assignTelecaller(nextCaller); }}>
+                  <ReasonFields list={reasonsFor("telecalling", true)} value={why} onChange={setWhy} title="Why does this lead move?" />
+                  <div className="flex gap-2"><Button type="submit" disabled={saving !== "" || Boolean(whyMissing(why, reasonsFor("telecalling", true)))}>{saving ? "Moving…" : "Move the lead"}</Button>
+                    <Button type="button" variant="secondary" onClick={() => { setNextCaller(""); setWhy(NO_WHY); }}>Cancel</Button></div>
+                </form>
+              )}
               {/* A drop-down cannot wrap its text, so on a phone or tablet a long name is also written out in full. */}
               {lead.assigned_telecaller_id && (
                 <p className="w-full break-words text-xs text-slate-500 lg:hidden">{telecallerLabel(store.telecallers, lead.assigned_telecaller_id)}</p>

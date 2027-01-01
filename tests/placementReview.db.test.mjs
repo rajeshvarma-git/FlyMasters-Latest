@@ -17,7 +17,7 @@ test('QA placement and handover contracts',{skip:!process.env.TEST_DATABASE_URL?
    return JSON.parse(r.text);
   }
   const boss=a.tokens.super_admin;
-  const move=(id,branch)=>send(boss,'leads/'+id+'/branch',{branchId:branch,reason:'QA route'});
+  const move=(id,branch)=>send(boss,'leads/'+id+'/branch',{branchId:branch,reason_code:'other',note:'QA route, a note that is long enough'});
   for(const [i,team] of teams.entries()){
    await t.test('QA audience lifecycle '+i,async()=>{
     const token=team.tokens.admin, name='QA lifecycle '+i;
@@ -57,7 +57,7 @@ test('QA placement and handover contracts',{skip:!process.env.TEST_DATABASE_URL?
     for(const source of [null,a.branch]){
      const id=randomUUID();
      await query("INSERT INTO app_records(id,table_name,data,branch_id) VALUES($1,'student_leads',$2,$3)",[id,{first_name:'QA route',entity_type:'lead',branch_source:'default'},source]);
-     if(source)await send(a.tokens.admin,'leads/'+id+'/branch',{branchId:b.branch,reason:'QA initial route'});
+     if(source)await send(a.tokens.admin,'leads/'+id+'/branch',{branchId:b.branch,reason_code:'other',note:'QA initial route, a note that is long enough'});
      else await move(id,b.branch);
      assert.equal((await row(id)).branch_id,b.branch);
      await send(boss,'leads/'+id,{assigned_telecaller_id:b.telecaller},'PATCH');
@@ -89,7 +89,7 @@ test('QA placement and handover contracts',{skip:!process.env.TEST_DATABASE_URL?
    assert.equal((await query("SELECT id FROM app_records WHERE table_name='notifications' AND data->>'user_id'=$1 AND data->>'transfer_id'=$2",[a.student,result.requestId])).rowCount,1);
   });
   await t.test('QA owner transfers work',async()=>{
-   const r=await send(boss,'transfer-requests',{kind:'telecalling',leadIds:[a.lead],fromId:a.telecaller,toUserId:b.telecaller,destination:b.branch,reason:'QA handover'});
+   const r=await send(boss,'transfer-requests',{kind:'telecalling',leadIds:[a.lead],fromId:a.telecaller,toUserId:b.telecaller,destination:b.branch,reason_code:'other',note:'QA handover, a note that is long enough'});
    await accepted(r,a.lead);
    assert.equal((await row(a.lead)).data.assigned_telecaller_id,b.telecaller);
   });

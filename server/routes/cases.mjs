@@ -56,6 +56,8 @@ import { pool, jsonTable, jsonFind, jsonUpsert, withTransaction } from "../lib/d
 import { anySession, branchScope, ROLES, auditOn } from "../lib/auth.mjs";
 import { geminiJson, geminiConfigured } from "../lib/gemini.mjs";
 import { sendWhatsAppText, sendWhatsAppOutreach, outreachTemplateName, outreachButtonText, whatsappSendConfigured, normalizeWaPhone } from "../lib/waSend.mjs";
+import { actorName, closeAsks, fail as stop, finish, historyLine, isStudent, leadName, lockRecord, managersOf, readReason, step, tell } from "../lib/transferFlow.mjs";
+import { switchOn } from "../lib/switches.mjs";
 import { applicationNotificationId } from "../lib/applicationWorkflow.mjs";
 import { answerOffer } from "../lib/offerAnswer.mjs";
 
@@ -2161,6 +2163,63 @@ router.post("/api/case/me/call-time", anySession, requireStudent, async (req, re
     }
     res.json({ ok: true, call: { date, time } });
   } catch (error) { failRequest(res, 500, "save", error); }
+});
+
+/** The student asks for another branch. Staff send it on, the receiving Branch Head decides, and nothing moves before that. */
+async function branchRequest(lead) {
+  const row = (await pool.query("SELECT data FROM app_records WHERE table_name='transfer_requests' AND data->>'flow'='student' AND data->'lead_ids' ? $1 ORDER BY created_at DESC LIMIT 1", [String(lead.id)])).rows[0]?.data;
+  if (!row) return null;
+  // Names of staff are not needed here. The note of a "no" is written for the student.
+  return { id: row.id, status: row.status, stage: row.stage, branch: row.destination_name,
+    steps: (row.steps || []).map((item) => ({ step: item.step, at: item.at, note: ["asked", "declined"].includes(item.step) ? item.note || "" : "" })) };
+}
+router.get("/api/case/me/branch-request", anySession, requireStudent, async (req, res) => {
+  try {
+    const lead = await leadForStudent(req.user.id);
+    const branches = (await activeBranches(pool)).map((row) => ({ id: row.id, name: row.name, city: row.city || "" }));
+    res.json({ current: lead?.branch_id || null, branches, request: lead ? await branchRequest(lead) : null });
+  } catch (error) { failRequest(res, 500, "load", error); }
+});
+router.post("/api/case/me/branch-request", anySession, requireStudent, async (req, res) => {
+  try {
+    const why = readReason({ reason_code: "student_asked", note: req.body?.note });
+    const found = await leadForStudent(req.user.id);
+    if (!found?.branch_id) stop(409, "You have no branch yet. Please write to us in Chat.");
+    await withTransaction(async (db) => {
+      await lockRecord(db, found.id);
+      if (!(await switchOn(db, "transfer_needs_approval"))) stop(409, "Branch changes are closed just now. Please write to us in Chat.");
+      const { data, branch_id: source } = (await db.query("SELECT data, branch_id FROM app_records WHERE table_name='student_leads' AND id=$1 FOR UPDATE", [String(found.id)])).rows[0];
+      const branches = await activeBranches(db), to = branches.find((row) => row.id === String(req.body?.branchId || "")), from = branches.find((row) => row.id === source);
+      if (!to || to.id === source) stop(400, "Choose another branch.");
+      const name = leadName(data), owner = isStudent(data) ? data.assigned_counselor_id : data.assigned_telecaller_id;
+      const row = { id: "treq:" + crypto.randomUUID(), flow: "student", stage: "review", branch_only: true, status: "pending", kind: isStudent(data) ? "counseling" : "telecalling",
+        source, destination: to.id, source_name: from?.name || "", destination_name: to.name, from_name: "Current team", to_name: to.name, lead_ids: [String(found.id)], count: 1, lead_name: name, ...why,
+        requested_by: req.user.id, requester_role: "student", requested_by_name: name, steps: [step("asked", req, name, why)] };
+      await jsonUpsert("transfer_requests", row, { client: db });
+      await auditOn(db, req, "transfer.request", "transfer_requests", row.id, row);
+      await historyLine(db, row, req, `Asked to change the branch to ${to.name}. ${why.reason}`);
+      const message = `${name} wants the ${to.name} branch. ${why.note}`;
+      const managers = (await managersOf(db, [source])).map((person) => person.id);
+      await tell(db, row, managers, { title: "Student asks for another branch", message, link: "/#approvals" });
+      const login = owner && (await db.query("SELECT user_id::text AS id, role FROM user_roles WHERE user_id::text=$1 AND is_active", [String(owner)])).rows[0];
+      if (login) await jsonUpsert("notifications", { id: crypto.randomUUID(), user_id: login.id, transfer_id: row.id, asks: true, is_read: false, type: "info", title: "Student asks for another branch", message,
+        action_url: login.role === "telecaller" ? "/queue" : "/" }, { client: db, branchId: source });
+    });
+    res.json({ ok: true, request: await branchRequest(found) });
+  } catch (error) { failRequest(res, error.status || 500, "save", error); }
+});
+router.post("/api/case/me/branch-request/cancel", anySession, requireStudent, async (req, res) => {
+  try {
+    const lead = await leadForStudent(req.user.id);
+    await withTransaction(async (db) => {
+      const row = lead && (await db.query("SELECT data FROM app_records WHERE table_name='transfer_requests' AND data->>'flow'='student' AND data->>'status'='pending' AND data->'lead_ids' ? $1 FOR UPDATE", [String(lead.id)])).rows[0]?.data;
+      if (!row) stop(409, "There is no open request.");
+      await finish(db, row, "cancelled", step("cancelled", req, await actorName(db, req.user.id)));
+      await historyLine(db, row, req, "Took the branch request back.");
+      await closeAsks(db, row.id);
+    });
+    res.json({ ok: true, request: await branchRequest(lead) });
+  } catch (error) { failRequest(res, error.status || 500, "save", error); }
 });
 
 router.post("/api/case/me/preferences/rank", anySession, requireStudent, async (req, res) => {

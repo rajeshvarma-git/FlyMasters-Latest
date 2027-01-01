@@ -9,6 +9,7 @@ import { useAuth } from "@admin/context/AuthContext";
 import { refreshStore, useAdminStore } from "@admin/lib/store";
 import { counselorOwns, displayName, initials, isConvertedStudent, studentOwns, telecallerLabel } from "@admin/lib/utils";
 import DeleteButton from "@admin/components/DeleteButton";
+import { NO_WHY } from "@shared/components/Transfers";
 import { TransferWorkPanel } from "@admin/components/TransferWorkPanel";
 import { Badge } from "@admin/components/ui/Badge";
 import { Button } from "@admin/components/ui/Button";
@@ -79,6 +80,7 @@ export default function CounselorDetail() {
   const [busyDocId, setBusyDocId] = useState<string | null>(null);
   const [busyAction, setBusyAction] = useState<"transfer" | "remove" | null>(null);
   const [transferTargetId, setTransferTargetId] = useState("");
+  const [why, setWhy] = useState(NO_WHY);
   const [confirmingRemove, setConfirmingRemove] = useState(false);
   const [error, setError] = useState("");
 
@@ -293,7 +295,7 @@ export default function CounselorDetail() {
     try {
       await api(`/counselors/${counselor.id}/remove`, {
         method: "POST",
-        body: transferTargetId ? { targetCounselorId: transferTargetId } : {},
+        body: transferTargetId ? { targetCounselorId: transferTargetId, ...why } : {},
       });
       await refreshStore();
       navigate("/students?view=counselors", { replace: true });
@@ -398,6 +400,7 @@ export default function CounselorDetail() {
           personId={String(counselor.auth_user_id || counselor.id)}
           personName={displayName(counselor.first_name, counselor.last_name, counselor.email)}
           isCounselor
+          onReasonChange={setWhy}
           onReceiverChange={(r) => setTransferTargetId(r ? r.counselorRowId || r.id : "")}
         />
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">

@@ -72,9 +72,10 @@ export async function urgentWork(user, scope, { db = pool, now = new Date() } = 
   const report = (row) => ({ id: row.id, name: reportReason(row.category)?.label || "Report", since: new Date(row.created_at).toISOString(), link: "/escalations" });
 
   const transfers = (await db.query(`SELECT id, data, created_at AS since FROM app_records WHERE table_name='transfer_requests' AND data->>'status'='pending'
-    AND ($1 OR data->>'destination'=ANY($2::text[]))`, [args[0], args[1].map(String)])).rows;
+    AND coalesce(data->>'flow','')<>'person'
+    AND ($1 OR (CASE WHEN data->>'stage'='review' THEN data->>'source' ELSE data->>'destination' END)=ANY($2::text[]))`, [args[0], args[1].map(String)])).rows;
   const old = (row) => now - new Date(row.since) > 86400000;
-  const transferLink = boss ? "/controls?tab=approvals" : "/#handovers";
+  const transferLink = boss ? "/controls?tab=approvals" : "/#approvals";
   const transfer = (row) => ({ id: row.id, name: `${row.data.source_name || "A branch"} to ${row.data.destination_name || "a branch"}`, since: new Date(row.since).toISOString(), link: transferLink });
 
   const away = (await db.query(`SELECT DISTINCT r.user_id AS id, u.user_metadata AS data, now() AS since FROM user_roles r JOIN auth_users u ON u.id::text=r.user_id::text

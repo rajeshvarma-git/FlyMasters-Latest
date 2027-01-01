@@ -1,5 +1,6 @@
 // The server makes staff reminders itself, every minute. Before, they were made only when the person had the app open.
 import { pool } from "./db.mjs";
+import { dailyTransferList } from "./transferFlow.mjs";
 import { refreshReminders, missedCallbackAlerts } from "./alerts.mjs";
 
 const EVERY = 60000;
@@ -23,6 +24,7 @@ export async function makeReminders({ aliasesOf = async (id) => [id], onError = 
           else await refreshReminders(person, scope, person.role === "counselor" ? await aliasesOf(person.id) : [person.id]);
         } catch (error) { onError(error); }
       }
+      try { await dailyTransferList(client); } catch (error) { onError(error); }
       lastRun = new Date().toISOString();
       return staff.length;
     } finally { await client.query("SELECT pg_advisory_unlock(hashtext('staff_reminders'))"); }

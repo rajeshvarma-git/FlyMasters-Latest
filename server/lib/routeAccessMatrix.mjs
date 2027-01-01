@@ -36,8 +36,6 @@ const ACTION_OVERRIDES = {
   ...POLICY,
   "POST /api/branches": "branch.create",
   "PATCH /api/branches/:id": "branch.update",
-  "POST /api/counselors/:id/transfer": "staff.transfer",
-  "POST /api/telecallers/:id/transfer": "staff.transfer",
   "POST /api/counselors/:id/remove": "staff.remove",
   "POST /api/telecallers/:id/remove": "staff.remove",
   "POST /api/users/:id/suspend": "staff.suspend",
@@ -135,6 +133,8 @@ export function classifyRoute(route) {
   }
   if (scoped && key==="POST /api/contact-reviews/:id")
     return {...base,scope:"branch",verdict:"enforced",note:"Head Office review access and current match scope checked in contactReviews (publicIntake.db.test.mjs)"};
+  if (/^\/api\/transfers(\/|$)/.test(path))
+    return {...base,scope:"own",verdict:"ok",note:"the caller's own work, their own request or one waiting for them; Admin and Branch Head only for records of their branches (step4Transfers.db.test.mjs)"};
   if (scoped && (key==="GET /api/branch-routing" || key==="POST /api/leads/:id/branch"))
     return {...base,scope:"branch",verdict:"enforced",note:"branchMoves checks Head Office review or both branch memberships (branchRouting.db.test.mjs)"};
   if (scoped) return { ...base, scope: "branch", verdict: "enforced", note: TESTED_ROUTES[key] ? `branch scope applied in the handler; permitted and forbidden access regression-tested in ${TESTED_ROUTES[key]}` : "branch scope applied in the handler (detected in code)" };

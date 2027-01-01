@@ -1,7 +1,8 @@
 import { readApprovals, type ApprovalQueue } from "./readApprovals";
 import DeletionRequests, { type RequestRow } from "@admin/admin/DeletionRequests";
 import { refreshStore, useAdminStore } from "@admin/lib/store";
-import { DeclineReason, TransferRecords } from "@admin/components/TransferRecords";
+import { Approvals } from "@shared/components/Transfers";
+import { TransferRecords } from "@admin/components/TransferRecords";
 import { refreshAfterUndo } from "@admin/lib/afterUndo";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ShieldCheck, ScrollText, Undo2, AlertTriangle } from "lucide-react";
@@ -55,7 +56,6 @@ export default function SuperControls() {
     typeof window !== "undefined" && new URLSearchParams(window.location.search).get("tab") === "approvals" ? "approvals" : account || coverage ? "activity" : "switches",
   );
   const [queue, setQueue] = useState<ApprovalQueue<Req, RequestRow>>();
-  const requests = queue?.transfers ?? [];
   const approvalCount = queue?.count;
   const revision = useRef(0);
   const [switches, setSwitches] = useState<Switch[]>([]);
@@ -67,7 +67,6 @@ export default function SuperControls() {
   const [kind, setKind] = useState(account ? "user.branches" : coverage ? "coverage." : "");
   const [msg, setMsg] = useState("");
   const [busy, setBusy] = useState("");
-  const [declining, setDeclining] = useState("");
   const store = useAdminStore();
 
   const loadSwitches = useCallback(() => {
@@ -100,19 +99,6 @@ export default function SuperControls() {
     setBusy(s.key); setMsg("");
     try { await api(`/super/switches/${s.key}`, { method: "PUT", body: { value: turningOn } }); loadSwitches(); }
     catch (e: any) { setMsg(e.message || "Could not change it."); }
-    finally { setBusy(""); }
-  }
-
-  async function decide(r: Req, accept: boolean, note = "") {
-    if (accept && !(await askConfirm(`Approve: move ${r.count} ${r.kind === "counseling" ? "student(s)" : "lead(s)"} from ${r.from_name} to ${r.to_name}?`))) return;
-    setBusy(r.id); setMsg("");
-    try {
-      const d = await api<{ moved: number }>(`/super/transfer-requests/${encodeURIComponent(r.id)}/decide`, { method: "POST", body: { accept, note } });
-      if (accept) void refreshStore().catch(()=>setMsg("Transfer approved. Refresh to see updated assignments."));
-      setMsg(accept ? `Approved. ${d.moved} moved. You can undo it from the Activity log.` : "Declined. Nothing moved.");
-      setDeclining("");
-      await loadRequests();
-    } catch (e: any) { setMsg(e.message || "Could not decide."); }
     finally { setBusy(""); }
   }
 
@@ -189,21 +175,8 @@ export default function SuperControls() {
           {queue && approvalCount === undefined && <p role="status">Approval count unavailable. Refresh to retry.</p>}
           <DeletionRequests rows={queue?.deletions} load={loadRequests} />
           <h2 className="text-xl font-bold">Transfer requests</h2>
-          {queue?.transfers && requests.length === 0 && <Card className="p-5 text-sm text-slate-500">No transfer requests are waiting.</Card>}
-          {requests.map((r) => (
-            <Card key={r.id} className="p-5">
-              <p className="font-semibold text-navy-900">Move {r.count} {r.kind === "counseling" ? "student(s)" : "lead(s)"} from {r.from_name} to {r.to_name}</p>
-              <p className="text-sm font-medium">{r.source_name ? r.source_name+" → "+r.destination_name : "Legacy request · decline and request again"}</p>
-              <TransferRecords request={r} leads={store.leads} users={store.users} />
-              <p className="mt-1 text-sm text-slate-600">Reason: {r.reason}</p>
-              <p className="mt-1 text-xs text-slate-400">{when(r.created_at)} · another branch</p>
-              <div className="mt-3 flex gap-2">
-                <button disabled={busy === r.id} onClick={() => decide(r, true)} className="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">Accept</button>
-                <button disabled={busy === r.id || declining === r.id} onClick={() => setDeclining(r.id)} className="rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 disabled:opacity-50">Decline</button>
-              </div>
-              {declining === r.id && <DeclineReason busy={busy === r.id} onDecline={(reason) => void decide(r, false, reason)} onCancel={() => setDeclining("")} />}
-            </Card>
-          ))}
+          <Approvals api={api} heading={false} records={(row) => <TransferRecords request={row} leads={store.leads} users={store.users} />}
+            moved={async () => { await Promise.all([loadRequests(), refreshStore().catch(() => setMsg("Approved. Refresh to see the new owners."))]); }} />
         </div>
       )}
 

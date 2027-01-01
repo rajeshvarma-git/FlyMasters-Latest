@@ -52,6 +52,9 @@ function stackFor(path, method) {
 const handlerOnly = (path, method) => [stackFor(path, method).at(-1)];
 
 async function call(handlers, { body = {}, params = {}, actor }) {
+  // A change of person needs a reason since step 4 (tested in step4Transfers). Here it is always given.
+  if ((body?.assigned_telecaller_id || body?.assigned_counselor_id) && !body.reason_code) body = { ...body, reason_code: /^Leave/.test(body.transferReason || "") ? "leave" : "other", note: "QA confidential details, long enough" };
+  if (body?.branchId && !body.reason_code) body = { ...body, reason_code: "other", note: "QA confidential details, long enough" };
   const res = {
     code: 200, body: null, headersSent: false,
     status(c) { this.code = c; return this; },
@@ -210,7 +213,7 @@ test("converted_by_telecaller_id is never set on an open lead, whichever way a c
   // Transfer work: a telecaller's open leads moved to a counselor.
   const id = await jsonLead({ telecallerId: caller.login });
   const moved = await call(stackFor("/api/transfer-work/:id", "post").slice(-1), {
-    actor: SUPER, params: { id: caller.login }, body: { kind: "telecalling", toUserId: counselor.login, reason: "leave", leadIds: [id] },
+    actor: SUPER, params: { id: caller.login }, body: { kind: "telecalling", toUserId: counselor.login, reason_code: "leave", note: "QA on leave for two full weeks", leadIds: [id] },
   });
   assert.equal(moved.code, 200, JSON.stringify(moved.body));
   assert.equal(moved.body.moved, 1, JSON.stringify(moved.body));

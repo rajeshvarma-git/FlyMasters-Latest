@@ -1,3 +1,4 @@
+import { RecordTransfers } from "@shared/components/Transfers";
 import {dueLabel,indiaDate} from "../../../shared/documentDue.mjs";
 import {documentStatusLabel} from "../../../shared/documentStatus.mjs";
 import { LeadTimeline } from "@shared/LeadTimeline";
@@ -325,6 +326,7 @@ export default function MyStudents() {
 
             <AcademicDetails onSaved={refreshStore} key={selected.id} leadId={selected.id} request={api} />
             <LeadTimeline key={selected.id} leadId={selected.id}/>
+            <RecordTransfers key={`moves:${selected.id}`} leadId={selected.id} api={api} canAsk changed={refreshStore} />
             <RankedChoices leadId={selected.id} request={api} />
             {/* What the telecaller learned before the handover. The counselor taking the student on is
                 the person who most needs it, and until now it was visible only to an admin. Only this

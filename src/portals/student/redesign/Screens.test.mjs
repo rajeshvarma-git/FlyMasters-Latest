@@ -87,7 +87,7 @@ screen('Updates','StudentNotifications',{},['Updates','No updates yet']);
 screen('Chat','VerifiedStudentCaseChat',{},['Write a message','AI advisor','Your counselor reads this chat','Send a document']);
 screen('Me','Me',{},['Anika Rao','My study plan','Passport and marks','Contact details','My branch','Talk to Fly Masters','WhatsApp','Call','Sign out','Delete my account','/privacy','/terms']);
 screen('Contact details','ContactForm',{profile:{first_name:'Anika',last_name:'Rao',phone:'+910000000000'},state:{user:{email:'student@example.test'},saving:false}},['student@example.test','Offer letters go to this email.','Save changes','We send a code to check a new number.']);
-screen('My branch','BranchChange',{},['My branch','Ask your counselor to change it']);
+screen('My branch','BranchChange',{},['My branch','works on your plan']);
 screen('Delete my account','DeleteAccount',{expanded:true},['We delete','We keep','Type DELETE','disabled','Cancel']);
 screen('Deletion requested','DeletionReceipt',{receipt:'Request received.'},['Deletion requested','Request received.']);
 screen('University information','UniversityInfoView',{universityId:'u1'},['Example College','Engineering','Mechanics','Costs and dates'],{never:['Tuition:']});

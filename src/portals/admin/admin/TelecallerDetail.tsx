@@ -7,6 +7,7 @@ import { useAuth } from "@admin/context/AuthContext";
 import { refreshStore, useAdminStore } from "@admin/lib/store";
 import { counselorLabel, displayName, initials, isConvertedStudent, studentOwns } from "@admin/lib/utils";
 import DeleteButton from "@admin/components/DeleteButton";
+import { NO_WHY } from "@shared/components/Transfers";
 import { TransferWorkPanel } from "@admin/components/TransferWorkPanel";
 import { Badge } from "@admin/components/ui/Badge";
 import { Button } from "@admin/components/ui/Button";
@@ -70,6 +71,7 @@ export default function TelecallerDetail() {
   const [selectedChatId, setSelectedChatId] = useState<string | null>(null);
   const [selectedWhatsAppId, setSelectedWhatsAppId] = useState<string | null>(null);
   const [transferTargetId, setTransferTargetId] = useState("");
+  const [why, setWhy] = useState(NO_WHY);
   const [confirmingRemove, setConfirmingRemove] = useState(false);
   const [busyAction, setBusyAction] = useState<"transfer" | "remove" | null>(null);
   const [error, setError] = useState("");
@@ -168,7 +170,7 @@ export default function TelecallerDetail() {
     try {
       await api(`/telecallers/${telecaller.id}/remove`, {
         method: "POST",
-        body: transferTargetId ? { targetTelecallerId: transferTargetId } : {},
+        body: transferTargetId ? { targetTelecallerId: transferTargetId, ...why } : {},
       });
       await refreshStore();
       navigate("/telecallers", { replace: true });
@@ -245,6 +247,7 @@ export default function TelecallerDetail() {
           personName={displayName(telecaller.first_name, telecaller.last_name, telecaller.email)}
           isCounselor={false}
           // Remove hands the remaining leads to a Telecaller; a Counselor can still receive them through Transfer data.
+          onReasonChange={setWhy}
           onReceiverChange={(r) => setTransferTargetId(r && r.role === "telecaller" ? r.id : "")}
         />
         <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-4">

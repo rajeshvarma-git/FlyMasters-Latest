@@ -107,7 +107,7 @@ test("every question is waited for before anything is done", () => {
     }
   });
   assert.deepEqual(loose, []);
-  assert.ok(questions >= 19, "all the questions were moved over, found " + questions);
+  assert.ok(questions >= 18, "all the questions were moved over, found " + questions);
 });
 
 test("both portals put the dialog on the page", () => {

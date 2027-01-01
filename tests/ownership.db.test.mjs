@@ -93,19 +93,18 @@ test('QA branch and time contracts',{skip:!process.env.TEST_DATABASE_URL?.includ
    await t.test('pending, declined, competing decisions and handover '+i,async()=>{
     const path='leads/'+a.studentLead+'/branch';
     await pool.query("INSERT INTO user_branches(user_id,branch_id) VALUES($1,$2)",[a.admin,b.branch]);
-    const ask=()=>request(a,path,{branchId:b.branch,reason:'QA move'},'admin');
+    const ask=()=>request(a,path,{branchId:b.branch,reason_code:'other',note:'QA move to the other branch now'},'admin');
     const decide=id=>'super/transfer-requests/'+id+'/decide';
     const branch=async()=> (await pool.query('SELECT branch_id FROM app_records WHERE id=$1',[a.studentLead])).rows[0].branch_id;
     await pool.query('INSERT INTO private_conversations(counselor_id,student_id) VALUES (gen_random_uuid(),$1)',[a.student]);
     const first=await ask();
-    assert.ok((await request(b,'super/transfer-requests')).items.some(r=>r.id===first.requestId));
-    assert.ok(!(await request(a,'super/transfer-requests')).items.some(r=>r.id===first.requestId));
+    for(const team of [a,b]) assert.equal((await request(team,'super/transfer-requests')).items.find(r=>r.id===first.requestId).can,team===b?'decide':null,'both branches see it, the receiving one decides');
     assert.equal(await branch(),a.branch);
-    await request(a,decide(first.requestId),{accept:true},'branch_head',403);
-    await request(b,decide(first.requestId),{accept:false});
+    await request(a,decide(first.requestId),{accept:true,reason_code:'have_time',note:'QA yes, we have place for one'},'branch_head',403);
+    await request(b,decide(first.requestId),{accept:false,reason_code:'no_time',note:'QA no, there is no place just now'});
     assert.equal(await branch(),a.branch);
     const {requestId}=await ask();
-    const results=await Promise.all([b.tokens.branch_head,b.tokens.super_admin].map(token=>call(token,'/api/'+decide(requestId),'POST',{accept:true})));
+    const results=await Promise.all([b.tokens.branch_head,b.tokens.super_admin].map(token=>call(token,'/api/'+decide(requestId),'POST',{accept:true,reason_code:'have_time',note:'QA yes, we have place for one'})));
     assert.deepEqual(results.map(r=>r.status).sort(),[200,409]);
     assert.equal(await branch(),b.branch);
     assert.ok((await request(b,'super/transfer-requests?status=all')).items.some(r=>r.id===requestId&&r.status==='accepted'));
@@ -115,7 +114,7 @@ test('QA branch and time contracts',{skip:!process.env.TEST_DATABASE_URL?.includ
     assert.equal((await pool.query('SELECT branch_id FROM university_shortlists WHERE student_id=$1',[a.student])).rows[0].branch_id,b.branch);
     assert.equal((await pool.query('SELECT branch_id FROM app_records WHERE id=$1',['QA-'+i+'msg'])).rows[0].branch_id,b.branch);
     assert.equal(notices.filter(n=>n.user_id===a.student&&n.transfer_id===requestId&&!n.is_read).length,1);
-    assert.ok(notices.some(n=>n.user_id===a.super_admin&&n.transfer_id===requestId&&!n.is_read));
+    assert.ok(!notices.some(n=>n.user_id===a.super_admin&&n.transfer_id===requestId),'Super Admin reads the daily list');
     for(const team of [a,b]){
       assert.equal((await request(team,'state')).leads.some(r=>r.id===a.studentLead),team===b);
       for(const table of ['applications','university_shortlists','notifications','whatsapp_conversations','document_requests'])

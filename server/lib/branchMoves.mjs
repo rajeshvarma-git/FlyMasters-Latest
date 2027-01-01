@@ -6,6 +6,7 @@ import {auditOn} from './auth.mjs';
 import {activityActor,jsonUpsert} from './db.mjs';
 import {randomUUID} from 'node:crypto';
 import {linked,recordDecision,notifyMovedStudent,transferNotice,requireTransfer} from './formalTransfer.mjs';
+import {actorName,historyLine,leadName,readReason,step} from './transferFlow.mjs';
 import {switchOn} from './switches.mjs';
 
 export async function markOffice(db,req){
@@ -28,8 +29,10 @@ export async function routingInfo(db,req){
   const review=canReview(req,office);
   const branches=all.filter(b=>superUser || req.scope.allBranches || req.scope.branchIds.includes(b.id)
     || (role==='branch_head' && b.is_head_office));
-  if(review && req.query?.summary==="1") return {branches,review:true,records:[]};
-  if(!review) return {branches,review:false,records:[]};
+  // A Branch Head may ask for any branch. The receiving Branch Head decides.
+  const targets=role==='branch_head'?all:branches;
+  if(review && req.query?.summary==="1") return {branches,targets,review:true,records:[]};
+  if(!review) return {branches,targets,review:false,records:[]};
   const {rows}=await db.query(`SELECT id,branch_id,created_at, data->>'home_city' home_city,
     coalesce(nullif(trim(concat_ws(' ',data->>'first_name',data->>'last_name')),''),data->>'full_name',data->>'name') name,
     data->>'lead_source' source, data->'enquiries' enquiries FROM app_records WHERE table_name='student_leads'
@@ -38,7 +41,7 @@ export async function routingInfo(db,req){
         AND data->>'assigned_telecaller_id' IS NULL AND data->>'merged_into' IS NULL))
     AND ($1 OR branch_id=ANY($2::uuid[])) ORDER BY created_at`,[superUser||req.scope.allBranches,req.scope.branchIds]);
   const reviews=await openReviews(db,req);
-  return {branches,review:true,records:rows.concat(reviews).map(row=>{
+  return {branches,targets,review:true,records:rows.concat(reviews).map(row=>{
     const match=placement(all,{home_city:row.home_city});
     return {...row,suggested:match.branch_source==='city_match'?branches.find(b=>b.id===match.branch_id)?.name:null};
   })};
@@ -48,7 +51,6 @@ export async function moveRecord(db,req,approved=null){
   const {id}=req.params;
   const {role,id:actor}=req.user;
   const keep=req.body.keep===true;
-  const reason=keep?'Keep in Head Office':typeof req.body.reason==='string'?req.body.reason.trim():'';
   const denied={status:403,error:'You cannot move this record between these branches.'};
   if(!['super_admin','admin','branch_head'].includes(role)) return denied;
   if(!approved) await db.query("SELECT pg_advisory_xact_lock(hashtext($1))",["transfer:"+id]);
@@ -61,16 +63,23 @@ export async function moveRecord(db,req,approved=null){
   const {rows:[row]}=await db.query("SELECT branch_id,data FROM app_records WHERE table_name='student_leads' AND id=$1 FOR UPDATE",[id]);
   if(!row) return {status:404,error:'Record not found.'};
   const from=row.branch_id, to=target.id;
+  const headAsks=!keep && role==='branch_head' && Boolean(from) && req.scope.branchIds?.includes(from) && !target.is_head_office;
   if(approved){
     requireTransfer(approved.source===from && approved.destination===to && !row.data.merged_into);
-    const {rows:[requester]}=await db.query("SELECT role FROM user_roles WHERE user_id=$1 AND is_active FOR SHARE",[approved.requested_by]);
-    requireTransfer(requester?.role===approved.requester_role);
-    const branchIds=await staffBranches(db,approved.requested_by);
-    requireTransfer(canMove(requester.role,{branchIds,allBranches:approved.globalAdmin},from,target));
-  }else if(!canMove(role,req.scope,from,target)) return denied;
+    // A student's own request was sent on by staff. There is no staff requester to check.
+    if(approved.flow!=='student'){
+      const {rows:[requester]}=await db.query("SELECT role FROM user_roles WHERE user_id=$1 AND is_active FOR SHARE",[approved.requested_by]);
+      requireTransfer(requester?.role===approved.requester_role);
+      const branchIds=await staffBranches(db,approved.requested_by);
+      requireTransfer(canMove(requester.role,{branchIds,allBranches:approved.globalAdmin},from,target) || (requester.role==='branch_head' && branchIds.includes(from)));
+    }
+  }else if(!canMove(role,req.scope,from,target) && !headAsks) return denied;
   if(keep && (role==='branch_head'||row.data.branch_source!=='default'||row.data.branch_confirmed_at)) return denied;
+  // An approved request carries its own reason. Everybody else picks one and writes a note.
+  const why=keep||approved?null:readReason(req.body);
+  const reason=keep?'Keep in Head Office':approved?approved.reason:why.reason;
   if(!reason || (!keep && from===to)) return {status:400,error:'Choose another branch and provide a reason.'};
-  const placementOnly=!from || (row.data.branch_source==='default' && !row.data.branch_confirmed_at);
+  const placementOnly=!headAsks && (!from || (row.data.branch_source==='default' && !row.data.branch_confirmed_at));
   let immediate=null;
   if(!approved && !placementOnly){
     if(!await switchOn(db,'transfer_needs_approval')) return {status:403,error:'Branch transfers are switched off.'};
@@ -80,9 +89,11 @@ export async function moveRecord(db,req,approved=null){
     const transfer={id:requestId,status:'pending',branch_only:true,source:from,destination:to,
       source_name:branches.find(b=>b.id===from)?.name || 'Unplaced',destination_name:target.name,
       from_name:'Current team',to_name:target.name,kind:row.data.entity_type==='student'?'counseling':'telecalling',
-      lead_ids:[id],count:1,reason,requested_by:actor,requester_role:role,requested_by_name:role};
+      lead_ids:[id],count:1,lead_name:leadName(row.data),...why,requested_by:actor,requester_role:role,requested_by_name:await actorName(db,actor)};
+    transfer.steps=[step('asked',req,transfer.requested_by_name,why)];
     await jsonUpsert('transfer_requests',transfer,{client:db});
     await auditOn(db,req,'transfer.request','transfer_requests',requestId,transfer);
+    await historyLine(db,transfer,req,`Asked to move to ${target.name}. ${reason}`);
     if(role!=='super_admin'){
       await transferNotice(db,transfer,'pending');
       return {ok:true,pending:true,requestId};

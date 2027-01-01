@@ -30,8 +30,6 @@ test("branchInScope / allInScope: unrestricted passes; limited needs every branc
 
 const route = (path, method) => core.stack.find((l) => l.route?.path === path && l.route.methods[method]).route.stack.at(-1).handle;
 const H = {
-  counselorTransfer: route("/api/counselors/:id/transfer", "post"),
-  telecallerTransfer: route("/api/telecallers/:id/transfer", "post"),
   telecallerRemove: route("/api/telecallers/:id/remove", "post"),
   counselorRemove: route("/api/counselors/:id/remove", "post"),
   bulkAssign: route("/api/leads/bulk-assign", "post"),
@@ -106,7 +104,7 @@ test("open lead creation and reassignment use the counselor login as caller only
   await withWorld({ accounts, profiles, leads: { lead: A }, leadData }, async ({ writes }) => {
     const created = await call(route("/api/leads", "post"), { scope, body: { counselorId: "profile", firstName: "QA", phone: "9000000827" } });
     assert.equal(created.code, 200, JSON.stringify(created.body));
-    const changed = await call(H.leadPatch, { scope, params: { id: "lead" }, body: { assigned_counselor_id: "profile" } });
+    const changed = await call(H.leadPatch, { scope, params: { id: "lead" }, body: { assigned_counselor_id: "profile", reason_code: "other", note: "QA a reason with enough letters in it" } });
     assert.equal(changed.code, 200, JSON.stringify(changed.body));
     const saved = writes.filter(w => w.params[1] === "student_leads" && w.text.startsWith("INSERT INTO app_records"));
     assert.equal(saved.length, 2);
@@ -143,34 +141,10 @@ test("staff transfer/remove: a person from another branch, or one who also works
   const accounts = { cA: { branches: [A] }, cA2: { branches: [A] }, cB: { branches: [B] }, cAB: { branches: [A, B] }, tA: { role: "telecaller", branches: [A] }, tB: { role: "telecaller", branches: [B] } };
   await withWorld({ accounts }, async (w) => {
     const me = { scope: scoped(A) };
-    assert.ok(refused(await call(H.counselorTransfer, { ...me, params: { id: "cB" }, body: { targetCounselorId: "cA" } })), "source in B");
-    assert.ok(refused(await call(H.counselorTransfer, { ...me, params: { id: "cA" }, body: { targetCounselorId: "cB" } })), "target in B");
-    assert.ok(refused(await call(H.counselorTransfer, { ...me, params: { id: "cAB" }, body: { targetCounselorId: "cA" } })), "source also belongs to B");
-    assert.ok(refused(await call(H.telecallerTransfer, { ...me, params: { id: "tB" }, body: { targetTelecallerId: "tA" } })));
     assert.ok(refused(await call(H.telecallerRemove, { ...me, params: { id: "tB" }, body: {} })));
     assert.ok(refused(await call(H.telecallerRemove, { ...me, params: { id: "tA" }, body: { targetTelecallerId: "tB" } })), "removal target in B");
     assert.ok(refused(await call(H.counselorRemove, { ...me, params: { id: "cB" }, body: {} })));
     assert.deepEqual(w.writes, []);
-  });
-});
-
-test("staff transfer/remove: people entirely inside the caller's branches get past the check; cross-branch moves require approval even for Super Admin", async () => {
-  const accounts = { cA: { branches: [A] }, cA2: { branches: [A] }, cB: { branches: [B] } };
-  await withWorld({ accounts }, async () => {
-    const ok = await call(H.counselorTransfer, { scope: scoped(A), params: { id: "cA" }, body: { targetCounselorId: "cA2" } });
-    assert.equal(ok.code, 200, JSON.stringify(ok.body));
-    // Ordinary reassignment cannot substitute for an approved cross-branch transfer.
-    const everyone = await call(H.counselorTransfer, { role: "super_admin", scope: everything, params: { id: "cB" }, body: { targetCounselorId: "cA" } });
-    assert.equal(everyone.body?.code, "CROSS_BRANCH");
-    assert.equal(everyone.code, 403, JSON.stringify(everyone.body));
-    const limited = await call(H.counselorTransfer, { scope: scoped(A), params: { id: "cA" }, body: { targetCounselorId: "cB" } });
-    assert.ok(refused(limited), "a branch Admin must not move work into another branch");
-  });
-});
-
-test("a limited caller with no branches is refused, never given everything", async () => {
-  await withWorld({ accounts: { cA: { branches: [A] } } }, async () => {
-    assert.ok(refused(await call(H.counselorTransfer, { scope: scoped(), params: { id: "cA" }, body: { targetCounselorId: "cA" } })));
   });
 });
 
@@ -236,23 +210,11 @@ test("checkStaffInScope / checkLeadInScope report why", async () => {
 const saved = (w, predicate) => w.writes.filter((x) => predicate(x));
 const dataOf = (x) => (typeof x.params[2] === "string" ? JSON.parse(x.params[2]) : x.params[2] || {});
 
-test("allowed: a telecaller's open leads are transferred, and the saved lead names the new telecaller", async () => {
-  const accounts = { tA: { role: "telecaller", branches: [A] }, tA2: { role: "telecaller", branches: [A] } };
-  const leadData = { leadA: { entity_type: "lead", lead_status: "new", assigned_telecaller_id: "tA" } };
-  await withWorld({ accounts, leads: { leadA: A }, leadData }, async (w) => {
-    const r = await call(H.telecallerTransfer, { scope: scoped(A), params: { id: "tA" }, body: { targetTelecallerId: "tA2" } });
-    assert.equal(r.code, 200, JSON.stringify(r.body));
-    assert.deepEqual(r.body, { ok: true, count: 1 });
-    const lead = saved(w, (x) => /^INSERT INTO app_records/.test(x.text)).map(dataOf).find((d) => d.id === "leadA");
-    assert.equal(lead?.assigned_telecaller_id, "tA2", "the lead was saved with the new telecaller");
-  });
-});
-
 test("allowed: removing a telecaller moves their leads first, then deactivates them", async () => {
   const accounts = { tA: { role: "telecaller", branches: [A] }, tA2: { role: "telecaller", branches: [A] } };
   const leadData = { leadA: { entity_type: "lead", lead_status: "new", assigned_telecaller_id: "tA" } };
   await withWorld({ accounts, leads: { leadA: A }, leadData }, async (w) => {
-    const r = await call(H.telecallerRemove, { scope: scoped(A), params: { id: "tA" }, body: { targetTelecallerId: "tA2" } });
+    const r = await call(H.telecallerRemove, { scope: scoped(A), params: { id: "tA" }, body: { targetTelecallerId: "tA2", reason_code: "other", note: "QA leaves the company this month" } });
     assert.equal(r.code, 200, JSON.stringify(r.body));
     assert.equal(r.body.transferred, 1);
     const lead = saved(w, (x) => /^INSERT INTO app_records/.test(x.text)).map(dataOf).find((d) => d.id === "leadA");
@@ -263,10 +225,7 @@ test("allowed: removing a telecaller moves their leads first, then deactivates t
 test("allowed: counselor transfer and removal succeed for staff inside the caller's branches", async () => {
   const accounts = { cA: { branches: [A] }, cA2: { branches: [A] } };
   await withWorld({ accounts }, async (w) => {
-    const t = await call(H.counselorTransfer, { scope: scoped(A), params: { id: "cA" }, body: { targetCounselorId: "cA2" } });
-    assert.equal(t.code, 200, JSON.stringify(t.body));
-    assert.equal(t.body.ok, true);
-    const rm = await call(H.counselorRemove, { scope: scoped(A), params: { id: "cA" }, body: { targetCounselorId: "cA2" } });
+    const rm = await call(H.counselorRemove, { scope: scoped(A), params: { id: "cA" }, body: { targetCounselorId: "cA2", reason_code: "other", note: "QA leaves the company this month" } });
     assert.equal(rm.code, 200, JSON.stringify(rm.body));
     assert.equal(rm.body.ok, true);
     assert.ok(saved(w, (x) => /^DELETE FROM counselor_users/.test(x.text)).length > 0, "the counselor profile was actually removed");
@@ -313,9 +272,9 @@ test("allowed: bulk assignment saves exactly the in-scope lead with the new owne
 test("allowed: unrestricted callers (Super Admin, or Admin while enforcement is off) are not slowed by lookups", async () => {
   const accounts = { cA: { branches: [A] }, cB: { branches: [B] }, tB: { role: "telecaller", branches: [B] }, tB2: { role: "telecaller", branches: [B] } };
   await withWorld({ accounts, leads: { leadB: B }, leadData: { leadB: { entity_type: "lead", lead_status: "new", assigned_telecaller_id: "tB" } } }, async () => {
-    const r = await call(H.telecallerTransfer, { role: "super_admin", scope: everything, params: { id: "tB" }, body: { targetTelecallerId: "tB2" } });
+    const r = await call(H.telecallerRemove, { role: "super_admin", scope: everything, params: { id: "tB" }, body: { targetTelecallerId: "tB2", reason_code: "other", note: "QA leaves the company this month" } });
     assert.equal(r.code, 200, JSON.stringify(r.body));
-    assert.equal(r.body.count, 1, "a Branch B lead moves for the unrestricted caller");
+    assert.equal(r.body.transferred, 1, "a Branch B lead moves for the unrestricted caller");
   });
 });
 
