@@ -50,6 +50,24 @@ const CHANNELS = ["bell", "toast", "sound", "banner", "push"];
 const TONES = ["chime", "ping", "urgent", "soft"];
 const PRIORITIES = ["low", "normal", "high", "urgent"];
 
+type Timing = { made: number; usual: number; slowest: number; lastRun: string | null; stopped: boolean };
+const spell = (seconds: number) => seconds < 60 ? `${seconds} seconds` : seconds < 3600 ? `${Math.round(seconds / 60)} minutes` : `${Math.round(seconds / 3600)} hours`;
+
+/** Are reminders made on time? Only the Super Admin sees it. */
+function OnTime() {
+  const [timing, setTiming] = useState<Timing | null>(null);
+  useEffect(() => { void api<Timing>("/alerts/timing").then(setTiming).catch(() => undefined); }, []);
+  if (!timing) return null;
+  return (
+    <p role="status" className={`mb-4 rounded-xl border p-4 text-sm ${timing.stopped ? "border-rose-300 bg-rose-50 text-rose-900" : "border-slate-200 bg-white"}`}>
+      {timing.stopped ? <strong>Reminders have stopped. Tell the developer.</strong>
+        : timing.made ? <><strong>Reminders in the last 24 hours: {timing.made}.</strong> Usual delay {spell(timing.usual)}, slowest {spell(timing.slowest)}.</>
+          : <><strong>Reminders are running.</strong> None was due in the last 24 hours.</>}
+      {timing.lastRun && ` Last check ${new Date(timing.lastRun).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" })}.`}
+    </p>
+  );
+}
+
 export default function AlertSettings() {
   const [settings, setSettings] = useState<Setting[]>([]);
   const [error, setError] = useState("");
@@ -86,6 +104,7 @@ export default function AlertSettings() {
         <BellRing className="h-5 w-5 text-sky-600" />
         <h1 className="text-xl font-semibold text-navy-900">Alert settings</h1>
       </div>
+      <OnTime />
       <p className="max-w-3xl text-sm text-slate-600">
         What makes a noise, what shows a badge, and when the platform stays quiet. Urgent alerts still
         arrive during quiet hours and outside working hours — they simply arrive silently, so an overdue

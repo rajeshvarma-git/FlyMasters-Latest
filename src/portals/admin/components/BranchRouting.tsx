@@ -145,7 +145,7 @@ export function Handovers({children}:{children:React.ReactNode}){
   const pending=visible.filter(r=>r.status==="pending");
   const recent=visible.filter(r=>r.status==="accepted").sort((a,b)=>String(b.decided_at).localeCompare(String(a.decided_at))).slice(0,10);
   if(!children && !visible.length && !error)return null;
-  return <details className="my-3 rounded border bg-white p-4 text-sm">
+  return <details id="handovers" open={review && pending.length>0 ? true : undefined} className="my-3 rounded border bg-white p-4 text-sm">
     <summary className="cursor-pointer font-semibold">Recent assignments and handovers{enabled && " · "+pending.length+" pending"}</summary>
     {error && <p role="alert">{error}</p>}
     {!review && pending.length>0 && <a className="underline" href="/admin/controls?tab=approvals">Review requests</a>}

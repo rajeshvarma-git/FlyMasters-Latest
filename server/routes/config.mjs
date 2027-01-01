@@ -48,6 +48,8 @@ import {
   audit, auditOn,
 } from "../lib/auth.mjs";
 import { logChange, readChanges, developerOnly, isDeveloper, diffOf } from "../lib/changelog.mjs";
+import { urgentWork } from "../lib/urgentWork.mjs";
+import { reminderTiming } from "../lib/reminderClock.mjs";
 import { overdueRoutes } from "../lib/branchRouting.mjs";
 import { inboxDefaults, raiseAlert, pendingAlerts, refreshReminders, ALERT_TYPES } from "../lib/alerts.mjs";
 
@@ -1226,6 +1228,18 @@ router.put("/api/alerts/settings", staffAuth, async (req, res) => {
     });
     res.json(rows[0]);
   } catch (error) { fail(res, error); }
+});
+
+/** The top of the Dashboard. Each manager gets only the work of their own branches. */
+router.get("/api/dashboard/urgent", session, requireRole([...ADMIN_ROLES, ROLES.BRANCH_HEAD], "Admin"), branchScope, async (req, res) => {
+  try {
+    res.set?.("Cache-Control", "private, no-store");
+    res.json({ items: await urgentWork(req.user, req.scope) });
+  } catch (error) { failRequest(res, 500, "load", error); }
+});
+/** Are the reminders on time? Numbers only, no names. */
+router.get("/api/alerts/timing", superOnly, async (_req, res) => {
+  try { res.json(await reminderTiming()); } catch (error) { failRequest(res, 500, "load", error); }
 });
 
 /** What the bell, the toasts and the sound player poll. */
