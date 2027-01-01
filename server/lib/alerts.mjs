@@ -195,27 +195,30 @@ export async function pendingAlerts(userId, { limit = 50 } = {}) {
 // a new assignment or replacement file, so reading a reminder stays effective.
 export async function refreshReminders(user, scope, aliases) {
   await pool.query(`WITH mine AS (
-    SELECT id,branch_id,data,created_at FROM app_records WHERE table_name='student_leads'
+    SELECT id,branch_id,data,created_at,updated_at FROM app_records WHERE table_name='student_leads'
       AND ($3 OR branch_id=ANY($4::uuid[]))
       AND (data->>'assigned_counselor_id'=ANY($2) OR data->>'assigned_telecaller_id'=ANY($2))
   ), first_calls AS (
     SELECT id||':'||coalesce(data->>'assigned_telecaller_at',created_at::text) AS ref,branch_id,
-      CASE WHEN $5='telecaller' THEN '/leads/'||id ELSE '/leads' END link, count(*) OVER () AS n
+      CASE WHEN $5='telecaller' THEN '/leads/'||id ELSE '/leads' END link, count(*) OVER () AS n,
+      coalesce(nullif(data->>'assigned_telecaller_at','')::timestamptz,created_at)+interval '2 hours' AS due_at
     FROM mine WHERE data->>'assigned_telecaller_id'=ANY($2) AND data->>'closed_at' IS NULL
       AND coalesce(data->>'entity_type','lead')<>'student'
       AND coalesce(data->>'lead_status','')<>'converted' AND coalesce(data->>'lead_stage','')<>'converted'
       AND coalesce(nullif(data->>'assigned_telecaller_at','')::timestamptz,created_at)<=now()-interval '2 hours'
       AND coalesce(nullif(data->>'last_contact_date','')::timestamptz,'-infinity')<coalesce(nullif(data->>'assigned_telecaller_at','')::timestamptz,created_at)
   ), due AS (
-    SELECT ref,branch_id,'call_due' kind,'Lead waiting for first call' title,link FROM first_calls WHERE n<=3
+    SELECT ref,branch_id,'call_due' kind,'Lead waiting for first call' title,link,due_at FROM first_calls WHERE n<=3
     UNION ALL
     -- A file can bring hundreds of leads. One line a day says it, not hundreds of popups.
     SELECT 'first-calls:'||to_char(now() AT TIME ZONE 'Asia/Kolkata','YYYY-MM-DD'),(array_agg(branch_id))[1],'call_due',
-      count(*)||' leads wait for a first call',CASE WHEN $5='telecaller' THEN '/queue' ELSE '/leads' END FROM first_calls WHERE n>3 HAVING count(*)>0
+      count(*)||' leads wait for a first call',CASE WHEN $5='telecaller' THEN '/queue' ELSE '/leads' END,NULL::timestamptz FROM first_calls WHERE n>3 HAVING count(*)>0
     UNION ALL
     SELECT id||':'||left(data->>'next_follow_up_date',10)||coalesce(':'||nullif(data->>'next_follow_up_time',''),''),branch_id,
       'followup_due',CASE WHEN coalesce(data->>'next_follow_up_time','')='' THEN 'Follow-up today'
-        ELSE 'Call '||coalesce(nullif(data->>'first_name',''),'this person')||' now, as promised' END,CASE WHEN $5='telecaller' THEN '/leads/'||id ELSE '/leads' END
+        ELSE 'Call '||coalesce(nullif(data->>'first_name',''),'this person')||' now, as promised' END,CASE WHEN $5='telecaller' THEN '/leads/'||id ELSE '/leads' END,
+      -- Due at its time, or when somebody last changed the lead, if that was later.
+      greatest(updated_at,(left(data->>'next_follow_up_date',10)||' '||coalesce(nullif(data->>'next_follow_up_time',''),'00:00'))::timestamp AT TIME ZONE 'Asia/Kolkata')
     FROM mine WHERE coalesce(data->>'entity_type','lead')<>'student'
       AND coalesce(data->>'lead_status','')<>'converted' AND coalesce(data->>'lead_stage','')<>'converted'
       AND left(data->>'next_follow_up_date',10)=to_char(now() AT TIME ZONE 'Asia/Kolkata','YYYY-MM-DD')
@@ -224,7 +227,7 @@ export async function refreshReminders(user, scope, aliases) {
     -- Not interested then may be interested later: one question every 30 days, six times, then silence.
     SELECT id||':closed:'||floor(extract(epoch from now()-(data->>'closed_at')::timestamptz)/2592000)::int,branch_id,
       'followup_due','Closed lead: ask '||coalesce(nullif(data->>'first_name',''),'this person')||' once more?',
-      CASE WHEN $5='telecaller' THEN '/leads/'||id ELSE '/leads' END
+      CASE WHEN $5='telecaller' THEN '/leads/'||id ELSE '/leads' END,NULL::timestamptz
     FROM mine WHERE coalesce(data->>'entity_type','lead')<>'student' AND coalesce(data->>'lead_status','')<>'converted'
       AND data->>'closed_reason'='not_interested' AND coalesce(data->>'next_follow_up_date','')=''
       AND nullif(data->>'closed_at','')::timestamptz BETWEEN now()-interval '210 days' AND now()-interval '30 days'
@@ -232,7 +235,7 @@ export async function refreshReminders(user, scope, aliases) {
     SELECT r.id||':'||extract(epoch from r.updated_at)::text,m.branch_id,
       CASE WHEN r.table_name='documents' THEN 'review_due' ELSE 'consent_due' END,
       CASE WHEN r.table_name='documents' THEN 'Document awaiting review' ELSE 'Student consent pending' END,
-      CASE WHEN r.table_name='documents' THEN '/documents' ELSE '/shortlists' END
+      CASE WHEN r.table_name='documents' THEN '/documents' ELSE '/shortlists' END,r.updated_at+interval '1 day'
     FROM mine m JOIN app_records r ON r.table_name IN ('documents','university_shortlists')
       AND (CASE WHEN r.table_name='documents' THEN r.data->>'user_id' ELSE r.data->>'student_id' END)
         IN (m.id,m.data->>'user_id')
@@ -245,7 +248,24 @@ export async function refreshReminders(user, scope, aliases) {
   ), closed AS (
     UPDATE alert_queue a SET read_at=now() WHERE user_id=$1 AND entity_type='staff_reminder'
       AND read_at IS NULL AND NOT EXISTS(SELECT FROM due WHERE ref=a.entity_id AND kind=a.alert_type)
-  ) INSERT INTO alert_queue(user_id,branch_id,alert_type,title,link,entity_type,entity_id)
-    SELECT $1,branch_id,kind,title,link,'staff_reminder',ref FROM due ON CONFLICT DO NOTHING`,
+  ) INSERT INTO alert_queue(user_id,branch_id,alert_type,title,link,entity_type,entity_id,due_at)
+    SELECT $1,branch_id,kind,title,link,'staff_reminder',ref,due_at FROM due ON CONFLICT DO NOTHING`,
     [user.id,[...aliases],scope.allBranches,scope.branchIds,user.role]);
+}
+
+/** A promised callback nobody made for an hour goes to the Branch Head too. It closes when the call is saved. */
+export async function missedCallbackAlerts(user, scope, db = pool) {
+  await db.query(`WITH late AS (
+    SELECT id||':'||left(data->>'next_follow_up_date',10)||':'||(data->>'next_follow_up_time') AS ref,branch_id,
+      'Promised callback not made: '||coalesce(nullif(data->>'first_name',''),'a lead') AS title,'/leads/'||id AS link,
+      (left(data->>'next_follow_up_date',10)||' '||(data->>'next_follow_up_time'))::timestamp AT TIME ZONE 'Asia/Kolkata'+interval '1 hour' AS due_at
+    FROM app_records WHERE table_name='student_leads' AND branch_id=ANY($2::uuid[]) AND coalesce(data->>'merged_into','')=''
+      AND coalesce(data->>'entity_type','lead')<>'student' AND coalesce(data->>'lead_status','')<>'converted'
+      AND coalesce(data->>'next_follow_up_time','')<>'' AND data->>'next_follow_up_date' ~ '^\\d{4}-\\d\\d-\\d\\d'
+  ), due AS (SELECT * FROM late WHERE due_at<=now() AND due_at>now()-interval '7 days'
+  ), closed AS (
+    UPDATE alert_queue a SET read_at=now() WHERE user_id=$1 AND entity_type='staff_reminder' AND alert_type='followup_overdue'
+      AND read_at IS NULL AND NOT EXISTS(SELECT FROM due WHERE ref=a.entity_id)
+  ) INSERT INTO alert_queue(user_id,branch_id,alert_type,title,link,entity_type,entity_id,due_at)
+    SELECT $1,branch_id,'followup_overdue',title,link,'staff_reminder',ref,due_at FROM due ON CONFLICT DO NOTHING`, [String(user.id), scope.branchIds || []]);
 }

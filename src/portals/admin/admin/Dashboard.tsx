@@ -5,12 +5,13 @@ import { Link } from "react-router-dom";
 import { BookOpen, FileText, GraduationCap, LayoutDashboard, PhoneCall, Target } from "lucide-react";
 import { format } from "date-fns";
 import { useAdminStore } from "@admin/lib/store";
-import { counselorLabel, displayName, isConvertedStudent, openLeadNeedsOwner, telecallerLabel } from "@admin/lib/utils";
+import { counselorLabel, displayName, isConvertedStudent, telecallerLabel } from "@admin/lib/utils";
 import { Badge } from "@admin/components/ui/Badge";
 import { Card } from "@admin/components/ui/Card";
 import { HR_ENABLED } from "@shared/lib/features";
 import { buildEmployeeRows, unit } from "@admin/lib/employeeWorkload";
 
+import UrgentWork from "./UrgentWork";
 import { Handovers, RoutingPanel } from "../components/BranchRouting";
 export default function Dashboard() {
   const store = useAdminStore();
@@ -23,7 +24,6 @@ export default function Dashboard() {
   const leads = store.leads.filter((lead) => !isConvertedStudent(lead));
   const students = store.leads.filter((lead) => isConvertedStudent(lead));
   const unassignedCounselor = students.filter((lead) => !lead.assigned_counselor_id);
-  const stranded = store.leads.filter((lead) => openLeadNeedsOwner(lead));
   const pendingDocs = store.documents.filter((item) => !item.archived && (item.status === "uploaded" || item.status === "pending"));
   const pendingApps = store.applications.filter((item) => item.status === "pending_counselor" || item.status === "submitted");
   const monthKey = new Date().toISOString().slice(0, 7);
@@ -65,6 +65,7 @@ export default function Dashboard() {
         </div>
       </div>
 
+      <UrgentWork />
       <Handovers>{!!store.assignmentActivity?.length && (
           <ol className="max-h-72 divide-y overflow-auto">
             {store.assignmentActivity.map(event => {
@@ -89,14 +90,6 @@ export default function Dashboard() {
           <Link className="mt-2 inline-block underline" to="/notifications">All notifications</Link>
         </Card>
       )}
-      {stranded.length > 0 && (
-        <Card className="mb-4 border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">
-          <strong>{stranded.length} lead{stranded.length === 1 ? "" : "s"} waiting for assignment.</strong>{" "}
-          Student portal signups appear here until you assign a telecaller or counselor.{" "}
-          <Link to="/alerts" className="font-semibold underline">Open Assign work</Link>
-        </Card>
-      )}
-
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {stats.map((item) => (
           <Link key={item.label} to={item.to}>

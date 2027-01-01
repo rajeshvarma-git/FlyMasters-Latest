@@ -198,6 +198,11 @@ async function start() {
     void checkDeadlines();
     setInterval(scheduled("deletion_deadlines",86400000,checkDeadlines),86400000).unref();
     void drainQueue();
+    const {startReminderClock}=await import("./lib/reminderClock.mjs");
+    const {resolveCounselorAliases}=await import("./routes/counselor.mjs");
+    const clock=startReminderClock({aliasesOf:resolveCounselorAliases,onError:(error)=>reportFailure("job_failed",{job:"staff_reminders"},error)});
+    setInterval(scheduled("staff_reminders",clock.every,clock.run),clock.every).unref();
+    void clock.run().catch((error)=>reportFailure("job_failed",{job:"staff_reminders"},error));
     appLog.log(applied > 0 ? `Database migrated (${applied} new)` : "Database schema up to date");
   } catch (error) {
     appLog.error("Migration failed:", error.message || error);
