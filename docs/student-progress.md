@@ -1,5 +1,14 @@
 # FlyMasters student journey
 
+**1 January 2027 · All 12 stages reviewed. Release on hold.** [Development b0038f5](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b0038f5780e1ab2656f89423a5669ecb27e6fd7f) remains 289 commits behind [main 6b1e372](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/6b1e372aff67023e07fc9ca0808d8e74866b52ed). All eight named green ticks stand. Additional comparisons confirmed three document failures on development in Hyderabad and Vizag. Main passed the same checks.
+
+- [x] Local suites · Development passed 1,138/1,138. Main passed 10 signup, verification, switch and erasure tests plus seven document tests. Zero skips. The comparisons below used separate synthetic fixtures on disposable PostgreSQL 16.12.
+- [ ] **10 · BUG-85** · The [counselor response](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/b0038f5780e1ab2656f89423a5669ecb27e6fd7f/server/routes/counselor.mjs#L793-L798) returned empty country lists for all four New Zealand and Canada files. The [screen](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/b0038f5780e1ab2656f89423a5669ecb27e6fd7f/src/portals/counselor/counselor/Documents.tsx#L165) displays “All countries” for an empty list. [Expected labels and file scope](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/6b1e372aff67023e07fc9ca0808d8e74866b52ed/tests/counselorDocumentCountries.db.test.mjs#L75-L87). File visibility stayed within each counselor’s assignments.
+- [ ] **11 · BUG-129** · Across both cities, 12 of 16 [review messages](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/b0038f5780e1ab2656f89423a5669ecb27e6fd7f/server/lib/documentReview.mjs#L46-L58) contained only the comment or whitespace. Decision titles and stored statuses were correct. [Main’s comparison cases](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/6b1e372aff67023e07fc9ca0808d8e74866b52ed/tests/documentReviewMessage.db.test.mjs#L53-L85) require the document name and decision in the message. Both builds refused rejection without a reason.
+- [ ] **11 · BUG-152** · [Named document requests](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/b0038f5780e1ab2656f89423a5669ecb27e6fd7f/server/routes/documentSetup.mjs#L307-L325) created “New document needed” notices for all four pending or approved files. [Main](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/6b1e372aff67023e07fc9ca0808d8e74866b52ed/tests/documentNotice.db.test.mjs) suppressed all four. Both builds correctly created notices for all four missing or rejected file cases.
+- [ ] **Next · 08 routing** · Super Admin creation still blocked conversion with 403 in all four cases. Branch Admin passed 4/4 and main passed 8/8. Retest both caller roles in both cities. Pass when both stored branch IDs match the selection, unrelated callers are denied and a retry leaves one student, one conversion event and no counselor until manual assignment.
+- [ ] Live QA · No production or browser checks in this review. Live OTP, a verified restore and client sign-off remain open. All 14 acceptance scenarios are pending.
+
 **31 December 2026 · All 12 stages reviewed. Release on hold.** [Development 8b2855f](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/8b2855fa9b90fa6497f579ff272fa8031afa82c5) was 289 commits behind [main 6b1e372](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/6b1e372aff67023e07fc9ca0808d8e74866b52ed). Development has only tracker changes since the common ancestor. All eight named implementation ticks stand.
 
 - [x] Isolated suites · Development passed 1,138/1,138. Main passed 10/10 targeted signup, verification, switch and erasure tests. Zero skips. Node 20.20.2, disposable PostgreSQL 16.12 and simulated WhatsApp.
@@ -188,9 +197,10 @@ flowchart TD
   A8["09 · Applications"]:::plan --> B8["✓ Consent and atomic start"]:::done
   B8 --> A9
   A9["10 · Documents"]:::plan --> B9["✓ Scoped review, replacement history and former-owner denial"]:::done
-  B9 --> Check10["Group request missing · older file hidden from Branch Head"]:::partial --> A10
+  B9 --> Check10["Group request missing · older file hidden from Branch Head"]:::partial
+  Check10 --> Labels10["Country labels missing on counselor files"]:::partial --> A10
   A10["11 · Tracking"]:::plan --> B10["Chat privacy, reminders and quiet hours failed"]:::partial
-  B10 --> A11
+  B10 --> Notices11["Incomplete review messages · unnecessary document requests"]:::partial --> A11
   A11["12 · Release"]:::plan --> B11["Hold · recovery, QA and approval pending"]:::partial
   classDef plan fill:#1460cb,color:#fff,stroke:#104ea1
   classDef done fill:#dcfce7,color:#14532d,stroke:#16a34a
