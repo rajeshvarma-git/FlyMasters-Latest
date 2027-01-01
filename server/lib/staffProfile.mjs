@@ -5,7 +5,8 @@ import crypto from "crypto";
 import { UserFacingError } from "./UserFacingError.mjs";
 import { decideAccountAction } from "./accessPolicy.mjs";
 import { loadAccountTarget } from "./accountTargets.mjs";
-import { jsonUpsert, withTransaction } from "./db.mjs";
+import { jsonUpsert, pool, withTransaction } from "./db.mjs";
+import { verifyPassword } from "./password.mjs";
 import { auditOn } from "./auth.mjs";
 import { mfaEnabled, toWhatsAppNumber } from "./loginMfa.mjs";
 import { normalizePhone } from "../../src/shared/identity.mjs";
@@ -18,7 +19,7 @@ const last4 = (phone) => (phone ? "…" + String(phone).slice(-4) : "none");
 
 /** Checks the form. Only the fields that were sent are returned. */
 export function staffProfileInput(input) {
-  const allowed = ["firstName", "lastName", "phone", "bio", "specializations"];
+  const allowed = ["firstName", "lastName", "phone", "bio", "specializations", "languages"];
   if (!input || typeof input !== "object" || Object.keys(input).some((key) => !allowed.includes(key))) fail(400, "Unexpected profile fields.");
   const out = {};
   for (const [key, max] of [["firstName", 80], ["lastName", 80], ["bio", 1000]]) {
@@ -38,11 +39,29 @@ export function staffProfileInput(input) {
     }
     out.specializations = [...new Set(list.map((v) => v.trim()))];
   }
+  if (input.languages !== undefined) {
+    const list = input.languages;
+    if (!Array.isArray(list) || list.length > 12 || list.some((v) => typeof v !== "string" || !v.trim() || v.trim().length > 40)) fail(400, "Check the languages.");
+    out.languages = [...new Set(list.map((v) => v.trim()))];
+  }
   if (!Object.keys(out).length) fail(400, "Nothing to update.");
   return out;
 }
 
-export async function saveStaffProfile(req, id) {
+/**
+ * A staff member changes their own details. The phone receives the sign-in code, so a new number also
+ * needs the password: an unlocked computer alone must not be enough. Email, role and branch stay with managers.
+ */
+export async function saveOwnProfile(req) {
+  const { password, ...body } = req.body || {};
+  if (body.phone !== undefined) {
+    const { rows } = await pool.query("SELECT password FROM auth_users WHERE id = $1", [String(req.user.id)]);
+    if (!password || !verifyPassword(String(password), rows[0]?.password || "")) fail(403, "Enter your current password to change the phone number.", "PASSWORD_NEEDED");
+  }
+  return saveStaffProfile(Object.assign(Object.create(req), { body }), req.user.id, { self: true });
+}
+
+export async function saveStaffProfile(req, id, { self = false } = {}) {
   const fields = staffProfileInput(req.body);
   try {
     return await withTransaction(async (client) => {
@@ -50,12 +69,12 @@ export async function saveStaffProfile(req, id) {
         "SELECT id, email, user_metadata, normalized_phone FROM auth_users WHERE id = $1 FOR UPDATE", [String(id)])).rows[0];
       const target = account && await loadAccountTarget(client, id);
       if (!target) fail(404, "That account does not exist.");
-      const decision = decideAccountAction({
+      const decision = self ? { ok: true } : decideAccountAction({
         actor: { id: req.user.id, role: req.user.role, scope: req.scope }, action: "staff.profile.edit", target,
       });
       if (!decision.ok) fail(decision.status, decision.error, decision.code);
       if (!STAFF.includes(target.role)) fail(409, "Only employee profiles can be changed here.");
-      if (target.role !== "counselor" && (fields.bio !== undefined || fields.specializations)) {
+      if (target.role !== "counselor" && (fields.specializations || (!self && fields.bio !== undefined))) {
         fail(400, "Bio and specializations are for counselors only.");
       }
 
@@ -74,7 +93,8 @@ export async function saveStaffProfile(req, id) {
         firstName: portal[0]?.first_name || profile.first_name || meta.first_name || "",
         lastName: portal[0]?.last_name || profile.last_name || meta.last_name || "",
         phone: portal[0]?.phone || profile.phone || meta.phone || "",
-        bio: portal[0]?.bio || "",
+        bio: portal[0] ? portal[0].bio || "" : profile.bio || "",
+        languages: profile.languages || [],
         specializations: portal[0]?.specializations || [],
       };
       const same = (key) => key === "phone"
@@ -100,6 +120,8 @@ export async function saveStaffProfile(req, id) {
       const now = new Date().toISOString();
       await jsonUpsert("profiles", {
         id: profiles[0]?.id || `profile-${id}`, user_id: String(id), ...contact, updated_at: now,
+        ...(changed.includes("languages") && { languages: next.languages }),
+        ...(!portal[0] && changed.includes("bio") && { bio: next.bio }),
         // The sign-in code prefers this older field, so it may not keep the previous number.
         ...(phoneChanged && profile.whatsapp_number && { whatsapp_number: fields.phone, whatsapp_verified: false }),
       }, { client, preserveBranch: true });

@@ -1,3 +1,4 @@
+import { FEE_NOTE_STAFF } from "../../../shared/feeNote.mjs";
 import { filterSchools } from "@shared/schoolSearch.mjs";
 import { applicationField } from "@shared/applicationFields.mjs";
 import { RankedChoices } from "@shared/RankedChoices";
@@ -391,7 +392,7 @@ export default function Shortlists() {
               {selectedProgram ? (
                 <Card className="bg-slate-50 p-3 text-sm">
                   <p className="font-semibold">{selectedProgram.university_name}</p>
-                  {selectedProgram.fee && <p>Fee: {selectedProgram.fee}</p>}
+                  {selectedProgram.fee && <p>Fee: {selectedProgram.fee}. <span className="text-slate-500">{FEE_NOTE_STAFF}</span></p>}
                   <p className="text-slate-600">
                     {[selectedProgram.program_name, selectedProgram.course, selectedProgram.specialization]
                       .filter(Boolean)

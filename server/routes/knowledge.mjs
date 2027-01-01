@@ -16,7 +16,9 @@ import { geminiConfigured, geminiModelName } from "../lib/gemini.mjs";
 
 const router = express.Router();
 
-const EDIT_ROLES = new Set([ROLES.SUPER_ADMIN, ROLES.ADMIN]);
+// A Branch Head may add entries and correct their own. Everyone else's stay with the Admins.
+const EDIT_ROLES = new Set([ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.BRANCH_HEAD]);
+const ownOnly = (user, article) => user.role === ROLES.BRANCH_HEAD && String(article.created_by || "") !== String(user.id);
 const READ_ROLES = new Set([ROLES.SUPER_ADMIN, ROLES.ADMIN, ROLES.BRANCH_HEAD, ROLES.COUNSELOR, ROLES.TELECALLER]);
 
 /**
@@ -56,12 +58,14 @@ function canRead(req, res, next) {
 }
 
 function canEdit(req, res, next) {
-  if (!EDIT_ROLES.has(req.user?.role)) return res.status(403).json({ error: "Only admins can change FAQs and policies." });
+  if (!EDIT_ROLES.has(req.user?.role)) return res.status(403).json({ error: "Only admins and branch heads can change FAQs and policies." });
   next();
 }
 
-function publicArticle(a) {
+function publicArticle(a, user) {
   return {
+    can_edit: EDIT_ROLES.has(user?.role) && !ownOnly(user, a),
+    source_file: a.source_file || null,
     id: a.id,
     title: a.title,
     category: a.category === "policy" ? "policy" : "faq",
@@ -77,7 +81,8 @@ function readBody(body) {
   const content = String(body?.content || "").trim().slice(0, 20000);
   const category = body?.category === "policy" ? "policy" : "faq";
   const is_active = body?.is_active !== false;
-  return { title, content, category, is_active };
+  const source_file = String(body?.source_file || "").trim().slice(0, 200);
+  return { title, content, category, is_active, ...(source_file && { source_file }) };
 }
 
 async function editorName(user) {
@@ -85,12 +90,12 @@ async function editorName(user) {
   return rows[0]?.email || user.email || "admin";
 }
 
-router.get("/api/knowledge", anySession, canRead, async (_req, res) => {
+router.get("/api/knowledge", anySession, canRead, async (req, res) => {
   try {
     const rows = (await jsonTable("knowledge_articles")).filter((a) => !a.deleted);
     rows.sort((a, b) => String(a.title).localeCompare(String(b.title)));
     res.json({
-      articles: rows.map(publicArticle),
+      articles: rows.map((a) => publicArticle(a, req.user)),
       suggestions: rows.length ? [] : SUGGESTIONS,
       ai_enabled: geminiConfigured(),
       ai_model: geminiConfigured() ? geminiModelName() : null,
@@ -108,11 +113,12 @@ router.post("/api/knowledge", anySession, canEdit, async (req, res) => {
     const saved = await jsonUpsert("knowledge_articles", {
       id: crypto.randomUUID(),
       ...data,
+      created_by: req.user.id,
       updated_at: new Date().toISOString(),
       updated_by: req.user.id,
       updated_by_name: await editorName(req.user),
     });
-    res.json({ article: publicArticle(saved) });
+    res.json({ article: publicArticle(saved, req.user) });
   } catch (error) {
     appLog.error("[knowledge] create failed:", error);
     res.status(500).json({ error: "Could not save." });
@@ -131,6 +137,7 @@ router.put("/api/knowledge/:id", anySession, canEdit, async (req, res) => {
   try {
     const existing = await findArticle(req.params.id);
     if (!existing) return res.status(404).json({ error: "Not found." });
+    if (ownOnly(req.user, existing)) return res.status(403).json({ error: "You can change only the entries you added. Ask an Admin for the others." });
     const data = readBody({ ...existing, ...req.body });
     if (!data.title || !data.content) return res.status(400).json({ error: "Title and answer/text are required." });
     const saved = await jsonUpsert("knowledge_articles", {
@@ -140,7 +147,7 @@ router.put("/api/knowledge/:id", anySession, canEdit, async (req, res) => {
       updated_by: req.user.id,
       updated_by_name: await editorName(req.user),
     });
-    res.json({ article: publicArticle(saved) });
+    res.json({ article: publicArticle(saved, req.user) });
   } catch (error) {
     appLog.error("[knowledge] update failed:", error);
     res.status(500).json({ error: "Could not save." });

@@ -5,6 +5,7 @@ import { useAuth } from "@admin/context/AuthContext";
 import { Button } from "@admin/components/ui/Button";
 import { Card } from "@admin/components/ui/Card";
 import { Input, Label, Select, Textarea } from "@admin/components/ui/Field";
+import { KnowledgeUpload } from "@admin/admin/KnowledgeUpload";
 import { askConfirm } from "@shared/dialogs";
 
 /**
@@ -22,6 +23,8 @@ type Article = {
   is_active: boolean;
   updated_at: string | null;
   updated_by_name: string | null;
+  can_edit: boolean;
+  source_file: string | null;
 };
 
 type Suggestion = { title: string; category: "faq" | "policy"; content: string };
@@ -171,6 +174,8 @@ export default function KnowledgeBase() {
         </form>
       </Card>
 
+      <KnowledgeUpload titles={articles.map((a) => a.title)} done={load} />
+
       {suggestions.length > 0 && (
         <Card className="p-5">
           <h2 className="mb-1 flex items-center gap-2 font-semibold text-navy-900">
@@ -212,16 +217,18 @@ export default function KnowledgeBase() {
                   {a.title}
                   {!a.is_active && <span className="ml-2 text-xs text-slate-400">(off)</span>}
                 </p>
-                <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{a.content}</p>
+                {a.content.length > 400
+                  ? <details className="mt-1 text-sm text-slate-600"><summary className="cursor-pointer">{a.content.slice(0, 200)}… <span className="font-semibold text-sky-700">Read all</span></summary><p className="mt-2 whitespace-pre-wrap">{a.content}</p></details>
+                  : <p className="mt-1 whitespace-pre-wrap text-sm text-slate-600">{a.content}</p>}
                 {a.updated_at && (
                   <p className="mt-1 text-[11px] text-slate-400">
-                    Updated {new Date(a.updated_at).toLocaleString()} {a.updated_by_name ? `by ${a.updated_by_name}` : ""}
+                    Updated {new Date(a.updated_at).toLocaleString()} {a.updated_by_name ? `by ${a.updated_by_name}` : ""}{a.source_file ? `, from ${a.source_file}` : ""}
                   </p>
                 )}
               </div>
               <div className="flex shrink-0 items-center gap-1">
-                <Button size="sm" variant="ghost" onClick={() => toggle(a)}>{a.is_active ? "Turn off" : "Turn on"}</Button>
-                <Button size="sm" variant="ghost" onClick={() => edit(a)} aria-label="Edit"><Pencil className="h-4 w-4" /></Button>
+                {a.can_edit && <Button size="sm" variant="ghost" onClick={() => toggle(a)}>{a.is_active ? "Turn off" : "Turn on"}</Button>}
+                {a.can_edit && <Button size="sm" variant="ghost" onClick={() => edit(a)} aria-label="Edit"><Pencil className="h-4 w-4" /></Button>}
                 {isSuperAdmin && <Button size="sm" variant="ghost" onClick={() => remove(a)} aria-label="Delete"><Trash2 className="h-4 w-4 text-rose-600" /></Button>}
               </div>
             </div>

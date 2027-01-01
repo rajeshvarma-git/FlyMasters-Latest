@@ -1,3 +1,4 @@
+import {FEE_NOTE} from '../../../../../shared/feeNote.mjs';
 import {choiceGroup} from '@student/lib/choiceGroup.mjs';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -328,6 +329,7 @@ export function UniversityShortlists() {
         {line(opened) && <div>{line(opened)}</div>}
         {row?.counselor_notes && <p className="st-note">{row.counselor_notes}</p>}
         {facts.length > 0 && <div className="st-list">{facts.map((fact) => <Pair key={fact.label} label={fact.label} value={fact.label === 'Application deadline' ? shortDate(fact.value) || fact.value : fact.value}/>)}</div>}
+        {facts.some((fact) => /fee|cost/i.test(fact.label)) && <p className="fm-help">{FEE_NOTE}</p>}
         {overview(more) && <p className="fm-help">{overview(more)}</p>}
         <details className="st-more"><summary className="st-link">About the university</summary><UniversityInfoView universityId={opened.kind === 'saved' ? opened.uni.id : row!.university_id || more?.university_id || null}/></details>
         {[[site, 'University website'], [row?.course_link, 'Course page']].map(([url, label]) => url && /^https?:\/\//i.test(url) && <a key={label} className="st-link" onClick={universityLink} href={url} target="_blank" rel="noopener noreferrer">{label}</a>)}

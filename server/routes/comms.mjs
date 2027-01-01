@@ -35,6 +35,8 @@ import {
 } from "../lib/auth.mjs";
 import { logChange, diffOf } from "../lib/changelog.mjs";
 import { raiseAlert } from "../lib/alerts.mjs";
+import { announceReport, createStudentReport, readableReports, studentView } from "../lib/studentReports.mjs";
+import { inboxNotification } from "../lib/inboxEvents.mjs";
 import {
   AUTOMATION_EVENTS,
   activeTemplate,
@@ -969,83 +971,71 @@ router.post("/api/comms/supervision/:kind/:id/message", commsAdmin, async (req, 
 // submitted by Students from Student–Counsellor conversations")
 // ===========================================================================
 
+// Students only. The server finds the person it is about, so nothing typed here can name somebody else.
 router.post("/api/comms/escalations", anySession, async (req, res) => {
   try {
-    const body = req.body || {};
-    const studentId = req.user.role === ROLES.STUDENT ? String(req.user.id) : String(body.student_id || "");
-    if (!studentId) throw new UserFacingError("Student is required.");
-    if (!String(body.reason || "").trim()) throw new UserFacingError("Tell us what the problem is.");
-
-    const { rows } = await pool.query(
-      `INSERT INTO chat_escalations
-         (conversation_type, conversation_id, message_id, reported_message, student_id,
-          counselor_id, branch_id, reason, category)
-       VALUES ($1,$2,$3,$4,$5,$6,$7::uuid,$8,$9)
-       RETURNING *`,
-      [
-        String(body.conversation_type || "student"), String(body.conversation_id || ""),
-        String(body.message_id || ""), String(body.reported_message || "").slice(0, 2000),
-        studentId, body.counselor_id || null, body.branch_id || null,
-        String(body.reason).slice(0, 1000), String(body.category || "other"),
-      ],
-    );
-
-    const { rows: admins } = await pool.query(
-      "SELECT user_id FROM user_roles WHERE role IN ('super_admin','admin') AND is_active",
-    );
-    for (const admin of admins) {
-      await raiseAlert({
-        userId: String(admin.user_id),
-        role: ROLES.SUPER_ADMIN,
-        branchId: body.branch_id || null,
-        alertType: "escalation_raised",
-        title: "A student reported a conversation",
-        body: String(body.reason).slice(0, 200),
-        link: "/escalations",
-        entityType: "chat_escalation",
-        entityId: rows[0].id,
-      }).catch(() => undefined);
-    }
-    res.json(rows[0]);
+    if (req.user.role !== ROLES.STUDENT) throw Object.assign(new UserFacingError("Only a student can send a report."), { status: 403 });
+    const made = await createStudentReport(req.user, req.body || {});
+    await announceReport(made);
+    res.json(studentView(made.row));
   } catch (error) { fail(res, error); }
 });
 
-router.get("/api/comms/escalations", commsAdmin, async (req, res) => {
+router.get("/api/comms/escalations/mine", anySession, async (req, res) => {
+  try {
+    const { rows } = await pool.query("SELECT * FROM chat_escalations WHERE student_id=$1 AND category<>'' ORDER BY created_at DESC LIMIT 20", [String(req.user.id)]);
+    res.json({ reports: rows.map(studentView) });
+  } catch (error) { fail(res, error); }
+});
+
+const reportReaders = [session, requireRole([...ADMIN_ROLES, ROLES.BRANCH_HEAD], "Admin"), branchScope];
+
+router.get("/api/comms/escalations", reportReaders, async (req, res) => {
   try {
     const params = [];
-    const where = [];
+    const where = [readableReports(req.user, req.scope, params)];
     if (req.query.status) { params.push(String(req.query.status)); where.push(`status = $${params.length}`); }
-    if (!req.scope.allBranches) {
-      params.push(req.scope.branchIds);
-      where.push(`branch_id = ANY($${params.length}::uuid[])`);
-    }
     const { rows } = await pool.query(
-      `SELECT * FROM chat_escalations
-       ${where.length ? `WHERE ${where.join(" AND ")}` : ""}
-       ORDER BY CASE status WHEN 'open' THEN 0 WHEN 'reviewing' THEN 1 ELSE 2 END, created_at DESC
-       LIMIT 500`,
+      `SELECT e.*, trim(concat(l.data->>'first_name',' ',l.data->>'last_name')) AS student_name, l.id AS lead_id,
+              trim(concat(u.user_metadata->>'first_name',' ',u.user_metadata->>'last_name')) AS about_name
+         FROM (SELECT * FROM chat_escalations WHERE ${where.join(" AND ")}
+               ORDER BY CASE status WHEN 'open' THEN 0 WHEN 'reviewing' THEN 1 ELSE 2 END, created_at DESC LIMIT 500) e
+         LEFT JOIN LATERAL (SELECT id, data FROM app_records WHERE table_name='student_leads'
+               AND (data->>'user_id'=e.student_id OR id=e.student_id) LIMIT 1) l ON true
+         LEFT JOIN auth_users u ON u.id::text=e.about_user_id
+        ORDER BY CASE e.status WHEN 'open' THEN 0 WHEN 'reviewing' THEN 1 ELSE 2 END, e.created_at DESC`,
       params,
     );
     res.json({ escalations: rows });
   } catch (error) { fail(res, error); }
 });
 
-router.patch("/api/comms/escalations/:id", commsAdmin, async (req, res) => {
+router.patch("/api/comms/escalations/:id", reportReaders, async (req, res) => {
   try {
     if (!(await allow(res, checkEscalationInScope(pool, req.scope, req.params.id)))) return;
-    const before = (await pool.query("SELECT * FROM chat_escalations WHERE id = $1", [req.params.id])).rows[0];
-    if (!before) throw Object.assign(new UserFacingError("Escalation not found."), { status: 404 });
+    const params = [req.params.id];
+    const before = (await pool.query(`SELECT * FROM chat_escalations WHERE id = $1 AND ${readableReports(req.user, req.scope, params)}`, params)).rows[0];
+    if (!before) throw Object.assign(new UserFacingError("Report not found."), { status: 404 });
     const status = String(req.body?.status || before.status);
+    if (!["open", "reviewing", "resolved", "dismissed"].includes(status)) throw new UserFacingError("Choose a valid state.");
+    const reply = req.body?.student_reply == null ? null : String(req.body.student_reply).trim().slice(0, 1000);
     const { rows } = await pool.query(
       `UPDATE chat_escalations
           SET status = $2,
               handled_by = $3,
               resolution_note = COALESCE($4, resolution_note),
+              student_reply = COALESCE($5, student_reply),
               resolved_at = CASE WHEN $2 IN ('resolved','dismissed') THEN now() ELSE resolved_at END
         WHERE id = $1 RETURNING *`,
-      [req.params.id, status, req.user.email || req.user.id, req.body?.resolution_note ?? null],
+      [req.params.id, status, req.user.email || req.user.id, req.body?.resolution_note ?? null, reply],
     );
     await audit(req, "escalation.update", "chat_escalation", req.params.id, diffOf(before, rows[0]));
+    if (reply && reply !== before.student_reply) {
+      await inboxNotification({
+        id: crypto.randomUUID(), user_id: before.student_id, title: "Answer to your report", message: reply, type: "info",
+        action_url: "/student/profile?section=report", is_read: false, created_at: new Date().toISOString(),
+      }).catch((error) => appLog.error("[reports] the student was not told:", error?.message || error));
+    }
     res.json(rows[0]);
   } catch (error) { fail(res, error); }
 });

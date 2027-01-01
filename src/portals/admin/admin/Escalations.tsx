@@ -1,114 +1,97 @@
 import { useEffect, useState } from "react";
-import { useAutoRefresh } from "@shared/hooks/useAutoRefresh";
+import { Link } from "react-router-dom";
 import { Flag } from "lucide-react";
+import { useAutoRefresh } from "@shared/hooks/useAutoRefresh";
 import { api } from "@admin/lib/api";
 import { Button } from "@admin/components/ui/Button";
 import { Card } from "@admin/components/ui/Card";
-import { Input, Select } from "@admin/components/ui/Field";
+import { Label, Textarea } from "@admin/components/ui/Field";
+import { aboutLabel, reasonLabel, reportReason } from "../../../shared/reportReasons.mjs";
 
 /**
- * CRM 2.7 — "Receive and review chat escalation reports submitted by Students
- * from Student–Counsellor conversations."
+ * What students report. A manager never sees a report about themselves, and a report about money,
+ * personal details or an office goes to the Super Admin only. The server decides that (studentReports.mjs).
  */
-
-type Escalation = {
-  id: string;
-  student_id: string;
-  counselor_id: string | null;
-  conversation_type: string;
-  conversation_id: string;
-  reported_message: string;
-  reason: string;
-  category: string;
-  status: string;
-  handled_by: string | null;
-  resolution_note: string;
-  created_at: string;
-  resolved_at: string | null;
+type Report = {
+  id: string; student_name: string; lead_id: string | null; about: string; about_name: string; restricted: boolean;
+  reported_message: string; reason: string; category: string; status: string; resolution_note: string; student_reply: string;
+  created_at: string; handled_by: string | null;
 };
-
-const tone: Record<string, string> = {
-  open: "bg-rose-100 text-rose-700",
-  reviewing: "bg-amber-100 text-amber-900",
-  resolved: "bg-emerald-100 text-emerald-800",
-  dismissed: "bg-slate-100 text-slate-600",
+const STATES: Record<string, { label: string; tone: string }> = {
+  open: { label: "New", tone: "bg-rose-100 text-rose-800" },
+  reviewing: { label: "Checking", tone: "bg-amber-100 text-amber-900" },
+  resolved: { label: "Solved", tone: "bg-emerald-100 text-emerald-800" },
+  dismissed: { label: "Closed", tone: "bg-slate-100 text-slate-700" },
 };
 
 export default function Escalations() {
-  const [rows, setRows] = useState<Escalation[]>([]);
+  const [rows, setRows] = useState<Report[] | null>(null);
   const [status, setStatus] = useState("open");
-  const [notes, setNotes] = useState<Record<string, string>>({});
   const [error, setError] = useState("");
-
-  const load = () =>
-    api<{ escalations: Escalation[] }>(`/comms/escalations${status ? `?status=${status}` : ""}`)
-      .then((data) => setRows(data.escalations))
-      .catch((err) => setError(err instanceof Error ? err.message : "Could not load escalations"));
-
-  useEffect(() => { void load(); }, [status]);
+  const load = () => api<{ escalations: Report[] }>(`/comms/escalations${status ? `?status=${status}` : ""}`)
+    .then((data) => { setRows(data.escalations); setError(""); })
+    .catch((err) => setError(err instanceof Error ? err.message : "Could not load the reports"));
+  useEffect(() => { setRows(null); void load(); }, [status]);
   useAutoRefresh(load);
 
-  const update = async (row: Escalation, nextStatus: string) => {
-    await api(`/comms/escalations/${row.id}`, {
-      method: "PATCH",
-      body: { status: nextStatus, resolution_note: notes[row.id] || row.resolution_note },
-    });
-    await load();
-  };
-
   return (
-    <div className="space-y-6">
-      <div className="flex items-center gap-2">
-        <Flag className="h-5 w-5 text-sky-600" />
-        <h1 className="text-xl font-semibold text-navy-900">Reported chats</h1>
+    <div className="space-y-5">
+      <div>
+        <h1 className="flex items-center gap-2 text-2xl font-bold"><Flag className="h-5 w-5 text-sky-600" /> Student reports</h1>
+        <p className="mt-1 max-w-2xl text-slate-600">Do not tell the person a report is about. They cannot see it in the app.</p>
       </div>
-      <p className="max-w-3xl text-sm text-slate-600">
-        What students have flagged, and what was done about it. Every change here is recorded against the
-        person who made it.
-      </p>
-
-      <Select className="w-52" value={status} onChange={(e) => setStatus(e.target.value)}>
-        <option value="">Everything</option>
-        {["open", "reviewing", "resolved", "dismissed"].map((value) => <option key={value} value={value}>{value}</option>)}
-      </Select>
-
-      {error && <p className="text-sm text-rose-600">{error}</p>}
-
-      <div className="space-y-3">
-        {rows.map((row) => (
-          <Card key={row.id} className="p-5">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div className="max-w-2xl">
-                <div className="flex items-center gap-2">
-                  <span className={`rounded-full px-2 py-0.5 text-xs ${tone[row.status]}`}>{row.status}</span>
-                  <span className="text-xs text-slate-500">{new Date(row.created_at).toLocaleString()}</span>
-                </div>
-                <p className="mt-2 text-sm text-navy-900">{row.reason}</p>
-                {row.reported_message && (
-                  <p className="mt-2 rounded-xl bg-slate-50 p-3 text-sm text-slate-700">“{row.reported_message}”</p>
-                )}
-                <p className="mt-2 text-xs text-slate-500">
-                  Student {row.student_id}{row.counselor_id ? ` · counsellor ${row.counselor_id}` : ""} · {row.conversation_type}
-                </p>
-                {row.resolution_note && <p className="mt-2 text-xs text-slate-600">Outcome: {row.resolution_note}</p>}
-              </div>
-              <div className="flex w-full max-w-sm flex-col gap-2">
-                <Input
-                  value={notes[row.id] ?? row.resolution_note}
-                  onChange={(e) => setNotes({ ...notes, [row.id]: e.target.value })}
-                  placeholder="What did you do about it?"
-                />
-                <div className="flex gap-2">
-                  <Button size="sm" variant="secondary" onClick={() => update(row, "reviewing")}>Reviewing</Button>
-                  <Button size="sm" onClick={() => update(row, "resolved")}>Resolved</Button>
-                  <Button size="sm" variant="ghost" onClick={() => update(row, "dismissed")}>Dismiss</Button>
-                </div>
-              </div>
-            </div>
-          </Card>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Show">
+        {[...Object.entries(STATES).map(([code, item]) => [code, item.label]), ["", "All"]].map(([code, label]) => (
+          <Button key={code} size="sm" variant={status === code ? "primary" : "secondary"} aria-pressed={status === code} onClick={() => setStatus(code)}>{label}</Button>
         ))}
-        {!rows.length && <p className="text-sm text-slate-500">Nothing reported.</p>}
       </div>
+      {error && <p role="alert" className="text-sm text-rose-700">{error}</p>}
+      {rows?.map((row) => <ReportCard key={row.id} row={row} done={load} />)}
+      {rows && !rows.length && <Card className="p-8 text-center text-slate-600">{status === "open" ? "No new reports." : "Nothing here."}</Card>}
     </div>
+  );
+}
+
+function ReportCard({ row, done }: { row: Report; done: () => Promise<void> }) {
+  const [note, setNote] = useState(row.resolution_note);
+  const [reply, setReply] = useState(row.student_reply);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState("");
+  const save = async (status: string) => {
+    if (status === "resolved" && !reply.trim()) return setError("Write an answer for the student first.");
+    setBusy(true); setError("");
+    try {
+      await api(`/comms/escalations/${row.id}`, { method: "PATCH", body: { status, resolution_note: note.trim(), student_reply: reply.trim() } });
+      await done();
+    } catch (err) { setError(err instanceof Error ? err.message : "Not saved. Try again."); } finally { setBusy(false); }
+  };
+  const open = ["open", "reviewing"].includes(row.status);
+  return (
+    <Card className="p-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <h2 className="text-base font-bold">{reasonLabel(row.category)}</h2>
+        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${STATES[row.status]?.tone}`}>{STATES[row.status]?.label}</span>
+        {reportReason(row.category)?.level === "now" && open && <span className="text-sm font-semibold text-rose-700">Answer now</span>}
+      </div>
+      <p className="mt-1 text-sm text-slate-600">
+        {row.lead_id ? <Link className="font-semibold underline" to={`/leads/${row.lead_id}`}>{row.student_name || "Student"}</Link> : row.student_name || "Student"}
+        {row.about && <>, about {aboutLabel(row.about).toLowerCase().replace("my ", "the ").replace("calls me", "calls")}{row.about_name ? ` (${row.about_name})` : ""}</>}
+        , {new Date(row.created_at).toLocaleString("en-IN", { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" })}
+      </p>
+      {row.reason !== reasonLabel(row.category) && <p className="mt-3 whitespace-pre-wrap">{row.reason}</p>}
+      {row.reported_message && <p className="mt-3 rounded-xl bg-slate-50 p-3 text-sm">{row.reported_message}</p>}
+      <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <div><Label htmlFor={`reply-${row.id}`}>Answer to the student</Label><Textarea id={`reply-${row.id}`} maxLength={1000} value={reply} onChange={(e) => setReply(e.target.value)} placeholder="What will happen now?" /></div>
+        <div><Label htmlFor={`note-${row.id}`}>Note for managers only</Label><Textarea id={`note-${row.id}`} maxLength={1000} value={note} onChange={(e) => setNote(e.target.value)} placeholder="What you found and did" /></div>
+      </div>
+      {error && <p role="alert" className="mt-2 text-sm font-semibold text-rose-700">{error}</p>}
+      <div className="mt-3 flex flex-wrap gap-2">
+        {open ? <>
+          <Button size="sm" disabled={busy} onClick={() => void save("resolved")}>Solved, send answer</Button>
+          <Button size="sm" variant="secondary" disabled={busy} onClick={() => void save("reviewing")}>Save, still checking</Button>
+          <Button size="sm" variant="ghost" disabled={busy} onClick={() => void save("dismissed")}>Close</Button>
+        </> : <Button size="sm" variant="secondary" disabled={busy} onClick={() => void save("reviewing")}>Open again</Button>}
+      </div>
+    </Card>
   );
 }

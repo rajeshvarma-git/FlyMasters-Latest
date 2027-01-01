@@ -107,7 +107,7 @@ test("Temporary coverage: both branches, manager eligibility, decisions, expiry,
       await request(cover.token,"leads/"+lead,{notes:"Checked by cover"});
       await request(cover.token,"documents/"+doc,{status:"rejected",comments:"  "},400);
       await request(cover.token,"documents/"+doc,{status:"approved"});
-      await request(cover.token,"documents/"+doc,{status:"rejected",comments:"late"},409);
+      await request(cover.token,"documents/"+doc,{status:"rejected",comments:"The file came after the last date"},409);
       await request(cover.token,"applications/"+application,{status:"submitted",comments:"Cover review"});
       if(cover.role==="admin") assert.ok(!(await request(cover.token,"finance/payments")).payments.some(p=>p.student_id===student));
       for(const person of [finance,otherFinance])

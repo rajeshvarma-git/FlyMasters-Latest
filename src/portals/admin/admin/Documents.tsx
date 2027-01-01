@@ -3,15 +3,15 @@ import {documentStatusLabel} from "../../../shared/documentStatus.mjs";
 import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { format } from "date-fns";
-import { Download, FileText } from "lucide-react";
+import { Eye, FileText } from "lucide-react";
 import { api } from "@admin/lib/api";
 import { refreshStore, useAdminStore } from "@admin/lib/store";
 import { personName } from "@admin/lib/utils";
 import { Badge } from "@admin/components/ui/Badge";
 import { Button } from "@admin/components/ui/Button";
 import { Card } from "@admin/components/ui/Card";
-import { Input, Label, Select, Textarea } from "@admin/components/ui/Field";
-import { showAlert } from "@shared/dialogs";
+import { Input, Select } from "@admin/components/ui/Field";
+import FileViewer from "@shared/components/FileViewer";
 
 function isPending(status: string) {
   return status === "uploaded" || status === "pending";
@@ -27,8 +27,6 @@ export default function Documents() {
     ["uploaded", "approved", "rejected", "all"].includes(searchParams.get("status") || "") ? String(searchParams.get("status")) : "uploaded",
   );
   const [reviewId, setReviewId] = useState<string | null>(null);
-  const [comments, setComments] = useState("");
-  const [busy, setBusy] = useState(false);
 
   const docs = store.documents.filter((doc) => !doc.archived);
   const filtered = useMemo(() => {
@@ -42,34 +40,6 @@ export default function Documents() {
       .filter((doc) => `${personName(store.leads, doc.user_id)} ${doc.document_type} ${doc.file_name}`.toLowerCase().includes(q))
       .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
   }, [docs, statusFilter, query, store.leads]);
-
-  const reviewDoc = docs.find((doc) => doc.id === reviewId) || null;
-
-  const openFile = async (id: string) => {
-    try {
-      const file = await api<{ fileName: string; dataUrl: string }>(`/documents/${id}/file`);
-      const link = document.createElement("a");
-      link.href = file.dataUrl;
-      link.download = file.fileName || "document";
-      link.target = "_blank";
-      link.click();
-    } catch {
-      await showAlert("Could not open this file.");
-    }
-  };
-
-  const decide = async (status: "approved" | "rejected") => {
-    if (!reviewDoc) return;
-    setBusy(true);
-    try {
-      await api(`/documents/${reviewDoc.id}`, { method: "PATCH", body: { status, comments: comments.trim() } });
-      setReviewId(null);
-      setComments("");
-      await refreshStore();
-    } finally {
-      setBusy(false);
-    }
-  };
 
   return (
     <div>
@@ -100,25 +70,28 @@ export default function Documents() {
               </div>
               <div className="flex items-center gap-2">
                 <Badge value={isPending(doc.status) ? "needs review" : doc.status} className="normal-case">{fileWord(doc.status)}</Badge>
-                <Button size="sm" variant="secondary" onClick={() => void openFile(doc.id)}><Download className="h-4 w-4" /> File</Button>
-                {isPending(doc.status) && <Button size="sm" onClick={() => { setReviewId(doc.id); setComments(doc.admin_comments || ""); }}>Review</Button>}
+                <Button size="sm" variant={isPending(doc.status) ? "primary" : "secondary"} onClick={() => setReviewId(doc.id)}>
+                  <Eye className="h-4 w-4" /> {isPending(doc.status) ? "Review" : "View"}
+                </Button>
               </div>
             </div>
-            {reviewDoc?.id === doc.id && (
-              <div className="mt-4 border-t pt-4">
-                <Label>Comments to student</Label>
-                <Textarea value={comments} onChange={(e) => setComments(e.target.value)} />
-                <div className="mt-3 flex gap-2">
-                  <Button disabled={busy} onClick={() => void decide("approved")}>Approve</Button>
-                  <Button variant="danger" disabled={busy} onClick={() => void decide("rejected")}>Reject</Button>
-                  <Button variant="ghost" onClick={() => setReviewId(null)}>Cancel</Button>
-                </div>
-              </div>
-            )}
           </Card>
         ))}
         {filtered.length === 0 && <Card className="p-8 text-center text-sm text-slate-500">No documents in this view.</Card>}
       </div>
+      {reviewId && filtered.some((doc) => doc.id === reviewId) && (
+        <FileViewer
+          files={filtered.map((doc) => ({ id: doc.id, title: doc.document_type || "Document", person: personName(store.leads, doc.user_id), fileName: doc.file_name || "", canReview: isPending(doc.status) }))}
+          startId={reviewId}
+          open={(id) => api<{ fileName: string; dataUrl: string }>(`/documents/${id}/file`)}
+          reasons={() => api<{ reasons: { id: string; label: string; body: string }[] }>("/config/reasons?kind=rejection").then((data) => data.reasons)}
+          decide={async (id, status, note) => {
+            await api(`/documents/${id}`, { method: "PATCH", body: { status, comments: note } });
+            await refreshStore();
+          }}
+          onClose={() => setReviewId(null)}
+        />
+      )}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { AppUser } from "@telecaller/lib/types";
-import { api, clearAuth, endSession, readStoredUser, setAuth } from "@telecaller/lib/api";
+import { api, clearAuth, endSession, getToken, readStoredUser, setAuth } from "@telecaller/lib/api";
 import { clearStore, refreshStore } from "@telecaller/lib/store";
 
 interface SignUpInput {
@@ -18,6 +18,8 @@ interface AuthValue {
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (input: SignUpInput) => Promise<void>;
   signOut: () => void | Promise<void>;
+  /** Own details were saved: show them at once. */
+  changed: (next: Partial<AppUser>) => void;
 }
 
 const AuthContext = createContext<AuthValue | null>(null);
@@ -55,6 +57,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     () => ({
       user,
       loading,
+      changed: (next) => setUser((now) => {
+        if (!now) return now;
+        const user = { ...now, ...next };
+        setAuth(getToken(), user);
+        return user;
+      }),
       signIn: async (email, password) => {
         const data = await api<{ token: string; refreshToken?: string | null; tabSeed?: string; user: AppUser }>("/auth/signin", {
           method: "POST",

@@ -37,6 +37,6 @@ export function Select({ className, ...props }: SelectHTMLAttributes<HTMLSelectE
   );
 }
 
-export function Label({ children }: { children: string }) {
-  return <label className="mb-1.5 block text-sm font-medium text-slate-700">{children}</label>;
+export function Label({ children, htmlFor }: { children: string; htmlFor?: string }) {
+  return <label htmlFor={htmlFor} className="mb-1.5 block text-sm font-medium text-slate-700">{children}</label>;
 }

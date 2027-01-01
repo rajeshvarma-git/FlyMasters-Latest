@@ -54,11 +54,11 @@ const cases = [
   ["counselor", "approved", undefined, "Passport was approved."],
   ["counselor", "approved", "done", "Passport was approved. Note from your counselor: done"],
   ["counselor", "approved", "   ", "Passport was approved."],
-  ["counselor", "rejected", "Page 3 is blurred", "Passport was rejected. Please upload a corrected file. Reason: Page 3 is blurred"],
+  ["counselor", "rejected", "Page 3 is blurred, scan it again", "Passport was rejected. Please upload a corrected file. Reason: Page 3 is blurred, scan it again"],
   ["admin", "approved", undefined, "Passport was approved."],
   ["admin", "approved", "  done ", "Passport was approved. Note from Fly Masters: done"],
   ["admin", "approved", "\n\t ", "Passport was approved."],
-  ["admin", "rejected", "Wrong person's passport", "Passport was rejected. Please upload a corrected file. Reason: Wrong person's passport"],
+  ["admin", "rejected", "This is another person's passport", "Passport was rejected. Please upload a corrected file. Reason: This is another person's passport"],
 ];
 
 test("BUG-129 the review update is a full sentence for every reviewer, decision and comment", { skip }, async () => {
