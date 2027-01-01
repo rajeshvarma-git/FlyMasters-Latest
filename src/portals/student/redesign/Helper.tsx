@@ -30,7 +30,7 @@ export function HelperCard({helper,saved}:{helper:Helper;saved:()=>void}){
       <div className="st-grow"><p className="st-strong">{helper.name?helper.name+' helps you':'Our team helps you'}</p>
         <p className="fm-help">{helper.call?'Next call: '+callWhen(helper.call):'No call is planned yet'}</p></div></div>
     <div className="st-two"><Link className="st-btn st-soft" to="/student/messages">Ask a question</Link>
-      <button type="button" className="st-btn st-soft" onClick={()=>setOpen(true)}>{helper.call?'Change the time':'Choose a time'}</button></div>
+      <button type="button" className="st-btn st-soft" onClick={()=>setOpen(true)}>{helper.call?'Change time':'Choose a time'}</button></div>
     <Sheet open={shown} onClose={close} title="When can we call you?" sub="Your family can join the call too.">
       <CallTime saved={()=>{close();saved();}}/></Sheet>
   </section>;
