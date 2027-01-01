@@ -51,9 +51,10 @@ export async function urgentWork(user, scope, { db = pool, now = new Date() } = 
         AND left(a.data->>'reply_by',10)::date BETWEEN $3::date-7 AND $3::date+2`),
     ask(` SELECT id, data, student, CASE WHEN student THEN coalesce(nullif(data->>'conversion_date','')::timestamptz,created_at) ELSE created_at END AS since FROM leads
       WHERE NOT closed AND coalesce(data->>'assigned_counselor_id','')='' AND (student OR coalesce(data->>'assigned_telecaller_id','')='')`),
-    ask(` SELECT l.id, l.data, min(d.updated_at) AS since FROM app_records d JOIN leads l ON l.student AND d.data->>'user_id' IN (l.id,l.data->>'user_id')
+    // Also from leads: they upload before they join, and no counselor looks at it then.
+    ask(` SELECT l.id, l.data, l.student, min(d.updated_at) AS since FROM app_records d JOIN leads l ON NOT l.closed AND d.data->>'user_id' IN (l.id,l.data->>'user_id')
       WHERE d.table_name='documents' AND d.data->>'status' IN ('uploaded','pending') AND length(d.data->>'file_path')>0
-        AND d.data->>'archived' IS DISTINCT FROM 'true' AND d.updated_at<now()-interval '1 day' GROUP BY l.id, l.data`),
+        AND d.data->>'archived' IS DISTINCT FROM 'true' AND d.updated_at<now()-interval '1 day' GROUP BY l.id, l.data, l.student`),
     ask(` , seen AS (SELECT l.id, l.data, greatest(nullif(l.data->>'conversion_date','')::timestamptz, nullif(l.data->>'last_activity_at','')::timestamptz, l.created_at,
           (SELECT max(r.created_at) FROM app_records r WHERE r.table_name IN ('documents','applications') AND r.data->>'user_id' IN (l.id,l.data->>'user_id')),
           (SELECT max(m.created_at) FROM app_records c JOIN app_records m ON m.table_name='case_messages' AND m.data->>'conversation_id'=c.id AND m.data->>'sender_role'='student'
@@ -96,7 +97,7 @@ export async function urgentWork(user, scope, { db = pool, now = new Date() } = 
     line("today", "transfers", "Transfer waits for a decision", transfers.filter((row) => !old(row)).map(transfer), transferLink, "Decide"),
     line("today", "reports", "Report from a student", reports.filter((row) => !grave(row)).map(report), "/escalations", "Read"),
     line("today", "unanswered", "Message not answered in 4 hours", waiting.filter((row) => four(row) && !hotWait.includes(row)).map(chat), "/student-chat", "Answer"),
-    line("today", "documents", "Document waits for a review since yesterday", docs.map((row) => person(row, studentLink(row))), "/documents?status=uploaded", "Review"),
+    line("today", "documents", "Document waits for a review since yesterday", docs.map((row) => person(row, row.student ? studentLink(row) : "")), "/documents?status=uploaded", "Review"),
     line("today", "ready", "Ready to become a student", called.filter((row) => !conversionDetails(row.data).missing.length).map((row) => person(row)), "/leads?owner=all", "Open"),
     line("today", "away", "On leave, with open work", away.map((row) => ({ ...person(row, "/transfer-work") })), "/transfer-work", "Cover"),
     line("week", "quiet", "Student did nothing for 7 days", quiet.map((row) => person(row, studentLink(row))), "/students", "Open"),
