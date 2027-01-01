@@ -5,6 +5,7 @@ import {useAuth} from '@student/hooks/useAuth';
 import {ActionCard,CounselorCard,DoneCard,Journey} from '../../../redesign/Journey';
 import {journeyStages,useCounselor,useSummary} from '../../../redesign/summary';
 import {Loading,Logo,when} from '../../../redesign/ui';
+import {HelperCard} from '../../../redesign/Helper';
 import {Guide} from '../../../redesign/Guide';
 import {isStoreReview} from '../../../lib/studentPreviewMock';
 import {studentFirstName} from './studentIdentity';
@@ -27,7 +28,7 @@ export function StudentDashboard(){
     <h1>{greeting()}{name?', '+name:''}</h1>
     {summary.step.done?<DoneCard counselor={Who} app={summary.apps.find(app=>['enrolled','offer_accepted'].includes(app.status))}/>:<ActionCard step={summary.step}/>}
     <div className="st-cols">
-      <div className="st-home"><Journey stages={journeyStages(summary)}/>{summary.counselor&&<CounselorCard name={summary.counselor}/>}</div>
+      <div className="st-home">{summary.helper&&<HelperCard helper={summary.helper} saved={reload}/>}<Journey stages={journeyStages(summary)}/>{summary.counselor&&<CounselorCard name={summary.counselor}/>}</div>
       <section className="st-list st-only-wide" aria-labelledby="home-updates">
         <div className="st-item"><h2 id="home-updates" className="st-grow">Updates</h2><Link className="st-link" to="/student/notifications">See all</Link></div>
         {inbox.length?inbox.slice(0,4).map(item=><Link key={item.id} className="st-item" to="/student/notifications">

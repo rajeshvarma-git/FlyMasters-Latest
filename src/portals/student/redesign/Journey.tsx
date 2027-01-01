@@ -1,6 +1,7 @@
 import { indiaDate, dueLabel, replyLabel } from '../../../shared/documentDue.mjs';
 import React,{useState} from 'react';
 import {Link} from 'react-router-dom';
+import {callWhen} from './Helper';
 import {Check,ChevronDown} from 'lucide-react';
 import {Pair,Steps,type StepItem} from './ui';
 import type {fetchAssignedChecklists} from '../lib/crmApi';
@@ -17,7 +18,8 @@ function journeyComplete(statuses: string[]) {
 }
 
 export function nextStep(assigned: Awaited<ReturnType<typeof fetchAssignedChecklists>> | null, statuses: string[], consent: boolean, waiting=false,
-  applications: {status:string; reply_by?:string|null; university_name?:string|null; student_offer_answer?:string|null}[] = []): Step {
+  applications: {status:string; reply_by?:string|null; university_name?:string|null; student_offer_answer?:string|null}[] = [],
+  before?: {planReady:boolean; choices:number; call:{date:string;time:string}|null}): Step {
   // An offer the student has answered is with the counselor now.
   const offerOpen = applications.length ? applications.some(app => app.status === 'offer_received' && !app.student_offer_answer) : statuses.includes('offer_received');
   const track = { action: 'Open applications', to: '/student/applications' };
@@ -60,6 +62,13 @@ export function nextStep(assigned: Awaited<ReturnType<typeof fetchAssignedCheckl
   if (journeyComplete(statuses)) return { ...track, title:'Offer accepted', detail:'You have completed the application journey.', done:true };
   if (statuses.some(s => !['withdrawn','rejected'].includes(s)))
     return { ...track, title:'Track your applications', detail:'See the latest status from your counselor.' };
+  // Not a student yet: one small thing at a time, and always a person at the other end.
+  if(before){
+    if(!before.planReady)return {title:'Tell us what you want to study',detail:'A few short answers. Then you see courses that fit you.',action:'Answer now',to:'/student/profile?section=plan'};
+    if(!before.choices)return {title:'Save the courses you like',detail:'Press the heart on a course. We talk about your choices on the call.',action:'See my courses',to:'/student/universities'};
+    if(!before.call)return {title:'Talk to us about your choices',detail:'Choose a time that is good for you and your family.',action:'Choose a time',to:'/student?call=1'};
+    return {title:'We call you '+callWhen(before.call),detail:'Write your questions now, so that nothing is forgotten on the call.',action:'Write a question',to:'/student/messages'};
+  }
   if(waiting)return {title:'Finding your counselor',detail:'Until then, save the courses you like.',action:'See my courses',to:'/student/universities'};
   return { title:'Save your first courses', detail:'Your counselor checks your list and applies for you.', action:'See my courses', to:'/student/universities' };
 }
