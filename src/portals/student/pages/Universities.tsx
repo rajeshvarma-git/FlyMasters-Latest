@@ -1,3 +1,4 @@
+import { FEE_NOTE } from '../../../shared/feeNote.mjs';
 import { mastersFirst, popularFirst } from '../redesign/courses.mjs';
 import { PHONE_DISPLAY, PHONE_LINK } from '@student/lib/contact';
 import React, { useState, useEffect, useRef } from 'react';
@@ -328,6 +329,7 @@ const Universities: React.FC = () => {
               : `Showing ${rows.length} of ${page.total.toLocaleString()} universities`}
             {page && loading ? ' · Searching…' : ''}
           </p>
+          {rows.length > 0 && <p className="mt-1 text-sm text-muted-foreground">{FEE_NOTE}</p>}
           {error && (
             <p role="alert" className="mt-3 text-destructive">
               {error} <Button variant="outline" size="sm" onClick={() => setAttempt((n) => n + 1)}>Try Again</Button>

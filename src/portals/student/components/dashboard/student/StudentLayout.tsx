@@ -1,3 +1,4 @@
+import {ReportProblem} from '../../../redesign/Report';
 import {BranchChange} from '../../../redesign/BranchChange';
 import { Me } from '../../../redesign/Me';
 import { StudyPlan, PassportAndMarks, ContactDetails } from '../../../redesign/profile';
@@ -38,6 +39,7 @@ function ProfilePages() {
   if (section === 'marks') return <PassportAndMarks/>;
   if (section === 'contact' || section === 'email') return <ContactDetails/>;
   if (section === 'branch') return <BranchChange/>;
+  if (section === 'report') return <ReportProblem/>;
   if (section === 'delete') return <Screen read title="Delete my account" back={{to:'/student/profile',label:'Me'}}><DeleteAccount expanded/></Screen>;
   return <Me/>;
 }

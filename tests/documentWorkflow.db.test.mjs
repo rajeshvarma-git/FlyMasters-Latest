@@ -162,7 +162,7 @@ for (const branch of ["Hyderabad", "Vizag"]) {
     assert.equal((await run(h.file, { actor: other, params: doc })).code, 403);
     assert.equal((await run(h.staff, { actor: { ...admin, scope: scopeOf(away) }, params: lead })).code, 403);
     assert.equal(await policy.canUseFile({ ...viewer, userId: randomUUID(), keys: new Set() }, doc.file_path, "read"), false);
-    const reject = { status: "rejected", comments: "Missing page" };
+    const reject = { status: "rejected", comments: "The second page is missing" };
     // Hold the first review inside its transaction. Reassign while that
     // decision is uncommitted, then let the new owner contest the same file.
     const lock = await pool.connect();
@@ -211,7 +211,7 @@ for (const branch of ["Hyderabad", "Vizag"]) {
     assert.equal(await policy.canUseFile(viewer, doc.file_path, "write"), false);
     assert.equal(await count("document_versions"), 1);
     const version=(await pool.query("SELECT id,data FROM app_records WHERE table_name='document_versions' AND data->>'document_id'=$1",[doc.id])).rows[0];
-    assert.equal(version.data.admin_comments,"Missing page");
+    assert.equal(version.data.admin_comments,"The second page is missing");
     const original = await ok(h.file, other, version);
     assert.equal(original.dataUrl, "data:application/pdf;base64," + Buffer.from("%PDF-1.4").toString("base64"));
     assert.equal((await ok(h.file, other, doc)).dataUrl, "data:image/jpeg;base64,/9j/AA==");

@@ -1,6 +1,7 @@
 import { inboxNotification } from "../lib/inboxEvents.mjs";
 import { activityActor, withTransaction, jsonUpsert } from "./db.mjs";
 import { syncChecklistFile } from "./checklistFiles.mjs";
+import { reasonProblem } from "../../src/shared/reasonRule.mjs";
 import { staffOnlyForStudentRef } from "./staffOnlyDocuments.mjs";
 
 /**
@@ -17,7 +18,8 @@ export function reviewMessage(documentType, status, comments, via) {
 }
 
 export async function reviewDocument(req, res, document, via, status, comments) {
-  if (status === "rejected" && !comments?.trim()) return res.status(400).json({ error: "Enter a rejection reason." });
+  const problem = status === "rejected" && reasonProblem(comments, "reason for the student");
+  if (problem) return res.status(400).json({ error: problem });
   const quiet = await staffOnlyForStudentRef(document.user_id, document.document_type);
   const result = await withTransaction(async client => {
     await activityActor(client,req);

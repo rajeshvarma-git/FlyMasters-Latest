@@ -48,13 +48,13 @@ export const menuGroups: MenuGroup[] = [
   { title: "Chats", items: [
     { to: "/student-chat", label: "Student chats", roles: OPERATIONS },
     { to: "/supervision", label: "Chat supervision", roles: ADMIN_ONLY },
-    { to: "/escalations", label: "Reported chats", roles: ADMIN_ONLY },
+    { to: "/escalations", label: "Student reports", roles: OPERATIONS },
   ] },
   { title: "Messages & AI", items: [
     { to: "/templates", label: "Message templates", roles: ADMIN_ONLY },
     { to: "/automation", label: "Automation", roles: ADMIN_ONLY },
     { to: "/comms-log", label: "Delivery log", roles: OPERATIONS },
-    { to: "/knowledge", label: "AI answers", roles: ADMIN_ONLY },
+    { to: "/knowledge", label: "AI answers", roles: OPERATIONS },
   ] },
   { title: "Setup", items: [
     { to: "/universities", label: "Universities", roles: OPERATIONS },

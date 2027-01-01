@@ -9,6 +9,7 @@ import { Badge } from "@telecaller/components/ui/Badge";
 import { Button } from "@telecaller/components/ui/Button";
 import { Card } from "@telecaller/components/ui/Card";
 import { Input, Label, Select, Textarea } from "@telecaller/components/ui/Field";
+import { OwnDetails, OwnPhone } from "@shared/components/OwnProfile";
 import { telecallerHref } from "@telecaller/lib/notificationLink";
 
 /**
@@ -44,23 +45,13 @@ const dayLabel = (value: string) => {
 };
 
 export function TelecallerProfile() {
-  const { user } = useAuth();
+  const { user, changed } = useAuth();
+  if (!user) return null;
   return (
-    <div>
+    <div className="max-w-xl">
       <h1 className="text-2xl font-bold">My profile</h1>
-      <Card className="mt-4 p-5">
-        <dl className="grid grid-cols-[120px_1fr] gap-x-4 gap-y-2 text-sm">
-          <dt className="text-slate-500">Name</dt>
-          <dd className="font-medium">{[user?.firstName, user?.lastName].filter(Boolean).join(" ") || "—"}</dd>
-          <dt className="text-slate-500">Email</dt>
-          <dd className="font-medium">{user?.email || "—"}</dd>
-          <dt className="text-slate-500">Phone</dt>
-          <dd className="font-medium">{user?.phone || "—"}</dd>
-          <dt className="text-slate-500">Role</dt>
-          <dd className="font-medium">{user?.role === "telecaller" ? "Telecaller" : (user?.role || "Telecaller")}</dd>
-        </dl>
-        <p className="mt-4 text-xs text-slate-500">To change your details or password, ask an admin.</p>
-      </Card>
+      <Card className="mt-4 p-5"><OwnDetails api={api} user={user} role="Telecaller" onSaved={changed} /></Card>
+      <Card className="mt-4 p-5"><OwnPhone api={api} phone={user.phone} onSaved={(phone) => changed({ phone })} /></Card>
     </div>
   );
 }

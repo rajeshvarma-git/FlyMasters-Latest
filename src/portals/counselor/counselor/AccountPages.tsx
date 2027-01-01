@@ -19,6 +19,8 @@ import { Card } from "@counselor/components/ui/Card";
 import { Input, Label, Select, Textarea } from "@counselor/components/ui/Field";
 import { api } from "@counselor/lib/api";
 import { showAlert } from "@shared/dialogs";
+import { OwnPhone } from "@shared/components/OwnProfile";
+import { refreshStore } from "@counselor/lib/store";
 import { leaveProblem } from "@shared/leaveWords";
 
 export function CounselorProfile() {
@@ -99,11 +101,6 @@ export function CounselorProfile() {
             <Input value={user?.email || ""} readOnly autoComplete="off" className="bg-slate-50" />
           </div>
           <div>
-            <Label>Phone</Label>
-            <Input value={extra?.phone || user?.phone || "Not added"} readOnly autoComplete="off" className="bg-slate-50" />
-            <p className="mt-1 text-xs text-slate-500">To change your phone number, ask your Branch Head or an Admin.</p>
-          </div>
-          <div>
             <Label>Specializations</Label>
             <details className="group relative mt-1 rounded-xl border border-slate-200 bg-white">
               <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-3 py-2 text-sm text-slate-700">
@@ -145,6 +142,7 @@ export function CounselorProfile() {
           </div>
         </form>
       </Card>
+      <Card className="mt-4 p-6"><OwnPhone api={api} phone={extra?.phone || user?.phone} onSaved={() => void refreshStore()} /></Card>
     </div>
   );
 }

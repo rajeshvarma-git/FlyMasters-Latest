@@ -60,7 +60,7 @@ group(managers,`
 /templates|Message templates|Review communication templates.
 /knowledge|AI FAQs and policies|Maintain advisor knowledge.
 /supervision|Chat supervision|Inspect conversations.
-/escalations|Reported chats|Review escalations.
+/escalations|Student reports|Read and answer what students report.
 
 `)
 group(["super_admin"],"/statuses|Status words|Manage permitted workflow wording.","live","")

@@ -1,20 +1,19 @@
 import {useDocumentWords} from "../../../shared/useDocumentWords";
 import {api} from "@counselor/lib/api";
 import {documentStatusLabel} from "../../../shared/documentStatus.mjs";
-import { frameFile } from "@shared/lib/frameFiles";
+import FileViewer from "@shared/components/FileViewer";
 import { useEffect, useMemo, useState } from "react";
 import { format } from "date-fns";
 import { Link, useSearchParams } from "react-router-dom";
-import { ClipboardList, Download, FileText, Search } from "lucide-react";
+import { ClipboardList, Eye, FileText, Search } from "lucide-react";
 import { useAuth } from "@counselor/context/AuthContext";
 import { displayName } from "@counselor/lib/utils";
 import { fetchDocumentFile, setDocumentStatus, useLocalStore } from "@counselor/lib/store";
 import { Badge } from "@counselor/components/ui/Badge";
 import { Button } from "@counselor/components/ui/Button";
 import { Card } from "@counselor/components/ui/Card";
-import { Input, Label, Select, Textarea } from "@counselor/components/ui/Field";
+import { Input, Label, Select } from "@counselor/components/ui/Field";
 import { countriesLabel } from "@counselor/lib/countriesLabel";
-import { showAlert } from "@shared/dialogs";
 
 const FILTERS = [
   { id: "all", label: "All" },
@@ -46,10 +45,6 @@ export default function Documents() {
   },[selected]);
   const [statusFilter, setStatusFilter] = useState("uploaded");
   const [reviewId, setReviewId] = useState<string | null>(null);
-  const [preview, setPreview] = useState<{id:string; data:string} | null>(null);
-  const [fileFrame,setFileFrame]=useState<ReturnType<typeof frameFile>|null>(null);
-  const [comments, setComments] = useState("");
-  const [busy, setBusy] = useState(false);
 
   const students = store.leads.filter((lead) => lead.assigned_counselor_id === user?.id);
   const studentIds = new Set([
@@ -79,49 +74,11 @@ export default function Documents() {
       .sort((a, b) => String(b.created_at || "").localeCompare(String(a.created_at || "")));
   }, [docs, studentId, statusFilter, query, names]);
 
-  const reviewDoc = docs.find((doc) => doc.id === reviewId) || null;
-
-  const previewData=reviewDoc && preview?.id===reviewDoc.id ? preview.data : null;
-  useEffect(()=>{
-    setFileFrame(null);
-    if(!previewData)return;
-    try{
-      const file=frameFile(previewData);
-      setFileFrame(file);
-      return file.release;
-    }catch{void showAlert("Unable to preview this file.");}
-  },[previewData]);
-
-  const openFile = async (id: string, inline = false) => {
-    try {
-      const file = await fetchDocumentFile(id);
-      if (inline && /^data:(application\/pdf|image\/(png|jpeg));base64,/i.test(file.dataUrl)) {
-        setPreview({ id, data: file.dataUrl });
-        return;
-      }
-      const link = document.createElement("a");
-      link.href = file.dataUrl;
-      link.download = file.fileName || "document";
-      link.target = "_blank";
-      link.click();
-    } catch {
-      await showAlert("Could not open this file.");
-    }
-  };
-
-  const decide = async (status: "approved" | "rejected") => {
-    if (!reviewDoc) return;
-    setBusy(true);
-    try {
-      await setDocumentStatus(reviewDoc.id, status, comments.trim(), reviewDoc.file_path);
-      setReviewId(null);
-      setComments("");
-    } catch (error) {
-      await showAlert(error instanceof Error ? error.message : "Could not save the review.");
-    } finally {
-      setBusy(false);
-    }
-  };
+  const oldVersion = docs.flatMap((doc) => (doc.versions || []).map((v) => ({ doc, v }))).find((x) => x.v.id === reviewId);
+  const viewer = (doc: typeof docs[number]) => ({ id: doc.id, title: doc.document_type, person: names[doc.user_id] || "Student", fileName: doc.file_name, canReview: isPending(doc.status) });
+  const shown = oldVersion
+    ? [{ ...viewer(oldVersion.doc), id: oldVersion.v.id, title: `${oldVersion.doc.document_type}, earlier version`, fileName: oldVersion.v.file_name, canReview: false }]
+    : filtered.map(viewer);
 
   return (
     <div>
@@ -178,7 +135,7 @@ export default function Documents() {
                 {!!doc.versions?.length && <details className="mt-2 text-sm">
                   <summary>Earlier versions ({doc.versions.length})</summary>
                   {doc.versions.map(v=><div key={v.id} className="py-2">
-                    <button className="underline" onClick={()=>void openFile(v.id)}>{v.file_name}</button> · {fileWord(v.status)}
+                    <button className="underline" onClick={()=>setReviewId(v.id)}>{v.file_name}</button> · {fileWord(v.status)}
                     <p>{v.admin_comments}</p>
                     <p>Uploaded {new Date(v.created_at).toLocaleString()}{v.reviewed_at && " · Reviewed "+new Date(v.reviewed_at).toLocaleString()}</p>
                   </div>)}
@@ -195,21 +152,9 @@ export default function Documents() {
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <Badge value={displayStatus(doc.status)} className="normal-case">{fileWord(doc.status)}</Badge>
-                <Button size="sm" variant="secondary" onClick={() => void openFile(doc.id)}>
-                  <Download className="h-4 w-4" /> View
+                <Button size="sm" variant={isPending(doc.status) ? "primary" : "secondary"} onClick={() => setReviewId(doc.id)}>
+                  <Eye className="h-4 w-4" /> {isPending(doc.status) ? "Review" : "View"}
                 </Button>
-                {isPending(doc.status) && (
-                  <Button
-                    size="sm"
-                    onClick={() => {
-                      setPreview(null);
-                      setReviewId(doc.id);
-                      setComments(doc.admin_comments || "");
-                    }}
-                  >
-                    Review
-                  </Button>
-                )}
               </div>
             </div>
           </Card>
@@ -234,30 +179,15 @@ export default function Documents() {
         )}
       </div>
 
-      {reviewDoc && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4">
-          <Card className="max-h-[90vh] w-full max-w-lg overflow-auto p-6">
-            <h2 className="text-lg font-bold">Review {reviewDoc.document_type}</h2>
-            <p className="mt-1 text-sm text-slate-500">
-              {names[reviewDoc.user_id] || "Student"} · {reviewDoc.file_name}
-            </p>
-            <div className="mt-4">
-              <Label>Counselor note (shown to the student)</Label>
-              {previewData && fileFrame && (
-                fileFrame.pdf
-                  ? <iframe title="Document preview" className="h-72 w-full" src={fileFrame.url} />
-                  : <img alt="Document preview" className="max-h-72 w-full object-contain" src={fileFrame.url} />
-              )}
-              <Textarea value={comments} onChange={(e) => setComments(e.target.value)} placeholder="Reason required for rejection" />
-            </div>
-            <div className="mt-4 flex flex-wrap justify-end gap-2">
-              <Button variant="secondary" onClick={() => setReviewId(null)}>Cancel</Button>
-              <Button variant="secondary" onClick={() => void openFile(reviewDoc.id, true)}>View file</Button>
-              <Button variant="danger" disabled={busy || !comments.trim()} onClick={() => void decide("rejected")}>Reject</Button>
-              <Button disabled={busy} onClick={() => void decide("approved")}>Approve</Button>
-            </div>
-          </Card>
-        </div>
+      {reviewId && shown.some((file) => file.id === reviewId) && (
+        <FileViewer
+          files={shown}
+          startId={reviewId}
+          open={fetchDocumentFile}
+          reasons={() => api<{ reasons: { id: string; label: string; body: string }[] }>("/config/reasons?kind=rejection").then((data) => data.reasons)}
+          decide={(id, status, note) => setDocumentStatus(id, status, note, docs.find((doc) => doc.id === id)?.file_path)}
+          onClose={() => setReviewId(null)}
+        />
       )}
     </div>
   );

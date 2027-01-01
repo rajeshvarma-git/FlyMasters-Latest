@@ -7,6 +7,7 @@ import {useToast} from '@student/hooks/use-toast';
 import {supabase} from '@student/integrations/supabase/client';
 import {searchUniversities,universityCourses,type PublicCourse,type PublicUniversity,type SearchOptions} from '@student/lib/publicUniversities';
 import {normalizeCountry} from '@student/lib/universityRecommendations';
+import {FEE_NOTE} from '../../../../../shared/feeNote.mjs';
 import {courseFacts,firstSubject,levelFor,levelName,mastersFirst,meetsEnglish,popularFirst} from '../../../redesign/courses.mjs';
 import {loadProfile,type Profile} from '../../../redesign/profile';
 import {useCounselor,useSummary} from '../../../redesign/summary';
@@ -164,6 +165,7 @@ export function StudentUniversities(){
       {!!rows.length&&<div className="st-cols st-cols-pane" aria-busy={loading}>
         <div className="st-stack">
           {picks.map(pick=><CourseCard key={pick.school.ids[0]} pick={pick} saved={isSaved(pick)} busy={!!saving} current={pane===pick||!!pane&&keyOf(pane)===keyOf(pick)} onOpen={()=>open(pick)} onSave={()=>void toggle(pick)}/>)}
+          <p className="fm-help">{FEE_NOTE}</p>
           {more&&<button type="button" className="st-btn st-soft" disabled={loading} onClick={()=>setOffset(rows.length)}>{loading?'Loading…':'Show more'}</button>}
         </div>
         {pane&&<div className="st-card st-only-wide st-pane">{details(pane)}</div>}
@@ -220,7 +222,7 @@ export function CourseDetails({pick:{school,course},profile,saved,busy,who,onSav
     {course&&<div className="st-list">{[...courseFacts(course),...(course.level?[{label:'Level',value:levelName(course.level)}]:[])].map(fact=><Pair key={fact.label} label={fact.label} value={fact.value}/>)}
       {!!school.rank&&<Pair label="World rank" value={school.rank+(school.rank_year?' in '+school.rank_year:'')}/>}</div>}
     {english&&<p className="st-row" style={{gap:8,color:english.meets?'var(--success)':'var(--warning)',fontWeight:700}}>{english.meets&&<Check size={18} aria-hidden/>}{english.text}</p>}
-    <p className="fm-help">Fees and dates can change. Your counselor confirms them before you apply.</p>
+    <p className="fm-help">{FEE_NOTE}</p>
     {saved&&<div><Chip tone="success">In my list</Chip></div>}
     <button type="button" className={'st-btn'+(saved?' st-line':'')} disabled={busy} onClick={onSave}>{saved?'Remove from my list':'Save to my list'}</button>
     <Link className="st-btn st-soft" to="/student/messages" state={{draft:'I would like to know more about '+[course?.name,school.name].filter(Boolean).join(' at ')+'.'}}>Ask {who}</Link>

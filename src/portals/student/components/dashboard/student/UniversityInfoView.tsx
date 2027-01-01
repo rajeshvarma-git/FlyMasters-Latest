@@ -1,3 +1,4 @@
+import {FEE_NOTE} from '../../../../../shared/feeNote.mjs';
 import { useEffect, useState } from 'react';
 import { Button } from '@student/components/ui/button';
 import { Calendar, ExternalLink, FileText, MapPin } from 'lucide-react';
@@ -139,6 +140,7 @@ export function UniversityInfoView({ universityId }: { universityId: string | nu
         <Block title="Fees" testId="info-fees">
           {feeLine ? <p className="font-medium">Tuition: {feeLine}</p> : null}
           <Text value={info.fees.other_costs} />
+          <p className="fm-help">{FEE_NOTE}</p>
         </Block>
       ) : null}
 

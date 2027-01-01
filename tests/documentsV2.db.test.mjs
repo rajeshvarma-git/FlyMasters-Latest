@@ -104,7 +104,7 @@ test("checklist status follows the student's files: activation, deletes, waivers
   // S2: uploaded-only and rejected files before activation.
   const ielts = await upload("IELTS");
   const passport = await upload("Passport");
-  await review(passport, "rejected", "Blurred photo page");
+  await review(passport, "rejected", "The photo page is blurred");
 
   const activated = await ok(h.activate, counselor, lead, uk);
   assert.equal(activated.documents_already_available, 1, "the approved file counts at activation");
@@ -113,7 +113,7 @@ test("checklist status follows the student's files: activation, deletes, waivers
     `SELECT i.* FROM student_checklist_items i JOIN student_checklists c ON c.id=i.student_checklist_id
       WHERE c.student_id=$1 AND c.family_id=$2 AND i.pinned->>'name'=$3`, [lead.id, uk.family_id, name])).rows[0];
   assert.equal((await item("Transcripts")).document_record_id, transcripts.id);
-  assert.equal((await item("Passport")).rejection_reason, "Blurred photo page");
+  assert.equal((await item("Passport")).rejection_reason, "The photo page is blurred");
 
   // S8: a second country's checklist uses a different master row for Transcripts; the same file counts.
   await ok(h.activate, counselor, lead, ca);

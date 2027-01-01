@@ -16,9 +16,9 @@ const see = (role: string, extra: Partial<{ hrLive: boolean; developer: boolean 
 
 // Consolidated destinations keep the same operational roles.
 const branchHead = ["/", "/alerts", "/leads", "/staff-directory", "/students", "/branch-coverage", "/users", "/partners",
-  "/hr", "/universities", "/documents-master", "/comms-log", "/student-chat", "/notifications", "/alert-settings", "/help"];
-const admin = [...branchHead, "/transfer-work", "/branches", "/templates", "/knowledge",
-  "/automation", "/supervision", "/escalations"];
+  "/hr", "/universities", "/documents-master", "/comms-log", "/student-chat", "/notifications", "/alert-settings", "/help",
+  "/knowledge", "/escalations"]; // since 1 Jan 2027: a Branch Head reads reports and adds chat answers
+const admin = [...branchHead, "/transfer-work", "/branches", "/templates", "/automation", "/supervision"];
 const before: Record<string, string[]> = {
   accountant: ["/hr"], branch_head: branchHead, admin, super_admin: [...admin, "/checklist-builder", "/statuses", "/controls"],
 };
@@ -44,11 +44,10 @@ test("a group with no visible items is hidden, and the accountant has one group"
   assert.deepEqual(see("accountant", { hrLive: false }).groups, []);
   assert.deepEqual(see("branch_head").groups.map((group) => group.title),
     ["Leads & students", "Team", "Branches & partners", "HR", "Chats", "Messages & AI", "Setup", "System"]);
-  // A branch head keeps only Agents & freelancers, Student chats and Delivery log in those groups.
   const titles = (title: string) => see("branch_head").groups.find((group) => group.title === title)!.items.map((item) => item.label);
   assert.deepEqual(titles("Branches & partners"), ["Agents & freelancers"]);
-  assert.deepEqual(titles("Chats"), ["Student chats"]);
-  assert.deepEqual(titles("Messages & AI"), ["Delivery log"]);
+  assert.deepEqual(titles("Chats"), ["Student chats", "Student reports"]);
+  assert.deepEqual(titles("Messages & AI"), ["Delivery log", "AI answers"]);
 });
 
 test("names, order and addresses are the agreed ones, and no address is used twice", () => {
@@ -58,7 +57,7 @@ test("names, order and addresses are the agreed ones, and no address is used twi
     "Team: Staff /staff-directory; Users & logins /users; Transfer work /transfer-work; Cover absent manager /branch-coverage",
     "Branches & partners: Branches /branches; Agents & freelancers /partners",
     "HR: Leave /hr?tab=leave; Attendance /hr?tab=attendance",
-    "Chats: Student chats /student-chat; Chat supervision /supervision; Reported chats /escalations",
+    "Chats: Student chats /student-chat; Chat supervision /supervision; Student reports /escalations",
     "Messages & AI: Message templates /templates; Automation /automation; Delivery log /comms-log; AI answers /knowledge",
     "Setup: Universities /universities; Documents setup /documents-master; Country checklists /checklist-builder; Status words /statuses",
     "System: Send announcement /notifications; Alert settings /alert-settings; Controls & activity /controls; Change history /change-history; Help /help",
@@ -161,14 +160,14 @@ test("retired Admin addresses redirect to one working destination without redire
 test("a page outside the person's role is refused, in every staff role", async () => {
   const { refusedPage } = await import("../src/portals/admin/admin/adminMenu");
   const refused: Record<string, string[]> = {
-    branch_head: ["/branches", "/templates", "/automation", "/statuses", "/checklist-builder", "/knowledge", "/supervision", "/escalations", "/transfer-work", "/controls"],
+    branch_head: ["/branches", "/templates", "/automation", "/statuses", "/checklist-builder", "/supervision", "/transfer-work", "/controls"],
     admin: ["/controls", "/checklist-builder", "/statuses"],
     accountant: ["/leads", "/leads/abc", "/students/s1", "/users", "/branches", "/automation", "/controls", "/documents"],
   };
   for (const [role, pages] of Object.entries(refused))
     for (const page of pages) assert.equal(refusedPage(role, page), true, role + " " + page);
   const allowed: Record<string, string[]> = {
-    branch_head: ["/", "/leads", "/leads/abc", "/students/s1", "/users", "/staff-directory", "/counselors/c1", "/documents", "/hr", "/branch-coverage", "/help", "/shortlists", "/no-such-page"],
+    branch_head: ["/", "/leads", "/leads/abc", "/students/s1", "/users", "/staff-directory", "/counselors/c1", "/documents", "/hr", "/branch-coverage", "/help", "/knowledge", "/escalations", "/shortlists", "/no-such-page"],
     admin: ["/", "/branches", "/templates", "/automation", "/transfer-work", "/leads/abc", "/hr"],
     super_admin: ["/", "/controls", "/branches", "/automation", "/leads", "/hr"],
     accountant: ["/hr", "/no-such-page"],

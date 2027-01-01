@@ -1,3 +1,4 @@
+import { pickArticles } from "../lib/knowledgePick.mjs";
 import { adminScopeEnforced } from "../lib/accessScope.mjs";
 import { inboxNotification, queueInboxEvent } from "../lib/inboxEvents.mjs";
 import {clientMessage,UserFacingError} from "../lib/UserFacingError.mjs";
@@ -960,12 +961,7 @@ function attribution(answer) {
 async function answerFromKnowledge(question) {
   if (!geminiConfigured()) return generalAdvice(question);
   const articles = await activeArticles();
-  let corpus = "";
-  for (const a of articles) {
-    const block = `### ${a.title} [${a.category === "policy" ? "Policy" : "FAQ"}]\n${String(a.content).trim()}\n\n`;
-    if (corpus.length + block.length > 40000) break;
-    corpus += block;
-  }
+  const { text: corpus } = pickArticles(articles, question);
   const systemPrompt = `You answer students' questions for Fly Masters, an Indian study-abroad consultancy.
 
 Prefer active articles. When articles are missing or incomplete, use general knowledge for study-abroad planning, application processes, cost categories and visa preparation. For current rules refer to official sources. Never invent specific prices, rankings, deadlines, individual eligibility, case status, promises or immigration decisions. Fly Masters policy and university-specific claims require explicit article support.
