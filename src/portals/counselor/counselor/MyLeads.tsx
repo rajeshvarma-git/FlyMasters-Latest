@@ -11,7 +11,7 @@ import { useMemo, useState } from "react";
 import { Flame, Mail, Phone, PhoneCall } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "@counselor/context/AuthContext";
-import { saveCallingDetails, convertLeadAsTelecaller, logLeadCall, useLocalStore } from "@counselor/lib/store";
+import { saveCallingDetails, convertLeadAsTelecaller, logLeadCall, reopenLead, useLocalStore } from "@counselor/lib/store";
 import type { LeadStatus } from "@counselor/lib/types";
 import { Badge } from "@counselor/components/ui/Badge";
 import { Button } from "@counselor/components/ui/Button";
@@ -19,6 +19,7 @@ import { Card } from "@counselor/components/ui/Card";
 import { Input, Label, Select, Textarea } from "@counselor/components/ui/Field";
 
 const STATUSES: LeadStatus[] = ["cold", "warm", "hot"];
+import { CLOSING, isClosed } from "@shared/callRules.mjs";
 import { callOutcomes } from "../../../shared/callOutcomes.mjs";
 import { telecallingLeads } from "@counselor/lib/workload";
 const OUTCOMES = callOutcomes.map(([value, label]) => ({ value, label }));
@@ -44,6 +45,7 @@ export default function MyLeads() {
   const [note, setNote] = useState("");
   const [status, setStatus] = useState<LeadStatus>("warm");
   const [follow, setFollow] = useState("");
+  const [time, setTime] = useState("");
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [flash, setFlash] = useState("");
@@ -69,17 +71,20 @@ export default function MyLeads() {
     setFlash("");
     setStatus(((lead?.lead_status as LeadStatus) || "warm") as LeadStatus);
     setFollow(lead?.next_follow_up_date?.slice(0, 10) || "");
+    setTime(lead?.next_follow_up_time || "");
   };
 
   const saveCall = async () => {
     if (!selected) return;
     const invalid=leadError({next_follow_up_date:follow},false,selected.next_follow_up_date);
     if(invalid)return setError(invalid);
+    if(outcome==="callback" && (!follow || !time))return setError("Choose the date and the time to call back.");
     setBusy("call");
     setError("");
     setFlash("");
     try {
-      await logLeadCall(selected.id, { outcome, note, lead_status: status, next_follow_up_date: follow || null });
+      await logLeadCall(selected.id, { outcome, note, lead_status: status, next_follow_up_date: CLOSING.includes(outcome) ? null : follow || null,
+        next_follow_up_time: outcome === "callback" ? time : null });
       setNote("");
       setFlash("Call saved.");
     } catch (err) {
@@ -168,7 +173,7 @@ export default function MyLeads() {
                 <p className="text-xs text-slate-500">
                   {(lead.preferred_countries || []).join(", ") || "No country yet"} · {lead.field_of_interest || "No field yet"}
                 </p>
-                <div className="mt-2"><Badge value={lead.lead_status || "cold"} /></div>
+                <div className="mt-2"><Badge value={isClosed(lead) ? "closed" : lead.lead_status || "cold"} /></div>
               </button>
             ))}
           </div>
@@ -214,6 +219,7 @@ export default function MyLeads() {
                   try {
                     await saveCallingDetails(selected.id, {
                       phone: String(data.get("phone") || ""),
+                      ...(String(data.get("email") || "").trim() && { email: String(data.get("email")) }),
                       field_of_interest: String(data.get("field") || ""),
                       preferred_countries: String(data.get("countries") || "").split(",").map(c => c.trim()).filter(Boolean),
                     });
@@ -225,12 +231,18 @@ export default function MyLeads() {
                   }
                 }}>
                   <LeadPhone value={selected.phone || ""}/>
+                  {missing.includes("email") && <label>Email, needed before converting<Input name="email" type="email" /></label>}
                   <label>Field of interest<Input name="field" defaultValue={selected.field_of_interest || ""} /></label>
                   <label>Preferred countries<Input name="countries" placeholder="UK, Canada" defaultValue={selected.preferred_countries.join(", ")} /></label>
                   <div className="self-end"><Button type="submit" disabled={!!busy}>{busy === "details" ? "Saving…" : "Save details"}</Button></div>
                 </form>
               )}
 
+              {isClosed(selected) && <p className="mt-4 rounded-lg bg-slate-100 p-3 text-sm">This lead is closed. Nobody has to call.{" "}
+                <button type="button" className="font-semibold text-sky-700 underline" disabled={!!busy} onClick={() => {
+                  setBusy("reopen"); setError("");
+                  reopenLead(selected.id).catch(e => setError(e instanceof Error ? e.message : "Could not open this lead.")).finally(() => setBusy(""));
+                }}>Open again</button></p>}
               <h2 className="mt-5 font-semibold">Log this call</h2>
               <div className="mt-2 flex flex-wrap gap-2">
                 {OUTCOMES.map((item) => (
@@ -255,6 +267,11 @@ export default function MyLeads() {
                   <Label>Next follow-up</Label>
                   <Input type="date" min={follow===selected.next_follow_up_date?.slice(0,10) ? undefined : indiaToday()} value={follow} onChange={(e) => setFollow(e.target.value)} />
                 </div>
+                {outcome === "callback" && <div>
+                  <Label>What time?</Label>
+                  <Input type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+                </div>}
+                {CLOSING.includes(outcome) && <p className="text-sm sm:col-span-2">No more calls. This lead moves to Closed. The history stays.</p>}
               </div>
               <div className="mt-3">
                 <Label>What did they say?</Label>

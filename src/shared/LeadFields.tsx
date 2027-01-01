@@ -25,8 +25,8 @@ export function LeadFields({branches}:{branches:{id:string;name:string}[]}){
     </select></label>}
     <label>First name<input className={input} required name="first_name"/></label>
     <label>Last name<input className={input} name="last_name"/></label>
-    <label>Email<input className={input} type="email" required name="email"/></label>
     <LeadPhone/>
+    <label>Email, if known<input className={input} type="email" name="email"/></label>
     <label>Academic score<input className={input} name="academic_score"/></label>
     <label>Field of interest<input className={input} name="field_of_interest"/></label>
     <label>Preferred countries<input className={input} name="preferred_countries" placeholder="UK, Canada"/></label>

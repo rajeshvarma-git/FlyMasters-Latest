@@ -29,6 +29,12 @@ export interface Lead {
   priority: string;
   notes: string;
   next_follow_up_date: string | null;
+  /** India time, "16:30". Set when a callback was promised. */
+  next_follow_up_time?: string | null;
+  last_call_outcome?: string | null;
+  no_answer_count?: number;
+  closed_at?: string | null;
+  closed_reason?: string | null;
   last_contact_date: string | null;
   conversion_date: string | null;
   created_at: string | null;

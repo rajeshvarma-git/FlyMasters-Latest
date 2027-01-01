@@ -40,7 +40,7 @@ test("staff alert ownership, read, snooze, conversion and later counselor assign
     await call(":id/snooze","caller",stale);
     const unrelated = await add("caller","document_rejected");
     const {rows:[{branch_id}]}=await pool.query("SELECT id AS branch_id FROM branches WHERE code='HO'");
-    const lead = {id:"lead-a",branch_id,assigned_telecaller_id:"caller",phone:"9876543210",preferences:{target_degree:"Masters"}, preferred_countries:["UK"],field_of_interest:"Math"};
+    const lead = {id:"lead-a",branch_id,assigned_telecaller_id:"caller",phone:"9876543210",preferences:{target_degree:"Masters"}, preferred_countries:["UK"],email:"qa@example.test",field_of_interest:"Math"};
     await pool.query("INSERT INTO app_records(id,table_name,data,branch_id) VALUES ('lead-a','student_leads',$1,$2)",[lead,branch_id]);
     const {refreshReminders} = await import("../server/lib/alerts.mjs");
     const refresh = () => refreshReminders({id:"caller",role:"telecaller"},{allBranches:true,branchIds:[]},["caller"]);

@@ -45,7 +45,9 @@ test("leave that ends before it starts is explained; one day reads '1 day'",()=>
   assert.match(read("portals/telecaller/screens/MyWork.tsx"),/leaveProblem\(/);
 });
 test("the call form keeps the lead's status after a call is saved",()=>{
-  assert.match(read("portals/telecaller/screens/LeadWorkspace.tsx"),/<Select key=\{"status:"\+\(lead\.lead_status \|\| "warm"\)\} name="lead_status"/);
+  const form=read("portals/telecaller/components/CallForm.tsx");
+  assert.match(form,/useState\(lead\.lead_status \|\| "warm"\)/);
+  assert.match(form,/lead_status: result === "connected" \? interest : undefined/,"only a real conversation changes the interest");
 });
 test("the lead page buttons wrap, so the page never slides sideways on a phone",()=>{
   const page=read("portals/telecaller/screens/LeadWorkspace.tsx");

@@ -1,7 +1,7 @@
 import {leadError} from "../../src/shared/leadFields.mjs";
 import {UserFacingError} from "./UserFacingError.mjs";
 import { personMatch } from "./personMatch.mjs";
-import { normalizePhone } from "../../src/shared/identity.mjs";
+import { normalizePhone, normalizeEmail, validEmail } from "../../src/shared/identity.mjs";
 import { withTransaction } from "./db.mjs";
 
 function fail(status, message) {
@@ -9,13 +9,17 @@ function fail(status, message) {
 }
 
 export function callerDetails(input) {
-  const keys = ["phone", "field_of_interest", "preferred_countries", "academic_score", "first_name", "last_name"];
+  const keys = ["phone", "field_of_interest", "preferred_countries", "academic_score", "first_name", "last_name", "email"];
   if (!input || Object.keys(input).some(k => !keys.includes(k))) fail(400, "Unexpected lead fields.");
   const fields = {};
   for (const key of keys) {
     if (!(key in input) || key === "preferred_countries") continue;
     if (typeof input[key] !== "string" || input[key].length > 200) fail(400, "Check the lead details.");
     fields[key] = input[key].trim();
+  }
+  if (fields.email !== undefined) {
+    fields.email = normalizeEmail(fields.email);
+    if (fields.email && !validEmail(fields.email)) fail(400, "Enter a correct email.");
   }
   const invalid=leadError(input);
   if(invalid) fail(400,invalid);
@@ -47,6 +51,13 @@ export async function saveCallerDetails(owned, input) {
       if (lead.whatsapp_verified || (uid && (await client.query("SELECT 1 FROM auth_users WHERE id=$1",[uid])).rowCount))
         fail(409,"Use the account verification flow to change this number.");
       if (await personMatch(client,{phone:normalizePhone(fields.phone)},row.id)) fail(409,"Possible duplicate. Check the existing lead.");
+    }
+    if (fields.email !== undefined && fields.email !== normalizeEmail(lead.email)) {
+      // The email is how a student signs in, so an account keeps its own.
+      if (uid && (await client.query("SELECT 1 FROM auth_users WHERE id=$1",[uid])).rowCount)
+        fail(409,"This person has an account. Only they can change the email.");
+      if (!fields.email) fail(400,"Enter the email.");
+      if (await personMatch(client,{email:fields.email},row.id)) fail(409,"This email belongs to another lead or student.");
     }
     const profiles = rows.filter(r => r.table_name === "profiles" && !r.data.merged_into);
     if (profiles.length > 1) fail(409, "Multiple profiles need review.");

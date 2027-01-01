@@ -104,3 +104,37 @@ export function parseIndianDate(value: string) {
 export function formatNotesDates(notes: string) {
   return notes.replace(/\[(\d{4})-(\d{2})-(\d{2})\]/g, (_, y, m, d) => `[${d}-${m}-${y}]`);
 }
+
+/** "16:30" → "4:30 PM" */
+export function clock(time?: string | null) {
+  if (!time) return "";
+  const [hour, minute] = time.split(":").map(Number);
+  return `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
+}
+
+/** The person made the account themselves, so the email is theirs. */
+export function isPortalSignup(lead: { lead_source?: string }) {
+  return ["student_site", "student_chat", "student_profile", "ai_chat"].includes(String(lead.lead_source || ""));
+}
+
+const SOURCES: Record<string, string> = {
+  whatsapp: "WhatsApp", telecaller_manual: "Added by me", walk_in: "Walk-in", excel_file: "Excel file", admin_created: "Added by Admin", manual: "Added by staff", website: "Website form",
+};
+export function sourceName(source?: string) {
+  const key = String(source || "");
+  return SOURCES[key] || (isPortalSignup({ lead_source: key }) ? "Student app" : key ? key[0].toUpperCase() + key.slice(1).replace(/_/g, " ") : "Not known");
+}
+
+/** "Today", "Tomorrow", "Yesterday", or "12 Jan". Dates are India dates, YYYY-MM-DD. */
+export function niceDay(iso?: string | null) {
+  const value = String(iso || "").slice(0, 10);
+  if (!value) return "No date";
+  const gap = Math.round((Date.parse(value) - Date.parse(today())) / 86400000);
+  if (gap === 0) return "Today";
+  if (gap === 1) return "Tomorrow";
+  if (gap === -1) return "Yesterday";
+  return new Date(`${value}T00:00:00Z`).toLocaleDateString("en-IN", { day: "numeric", month: "short", timeZone: "UTC" });
+}
+
+/** The same day inside a sentence: "tomorrow", "12 Jan". */
+export const dayInLine = (iso: string) => niceDay(iso).replace(/^(Today|Tomorrow|Yesterday)$/, (word) => word.toLowerCase());

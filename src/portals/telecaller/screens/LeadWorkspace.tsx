@@ -10,17 +10,26 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { ArrowLeft, Mail, MessageCircle, Phone, Smartphone, UserCheck } from "lucide-react";
 import { api } from "@telecaller/lib/api";
 import { refreshStore, useStore } from "@telecaller/lib/store";
-import { displayName, formatNotesDates, hasStudentPortalAccount, isConvertedStudent, isWhatsAppLead } from "@telecaller/lib/utils";
-import { IndianDateInput } from "@telecaller/components/ui/IndianDateInput";
+import { displayName, formatNotesDates, hasStudentPortalAccount, isConvertedStudent, isPortalSignup, isWhatsAppLead } from "@telecaller/lib/utils";
 import { Badge } from "@telecaller/components/ui/Badge";
 import { Button } from "@telecaller/components/ui/Button";
 import { Card } from "@telecaller/components/ui/Card";
-import { Input, Label, Select, Textarea } from "@telecaller/components/ui/Field";
+import { Input, Label } from "@telecaller/components/ui/Field";
 
+import { CallForm } from "@telecaller/components/CallForm";
+import { toast } from "@telecaller/lib/toast";
+import { isClosed } from "@shared/callRules.mjs";
 import { callOutcomes as OUTCOMES } from "../../../shared/callOutcomes.mjs";
 
 export default function LeadWorkspace() {
   const { id = "" } = useParams();
+  return <LeadView key={id} id={id} />;
+}
+
+/** One person: the call, the details, the history. A page of its own, and the side panel of the list. */
+export function LeadView({ id, panel = false, next, onSaved, onConverted }: {
+  id: string; panel?: boolean; next?: string; onSaved?: () => void; onConverted?: () => void;
+}) {
   const navigate = useNavigate();
   const store = useStore();
   const [busy, setBusy] = useState(false);
@@ -29,7 +38,6 @@ export default function LeadWorkspace() {
   // Conversion is confirmed on the page (a second click), not with a browser pop-up: the pop-up froze
   // the screen for automated acceptance runs and hid the action from anyone reviewing a recording.
   const [confirmingConvert, setConfirmingConvert] = useState(false);
-  const [outcome, setOutcome] = useState<string>("connected");
 
   const lead = store.leads.find((row) => row.id === id) || null;
   const degree=useNextDegree(lead);
@@ -37,9 +45,9 @@ export default function LeadWorkspace() {
   if (!lead || isConvertedStudent(lead)) {
     return (
       <div>
-        <Link to="/queue" className="mb-4 inline-flex items-center gap-2 text-sm text-slate-600 hover:text-sky-600">
-          <ArrowLeft className="h-4 w-4" /> Back to my queue
-        </Link>
+        {!panel && <Link to="/queue" className="mb-4 inline-flex items-center gap-2 text-sm text-slate-600 hover:text-sky-600">
+          <ArrowLeft className="h-4 w-4" /> Back to my leads
+        </Link>}
         <Card className="p-8 text-center text-sm text-slate-500">
           {id && store.callingHistory?.some(event => event.leadId === id)
             ? <LeadTimeline key={id} leadId={id} inline />
@@ -50,6 +58,10 @@ export default function LeadWorkspace() {
   }
 
   const whatsappConversation = store.whatsappConversations.find((row) => String(row.lead_id) === String(lead.id));
+  // An email made up by the app for a WhatsApp lead is not a real one. An account keeps its own email.
+  const standIn = /@lead\.flymasters\.local$/i.test(lead.email || "");
+  const hasOwnEmail = isPortalSignup(lead) && Boolean(lead.email) && !standIn;
+  const closed = isClosed(lead);
   const canWhatsApp = Boolean(whatsappConversation || lead.phone || lead.whatsapp_number);
   const { missing } = conversionDetails(lead);
 
@@ -71,6 +83,7 @@ export default function LeadWorkspace() {
         body: {
           first_name: String(data.get("first_name") || ""),
           last_name: String(data.get("last_name") || ""),
+          ...(data.has("email") && String(data.get("email") || "").trim() && { email: String(data.get("email")) }),
           phone: String(data.get("phone") || ""),
           field_of_interest: String(data.get("field_of_interest") || ""),
           academic_score: String(data.get("academic_score") || ""),
@@ -89,29 +102,15 @@ export default function LeadWorkspace() {
     }
   };
 
-  const logCall = async (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const form = e.currentTarget;
-    const data = new FormData(form);
-    const invalid=leadError(Object.fromEntries(data),false,lead?.next_follow_up_date);
-    if(invalid)return setError(invalid);
+  const reopen = async () => {
     setBusy(true);
     setError("");
     try {
-      await api(`/telecaller/leads/${lead.id}/contact`, {
-        method: "POST",
-        body: {
-          outcome,
-          note: String(data.get("note") || ""),
-          lead_status: String(data.get("lead_status") || ""),
-          next_follow_up_date: String(data.get("next_follow_up_date") || "") || null,
-        },
-      });
-      form.reset();
+      await api(`/telecaller/leads/${lead.id}/reopen`, { method: "POST" });
       await refreshStore();
-      flash("Call logged");
+      toast(`${displayName(lead.first_name, lead.last_name)} is open again.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not log the call.");
+      setError(err instanceof Error ? err.message : "Could not open this lead.");
     } finally {
       setBusy(false);
     }
@@ -124,7 +123,8 @@ export default function LeadWorkspace() {
     try {
       await convertWithDegree(lead.id, degree.value, target_degree => api(`/telecaller/leads/${lead.id}/convert`, { method: "POST", body: { target_degree } }));
       await refreshStore();
-      navigate("/converted");
+      if (onConverted) onConverted();
+      else navigate("/converted");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not convert this lead.");
     } finally {
@@ -132,11 +132,39 @@ export default function LeadWorkspace() {
     }
   };
 
+  const about = <>
+    <StudySummary lead={lead} />
+    <LeadTimeline key={lead.id} leadId={lead.id}/>
+    <RankedChoices leadId={lead.id} request={api} />
+  </>;
+  const callCard = (
+          <Card className="p-5">
+            <p className="mb-3 font-semibold">{closed ? "This lead is closed" : "What happened on this call?"}</p>
+            {closed ? (
+              <>
+                <p className="mb-3 text-sm text-slate-600">
+                  {OUTCOMES.find(([key]) => key === lead.closed_reason)?.[1] || "Closed"}. Nobody has to call. The history stays.
+                </p>
+                <Button variant="secondary" disabled={busy} onClick={() => void reopen()}>Open again</Button>
+              </>
+            ) : (
+              <>
+                {Number(lead.no_answer_count || 0) > 2 && (
+                  <p className="mb-3 text-sm font-semibold text-amber-800">
+                    No answer {lead.no_answer_count} times. Send a WhatsApp message, or call at another time of day.
+                  </p>
+                )}
+                <CallForm key={lead.id + (lead.last_contact_date || "")} lead={lead} save={next} onSaved={onSaved} />
+              </>
+            )}
+          </Card>
+  );
+
   return (
     <div>
-      <Link to="/queue" className="mb-4 inline-flex items-center gap-2 text-sm text-slate-600 hover:text-sky-600">
-        <ArrowLeft className="h-4 w-4" /> Back to my queue
-      </Link>
+      {!panel && <Link to="/queue" className="mb-4 inline-flex items-center gap-2 text-sm text-slate-600 hover:text-sky-600">
+        <ArrowLeft className="h-4 w-4" /> Back to my leads
+      </Link>}
 
       <Card className="p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
@@ -151,9 +179,7 @@ export default function LeadWorkspace() {
                 <Badge value="whatsapp" className="normal-case">WhatsApp</Badge>
               )}
             </div>
-            <StudySummary lead={lead} />
-            <LeadTimeline key={lead.id} leadId={lead.id}/>
-            {<RankedChoices leadId={lead.id} request={api} />}
+            {!panel && about}
             <div className="mt-3 flex flex-wrap gap-4 text-sm">
               {lead.phone || lead.whatsapp_number ? (
                 <a href={`tel:${lead.phone || lead.whatsapp_number}`} className="flex items-center gap-1.5 font-semibold text-sky-700 hover:underline">
@@ -210,59 +236,12 @@ export default function LeadWorkspace() {
         )}
       </Card>
 
+      {panel && <div className="mt-4">{callCard}</div>}
       {error && <Card className="mt-4 border-rose-200 bg-rose-50 p-4 text-sm text-rose-800">{error}</Card>}
       {saved && <Card className="mt-4 border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800">{saved}</Card>}
 
-        <div className="mt-4 grid gap-4 lg:grid-cols-2">
-          <Card className="p-5">
-            <p className="font-semibold">Log this call</p>
-            <p className="mb-4 mt-1 text-sm text-slate-500">
-              Every call is recorded on the lead, so whoever picks it up next sees what happened.
-            </p>
-            <form onSubmit={(e) => void logCall(e)}>
-              <div className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {OUTCOMES.map(([value, label]) => (
-                  <button
-                    key={value}
-                    type="button"
-                    onClick={() => setOutcome(value)}
-                    className={`rounded-xl border px-2 py-2.5 text-xs font-semibold transition ${
-                      outcome === value
-                        ? "border-navy-900 bg-navy-900 text-white"
-                        : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <div>
-                  <Label>Set status</Label>
-                  {/* A new key when the status changes, so clearing the form after a call never puts the old status back. */}
-                  <Select key={"status:"+(lead.lead_status || "warm")} name="lead_status" defaultValue={lead.lead_status || "warm"}>
-                    <option value="hot">Hot — ready to convert</option>
-                    <option value="warm">Warm — still deciding</option>
-                    <option value="cold">Cold — not now</option>
-                  </Select>
-                </div>
-                <div>
-                  <Label>Next follow-up</Label>
-                  <IndianDateInput
-                    name="next_follow_up_date"
-                    defaultValue={lead.next_follow_up_date}
-                  />
-                </div>
-              </div>
-              <div className="mt-3">
-                <Label>What did they say?</Label>
-                <Textarea name="note" placeholder="Budget, intake, concerns, objections..." />
-              </div>
-              <Button type="submit" className="mt-3 w-full sm:w-auto" disabled={busy}>
-                Save call
-              </Button>
-            </form>
-          </Card>
+        <div className={`mt-4 grid gap-4 ${panel ? "" : "lg:grid-cols-2"}`}>
+          {!panel && callCard}
 
           <Card className="p-5">
             <p className="font-semibold">Capture their details</p>
@@ -273,6 +252,10 @@ export default function LeadWorkspace() {
               <div><Label>First name</Label><Input name="first_name" defaultValue={lead.first_name || ""} /></div>
               <div><Label>Last name</Label><Input name="last_name" defaultValue={lead.last_name || ""} /></div>
               <LeadPhone key={lead.id} value={lead.phone || ""}/>
+              {hasOwnEmail ? null : <div>
+                <Label>Email, needed before converting</Label>
+                <Input name="email" type="email" defaultValue={standIn ? "" : lead.email || ""} />
+              </div>}
               <div>
                 <Label>Academic score</Label>
                 <Input name="academic_score" defaultValue={lead.academic_score || ""} placeholder="85%, 7.5 IELTS" />
@@ -301,10 +284,11 @@ export default function LeadWorkspace() {
             </form>
           </Card>
 
-          <Card className="p-5 lg:col-span-2">
-            <p className="font-semibold">Call history</p>
+          <Card className={panel ? "p-5" : "p-5 lg:col-span-2"}>
+            <p className="font-semibold">Calls until now</p>
             <LeadTimeline key={"calls:"+lead.id} leadId={lead.id} callsOnly notes={formatNotesDates(lead.notes || "")} />
           </Card>
+          {panel && <Card className="p-5">{about}</Card>}
         </div>
     </div>
   );

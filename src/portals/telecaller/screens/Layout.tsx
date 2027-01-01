@@ -12,10 +12,12 @@ import { useStore, refreshStore } from "@telecaller/lib/store";
 import AlertCenter from "@shared/components/AlertCenter";
 import { useCaseUnread } from "@shared/lib/useCaseUnread";
 import { api } from "@telecaller/lib/api";
+import { ToastBar } from "@telecaller/lib/toast";
+import { leadGroup, CALL_GROUPS } from "@shared/callRules.mjs";
 import { phoneMenu } from "@telecaller/lib/phoneMenu";
 
 const work = [
-  { to: "/queue", label: "My queue", icon: PhoneCall },
+  { to: "/queue", label: "My leads", icon: PhoneCall },
   { to: "/chat", label: "Student Chat", icon: MessageCircle },
   { to: "/converted", label: "Converted", icon: CheckCircle2 },
   { to: "/notifications", label: "Notifications", icon: Bell },
@@ -62,13 +64,14 @@ export default function Layout() {
   }, []);
   const me = [profileItem, ...hrItems.filter(item => hr === "on" || item.to === "/salary")];
   const all = [...work, ...me];
-  const open = store.leads.filter((lead) => !isConvertedStudent(lead)).length;
+  // People to call now. The full number of leads told nobody what to do next.
+  const open = store.leads.filter((lead) => !isConvertedStudent(lead) && CALL_GROUPS.includes(leadGroup(lead))).length;
   // Same count as the per-student badges in Student Chat.
   const unreadChats = useCaseUnread();
   const unreadNotices = store.notifications.filter((n) => !n.is_read).length;
 
   const badge = (label: string) => {
-    if (label === "My queue" && open > 0) return { n: open, tone: "bg-sky-500" };
+    if (label === "My leads" && open > 0) return { n: open, tone: "bg-sky-500" };
     if (label === "Student Chat" && unreadChats > 0) return { n: unreadChats, tone: "bg-sky-500" };
     if (label === "Notifications" && unreadNotices > 0) return { n: unreadNotices, tone: "bg-rose-500" };
     return null;
@@ -143,8 +146,9 @@ export default function Layout() {
         <span className="min-w-0 break-words text-sm md:hidden">{displayName(user?.firstName,user?.lastName,user?.email)}</span>
       </div> : sidebar}
 
+      <ToastBar />
       <main className="min-w-0 flex-1 px-4 py-5 pb-20 md:pb-5">
-        <div className="mx-auto max-w-5xl">
+        <div className={pathname === "/queue" ? "mx-auto max-w-6xl" : "mx-auto max-w-5xl"}>
           {store.error && (
             <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
               <LoadFailure message={store.error} retry={()=>void refreshStore()}/>

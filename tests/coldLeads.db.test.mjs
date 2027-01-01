@@ -26,6 +26,9 @@ test("quiet leads turn cold once, in two ordinary branches", { skip: !url }, asy
         await pool.query("INSERT INTO student_leads(id,email,first_name,lead_status,entity_type,assigned_telecaller_id,branch_id,last_contact_date) VALUES ($1,$5,'QA','warm','lead',$2,$3,$4)", [id, caller, branch, last, id + '@example.com']);
         await jsonUpsert("student_leads", { id, first_name: "QA", lead_status: "warm", entity_type: "lead", assigned_telecaller_id: caller, last_contact_date: last, created_at: last }, { branchId: branch });
       }
+      for (const extra of [{ closed_at: ago(4) }, { next_follow_up_date: new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10) }]) {
+        await jsonUpsert("student_leads", { id: randomUUID(), first_name: "QA", lead_status: "warm", entity_type: "lead", assigned_telecaller_id: caller, last_contact_date: ago(5), created_at: ago(9), ...extra }, { branchId: branch });
+      }
       leads.push({ caller, quiet, fresh });
     }
     const status = async id => (await pool.query("SELECT a.data->>'lead_status' json, a.data->>'cooled_reason' reason, s.lead_status sql FROM app_records a JOIN student_leads s ON s.id::text=a.id WHERE a.id=$1", [id])).rows[0];

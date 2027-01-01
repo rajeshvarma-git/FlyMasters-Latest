@@ -45,6 +45,8 @@ const ACTION_OVERRIDES = {
   "PUT /api/partners/:id/login": "partner.login.set",
   "PATCH /api/leads/:id/contact": "lead.contact.edit",
   "POST /api/leads/:id/branch": "lead.branch.move",
+  "POST /api/leads/import": "lead.import",
+  "POST /api/leads/:id/reopen": "lead.reopen",
   "POST /api/leads/bulk-assign": "lead.assign",
   "POST /api/leads/bulk-assign-telecaller": "lead.assign",
   "POST /api/admin/delete/:kind/:id": "record.delete",
