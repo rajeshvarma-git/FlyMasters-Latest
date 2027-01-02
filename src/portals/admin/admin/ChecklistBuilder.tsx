@@ -111,6 +111,19 @@ export default function ChecklistBuilder() {
     }
   };
 
+  // Dummy lists for testing. The client's real lists take their place later.
+  const testLists = families.filter((row) => row.status === "active" && row.name.startsWith("QA test "));
+  const switchTestLists = async (on: boolean) => {
+    setBusy(true); setError(""); setNotice("");
+    try {
+      const result = await api<{ added?: string[]; skipped?: string[]; removed?: string[] }>("/config/checklists/test-lists", { method: "POST", body: { on } });
+      await loadFamilies();
+      setNotice(on ? `${result.added?.length || 0} test lists added.${result.skipped?.length ? ` Left alone, because they have a real list: ${result.skipped.join(", ")}.` : ""}`
+        : `${result.removed?.length || 0} test lists switched off. Nothing was deleted.`);
+    } catch (err) { setError(err instanceof Error ? err.message : "Could not change the test lists"); }
+    finally { setBusy(false); }
+  };
+
   const persistItems = (id:string) => api(`/config/checklists/version/${id}/items`, {
         method: "PUT",
         body: {
@@ -183,6 +196,14 @@ export default function ChecklistBuilder() {
         never changes what a student already mid-application sees — they stay on the version that was live
         when their checklist was activated.
       </p>
+
+      <Card className="flex flex-wrap items-center gap-3 p-5">
+        <div className="min-w-0 flex-1 basis-72">
+          <h2 className="text-[17px] font-bold text-navy-900">Test lists</h2>
+          <p className="text-[15px] text-slate-600">{testLists.length ? `${testLists.length} test lists are on. Switch them off before real students start.` : "Dummy document lists for 8 countries, Bachelors and Masters. Only for testing."}</p>
+        </div>
+        <Button type="button" variant="secondary" disabled={busy} onClick={() => void switchTestLists(!testLists.length)}>{testLists.length ? "Switch off test lists" : "Add test lists"}</Button>
+      </Card>
 
       <Card className="p-5">
         <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold text-navy-900">

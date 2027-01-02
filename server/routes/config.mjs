@@ -50,6 +50,7 @@ import {
 import { logChange, readChanges, developerOnly, isDeveloper, diffOf } from "../lib/changelog.mjs";
 import { urgentWork } from "../lib/urgentWork.mjs";
 import { reminderTiming } from "../lib/reminderClock.mjs";
+import { addTestLists, removeTestLists } from "../lib/testDocumentLists.mjs";
 import { overdueRoutes } from "../lib/branchRouting.mjs";
 import { inboxDefaults, raiseAlert, pendingAlerts, refreshReminders, ALERT_TYPES } from "../lib/alerts.mjs";
 
@@ -387,6 +388,17 @@ router.get("/api/config/checklists", staffAuth, async (_req, res) => {
                  version DESC`,
     );
     res.json({ checklists: rows });
+  } catch (error) { fail(res, error); }
+});
+
+/** Dummy lists for testing, until the client gives the real ones. */
+router.post("/api/config/checklists/test-lists", superOnly, async (req, res) => {
+  try {
+    const on = req.body?.on;
+    if (typeof on !== "boolean") throw new UserFacingError("Choose add or remove.");
+    const result = await withTransaction((db) => on ? addTestLists(db, req.user.email || req.user.id) : removeTestLists(db));
+    await audit(req, on ? "checklist.test_add" : "checklist.test_remove", "checklist_template", "qa-test", result);
+    res.json(result);
   } catch (error) { fail(res, error); }
 });
 
