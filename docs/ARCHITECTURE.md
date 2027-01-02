@@ -1,6 +1,6 @@
 # Architecture
 
-One page. Updated 29 Dec 2026 against `4458ecd` (#121). A change to this design needs a decision row in the [tracker](delivery/MASTER-TRACKER.md) and Shiva's yes before anyone builds it.
+One page. Updated 2 Jan 2027, with #134 and #135. A change to this design needs a decision row in the [tracker](delivery/MASTER-TRACKER.md) and Shiva's yes before anyone builds it.
 
 ```mermaid
 flowchart TD
@@ -29,6 +29,19 @@ flowchart TD
 | Database changes | `server/migrations` | Numbered, forward only |
 | Tests | `tests` | Real database, two branches that are not Head Office |
 
+## Where each main part lives
+
+| Part | File | In one line |
+|---|---|---|
+| Lead calls and profile | `lib/leadProfile.mjs`, `shared/leadAdvice.mjs` | One call result, one next date, one history |
+| Transfers | `lib/transferFlow.mjs`, `shared/transferReasons.mjs` | Ask, reason, answer, move, tell. Same rules for a person, a branch and a student's own request |
+| Alerts by the clock | `lib/reminderClock.mjs`, `lib/urgentWork.mjs` | The server makes them every minute. A lock in the database stops two of the same |
+| University matching | `shared/match.mjs`, `lib/catalog/courseRules.mjs`, `lib/catalog/matching.mjs` | One list for the student and the staff. Met, not met or not known, never a guess |
+| Test scores | `shared/testScores.mjs` | Parts and limits of every test |
+| Demo | `lib/demoAccess.mjs` | Its own branch with made-up people. A list of what may be saved, everything else is refused |
+
+The matching keeps the requirements of each course in memory until the catalogue changes. So it needs one server, like the course search. With a second server each one builds its own copy, which is safe but uses more memory.
+
 ## Rules
 
 1. The server decides access. Account rules live in `accessPolicy.mjs`, branch rules in `scopeGuards.mjs`. A hidden button is never the protection.
@@ -44,8 +57,9 @@ flowchart TD
 
 | Weak point | Fix | When |
 |---|---|---|
-| No verified backup | Backup and one tested restore | First |
-| `core.mjs` is 280 KB with over 100 routes | Move one area at a time to its own file, no behavior change | Step 11 |
+| No verified backup | Backup and one tested restore | First, before any real student |
+| Who may do what is written in many route files | One table of rights that the server reads. Proposed, waits for a decision | Before new roles (S1, S2) |
+| `core.mjs` has 6,100 lines | No new rules in it. Move one area at a time to its own file, no behavior change | The rights area with S2, the rest after launch |
 | Many records are stored both in `app_records` and in SQL tables | One owner per record type | Step 11 |
 | Each portal has its own copy of the API client, store and bell | One shared portal kit | Step 11 |
 | Uploaded files are stored in the database | Object storage | After launch |
