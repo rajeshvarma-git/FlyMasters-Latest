@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { ASK_REASONS, reasonLabel } from "../../src/shared/transferReasons.mjs";
 import { pool, jsonUpsert } from "./db.mjs";
 
 // Capture facts at the time of the work. Never reconstruct authorship from shared notes.
@@ -11,6 +12,9 @@ export async function recordCallingEvent(client, lead, login, kind, details = {}
 }
 
 export function transferCategory(text) {
+  // The reason that was picked. Its note stays in the request.
+  const picked = ASK_REASONS.map((row) => reasonLabel(row.key)).find((label) => String(text || "").startsWith(label));
+  if (picked) return picked;
   const reason = String(text || "").toLowerCase();
   if (/resign|left company/.test(reason)) return "Resignation";
   if (/leave|vacation/.test(reason)) return "Leave";

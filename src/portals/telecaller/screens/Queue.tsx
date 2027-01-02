@@ -14,6 +14,7 @@ import { Button } from "@telecaller/components/ui/Button";
 import { Card } from "@telecaller/components/ui/Card";
 import { Input, Select } from "@telecaller/components/ui/Field";
 import { CallForm } from "@telecaller/components/CallForm";
+import { TransferInbox } from "@shared/components/Transfers";
 import { Interest } from "@telecaller/components/Interest";
 import { conversionDetails } from "@shared/conversion.mjs";
 import type { Lead } from "@telecaller/lib/types";
@@ -155,6 +156,7 @@ export default function Queue() {
 
   return (
     <div>
+      <TransferInbox api={api} moved={refreshStore} />
       <div className="mb-4 flex flex-wrap items-center gap-x-5 gap-y-3">
         <h1 className="text-2xl font-bold">My leads</h1>
         <p className="order-last flex w-full items-center gap-3 text-sm font-medium text-slate-600 sm:order-none sm:w-auto">

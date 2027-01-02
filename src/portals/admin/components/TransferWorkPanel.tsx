@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { ArrowRightLeft, CheckCircle2 } from "lucide-react";
 import { api } from "@admin/lib/api";
+import { NO_WHY, ReasonFields, whyMissing, type Why } from "@shared/components/Transfers";
+import { reasonsFor } from "@shared/transferReasons.mjs";
 import { refreshStore } from "@admin/lib/store";
 import { Button } from "@admin/components/ui/Button";
 import { Select } from "@admin/components/ui/Field";
@@ -24,6 +26,7 @@ export function TransferWorkPanel({
   personName,
   isCounselor,
   onReceiverChange,
+  onReasonChange,
 }: {
   /** The person's login id. */
   personId: string;
@@ -31,6 +34,8 @@ export function TransferWorkPanel({
   isCounselor: boolean;
   /** Tells the page who is chosen, so Remove can hand the rest of the work to the same person. */
   onReceiverChange?: (receiver: Receiver | null) => void;
+  /** The reason, so Remove can send it with the hand-over. */
+  onReasonChange?: (why: Why) => void;
 }) {
   const [kind, setKind] = useState<Kind>(isCounselor ? "counseling" : "telecalling");
   const [counts, setCounts] = useState<{ telecalling: number; counseling: number }>({ telecalling: 0, counseling: 0 });
@@ -43,7 +48,7 @@ export function TransferWorkPanel({
   const [picked, setPicked] = useState<Set<string>>(new Set());
   const [choosing, setChoosing] = useState(false);
   const [toId, setToId] = useState("");
-  const [reason, setReason] = useState("");
+  const [why, setWhy] = useState<Why>(NO_WHY);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -84,10 +89,12 @@ export function TransferWorkPanel({
   const receiver = [...receivers, ...approvalReceivers].find((r) => optionKey(r) === toId) || null;
   useEffect(() => { onReceiverChange?.(receiver); }, [receiver?.id]);
 
+  useEffect(() => { onReasonChange?.(why); }, [why]);
+
   const word = kind === "counseling" ? "student" : "lead";
   const movable = useMemo(() => (allowCross ? items : items.filter((i) => i.branchId && branchIds.includes(i.branchId))), [items, branchIds, allowCross]);
   const outside = items.length - movable.length;
-  const ready = Boolean(receiver && picked.size > 0 && reason.trim());
+  const ready = Boolean(receiver && picked.size > 0 && !whyMissing(why, reasonsFor(kind, true)));
 
   const toggle = (id: string) =>
     setPicked((prev) => {
@@ -103,21 +110,21 @@ export function TransferWorkPanel({
       if (receiver.needsApproval) {
         const sent = await api<{ count: number }>("/transfer-requests", {
           method: "POST",
-          body: { fromId: personId, destination: receiver.destination, toUserId: receiver.id, kind, leadIds: [...picked], reason: reason.trim() },
+          body: { fromId: personId, destination: receiver.destination, toUserId: receiver.id, kind, leadIds: [...picked], ...why },
         });
-        setAsked(`Sent to the owner for approval: ${sent.count} ${word}${sent.count === 1 ? "" : "s"} to ${receiver.name} in ${receiver.branchName}. Nothing moves until they accept.`);
-        setConfirming(false); setReason(""); setToId("");
+        setAsked(`Sent for approval: ${sent.count} ${word}${sent.count === 1 ? "" : "s"} to ${receiver.name} in ${receiver.branchName}. Nothing moves until they accept.`);
+        setConfirming(false); setWhy(NO_WHY); setToId("");
         return;
       }
       const res = await api<Result>(`/transfer-work/${encodeURIComponent(personId)}`, {
         method: "POST",
-        body: { toUserId: receiver.id, destination: receiver.destination, kind, leadIds: [...picked], reason: reason.trim() },
+        body: { toUserId: receiver.id, destination: receiver.destination, kind, leadIds: [...picked], ...why },
       });
       // Shared data first, so no page still shows the old owner once "Moved" appears.
       await refreshStore();
       const names = new Map(items.map((i) => [i.id, i.name]));
       setResult({ ...res, skipped: res.skipped.map((s) => ({ ...s, id: names.get(s.id) || s.id })) });
-      setConfirming(false); setReason(""); setToId("");
+      setConfirming(false); setWhy(NO_WHY); setToId("");
       await load(kind);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not transfer this work.");
@@ -160,25 +167,19 @@ export function TransferWorkPanel({
             )}
           </Select>
         </div>
-        <div className="min-w-[260px] flex-1">
-          <p className="mb-1.5 text-sm font-medium text-slate-700">Reason</p>
-          <input
-            id={`tw-reason-${personId}`} maxLength={500} value={reason}
-            onChange={(e) => { setReason(e.target.value); setConfirming(false); }}
-            placeholder="For example: resigned on 25 Nov, or long leave"
-            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-sm outline-none focus:border-sky-400"
-          />
+        <div className="w-full">
+          <ReasonFields list={reasonsFor(kind, true)} value={why} onChange={(next) => { setWhy(next); setConfirming(false); }} />
         </div>
         {!confirming ? (
           <Button size="sm" variant="secondary" disabled={busy || !ready} onClick={() => setConfirming(true)}>
-            <ArrowRightLeft className="h-4 w-4" /> {receiver?.needsApproval ? "Ask the owner" : "Transfer data"}
+            <ArrowRightLeft className="h-4 w-4" /> {receiver?.needsApproval ? "Ask for approval" : "Transfer"}
           </Button>
         ) : (
           <div role="group" aria-label="Confirm transfer" className="flex flex-wrap items-center gap-2 rounded-xl bg-slate-50 px-3 py-2">
             <span className="text-sm text-navy-900">
               Move <b>{picked.size} {word}{picked.size === 1 ? "" : "s"}</b> from <b>{personName}</b> to <b>{receiver?.name}</b>{receiver?.destination && ` in ${receiver.branchName}${receiver.needsApproval ? " after approval by the receiving Branch Head or Super Admin" : " immediately"}`}?
             </span>
-            <Button size="sm" disabled={busy} onClick={() => void submit()}>{busy ? "Sending…" : receiver?.needsApproval ? "Yes, ask the owner" : "Yes, transfer"}</Button>
+            <Button size="sm" disabled={busy} onClick={() => void submit()}>{busy ? "Sending…" : receiver?.needsApproval ? "Yes, ask" : "Yes, transfer"}</Button>
             <Button size="sm" variant="secondary" disabled={busy} onClick={() => setConfirming(false)}>Cancel</Button>
           </div>
         )}

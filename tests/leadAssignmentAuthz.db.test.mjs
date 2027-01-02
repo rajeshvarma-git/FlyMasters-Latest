@@ -87,6 +87,9 @@ const telecallerActor = { id: "tc", role: "telecaller", email: "tc@x.test", scop
  * these tests are about ROLE and SCOPE, not about tokens, which sessionExpiry.db.test.mjs covers.
  */
 async function call(handlers, { body = {}, params = {}, actor }) {
+  // A change of person needs a reason since step 4 (tested in step4Transfers). Here it is always given.
+  if ((body?.assigned_telecaller_id || body?.assigned_counselor_id) && !body.reason_code) body = { ...body, reason_code: /^Leave/.test(body.transferReason || "") ? "leave" : "other", note: "QA confidential details, long enough" };
+  if (body?.branchId && !body.reason_code) body = { ...body, reason_code: "other", note: "QA confidential details, long enough" };
   const res = {
     code: 200, body: null, headersSent: false,
     status(c) { this.code = c; return this; },
@@ -150,7 +153,7 @@ async function assertImmediate(result) {
   assert.equal(saved.rows[0].data.status,"accepted");
   assert.equal(saved.rows[0].data.decided_by,SUPER.id);
   const again=await call([lastFor("/api/super/transfer-requests/:id/decide","post")],{
-    actor:{...SUPER,id:"QA-reviewer"},params:{id:result.body.requestId},body:{accept:true}
+    actor:{...SUPER,id:"QA-reviewer"},params:{id:result.body.requestId},body:{accept:true,reason_code:"have_time",note:"QA yes, we have place for one"}
   });
   assert.equal(again.code,409);
 }
@@ -619,7 +622,7 @@ for (const role of ["telecaller", "counselor"]) {
     assert.ok(!old.leads.some(l => l.id === id));
     assert.ok(!JSON.stringify(old).includes("later private note"));
     assert.ok(!JSON.stringify(old).includes("confidential details"));
-    assert.equal(old.callingHistory.filter(e => e.reason === "Leave").length, 1);
+    assert.equal(old.callingHistory.filter(e => e.reason === "Leave or absent").length, 1);
     assert.equal(old.notifications.filter(n => n.title === "Work transferred").length, 1);
     assert.equal((await read(adminOf(B).scope)).callingHistory.length, 0);
     assert.equal((await assign(b, a)).code, 200);

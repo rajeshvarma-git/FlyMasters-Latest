@@ -1,4 +1,3 @@
-import { useId, useState } from "react";
 import { Link } from "react-router-dom";
 import { askedBy, transferRecords, type TransferLike } from "@admin/lib/transferPeople";
 
@@ -26,25 +25,6 @@ export function TransferRecords({ request, leads, users }: Props) {
         </ul>
       )}
       <p className="mt-1 text-xs text-slate-500">Asked by {askedBy(request, users)}</p>
-    </div>
-  );
-}
-
-/** The reason for declining, typed on the page. The reason is optional; Cancel leaves the request waiting. */
-export function DeclineReason({ busy, onDecline, onCancel }: { busy: boolean; onDecline: (reason: string) => void; onCancel: () => void }) {
-  const id = useId();
-  const [reason, setReason] = useState("");
-  return (
-    <div className="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
-      <label htmlFor={id} className="block text-sm font-medium text-slate-800">Reason for declining (optional)</label>
-      <textarea id={id} rows={2} maxLength={300} value={reason} onChange={(event) => setReason(event.target.value)}
-        className="mt-1 w-full rounded-lg border border-slate-300 p-2 text-sm" />
-      <div className="mt-2 flex flex-wrap gap-2">
-        <button type="button" disabled={busy} onClick={() => onDecline(reason.trim())}
-          className="min-h-[44px] rounded-lg bg-rose-700 px-4 py-2 text-sm font-medium text-white disabled:opacity-50">Decline request</button>
-        <button type="button" disabled={busy} onClick={onCancel}
-          className="min-h-[44px] rounded-lg border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 disabled:opacity-50">Cancel</button>
-      </div>
     </div>
   );
 }

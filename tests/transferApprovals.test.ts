@@ -8,7 +8,9 @@ import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { StaticRouter } from "react-router-dom";
 import { askedBy, transferRecords } from "../src/portals/admin/lib/transferPeople";
-import { DeclineReason, TransferRecords } from "../src/portals/admin/components/TransferRecords";
+import { ReasonFields } from "../src/shared/components/Transfers";
+import { NO_REASONS } from "../src/shared/transferReasons.mjs";
+import { TransferRecords } from "../src/portals/admin/components/TransferRecords";
 import { refreshAfterUndo } from "../src/portals/admin/lib/afterUndo";
 import { deletionMessage } from "../src/portals/admin/lib/deletionMessage";
 
@@ -64,22 +66,20 @@ test("the list on the page shows names as links and who asked", () => {
   }
 });
 
-test("the decline box is on the page: a labelled reason field with Decline and Cancel", () => {
-  const html = render(React.createElement(DeclineReason, { busy: false, onDecline() {}, onCancel() {} }));
-  assert.match(html, /<label[^>]*for="([^"]+)"[^>]*>Reason for declining/);
-  assert.match(html, /<textarea[^>]*id="[^"]+"/);
-  assert.match(html, />Decline request<\/button>/);
-  assert.match(html, />Cancel<\/button>/);
+test("the answer box is on the page: reasons to pick, a labelled note and a counter", () => {
+  const html = render(React.createElement(ReasonFields, { list: NO_REASONS, value: { reason_code: "no_time", note: "short" }, onChange() {} }));
+  assert.equal(html.match(/aria-pressed="true"/g)?.length, 1);
+  assert.match(html, /<label[^>]*for="([^"]+)"[^>]*>In your own words/);
+  assert.match(html, /15 more letters needed/);
 });
 
-test("neither approvals screen uses a browser prompt, and both show the records and the reason box", () => {
+test("both approvals screens use the same list, show the records, and never a browser prompt", () => {
   for (const file of ["admin/SuperControls.tsx", "components/BranchRouting.tsx"]) {
     const source = read(file);
     assert.doesNotMatch(source, /window\.prompt|\bprompt\(/, file);
+    assert.match(source, /<Approvals\b/, file);
     assert.match(source, /<TransferRecords\b/, file);
-    assert.match(source, /<DeclineReason\b/, file);
   }
-  assert.doesNotMatch(read("admin/SuperControls.tsx"), /Review case IDs/);
 });
 
 test("Undo refreshes every affected list, even when one of them fails", async () => {

@@ -49,6 +49,7 @@ export function readStoredUser<T>() {
 const SHARED_PATHS = [
   /^\/case\/lead\/[^/]+\/(preferences|academics)$/,
   /^\/auth\/signin\b/,
+  /^\/transfers(\/|\?|$)/,
   /^\/whatsapp\b/,
   /^\/alerts\b/,
   /^\/config\//,

@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 import { jsonUpsert } from "./db.mjs";
 import { auditOn } from "./auth.mjs";
 import { recordCallingEvent } from "./callingHistory.mjs";
+import { actorName, askApproval, finish, historyLine, step, tellResult } from "./transferFlow.mjs";
 import { staffSqlKey } from "./staffSqlKey.mjs";
 
 export function requireTransfer(condition, message="The case changed. Review the request again.") {
@@ -21,31 +22,22 @@ export async function checkedStaff(db,id,roles,branch) {
   return r.role;
 }
 
-export async function recordDecision(db,req,row,accept,note="") {
+/** Saves the answer with who, when and why, and tells everybody who was part of it. */
+export async function recordDecision(db,req,row,accept,why=null) {
   const status=accept?"accepted":"declined";
-  const outcome={status,decided_by:req.user.id,decided_at:new Date().toISOString(),decision_note:note,moved:accept?row.count:0};
-  await jsonUpsert("transfer_requests",{id:row.id,...outcome},{client:db});
+  const line=step(status,req,await actorName(db,req.user.id),why||row);
+  const outcome={status,decided_by:req.user.id,decided_at:line.at,decision_note:line.note||"",moved:accept?row.count:0};
+  await finish(db,row,status,line,{moved:outcome.moved});
   await auditOn(db,req,"transfer.decision","transfer_requests",row.id,{...outcome,decision:status,from:row.from_id,to:row.to_id,source:row.source,destination:row.destination});
+  if(why) await historyLine(db,row,req,`${accept?"Accepted":"Declined"} the move to ${row.destination_name}. ${why.reason}`);
   await transferNotice(db,row,status);
   return outcome.moved;
 }
 
 export async function transferNotice(db,row,status) {
-  const pending=status==="pending", approved=status==="accepted" || status==="reversed";
-  if (!pending) await db.query(`UPDATE app_records SET data=data || '{"is_read":true}'::jsonb
-    WHERE table_name='notifications' AND data->>'transfer_id'=$1 AND data->>'title'='Transfer needs your approval' AND data->>'is_read'='false'`,[row.id]);
-  const {rows}=await db.query(`SELECT DISTINCT u.user_id,u.role FROM user_roles u
-    LEFT JOIN user_branches b ON b.user_id=u.user_id WHERE u.is_active AND
-    (u.role='super_admin' OR (u.role='branch_head' AND coalesce(b.branch_id,u.branch_id)=$4)
-    OR u.user_id=ANY($1) OR ($2 AND u.role IN ('admin','branch_head')
-    AND (b.branch_id=ANY($3::uuid[]) OR u.branch_id=ANY($3::uuid[]))))`,
-    [pending?[]:approved?[row.requested_by,row.from_id,row.to_id]:[row.requested_by],approved,[row.source,row.destination],row.destination]);
-  for (const {user_id,role} of rows) {
-    await jsonUpsert("notifications",{id:randomUUID(),user_id,transfer_id:row.id,is_read:false,
-      title:pending?"Transfer needs your approval":"Transfer "+status,
-      message:row.source_name+" → "+row.destination_name+" · "+row.count+(row.kind==="counseling"?" student(s)":" lead(s)")+" · "+row.from_name+" → "+row.to_name,
-      ...(pending && {action_url:role==="branch_head"?"/admin":"/controls?tab=approvals"})},{client:db,branchId:user_id===row.to_id || role==="branch_head"?row.destination:row.source});
-  }
+  if(status==="pending") return askApproval(db,row);
+  const what=row.lead_name || `${row.count} ${row.kind==="counseling"?"student(s)":"lead(s)"}`;
+  await tellResult(db,row,"Transfer "+status,`${what}: ${row.source_name} to ${row.destination_name}, ${row.from_name} to ${row.to_name}`);
 }
 
 export async function notifyMovedStudent(db,lead,row) {

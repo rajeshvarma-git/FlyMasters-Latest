@@ -43,7 +43,6 @@ if (!skip) {
     people: last("/api/transfer-work/people", "get"),
     receivers: last("/api/transfer-work/:id/receivers", "get"),
     suspend: last("/api/users/:id/suspend", "post"),
-    oldTelecallerTransfer: last("/api/telecallers/:id/transfer", "post"),
     undo: last("/api/super/activity/:id/undo", "post"),
     setPassword: last("/api/users/:id/password", "put"),
     ask: last("/api/transfer-requests", "post"),
@@ -116,7 +115,7 @@ test("a branch admin moves a leaver's leads to a colleague in the same branch, w
 
   const r = await run(h.transfer, {
     actor: branchAdmin(), params: { id: leaver.id },
-    body: { toUserId: colleague.id, kind: "telecalling", reason: "Resigned" },
+    body: { toUserId: colleague.id, kind: "telecalling", reason_code: "other", note: "Resigned, a QA note that is long enough" },
   });
   assert.equal(r.code, 200, JSON.stringify(r.body));
   assert.equal(r.body.moved, 2);
@@ -141,23 +140,20 @@ test("owner handover records a decision while legacy reassignment remains local"
 
   const adminTry = await run(h.transfer, {
     actor: branchAdmin(), params: { id: leaver.id },
-    body: { toUserId: elsewhere.id, kind: "telecalling", reason: "Moving" },
+    body: { toUserId: elsewhere.id, kind: "telecalling", reason_code: "other", note: "Moving, a QA note that is long enough" },
   });
   assert.equal(adminTry.code, 403, JSON.stringify(adminTry.body));
   assert.equal((await leadRow("X-1")).assigned_telecaller_id, leaver.id);
 
   const viaNew = await run(h.transfer, {
     actor: SUPER, params: { id: leaver.id },
-    body: { toUserId: elsewhere.id, kind: "telecalling", leadIds: ["X-1"], reason: "Moving" },
+    body: { toUserId: elsewhere.id, kind: "telecalling", leadIds: ["X-1"], reason_code: "other", note: "Moving, a QA note that is long enough" },
   });
   assert.equal(viaNew.code,200,JSON.stringify(viaNew.body));
   assert.equal(viaNew.body.pending,false);
   assert.deepEqual(viaNew.body.movedIds,["X-1"]);
   assert.equal((await leadRow("X-1")).assigned_telecaller_id, elsewhere.id);
   assert.equal(String((await leadRow("X-1")).branch_id),String(B2));
-  const viaOld = await run(h.oldTelecallerTransfer, { actor: SUPER, params: { id: leaver.id }, body: { targetTelecallerId: elsewhere.id } });
-  assert.equal(viaOld.code,403);
-  assert.equal((await leadRow("X-2")).assigned_telecaller_id, leaver.id);
 });
 
 test("a branch admin cannot open another branch's people", { skip }, async () => {
@@ -177,14 +173,14 @@ test("a counselor's students go only to another counselor in the branch", { skip
 
   const wrong = await run(h.transfer, {
     actor: branchAdmin(), params: { id: leaving.id },
-    body: { toUserId: telecaller.id, kind: "counseling", reason: "Leave" },
+    body: { toUserId: telecaller.id, kind: "counseling", reason_code: "other", note: "Leave, a QA note that is long enough" },
   });
   assert.equal(wrong.code, 400);
   assert.equal(wrong.body.code, "WRONG_ROLE");
 
   const ok = await run(h.transfer, {
     actor: branchAdmin(), params: { id: leaving.id },
-    body: { toUserId: next.id, kind: "counseling", reason: "Long leave" },
+    body: { toUserId: next.id, kind: "counseling", reason_code: "other", note: "Long leave, a QA note that is long enough" },
   });
   assert.equal(ok.code, 200, JSON.stringify(ok.body));
   assert.equal(ok.body.moved, 1);
@@ -197,7 +193,7 @@ test("mixed work keeps other branches pending a separate request", { skip }, asy
   const colleague = await makeStaff("telecaller", B1);
   await lead("Y-1", { assigned_telecaller_id: leaver.id, branch_id: String(B1) });
   await lead("Y-2", { assigned_telecaller_id: leaver.id, branch_id: String(B2) });
-  const r = await run(h.transfer, { actor: SUPER, params: { id: leaver.id }, body: { toUserId: colleague.id, kind: "telecalling", reason: "Rebalance" } });
+  const r = await run(h.transfer, { actor: SUPER, params: { id: leaver.id }, body: { toUserId: colleague.id, kind: "telecalling", reason_code: "other", note: "Rebalance, a QA note that is long enough" } });
   assert.equal(r.code, 200, JSON.stringify(r.body));
   assert.deepEqual(r.body.movedIds, ["Y-1"]);
   assert.equal(r.body.skipped[0].reason,"other_branch");
@@ -239,7 +235,7 @@ test("the Super Admin can undo a whole transfer; records changed since are left 
   const colleague = await makeStaff("telecaller", B1);
   await lead("U-1", { assigned_telecaller_id: leaver.id, branch_id: String(B1) });
   await lead("U-2", { assigned_telecaller_id: leaver.id, branch_id: String(B1) });
-  const moved = await run(h.transfer, { actor: SUPER, params: { id: leaver.id }, body: { toUserId: colleague.id, kind: "telecalling", reason: "Test undo" } });
+  const moved = await run(h.transfer, { actor: SUPER, params: { id: leaver.id }, body: { toUserId: colleague.id, kind: "telecalling", reason_code: "other", note: "Test undo, a QA note that is long enough" } });
   assert.equal(moved.code, 200, JSON.stringify(moved.body));
   assert.equal((await leadRow("U-1")).assigned_telecaller_id, colleague.id);
 
@@ -249,7 +245,7 @@ test("the Super Admin can undo a whole transfer; records changed since are left 
   const list = await run(h.activity, { actor: SUPER, query: {} });
   const people = list.body.items.flatMap((i) => [i.detail.from, i.detail.to]).filter((v) => /^[0-9a-f]{8}-/.test(v || ""));
   assert.ok(people.length && people.every((id) => list.body.names[id]), "every ID in the log has a name");
-  const row = list.body.items.find((i) => i.action === "staff.transfer_work" && i.detail.reason === "Test undo");
+  const row = list.body.items.find((i) => i.action === "staff.transfer_work" && i.detail.reason?.includes("Test undo"));
   assert.ok(row, "the transfer is in the activity log");
   assert.equal(row.canUndo, true);
 
@@ -299,7 +295,7 @@ test("an Admin's cross-branch request waits; the Super Admin accepts and it move
   assert.ok(offered.body.approvalReceivers.some((r) => r.id === faraway.id && r.needsApproval), "other-branch colleagues are offered as 'ask the owner'");
   assert.ok(!offered.body.receivers.some((r) => r.id === faraway.id));
 
-  const asked = await run(h.ask, { actor: branchAdmin(), body: { fromId: leaver.id, toUserId: faraway.id, kind: "telecalling", reason: "Covering Kompally" } });
+  const asked = await run(h.ask, { actor: branchAdmin(), body: { fromId: leaver.id, toUserId: faraway.id, kind: "telecalling", reason_code: "other", note: "Covering Kompally, a QA note that is long enough" } });
   assert.equal(asked.code, 200, JSON.stringify(asked.body));
   assert.equal((await leadRow("R-1")).assigned_telecaller_id, leaver.id, "asking moves nothing");
 
@@ -307,19 +303,19 @@ test("an Admin's cross-branch request waits; the Super Admin accepts and it move
   assert.equal(pending.status, "pending");
   assert.equal(pending.count, 2);
 
-  const ok = await run(h.decide, { actor: SUPER, params: { id: pending.id }, body: { accept: true } });
+  const ok = await run(h.decide, { actor: SUPER, params: { id: pending.id }, body: { accept: true, reason_code:"right_person",note:"QA yes, we have place for this person" } });
   assert.equal(ok.code, 200, JSON.stringify(ok.body));
   assert.equal(ok.body.moved, 2);
   assert.equal((await leadRow("R-1")).assigned_telecaller_id, faraway.id);
   assert.equal(String((await leadRow("R-1")).branch_id), String(B2));
-  assert.equal((await run(h.decide, { actor: SUPER, params: { id: pending.id }, body: { accept: true } })).code, 409, "cannot decide twice");
+  assert.equal((await run(h.decide, { actor: SUPER, params: { id: pending.id }, body: { accept: true, reason_code:"right_person",note:"QA yes, we have place for this person" } })).code, 409, "cannot decide twice");
 
   const log = (await run(h.activity, { actor: SUPER, query: { action: "staff." } })).body.items.find((i) => i.detail.reason?.includes("approved by the owner"));
   assert.equal(log.canUndo, true);
 
   await lead("R-3", { assigned_telecaller_id: leaver.id, branch_id: String(B1) });
-  const second = await run(h.ask, { actor: branchAdmin(), body: { fromId: leaver.id, toUserId: faraway.id, kind: "telecalling", reason: "Another" } });
-  const no = await run(h.decide, { actor: SUPER, params: { id: second.body.requestId }, body: { accept: false, note: "Not now" } });
+  const second = await run(h.ask, { actor: branchAdmin(), body: { fromId: leaver.id, toUserId: faraway.id, kind: "telecalling", reason_code: "other", note: "Another, a QA note that is long enough" } });
+  const no = await run(h.decide, { actor: SUPER, params: { id: second.body.requestId }, body: { accept: false, reason_code:"no_time",note:"QA no, we have no place this month" } });
   assert.equal(no.code, 200);
   assert.equal((await leadRow("R-3")).assigned_telecaller_id, leaver.id, "a declined request moves nothing");
 });
@@ -330,9 +326,9 @@ test("with the approval switch off an Admin's request is refused, and an Admin s
   await lead("Q-1", { assigned_telecaller_id: leaver.id, branch_id: String(B1) });
   await run(h.setSwitch, { actor: SUPER, params: { key: "transfer_needs_approval" }, body: { value: false } });
   try {
-    const asked = await run(h.ask, { actor: branchAdmin(), body: { fromId: leaver.id, toUserId: faraway.id, kind: "telecalling", reason: "x" } });
+    const asked = await run(h.ask, { actor: branchAdmin(), body: { fromId: leaver.id, toUserId: faraway.id, kind: "telecalling", reason_code: "other", note: "x, a QA note that is long enough" } });
     assert.equal(asked.code, 403);
-    const direct = await run(h.transfer, { actor: branchAdmin(), params: { id: leaver.id }, body: { toUserId: faraway.id, kind: "telecalling", reason: "x" } });
+    const direct = await run(h.transfer, { actor: branchAdmin(), params: { id: leaver.id }, body: { toUserId: faraway.id, kind: "telecalling", reason_code: "other", note: "x, a QA note that is long enough" } });
     assert.equal(direct.code, 403);
   } finally {
     await run(h.setSwitch, { actor: SUPER, params: { key: "transfer_needs_approval" }, body: { value: true } });

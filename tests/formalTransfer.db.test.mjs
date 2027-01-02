@@ -87,7 +87,7 @@ test("Approved Hyderabad and Vizag transfers: routing, competing decisions, hist
       await jsonUpsert(table+"_messages",{id:randomUUID(),conversation_id:thread,branch_id:source});
       for(const type of ["applications","documents","university_shortlists","whatsapp_conversations"])
         await jsonUpsert(type,{id:randomUUID(),student_id:uid,lead_id:id,branch_id:source});
-      const body={fromId:from.id,toUserId:to.id,kind:student?"counseling":"telecalling",leadIds:[id],reason:"Relocation",destination};
+      const body={fromId:from.id,toUserId:to.id,kind:student?"counseling":"telecalling",leadIds:[id],reason_code:"other",note:"QA note: relocation to the other city",destination};
       for(const actor of [head,caller,c1,finance]) await request(actor.token,"transfer-requests",body,403);
       await request(multi.token,"transfer-work/"+from.id,body,403);
       process.env.ADMIN_ALL_BRANCHES="true";
@@ -97,7 +97,7 @@ test("Approved Hyderabad and Vizag transfers: routing, competing decisions, hist
       const asked=await request(owner.token,"transfer-requests",body);
       await request(owner.token,"transfer-requests",body,409);
       const path="super/transfer-requests/"+asked.requestId+"/decide";
-      const accept={accept:true};
+      const accept={accept:true,reason_code:"right_person",note:"QA yes, we have place for this person"};
       await request(multi.token,path,accept,403);
       const has=async (actor,route="state")=>(await request(actor.token,route)).leads.some(l=>l.id===id);
       assert.ok(await has(owner));
@@ -145,7 +145,7 @@ test("Approved Hyderabad and Vizag transfers: routing, competing decisions, hist
       assert.ok(linked.every(r=>r.branch_id===destination));
       assert.equal(linked.find(r=>r.id===thread).data[student?"counselor_id":"telecaller_id"],to.id);
       const recipients=(await pool.query("SELECT data->>'user_id' AS uid FROM app_records WHERE data->>'transfer_id'=$1 AND data->>'title'='Transfer accepted'",[asked.requestId])).rows.map(r=>r.uid);
-      assert.deepEqual(recipients.sort(),[from.id,to.id,"root",head.id,hHead.id,admin.id,viz.id,multi.id].sort());
+      assert.deepEqual(recipients.sort(),[from.id,to.id,head.id,hHead.id,admin.id,viz.id,multi.id].sort());
       const activity=await pool.query("SELECT id FROM audit_log WHERE action='staff.transfer_work' AND detail->>'request'=$1",[asked.requestId]);
       assert.equal(activity.rowCount,1);
       const undo="super/activity/"+activity.rows[0].id+"/undo";

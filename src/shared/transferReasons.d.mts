@@ -1,0 +1,10 @@
+export type Reason = { key: string; label: string; short?: string; for?: string[]; managers?: boolean };
+export const PRIVATE_REASON: string;
+export const MIN_REASON: number;
+export const ASK_REASONS: Reason[];
+export const YES_REASONS: Reason[];
+export const NO_REASONS: Reason[];
+export function reasonsFor(use: "telecalling" | "counseling" | "branch", manager?: boolean): Reason[];
+export function reasonLabel(key: string): string;
+export function reasonMissing(code: string, note: string, list?: Reason[]): string;
+export function reasonText(code: string, note: string): string;

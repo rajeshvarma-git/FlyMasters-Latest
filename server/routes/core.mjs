@@ -16,6 +16,7 @@ import { staffRequirements } from "../lib/studentRequirements.mjs";
 import { registerCoverage, coverScope } from "../lib/branchCoverage.mjs";
 import { checkedStaff, recordDecision, moveFormal, requireTransfer, transferNotice } from "../lib/formalTransfer.mjs";
 import { registerCaseAccess } from "../lib/caseAccess.mjs";
+import { actorName, closeAsks, fail as stop, finish, forReader, historyLine, leadName, lockRecord, managersOf, openRequest, readAnswer, readReason, step, tell, tellResult, askApproval } from "../lib/transferFlow.mjs";
 import { callingHistory, recordCallingEvent, transferCategory } from "../lib/callingHistory.mjs";
 import { callOutcomes } from "../../src/shared/callOutcomes.mjs";
 import { commitApplicationChange } from "../lib/applicationWrites.mjs";
@@ -141,7 +142,7 @@ const ADMIN_ID = "local-admin-1";
 const safely = (handler) => (req, res, next) =>
   Promise.resolve(handler(req, res, next)).catch((error) => {
     appLog.error(`${req.method} ${req.route?.path || 'unknown'} failed:`, error);
-    if (!res.headersSent) failRequest(res,500,"request",error);
+    if (!res.headersSent) failRequest(res,error.status || 500,"request",error);
   });
 
 function isUuid(value) {
@@ -3648,11 +3649,14 @@ router.patch("/api/leads/:id", auth, coverScope, safely(async (req, res) => {
         ((patch.email!==undefined && patch.email!==current.email) || (patch.phone!==undefined && patch.phone!==current.phone)))
       return res.status(409).json({error:"Use account verification to change login details."});
   }
+  // Taking work from one person and giving it to another is a transfer, so it needs a reason too.
+  const moves = ["assigned_counselor_id", "assigned_telecaller_id"].some((field) => current[field] && patch[field] && String(patch[field]) !== String(current[field]));
+  const why = moves ? readReason(body) : null;
   const updated = assigning && body.expectedState
     ? await saveCheckedAssignment(req, current, patch)
     : await withTransaction(async client=>{await activityActor(client,req);return applyLeadPatch(req.params.id,patch,current,client);});
   if (!updated) return res.status(409).json({ error: "Assignment changed. Refresh before trying again." });
-  const delivered = await syncOwnershipOnAssignment(current, updated, { req, reason: body.transferReason });
+  const delivered = await syncOwnershipOnAssignment(current, updated, { req, reason: why?.reason || body.transferReason });
   if (!delivered.caller && patch.assigned_telecaller_id && String(patch.assigned_telecaller_id) !== String(current?.assigned_telecaller_id || "")) {
     const hasWhatsApp = Boolean(updated.whatsapp_number || updated.phone || updated.lead_source === "whatsapp");
     const waNote = hasWhatsApp ? " Their chat — app and WhatsApp together — is in Messages." : "";
@@ -4341,7 +4345,7 @@ router.post("/api/super/activity/:id/undo", superAdminAuth, async (req, res) => 
         const from=await transferPerson(back.from_id);
         requireTransfer(from);
         await moveFormal(db,req,back,from);
-        await jsonUpsert("transfer_requests",{id:item.id,status:"reversed"},{client:db});
+        await jsonUpsert("transfer_requests",{id:item.id,status:"reversed",steps:[...(item.steps||[]),step("reversed",req,await actorName(db,req.user.id))]},{client:db});
         await transferNotice(db,back,"reversed");
         return {restored:item.count};
       });
@@ -4428,13 +4432,14 @@ router.post("/api/transfer-work/:id", staffMoveAuth, async (req, res) => {
       return submitTransfer(req,res,from.id);
     }
     const leads = (await loadWorkLeads()).filter((l) => !l.branch_id || branchInScope(req.scope, l.branch_id));
+    const why = readReason(req.body);
     const plan = planWorkTransfer({
       kind: req.body.kind,
       from,
       to,
       leads,
       leadIds: Array.isArray(req.body.leadIds) ? req.body.leadIds : null,
-      reason: req.body.reason,
+      reason: why.reason,
       allowCrossBranch: false,
       allowInactiveTarget: req.user?.role === ROLES.SUPER_ADMIN,
     });
@@ -4448,7 +4453,7 @@ router.post("/api/transfer-work/:id", staffMoveAuth, async (req, res) => {
       skipped: plan.skipped.map((row) => ({ ...row, label: SKIP_REASONS[row.reason] || row.reason })),
     });
   } catch (error) {
-    failRequest(res, 400, "request", error);
+    failRequest(res, error.status || 400, "request", error);
   }
 });
 
@@ -4465,10 +4470,11 @@ async function submitTransfer(req,res,sourceId) {
     const from = await transferPerson(String(sourceId || ""));
     const to = await transferPerson(String(req.body.toUserId || ""));
     const leads = (await loadWorkLeads()).filter((l) => !l.branch_id || branchInScope(req.scope, l.branch_id));
+    const why = readReason(req.body);
     const plan = planWorkTransfer({
       kind: req.body.kind, from, to, leads,
       leadIds: Array.isArray(req.body.leadIds) ? req.body.leadIds : null,
-      reason: req.body.reason, allowCrossBranch: true,
+      reason: why.reason, allowCrossBranch: true,
     });
     if (!plan.ok) return res.status(plan.status).json({ error: plan.error, code: plan.code });
     if (!plan.move.length) return res.status(400).json({ error: "There is nothing to move." });
@@ -4495,9 +4501,12 @@ async function submitTransfer(req,res,sourceId) {
       await checkedStaff(db,to.id,[to.role],destination);
       const row={id,status:"pending",kind:plan.kind,from_id:from.id,from_name:from.name,to_id:to.id,to_name:to.name,
         source,destination,source_name:branches.find(b=>b.id===source).name,destination_name:branches.find(b=>b.id===destination).name,
-        lead_ids,count:lead_ids.length,reason:plan.reason,requested_by:req.user.id,requested_by_name:await staffFullName(db,req.user)};
+        lead_ids,count:lead_ids.length,...(lead_ids.length===1 && {lead_name:leadName(plan.move[0])}),...why,
+        requested_by:req.user.id,requested_by_name:await staffFullName(db,req.user) || await actorName(db,req.user.id)};
+      row.steps=[step("asked",req,row.requested_by_name,why)];
       await jsonUpsert("transfer_requests",row,{client:db});
       await auditOn(db,req,"transfer.request","transfer_requests",id,row);
+      await historyLine(db,row,req,`Asked to move to ${row.to_name} in ${row.destination_name}. ${why.reason}`);
       if(req.user.role===ROLES.SUPER_ADMIN){
         await checkedStaff(db,from.id,[from.role],source);
         await moveFormal(db,req,row,from);
@@ -4519,21 +4528,26 @@ router.get("/api/super/admin-coverage", superAdminAuth, async (_req,res)=>{
 });
 
 const decisionAuth = [session,requireRole(["super_admin","branch_head"],"Transfer review"),branchScope];
-const mayReview = (req,row) => req.user.role==="super_admin" ||
-  (req.user.role==="branch_head" && req.scope.branchIds.includes(row?.destination));
+// Between colleagues the other person answers, and a student's request first needs somebody to send it on.
+const mayReview = (req,row) => row?.flow!=="person" && row?.stage!=="review" && (req.user.role==="super_admin" ||
+  (req.user.role==="branch_head" && req.scope.branchIds.includes(row?.destination)));
+const maySendOn = (req,row) => row?.flow==="student" && row.stage==="review" && ["admin","branch_head"].includes(req.user.role) && branchInScope(req.scope,row.source);
 
-router.get("/api/super/transfer-requests", decisionAuth, async (req, res) => {
+/** Requests of the reader's branches. Admin sees them and cannot decide. */
+router.get("/api/super/transfer-requests", [session,requireRole(BRANCH_ADMIN_ROLES,"Transfer review"),branchScope], async (req, res) => {
   const status = String(req.query.status || "pending");
-  const rows = (await jsonTable("transfer_requests")).filter((r) => mayReview(req,r) && (status === "all" || r.status === status))
-    .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)));
-  res.json({ items: rows.slice(0, 100), total: rows.length });
+  const rows = (await jsonTable("transfer_requests"))
+    .filter((r) => (status === "all" || r.status === status) && (req.user.role==="super_admin" || branchInScope(req.scope,r.source) || branchInScope(req.scope,r.destination)))
+    .map((r) => ({ ...forReader(r,req.user), can: r.status!=="pending" ? null : mayReview(req,r) ? "decide" : maySendOn(req,r) ? "send_on" : null }))
+    .sort((a, b) => Number(Boolean(b.can))-Number(Boolean(a.can)) || String(b.created_at).localeCompare(String(a.created_at)));
+  res.json({ items: rows.slice(0, 100), total: status==="pending" ? rows.filter((r)=>r.can).length : rows.length });
 });
 
 router.post("/api/super/transfer-requests/:id/decide", decisionAuth, async (req, res) => {
   try {
     if(typeof req.body.accept!=="boolean") return res.status(400).json({error:"Choose approve or decline."});
     const accept=req.body.accept;
-    const note=String(req.body.note || "").trim().slice(0,300);
+    const why=readAnswer(req.body,accept);
     const moved=await withTransaction(async db=>{
       const {rows:[record]}=await db.query("SELECT data FROM app_records WHERE table_name='transfer_requests' AND id=$1 FOR UPDATE",[req.params.id]);
       const row=record?.data;
@@ -4555,11 +4569,154 @@ router.post("/api/super/transfer-requests/:id/decide", decisionAuth, async (req,
         requireTransfer(from?.branchIds.includes(row.source),"Original owner changed branch.");
         await moveFormal(db,req,row,from);
       }
-      return recordDecision(db,req,row,accept,note);
+      return recordDecision(db,req,row,accept,why);
     });
     res.json({ok:true,moved});
   } catch(error) { failRequest(res,error.status || 400,"request",error,"Transfer failed. Nothing was moved."); }
 });
+
+/**
+ * Same branch: a telecaller or counselor asks a colleague to take one lead or student. The colleague accepts or says no.
+ * Branch Head and Admin see it at once. Nothing moves before the answer.
+ */
+const workerAuth = [session, requireRole(["telecaller", "counselor"], "Staff"), branchScope];
+const answers = (work) => async (req, res) => {
+  try { res.json(await work(req)); }
+  catch (error) { failRequest(res, error.status || 500, "save", error); }
+};
+/** The reader's own open work: the record, its kind and the reader as a person. */
+async function myRecord(req, id) {
+  const me = await transferPerson(req.user.id);
+  const lead = (await loadWorkLeads()).find((row) => String(row.id) === String(id));
+  const kind = lead && isConvertedForAssignment(lead) ? "counseling" : "telecalling";
+  const owner = lead && String(lead[kind === "counseling" ? "assigned_counselor_id" : "assigned_telecaller_id"] || "");
+  if (!me || !lead?.branch_id || !owner || ![me.id, ...me.keys].map(String).includes(owner)) stop(403, "This person is not in your list.");
+  return { me, lead, kind };
+}
+const fits = (user, me, kind, branch) => user.is_active !== false && String(user.id) !== me.id && (user.branch_ids || []).map(String).includes(String(branch))
+  && (kind === "counseling" ? user.role === "counselor" : user.role === "telecaller" || (me.role === "counselor" && user.role === "counselor"));
+
+router.get("/api/transfers/people", workerAuth, answers(async (req) => {
+  const { me, lead, kind } = await myRecord(req, req.query.lead);
+  const [leads, counselors, users] = [await loadWorkLeads(), await loadCounselors(), await loadUsers()];
+  const people = users.filter((user) => fits(user, me, kind, lead.branch_id)).map((user) => {
+    const row = user.role === "counselor" && counselors.find((c) => [c.auth_user_id, c.id].map(String).includes(String(user.id)));
+    const keys = new Set([String(user.id), ...(row ? counselorKeyIds(row) : [])]);
+    return { id: String(user.id), name: [user.first_name, user.last_name].filter(Boolean).join(" ") || user.email, role: user.role,
+      load: (kind === "counseling" ? studentsCounseledBy : leadsCalledBy)(leads, keys).length };
+  }).sort((a, b) => a.load - b.load || a.name.localeCompare(b.name));
+  return { kind, people };
+}));
+
+router.post("/api/transfers", workerAuth, answers(async (req) => {
+  const why = readReason(req.body);
+  const { me, lead, kind } = await myRecord(req, req.body?.leadId);
+  const user = (await loadUsers()).find((row) => String(row.id) === String(req.body?.toId || ""));
+  if (!user || !fits(user, me, kind, lead.branch_id)) stop(400, "Choose a colleague of your branch.");
+  const to = await transferPerson(user.id);
+  const row = await withTransaction(async (db) => {
+    await lockRecord(db, lead.id);
+    const branch = (await db.query("SELECT name FROM branches WHERE id=$1", [lead.branch_id])).rows[0]?.name || "";
+    const request = { id: "treq:" + crypto.randomUUID(), flow: "person", status: "pending", kind, from_id: me.id, from_name: me.name, to_id: to.id, to_name: to.name,
+      source: lead.branch_id, destination: lead.branch_id, source_name: branch, destination_name: branch, lead_ids: [String(lead.id)], count: 1, lead_name: leadName(lead), ...why,
+      requested_by: me.id, requested_by_name: me.name, steps: [step("asked", req, me.name, why)] };
+    await jsonUpsert("transfer_requests", request, { client: db });
+    await auditOn(db, req, "transfer.request", "transfer_requests", request.id, request);
+    await historyLine(db, request, req, `Asked ${to.name} to take over. ${why.reason}`);
+    await jsonUpsert("notifications", { id: crypto.randomUUID(), user_id: to.id, transfer_id: request.id, asks: true, is_read: false, type: "info",
+      title: `${me.name} asks you to take ${request.lead_name}`, message: why.reason, action_url: to.role === "telecaller" ? "/queue" : "/" }, { client: db, branchId: lead.branch_id });
+    await tell(db, request, (await managersOf(db, [lead.branch_id])).map((person) => person.id), { title: "Transfer asked",
+      message: `${request.lead_name}: ${me.name} to ${to.name}. ${why.reason}`, link: `/${kind === "counseling" ? "students" : "leads"}/${lead.id}` });
+    return request;
+  });
+  return { ok: true, request: forReader(row, req.user) };
+}));
+
+/** Waiting for the reader, and what the reader asked for. */
+router.get("/api/transfers", workerAuth, answers(async (req) => {
+  const me = await transferPerson(req.user.id);
+  const keys = [...new Set([String(req.user.id), ...(me?.keys || [])])];
+  const { rows } = await pool.query(`SELECT r.data||jsonb_build_object('created_at',r.created_at) AS data,
+      (r.data->>'flow'='student' AND r.data->>'stage'='review' AND r.data->>'status'='pending' AND EXISTS (SELECT 1 FROM app_records l WHERE l.table_name='student_leads' AND r.data->'lead_ids' ? l.id
+        AND (CASE WHEN l.data->>'entity_type'='student' OR l.data->>'lead_status'='converted' THEN l.data->>'assigned_counselor_id' ELSE l.data->>'assigned_telecaller_id' END)=ANY($1))) AS review
+    FROM app_records r WHERE r.table_name='transfer_requests' AND (r.data->>'status'='pending' OR r.updated_at>now()-interval '14 days') ORDER BY r.created_at DESC LIMIT 500`, [keys]);
+  const open = (row) => row.data.status === "pending";
+  return {
+    waiting: rows.filter((row) => row.review || (open(row) && row.data.flow === "person" && keys.includes(String(row.data.to_id)))).map((row) => ({ ...forReader(row.data, req.user), can: row.review ? "send_on" : "answer" })),
+    asked: rows.filter((row) => row.data.flow === "person" && keys.includes(String(row.data.requested_by))).slice(0, 20).map((row) => forReader(row.data, req.user)),
+  };
+}));
+
+/** All requests about one record, newest first, for the people who work with it. */
+router.get("/api/transfers/record/:id", [session, requireRole([...BRANCH_ADMIN_ROLES, "telecaller", "counselor"], "Staff"), branchScope], answers(async (req) => {
+  if (["telecaller", "counselor"].includes(req.user.role)) await myRecord(req, req.params.id);
+  else {
+    const branch = (await pool.query("SELECT branch_id FROM app_records WHERE table_name='student_leads' AND id=$1", [String(req.params.id)])).rows[0]?.branch_id;
+    if (!branchInScope(req.scope, branch)) stop(403, "This person is not in your branches.");
+  }
+  const { rows } = await pool.query("SELECT data FROM app_records WHERE table_name='transfer_requests' AND data->'lead_ids' ? $1 ORDER BY created_at DESC LIMIT 10", [String(req.params.id)]);
+  return { items: rows.map((row) => ({ ...forReader(row.data, req.user),
+    can: row.data.status !== "pending" ? null : String(row.data.requested_by) === String(req.user.id) ? "cancel" : maySendOn(req, row.data) ? "send_on" : mayReview(req, row.data) && ["super_admin", "branch_head"].includes(req.user.role) ? "decide" : null })) };
+}));
+
+router.post("/api/transfers/:id/answer", [session, requireRole(["telecaller", "counselor", "admin", "branch_head"], "Staff"), branchScope], answers(async (req) => {
+  if (typeof req.body?.accept !== "boolean") stop(400, "Choose yes or no.");
+  const accept = req.body.accept, why = readAnswer(req.body, accept);
+  const name = await actorName(pool, req.user.id);
+  const line = step(accept ? "accepted" : "declined", req, name, why);
+  const result = await withTransaction(async (db) => {
+    const row = await openRequest(db, req.params.id);
+    if (row.flow === "student" && row.stage === "review") {
+      if (!maySendOn(req, row)) await myRecord(req, row.lead_ids[0]);
+      if (!accept) {
+        await finish(db, row, "declined", line);
+        await tell(db, row, [row.requested_by], { title: "Your branch stays the same", message: why.note, link: "/student/profile?section=branch" });
+      } else {
+        const next = { ...row, stage: "approval", steps: [...row.steps, { ...line, step: "sent_on" }] };
+        await jsonUpsert("transfer_requests", next, { client: db });
+        await closeAsks(db, row.id);
+        await askApproval(db, next);
+        await tell(db, row, [row.requested_by], { title: "Your request was sent on", message: `The ${row.destination_name} branch decides now.`, link: "/student/profile?section=branch" });
+      }
+      await historyLine(db, row, req, `${accept ? "Sent the student's request on to" : "Did not send the student's request on to"} ${row.destination_name}. ${why.reason}`);
+      return { row, done: true };
+    }
+    if (row.flow !== "person" || String(row.to_id) !== String(req.user.id)) stop(403, "Only the person who was asked can answer.");
+    if (accept) {
+      // Another tap in the same minute does not move it twice.
+      if (row.claimed_at && Date.now() - new Date(row.claimed_at) < 60000) stop(409, "This is being moved right now.");
+      await jsonUpsert("transfer_requests", { ...row, claimed_at: new Date().toISOString() }, { client: db });
+      return { row };
+    }
+    await finish(db, row, "declined", line);
+    await historyLine(db, row, req, `Did not take over. ${why.reason}`);
+    await tellResult(db, row, "Transfer declined", `${row.to_name} did not take ${row.lead_name}. ${why.reason}`);
+    return { row, done: true };
+  });
+  if (result.done) return { ok: true };
+
+  const { row } = result;
+  const [from, to] = [await transferPerson(row.from_id), await transferPerson(row.to_id)];
+  const plan = planWorkTransfer({ kind: row.kind, from, to, leads: (await loadWorkLeads()).filter((lead) => lead.branch_id === row.source), leadIds: row.lead_ids, reason: row.reason });
+  const moved = plan.ok ? (await runTransferPlan(req, plan, from, to)).moved : [];
+  await withTransaction(async (db) => {
+    const fresh = await openRequest(db, row.id);
+    if (!moved.length) return finish(db, fresh, "cancelled", { ...line, step: "cancelled", reason_code: undefined, note: "The record changed before the answer." });
+    await finish(db, fresh, "accepted", line, { moved: 1 });
+    await historyLine(db, fresh, req, `Took over from ${row.from_name}. ${why.reason}`);
+    return tell(db, fresh, (await managersOf(db, [row.source])).map((person) => person.id).concat(row.requested_by), { title: "Transfer accepted", message: `${row.lead_name}: ${row.from_name} to ${row.to_name}` });
+  });
+  if (!moved.length) stop(409, plan.error || "This person was moved already, so the request is closed.");
+  return { ok: true, leadId: row.lead_ids[0] };
+}));
+
+router.post("/api/transfers/:id/cancel", [session, requireRole([...BRANCH_ADMIN_ROLES, "telecaller", "counselor"], "Staff"), branchScope], answers(async (req) => withTransaction(async (db) => {
+  const row = await openRequest(db, req.params.id);
+  if (String(row.requested_by) !== String(req.user.id)) stop(403, "Only the person who asked can take it back.");
+  await finish(db, row, "cancelled", step("cancelled", req, await actorName(db, req.user.id)));
+  await historyLine(db, row, req, "Took the transfer request back.");
+  return { ok: true };
+})));
 
 async function refuseCrossBranchTransfer(res, fromId, toId, req) {
   const users = await loadUsers();
@@ -4581,56 +4738,6 @@ async function refuseCrossBranchTransfer(res, fromId, toId, req) {
   return false;
 }
 
-router.post("/api/counselors/:id/transfer", staffMoveAuth, async (req, res) => {
-  try {
-    const targetCounselorId = String(req.body.targetCounselorId || "");
-    if (!targetCounselorId) {
-      return res.status(400).json({ error: "Choose a counselor to transfer students to." });
-    }
-    if (!(await allow(res, checkStaffInScope(pool, req.scope, req.params.id)))) return;
-    if (!(await allow(res, checkStaffInScope(pool, req.scope, targetCounselorId)))) return;
-    if (await refuseCrossBranchTransfer(res, req.params.id, targetCounselorId, req)) return;
-    const count = await transferCounselorStudents(req.params.id, targetCounselorId, { req });
-    if (count > 0) {
-      await notify(
-        await resolveCounselorId(targetCounselorId),
-        "Students transferred",
-        `${count} student(s) were transferred to you with full conversation history.`,
-        "info",
-        "/students",
-      );
-    }
-    res.json({ ok: true, count });
-  } catch (error) {
-    failRequest(res, 400, "request", error);
-  }
-});
-
-router.post("/api/telecallers/:id/transfer", staffMoveAuth, async (req, res) => {
-  try {
-    const targetTelecallerId = String(req.body.targetTelecallerId || "");
-    if (!targetTelecallerId) {
-      return res.status(400).json({ error: "Choose a telecaller to transfer leads to." });
-    }
-    if (!(await allow(res, checkStaffInScope(pool, req.scope, req.params.id)))) return;
-    if (!(await allow(res, checkStaffInScope(pool, req.scope, targetTelecallerId)))) return;
-    if (await refuseCrossBranchTransfer(res, req.params.id, targetTelecallerId, req)) return;
-    const count = await transferTelecallerLeads(req.params.id, targetTelecallerId, { req });
-    if (count > 0) {
-      await notify(
-        targetTelecallerId,
-        "Leads transferred",
-        `${count} open lead(s) were transferred to you with full chat history.`,
-        "info",
-        "/queue",
-      );
-    }
-    res.json({ ok: true, count });
-  } catch (error) {
-    failRequest(res, 400, "request", error);
-  }
-});
-
 router.post("/api/telecallers/:id/remove", staffMoveAuth, async (req, res) => {
   try {
     const targetTelecallerId = req.body.targetTelecallerId ? String(req.body.targetTelecallerId) : "";
@@ -4644,6 +4751,7 @@ router.post("/api/telecallers/:id/remove", staffMoveAuth, async (req, res) => {
       (lead) => isOpenLeadRecord(lead) && leadOwnedByTelecaller(lead, telecaller.id),
     );
 
+    if (assigned.length > 0 && targetTelecallerId) readReason(req.body);
     if (assigned.length > 0 && !targetTelecallerId) {
       return res.status(400).json({
         error: `${assigned.length} open lead(s) still assigned. Pick a telecaller to transfer them to, then remove.`,
@@ -4756,6 +4864,7 @@ router.post("/api/counselors/:id/remove", staffMoveAuth, async (req, res) => {
       error: open.length+" open lead(s) and "+assigned.length+" student(s) still assigned. Move the open leads in Assign work first.",
     });
 
+    if (assigned.length > 0 && targetCounselorId) readReason(req.body);
     if (assigned.length > 0 && !targetCounselorId) {
       return res.status(400).json({
         error: `${assigned.length} student(s) still assigned. Pick a counselor to transfer them to, then remove.`,

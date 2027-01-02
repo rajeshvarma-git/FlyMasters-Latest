@@ -1,6 +1,8 @@
 import React,{useEffect,useState} from 'react';
 import {Link} from 'react-router-dom';
-import {Screen} from './ui';
+import {MIN_REASON,reasonLength} from '../../../shared/reasonRule.mjs';
+import {crmGet,crmPost} from '../lib/crmApi';
+import {Screen,Steps,when,type StepItem} from './ui';
 import {apiUrl} from '@student/lib/apiBase';
 import {useAuth} from '@student/hooks/useAuth';
 import {supabase} from '@student/integrations/supabase/client';
@@ -86,9 +88,46 @@ export function useBranchName(){
   },[user?.id,userProfile]);
   return name;
 }
+type Ask={id:string;status:string;stage?:string;branch:string;steps:{step:string;at:string;note:string}[]};
+type Choice={current:string|null;branches:Branch[];request:Ask|null};
+const words:Record<string,string>={asked:'Request sent',sent_on:'Sent on to the new branch',accepted:'Approved. Your branch has changed',declined:'Not changed',cancelled:'You took it back'};
+/** What happened with the request, and what comes next. */
+export function branchSteps(ask:Ask):StepItem[]{
+  const done=ask.steps.map(item=>({state:(item.step==='declined'||item.step==='cancelled'?'stop':'done') as StepItem['state'],title:words[item.step]||item.step,sub:item.note||undefined,when:when(item.at)}));
+  if(ask.status!=='pending')return done;
+  const next={state:'now' as const,title:'The '+ask.branch+' branch decides'};
+  return ask.stage==='review'?[...done,{state:'now',title:'Our team checks your request'},{...next,state:'next'}]:[...done,next];
+}
 export function BranchChange(){
   const name=useBranchName();
-  return <Screen read title="My branch" back={{to:'/student/profile',label:'Me'}} foot={<Link className="st-btn st-soft" to="/student/messages">Open chat</Link>}>
-    <div className="st-card st-tight"><h2>{name||'Not chosen yet'}</h2><p className="fm-help">Your counselor works from this Fly Masters office. Ask your counselor to change it.</p></div>
+  const [data,setData]=useState<Choice|null>(null);
+  const [branch,setBranch]=useState(''),[note,setNote]=useState('');
+  const [open,setOpen]=useState(false),[busy,setBusy]=useState(false),[problem,setProblem]=useState('');
+  const [failed,setFailed]=useState(false);
+  const load=()=>{setFailed(false);crmGet<Choice>('/case/me/branch-request').then(setData).catch(()=>setFailed(true));};
+  useEffect(load,[]);
+  const act=async(path:string,body:unknown)=>{
+    setBusy(true);setProblem('');
+    try{const result=await crmPost<{request:Ask}>(path,body);setData(old=>old&&{...old,request:result.request});setOpen(false);setNote('');setBranch('');}
+    catch(error){setProblem(error instanceof Error?error.message:'This could not be saved. Please try again.');}
+    finally{setBusy(false);}
+  };
+  const ask=data?.request,waiting=ask?.status==='pending',others=(data?.branches||[]).filter(row=>row.id!==data?.current),left=MIN_REASON-reasonLength(note);
+  return <Screen read title="My branch" back={{to:'/student/profile',label:'Me'}}>
+    <div className="st-card st-tight"><h2>{name||'Not chosen yet'}</h2><p className="fm-help">This Fly Masters office works on your plan.</p></div>
+    {failed&&<p role="alert" className="st-note" data-tone="danger">Changing the branch could not be opened. <button type="button" className="st-link" onClick={load}>Try again</button></p>}
+    {ask&&<section className="st-card st-stack" aria-labelledby="branch-ask"><h2 id="branch-ask">Your request: {ask.branch}</h2><Steps items={branchSteps(ask)} label="Your request"/>
+      {waiting&&<button type="button" className="st-btn st-soft" disabled={busy} onClick={()=>void act('/case/me/branch-request/cancel',{})}>Take it back</button>}</section>}
+    {data&&!waiting&&!open&&others.length>0&&data.current&&<button type="button" className={ask?'st-btn st-soft':'st-btn'} onClick={()=>setOpen(true)}>Ask to change branch</button>}
+    {open&&<form className="st-card st-stack" onSubmit={event=>{event.preventDefault();if(branch&&left<=0&&!busy)void act('/case/me/branch-request',{branchId:branch,note});}}>
+      <div className="st-field"><label htmlFor="new-branch">New branch</label><select id="new-branch" value={branch} onChange={event=>setBranch(event.target.value)}>
+        <option value="">Choose a branch</option>{others.map(row=><option key={row.id} value={row.id}>{[row.city,row.name].filter(Boolean).join(', ')}</option>)}</select></div>
+      <div className="st-field"><label htmlFor="why-branch">Why do you want to change?</label><textarea id="why-branch" rows={3} maxLength={500} value={note} onChange={event=>setNote(event.target.value)} placeholder="For example: I moved to Vizag last month"/>
+        <small>{left>0?left+' more letters needed':'Good'}</small></div>
+      <p className="fm-help">Nothing changes until the new branch says yes. Your details and files move with you.</p>
+      <div className="st-two"><button type="submit" className="st-btn" disabled={busy||!branch||left>0}>{busy?'Sending…':'Send request'}</button><button type="button" className="st-btn st-soft" disabled={busy} onClick={()=>setOpen(false)}>Cancel</button></div>
+    </form>}
+    {problem&&<p role="alert" className="st-note" data-tone="danger">{problem}</p>}
+    <Link className="st-link" to="/student/messages">Ask a question in Chat</Link>
   </Screen>;
 }

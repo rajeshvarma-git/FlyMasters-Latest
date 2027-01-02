@@ -1,3 +1,4 @@
+import { RecordTransfers } from "@shared/components/Transfers";
 import {NextDegree,useNextDegree} from "@shared/AcademicDetails";
 import {LeadPhone} from "@shared/LeadFields";
 import {leadError,indiaToday} from "@shared/leadFields.mjs";
@@ -11,7 +12,7 @@ import { useMemo, useState } from "react";
 import { Flame, Mail, Phone, PhoneCall } from "lucide-react";
 import { Link, useSearchParams } from "react-router-dom";
 import { useAuth } from "@counselor/context/AuthContext";
-import { saveCallingDetails, convertLeadAsTelecaller, logLeadCall, reopenLead, useLocalStore } from "@counselor/lib/store";
+import { saveCallingDetails, convertLeadAsTelecaller, logLeadCall, reopenLead, useLocalStore, refreshStore } from "@counselor/lib/store";
 import type { LeadStatus } from "@counselor/lib/types";
 import { Badge } from "@counselor/components/ui/Badge";
 import { Button } from "@counselor/components/ui/Button";
@@ -199,6 +200,7 @@ export default function MyLeads() {
               </div>
             <StudySummary lead={selected} />
             <LeadTimeline key={selected.id} leadId={selected.id}/>
+            <RecordTransfers key={`moves:${selected.id}`} leadId={selected.id} api={api} canAsk changed={refreshStore} />
             <RankedChoices leadId={selected.id} request={api} />
               <p className="mt-2 text-xs text-slate-500">
                 {missing.length ? `Capture ${missing.join(", ")} before converting.` : "After conversion, a counselor must be assigned manually."}

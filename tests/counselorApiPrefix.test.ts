@@ -48,7 +48,7 @@ test("counselor paths keep the prefix, and the singular is not confused with the
 });
 
 test("sign-in, WhatsApp and alerts stay shared", () => {
-  for (const path of ["/auth/signin", "/whatsapp/conversations", "/alerts"]) {
+  for (const path of ["/auth/signin", "/whatsapp/conversations", "/alerts", "/transfers", "/transfers/people?lead=1", "/transfers/record/1"]) {
     assert.equal(isSharedPath(path), true, `${path} must not be prefixed`);
   }
 });

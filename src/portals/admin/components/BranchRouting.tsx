@@ -1,12 +1,14 @@
 import {useEffect,useState} from "react";
 import {api} from "@admin/lib/api";
 import {refreshStore,useAdminStore} from "@admin/lib/store";
-import {DeclineReason,TransferRecords} from "@admin/components/TransferRecords";
+import {Approvals,NO_WHY,ReasonFields,whyMissing} from "@shared/components/Transfers";
+import {reasonsFor} from "@shared/transferReasons.mjs";
+import {TransferRecords} from "@admin/components/TransferRecords";
 import {useAuth} from "@admin/context/AuthContext";
 
 type Item={id:string;branch_id?:string|null;home_city?:string|null};
 type Branch={id:string;name:string;city:string;is_head_office:boolean};
-type Queue={branches:Branch[];review:boolean;records:(Item & {name:string;source:string;created_at:string;suggested:string;review_only?:boolean;matches?:{id:string;name:string;phone?:string;email?:string}[];phone?:string;email?:string;enquiries?:{created_at:string;message:string;country:string;level:string}[]})[]};
+type Queue={branches:Branch[];targets?:Branch[];review:boolean;records:(Item & {name:string;source:string;created_at:string;suggested:string;review_only?:boolean;matches?:{id:string;name:string;phone?:string;email?:string}[];phone?:string;email?:string;enquiries?:{created_at:string;message:string;country:string;level:string}[]})[]};
 const key=(city?:string|null)=>city?.replace(/\s/g,"").toLowerCase()||"";
 function useRouting(banner=false){
   const {user}=useAuth();
@@ -22,6 +24,8 @@ function Actions({record,branches,done,review=false}:{record:Item;branches:Branc
   const ordered=branches.filter(b=>b.id!==record.branch_id).sort((a,b)=>
     Number(key(b.city)===key(record.home_city))-Number(key(a.city)===key(record.home_city)));
   const [sent,setSent]=useState(false);
+  const [why,setWhy]=useState(NO_WHY);
+  const reasons=reasonsFor("branch",true);
   const save=async(body:object)=>{
     if(busy)return;
     setBusy(true);setError("");
@@ -37,21 +41,21 @@ function Actions({record,branches,done,review=false}:{record:Item;branches:Branc
   return <div className="space-y-2 text-sm">
     {review && branches.some(b=>b.is_head_office) && <button type="button" className="text-sky-700" disabled={busy} onClick={()=>void save({keep:true})}>Keep in Head Office</button>}
     {ordered.length>0 && <details><summary className="cursor-pointer text-sky-700">{review?"Move to branch":"Change branch"}</summary>
-      <form className="flex flex-wrap gap-2 py-2" onSubmit={e=>{e.preventDefault();void save(Object.fromEntries(new FormData(e.currentTarget)))}}>
+      <form className="grid gap-3 py-2" onSubmit={e=>{e.preventDefault();void save({...Object.fromEntries(new FormData(e.currentTarget)),...why})}}>
         <select required name="branchId" aria-label="Destination branch" className="max-w-full rounded border p-2">
           <option value="">Choose branch</option>{ordered.map(b=><option key={b.id} value={b.id}>{b.name} · {b.city}{b.is_head_office?" (Head Office)":""}</option>)}
         </select>
-        <input required name="reason" aria-label="Reason" placeholder="Reason for move" className="min-w-0 rounded border p-2"/>
-        <button disabled={busy} className="rounded bg-sky-700 px-3 py-2 text-white">{review || !record.branch_id ? "Place in branch" : "Change branch"}</button>
+        <ReasonFields list={reasons} value={why} onChange={setWhy}/>
+        <button disabled={busy||!!whyMissing(why,reasons)} className="min-h-10 justify-self-start rounded-lg bg-navy-900 px-4 text-[15px] font-semibold text-white disabled:opacity-50">{review || !record.branch_id ? "Place in branch" : "Change branch"}</button>
       </form></details>}
     {error && <p role="alert" className="text-red-700">{error}</p>}
   </div>
 }
 export function ChangeBranch({record}:{record:Item}){
-  const {state,error,user}=useRouting();
+  const {state,error}=useRouting();
   if(!state)return error?<p role="alert">{error}</p>:null;
   return <div className="my-2">{state.branches.find(b=>b.id===record.branch_id)?.name || (record.branch_id?"Current branch":"Move this student to a branch first")}
-    <Actions record={record} branches={state.branches.filter(b=>user?.role!=="branch_head"||b.is_head_office)} done={refreshStore}/></div>
+    <Actions record={record} branches={state.targets||state.branches} done={refreshStore}/></div>
 }
 function ContactReview({record,done}:{record:Queue["records"][number];done:()=>Promise<unknown>}){
   const [leadId,setLeadId]=useState("");
@@ -114,49 +118,11 @@ export function RoutingPanel({bannerOnly=false}:{bannerOnly?:boolean}){
   </>
 }
 
-type Move={lead_ids?:string[];requested_by?:string;requested_by_name?:string|null;id:string;source_name:string;destination_name:string;count:number;reason:string;status:string;decided_at?:string};
+/** Approvals at the top of the Dashboard, and the last assignments below in a closed list. */
 export function Handovers({children}:{children:React.ReactNode}){
-  const {user}=useAuth();
-  const review=user?.role==="branch_head";
-  const enabled=review || user?.role==="super_admin";
-  const [items,setItems]=useState<Move[]>([]);
-  const [busy,setBusy]=useState(false);
-  const [error,setError]=useState("");
-  const [declining,setDeclining]=useState("");
   const store=useAdminStore();
-  const load=async()=>{
-    try{
-      const {items}=await api<{items:Move[]}>("/super/transfer-requests?status=all");
-      setItems(items);
-    }catch{setError("Could not load handovers.")}
-  };
-  useEffect(()=>{if(enabled) void load()},[enabled]);
-  const decide=async(id:string,accept:boolean,note="")=>{
-    if(busy)return;
-    setBusy(true);setError("");
-    try{
-      await api("/super/transfer-requests/"+encodeURIComponent(id)+"/decide",{method:"POST",body:{accept,note}});
-      setDeclining("");
-      await refreshStore();
-    }catch(e){setError(e instanceof Error?e.message:"Could not save decision.")}
-    finally{await load();setBusy(false)}
-  };
-  const visible=enabled ? items : [];
-  const pending=visible.filter(r=>r.status==="pending");
-  const recent=visible.filter(r=>r.status==="accepted").sort((a,b)=>String(b.decided_at).localeCompare(String(a.decided_at))).slice(0,10);
-  if(!children && !visible.length && !error)return null;
-  return <details id="handovers" open={review && pending.length>0 ? true : undefined} className="my-3 rounded border bg-white p-4 text-sm">
-    <summary className="cursor-pointer font-semibold">Recent assignments and handovers{enabled && " · "+pending.length+" pending"}</summary>
-    {error && <p role="alert">{error}</p>}
-    {!review && pending.length>0 && <a className="underline" href="/admin/controls?tab=approvals">Review requests</a>}
-    {[...(review?pending:[]),...recent].map(item=><article key={item.id} className="border-t py-2">
-      {item.source_name} → {item.destination_name} · {item.count} · {item.status}
-      <TransferRecords request={item} leads={store.leads} users={store.users}/>
-      {item.status==="pending" && <><p>Reason: {item.reason}</p>
-        <button disabled={busy} className="p-3 text-green-800" onClick={()=>void decide(item.id,true)}>Approve</button>
-        <button disabled={busy || declining===item.id} className="p-3 text-red-800" onClick={()=>setDeclining(item.id)}>Decline</button>
-        {declining===item.id && <DeclineReason busy={busy} onDecline={reason=>void decide(item.id,false,reason)} onCancel={()=>setDeclining("")}/>}</>}
-    </article>)}
-    {children}
-  </details>
+  return <>
+    <Approvals api={api} moved={refreshStore} records={row=><TransferRecords request={row} leads={store.leads} users={store.users}/>}/>
+    {children && <details className="my-3 rounded-xl border border-slate-200 bg-white p-4 text-sm"><summary className="cursor-pointer font-semibold">Recent assignments</summary>{children}</details>}
+  </>
 }

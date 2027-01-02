@@ -34,9 +34,8 @@ test("a. lead record: on a phone the Telecaller row is full width and names the 
   const dl = page.match(/<dl className="([^"]+)">\s*<dt className="text-slate-500">Telecaller<\/dt>/);
   assert.ok(dl && has(dl[1], "grid-cols-1", "sm:grid-cols-[130px_minmax(0,1fr)]"), "one column on a phone, two from 640 px");
   const row = page.slice(page.indexOf('<dt className="text-slate-500">Telecaller</dt>'), page.indexOf('<dt className="text-slate-500">Branch</dt>'));
-  const reason = row.match(/<label className="([^"]+)">Reason for next transfer/);
-  assert.ok(reason && has(reason[1], "w-full", "sm:w-auto"));
-  const who = row.match(/<Select\s+className="([^"]+)"\s+value=\{lead\.assigned_telecaller_id \|\| ""\}/);
+  assert.match(row, /<form className="[^"]*\bw-full\b[^"]*"[\s\S]*<ReasonFields/, "a change of person asks for the reason in a full-width box");
+  const who = row.match(/<Select\s+className="([^"]+)"\s+value=\{nextCaller \|\| lead\.assigned_telecaller_id \|\| ""\}/);
   // Full row on a phone; from 640 px as wide as the longest name, never wider than the row.
   assert.ok(who && has(who[1], "w-full", "sm:w-auto", "sm:min-w-56", "sm:max-w-full"));
   // A drop-down cannot wrap its text, so on a phone the chosen person is also written out below it.

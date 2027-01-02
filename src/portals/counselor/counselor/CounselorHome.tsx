@@ -4,11 +4,13 @@ import { Link } from "react-router-dom";
 import { BookOpen, GraduationCap, LogIn, LogOut, Phone, Target, Timer, TrendingUp, Users } from "lucide-react";
 import { format } from "date-fns";
 import { useAuth } from "@counselor/context/AuthContext";
-import { addAttendance, updateAttendance, useLocalStore } from "@counselor/lib/store";
+import { addAttendance, refreshStore, updateAttendance, useLocalStore } from "@counselor/lib/store";
 import { Badge } from "@counselor/components/ui/Badge";
 import { Button } from "@counselor/components/ui/Button";
 import { Card } from "@counselor/components/ui/Card";
 import { HR_ENABLED } from "@shared/lib/features";
+import { TransferInbox } from "@shared/components/Transfers";
+import { api } from "@counselor/lib/api";
 import { showAlert } from "@shared/dialogs";
 
 export default function CounselorHome() {
@@ -94,6 +96,7 @@ export default function CounselorHome() {
 
   return (
     <div>
+      <TransferInbox api={api} moved={refreshStore} />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-bold">Good to see you, {user?.firstName || "Counselor"}</h1>
