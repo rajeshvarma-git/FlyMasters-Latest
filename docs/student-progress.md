@@ -1,5 +1,16 @@
 # FlyMasters student journey
 
+**2 January 2027 · All 12 stages reviewed. Release on hold.** [Development f2ff461](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/f2ff46167b3c6339014d3515e6bc673e4a7279d7) was 301 commits behind [main 8398fd2](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/8398fd2a9a7998faa705be4145791c40aa682360). All eight named implementation ticks stand. The privacy failures below take priority over routing.
+
+- [x] Local suites · Development passed 1,138/1,138 and main passed 266/266 targeted tests. Zero skips. The separate comparisons below used synthetic accounts in Hyderabad and Vizag on disposable PostgreSQL 16.12.
+- [ ] **11 · Report privacy** · Each student reported counselor behaviour and a money concern. [Development](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/f2ff46167b3c6339014d3515e6bc673e4a7279d7/server/routes/comms.mjs#L934-L970) stored all four without a branch. The other branch’s Admin could read the reason in the [alert feed](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/f2ff46167b3c6339014d3515e6bc673e4a7279d7/server/routes/config.mjs#L1206-L1221) in 4/4 cases. [Main](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/8398fd2a9a7998faa705be4145791c40aa682360/tests/step1QuickFixes.db.test.mjs#L59-L91) recorded the correct branch in 4/4 and sent no alerts across branches.
+- [ ] **04 · Internal notes** · Both [student responses](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/f2ff46167b3c6339014d3515e6bc673e4a7279d7/server/student/dataPolicy.ts#L460-L462) returned staff text in `notes` and `last_note`. [Main](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/8398fd2a9a7998faa705be4145791c40aa682360/server/student/dataPolicy.ts#L460-L472) withheld it in both cases.
+- [ ] **08 · Routing** · Super Admin creation still saved Head Office and a null branch ID. The assigned telecaller or counselor received 403 in all four cases. Branch Admin controls passed 4/4 and main passed 8/8.
+- [ ] **07 and 10 · Validation differences** · Development converted four leads with blank email and four with WhatsApp placeholders. [Main](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/8398fd2a9a7998faa705be4145791c40aa682360/src/shared/conversion.mjs#L12-L14) refused all eight without conversion events. Development accepted a 17-character document rejection reason in all four Admin and counselor cases. [Main requires 20](https://github.com/rajeshvarma-git/FlyMasters-Latest/blob/8398fd2a9a7998faa705be4145791c40aa682360/src/shared/reasonRule.mjs) and refused all four. Both rejected blank reasons and accepted 32 characters. Client confirmation of these rules is pending.
+- [ ] **Next · 11** · Repeat the four reports. Pass when all four retain the correct branch, behaviour alerts reach only local Admins, the local Branch Head and Super Admins, and money alerts reach only Super Admins. Neither the reported counselor nor the other branch may receive any alert. Alert bodies must omit report text.
+- [ ] Live QA · No browser or production testing in this review. Live OTP and restore evidence remain outstanding.
+- [ ] Client approval · T01–T14 remain pending.
+
 **1 January 2027 · All 12 stages reviewed. Release on hold.** [Development b0038f5](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/b0038f5780e1ab2656f89423a5669ecb27e6fd7f) remains 289 commits behind [main 6b1e372](https://github.com/rajeshvarma-git/FlyMasters-Latest/commit/6b1e372aff67023e07fc9ca0808d8e74866b52ed). All eight named green ticks stand. Additional comparisons confirmed three document failures on development in Hyderabad and Vizag. Main passed the same checks.
 
 - [x] Local suites · Development passed 1,138/1,138. Main passed 10 signup, verification, switch and erasure tests plus seven document tests. Zero skips. The comparisons below used separate synthetic fixtures on disposable PostgreSQL 16.12.
@@ -181,14 +192,15 @@ flowchart TD
   A2["03 · Guided chat"]:::plan --> B2["✓ Separate degrees and latest summary"]:::done
   B2 --> Check03["English test validation failed"]:::partial --> A3
   A3["04 · Profile and CRM"]:::plan --> B3["✓ Atomic save and stale edit protection"]:::done
-  B3 --> Check04["Budget and note display failed · marks require a country"]:::partial --> A4
+  B3 --> Check04["Budget and note display failed · marks require a country"]:::partial
+  Check04 --> Privacy04["Student records expose internal staff notes"]:::partial --> A4
   A4["05 · Course matches"]:::plan --> B4["✓ Destination, degree and subject"]:::done
   B4 --> Check05["Advisor treats Not sure as a country"]:::partial --> A5
   A5["06 · My preferences"]:::plan --> B5["✓ Save once, rank and share"]:::done
   B5 --> Caller["08a · Manager assigns a telecaller or a counselor as caller"]:::partial
   Caller --> Check08["Super Admin lead saved to the wrong branch"]:::partial --> A6
   A6["07 · Conversion"]:::plan --> B6["✓ Conversion and rollback"]:::done
-  B6 --> A7
+  B6 --> Email07["Blank and placeholder emails accepted"]:::partial --> A7
   B5 -. Super Admin exception .-> Exception["Direct conversion or preselection · acceptance pending"]:::partial
   Exception --> A7
   A7["08b · Assign one counselor"]:::plan --> B7["Assignment passed · former caller access failed"]:::partial
@@ -198,9 +210,11 @@ flowchart TD
   B8 --> A9
   A9["10 · Documents"]:::plan --> B9["✓ Scoped review, replacement history and former-owner denial"]:::done
   B9 --> Check10["Group request missing · older file hidden from Branch Head"]:::partial
-  Check10 --> Labels10["Country labels missing on counselor files"]:::partial --> A10
+  Check10 --> Labels10["Country labels missing on counselor files"]:::partial
+  Labels10 --> Reason10["Short rejection reasons accepted"]:::partial --> A10
   A10["11 · Tracking"]:::plan --> B10["Chat privacy, reminders and quiet hours failed"]:::partial
-  B10 --> Notices11["Incomplete review messages · unnecessary document requests"]:::partial --> A11
+  B10 --> Notices11["Incomplete review messages · unnecessary document requests"]:::partial
+  Notices11 --> Privacy11["Report text reached the other branch Admin"]:::partial --> A11
   A11["12 · Release"]:::plan --> B11["Hold · recovery, QA and approval pending"]:::partial
   classDef plan fill:#1460cb,color:#fff,stroke:#104ea1
   classDef done fill:#dcfce7,color:#14532d,stroke:#16a34a
