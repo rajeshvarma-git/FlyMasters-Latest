@@ -1,3 +1,5 @@
+import { demoGate } from "./lib/demoAccess.mjs";
+import demoRoutes from "./routes/demo.mjs";
 import { refreshSwitches } from "./lib/switches.mjs";
 import { appLog } from "./lib/log.mjs";
 import { integrityCheck } from "./lib/integrity.mjs";
@@ -118,6 +120,8 @@ app.get("/api/version", async (_req, res) => {
 // The student handler claims only its own /__ paths, so it can run first.
 app.use(releaseGate);
 app.use(identityInput);
+app.use(demoGate);
+app.use(demoRoutes);
 app.use(studentRoutes);
 app.use(partnerRoutes);
 app.use(financeRoutes);

@@ -1,3 +1,4 @@
+import { DemoAccess } from "@admin/components/DemoAccess";
 import { readApprovals, type ApprovalQueue } from "./readApprovals";
 import DeletionRequests, { type RequestRow } from "@admin/admin/DeletionRequests";
 import { refreshStore, useAdminStore } from "@admin/lib/store";
@@ -29,7 +30,7 @@ type Req = { requested_by?:string; source_name?:string; destination_name?:string
 
 const WORDS: Record<string, string> = {
   "auth.signin": "Signed in", "auth.signin_failed": "Failed sign-in", "auth.signin_blocked": "Sign-in refused", "auth.code_sent": "WhatsApp code sent", "auth.code_failed": "Wrong WhatsApp code",
-  "switch.change": "Switch changed", "lead.transfer": "Lead moved to another owner", "staff.transfer_work": "Work transferred", "lead.telecaller": "Telecaller changed",
+  "switch.change": "Switch changed", "demo.open": "Demo link made", "demo.close": "Demo closed", "demo.enter": "Demo opened by a visitor", "lead.transfer": "Lead moved to another owner", "staff.transfer_work": "Work transferred", "lead.telecaller": "Telecaller changed",
   "user.branches": "Branch membership changed",
   "lead.branch": "Lead moved to a branch", undo: "Undone", "transfer.request": "Transfer requested by an Admin", "transfer.decision": "Transfer request decided",
 };
@@ -132,6 +133,7 @@ export default function SuperControls() {
 
       {tab === "switches" && (
         <div className="space-y-3">
+          <DemoAccess />
           {switches.map((s) => (
             <Card key={s.key} className="p-5">
               <div className="flex items-start justify-between gap-4">

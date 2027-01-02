@@ -74,6 +74,9 @@ export async function checkDelivery(to,db){
       throw new Error("Staging delivery restricted to the test recipient");
   }
   if(!to) return;
+  // The demo never writes to anybody, and made-up contacts are never written to.
+  const {inDemo,isDemoContact}=await import("./demoAccess.mjs");
+  if(inDemo() || isDemoContact(to)) throw Error("Demo contact. Delivery suppressed.");
   if(!db) db=(await import("./db.mjs")).pool;
   const result=await db.query(`SELECT 1 FROM student_erasure e JOIN auth_users u ON e.user_id=u.id
     LEFT JOIN app_records p ON p.table_name IN ('profiles','student_leads') AND p.data->>'user_id'=u.id
