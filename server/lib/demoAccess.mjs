@@ -46,7 +46,7 @@ export const isDemoContact = (to) => String(to || "").replace(/^\+/, "").startsW
 const MAY_SAVE = [
   /^\/__(local_db|storage|session)$/,
   /^\/api\/auth\/(refresh|signout)$/,
-  /^\/api\/case\/me\/(applications|call-time|messages|notifications|preferences|profile|shortlists)(\/|$)/,
+  /^\/api\/case\/me\/(applications|call-time|messages|notifications|preferences|profile|shortlists|something-else)(\/|$)/,
   /^\/api\/case\/lead\/[^/]+\/(academics|messages)(\/|$)/,
   /^\/api\/telecaller\/(conversations|leads|messages|next-call|notifications|me)(\/|$)/,
   /^\/api\/counselor\/(applications|attendance|conversations|documents|leads|leave|messages|notifications|shortlists|students)(\/|$)/,
