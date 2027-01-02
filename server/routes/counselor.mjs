@@ -587,7 +587,9 @@ async function publishShortlist(row, options = {}) {
   if (options.notify && studentId) {
     const now = new Date().toISOString();
     const title = "New university shortlist";
-    const message = `Your counselor added ${payload.university_name}${payload.course_name ? ` — ${payload.course_name}` : ""} to your shortlist.`;
+    // "Send all" tells the student once, with the last course.
+    const many = Number(options.sent) > 1 ? Number(options.sent) : 0;
+    const message = many ? `Your counselor added ${many} courses to your shortlist.` : `Your counselor added ${payload.university_name}${payload.course_name ? ` — ${payload.course_name}` : ""} to your shortlist.`;
     await jsonUpsert("notifications", {
       id: crypto.randomUUID(),
       user_id: studentId,
@@ -1088,7 +1090,7 @@ router.post("/api/counselor/shortlists", counselorAuth, async (req, res) => {
       student_email: portalEmail,
       university_id: req.body.university_id || null,
       priority_level: req.body.priority_level || "medium",
-    }, { notify: true });
+    }, { notify: req.body.quiet !== true, sent: Math.min(Number(req.body.sent) || 0, 40) });
     res.json({ ok: true, shortlist: asShortlist(payload, req.user.id) });
   } catch (error) {
     failRequest(res, 500, "save", error);

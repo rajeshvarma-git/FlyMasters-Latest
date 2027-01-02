@@ -7,9 +7,9 @@ import {apiUrl} from '@student/lib/apiBase';
 import {sendWhatsAppOtp,verifyWhatsAppOtp} from '@student/lib/whatsappApi';
 import {futureIntake,intakeError} from '@shared/intakeMonth.mjs';
 import {LoadFailure} from '@shared/ScreenState';
+import {ENGLISH_TESTS,TestForm,lineOf,problemIn,type TestScore as Test} from './TestForm';
 import {Choices,Loading,Pair,Screen,Sheet} from './ui';
 
-type Test={type:string;score:string;date:string};
 export type Profile={
   version:string|null; first_name:string; last_name:string; phone:string; country:string; passport_number:string; date_of_birth:string;
   tenth_grade_score:string; twelfth_grade_score:string; bachelors_degree:string; bachelors_score:string; bachelors_institution:string;
@@ -21,7 +21,7 @@ export type Profile={
 };
 type Key=Exclude<keyof Profile,'version'|'interested_countries'|'test_scores'|'english'|'score'>;
 
-const englishTests=['IELTS','TOEFL','PTE','Duolingo'];
+const englishTests=ENGLISH_TESTS;
 const allTests=[...englishTests,'GRE','GMAT','SAT'];
 const levels=['Masters','Bachelors','PhD','Diploma','Certificate','Other','Not sure'];
 const homes=['India','Nepal','Bangladesh','Sri Lanka','Pakistan','UAE','Qatar','Saudi Arabia','USA','UK','Canada','Australia'];
@@ -105,7 +105,7 @@ export function useProfile(){
 }
 
 type Editor={label:string;help?:string;value:string;kind:'text'|'date'|'choice'|'countries'|'tests'|'intake'|'long';field?:Key;options?:string[];tests?:string[];placeholder?:string};
-const testText=(list:Test[])=>list.map(test=>test.type+' '+test.score).join(', ');
+const testText=(list:Test[])=>list.map(lineOf).join(', ');
 
 export function planRows(p:Profile):Editor[]{
   const mark=markField(p.highest_qualification);
@@ -150,7 +150,7 @@ function EditSheet({row,profile,saving,onClose,onSave}:{row:Editor;profile:Profi
   const [countries,setCountries]=useState(profile.interested_countries);
   const [other,setOther]=useState('');
   const mine=profile.test_scores.filter(test=>row.tests?.includes(test.type));
-  const [tests,setTests]=useState<Record<string,string>>(Object.fromEntries(mine.map(test=>[test.type,test.score])));
+  const [tests,setTests]=useState<Test[]>(mine);
   const [error,setError]=useState('');
   const [month,year]=value.split(' ');
   const years=Array.from({length:4},(_,i)=>String(new Date().getFullYear()+i));
@@ -165,7 +165,10 @@ function EditSheet({row,profile,saving,onClose,onSave}:{row:Editor;profile:Profi
       change={interested_countries:list};
     }else if(row.kind==='tests'){
       const kept=profile.test_scores.filter(test=>!row.tests!.includes(test.type));
-      change={test_scores:[...kept,...row.tests!.filter(type=>tests[type]?.trim()).map(type=>({type,score:tests[type].trim(),date:mine.find(test=>test.type===type)?.date||''}))]};
+      // A score saved earlier as free text stays until the student changes it.
+      const wrong=tests.filter(test=>!mine.includes(test)).map(test=>[test,problemIn(test)] as const).find(([,text])=>text);
+      if(wrong)return setError(wrong[0].type+'. '+wrong[1]);
+      change={test_scores:[...kept,...tests]};
     }else{
       if(row.kind==='intake'&&value&&!futureIntake(value))return setError(intakeError);
       if(row.field==='target_degree'&&!value)return setError('Choose one answer.');
@@ -196,8 +199,7 @@ function EditSheet({row,profile,saving,onClose,onSave}:{row:Editor;profile:Profi
         </div>
         <button type="button" className="st-choice" style={{alignSelf:'flex-start'}} aria-pressed={value==='Not decided'} onClick={()=>setValue('Not decided')}>Not decided</button>
       </>}
-      {row.kind==='tests'&&<div className="st-two">{row.tests!.map(type=><div className="st-field" key={type}><label htmlFor={'test-'+type}>{type}</label>
-        <input id={'test-'+type} inputMode="decimal" maxLength={20} placeholder="Score" value={tests[type]||''} onChange={event=>setTests({...tests,[type]:event.target.value})}/></div>)}</div>}
+      {row.kind==='tests'&&<TestForm types={row.tests!} tests={tests} onChange={setTests}/>}
       {error&&<p role="alert" className="st-note" data-tone="danger">{error}</p>}
       <button className="st-btn" disabled={saving}>{saving?'Saving…':'Save'}</button>
     </form>

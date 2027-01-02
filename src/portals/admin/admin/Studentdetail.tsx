@@ -8,6 +8,7 @@ import { studentChat } from "@admin/lib/actorActivity";
 import { LeadTimeline } from "@shared/LeadTimeline";
 import { useAuth as useAcademicRole } from "@admin/context/AuthContext";
 import { AcademicDetails } from "@shared/AcademicDetails";
+import { MatchList } from "@shared/MatchList";
 import { RankedChoices } from "@shared/RankedChoices";
 import { StudySummary } from "@shared/StudySummary";
 
@@ -436,6 +437,7 @@ export default function StudentDetail() {
             <div className="col-span-2">{["admin","super_admin"].includes(academicRole || "")
               ? <AcademicDetails onSaved={refreshStore} key={student.id} leadId={student.id} request={api} />
               : <StudySummary lead={student} />}
+            <MatchList leadId={student.id} api={api} />
             <RankedChoices leadId={student.id} request={api} /></div>
                 <dt className="text-slate-500">Referred by</dt>
                 <dd className="font-medium">

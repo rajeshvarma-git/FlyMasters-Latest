@@ -37,6 +37,12 @@ export default function Universities() {
   const canEditInfo = INFO_EDITOR_ROLES.includes(String(user?.role));
   const [infoUniversity, setInfoUniversity] = useState<{ id: string; name: string } | null>(null);
   const [infoStatuses, setInfoStatuses] = useState<Record<string, UniversityInfoStatus>>({});
+  const [partners, setPartners] = useState<string[]>([]);
+  useEffect(() => { if (canEditInfo) void api<{ ids: string[] }>("/config/partner-universities").then((data) => setPartners(data.ids)).catch(() => undefined); }, [canEditInfo]);
+  const setPartner = async (id: string, on: boolean) => {
+    try { await api("/config/partner-universities", { method: "POST", body: { university_id: id, on } }); setPartners((list) => (on ? [...list, id] : list.filter((item) => item !== id))); }
+    catch (problem) { setError(problem instanceof Error ? problem.message : "The partner mark was not saved."); }
+  };
   const [error, setError] = useState("");
   const [query, setQuery] = useState("");
   const [page, setPage] = useState(0);
@@ -289,6 +295,7 @@ export default function Universities() {
                         <span className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${INFO_BADGE[status].className}`} data-testid="university-info-status">
                           {INFO_BADGE[status].text}
                         </span>
+                        <label className="flex min-h-10 items-center gap-2 text-[15px]"><input type="checkbox" className="h-5 w-5" disabled={user?.role !== "super_admin"} checked={partners.includes(id)} onChange={(event) => void setPartner(id, event.target.checked)} />Partner (only staff see this)</label>
                       </div>
                     )}
                     <p className="mt-2 text-sm text-slate-500">

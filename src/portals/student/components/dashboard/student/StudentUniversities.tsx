@@ -11,10 +11,12 @@ import {FEE_NOTE} from '../../../../../shared/feeNote.mjs';
 import {courseFacts,firstSubject,levelFor,levelName,mastersFirst,meetsEnglish,popularFirst} from '../../../redesign/courses.mjs';
 import {loadProfile,type Profile} from '../../../redesign/profile';
 import {useCounselor,useSummary} from '../../../redesign/summary';
+import {MatchGroups,Reasons,schoolOf,useMatches,verdict} from '../../../redesign/Matches';
+import type {Match} from '@shared/MatchList';
 import {Chip,Choices,Empty,Loading,Pair,Sheet,plural} from '../../../redesign/ui';
 import {UniversityInfoView} from './UniversityInfoView';
 
-type Pick={school:PublicUniversity;course:PublicCourse|null};
+type Pick={school:PublicUniversity;course:PublicCourse|null;match?:Match};
 type Saved={university_id:string;course_name?:string|null};
 type Filters={q:string;country:string;level:string;max_fee:string};
 const placeOf=(school:PublicUniversity)=>[school.city,school.country].filter(Boolean).join(', ');
@@ -74,19 +76,13 @@ export function StudentUniversities(){
     if(data)setSaved(data as Saved[]);
   }
 
-  // The first visit starts from the study plan.
+  // The first visit shows the courses that fit the study plan. Searching everything is one tap away.
   const started=['q','country','level','fee','all'].some(key=>params.has(key));
-  const [levels,setLevels]=useState<string[]|null>(null);
-  useEffect(()=>{
-    if(started||!ready)return;
-    let live=true;
-    searchUniversities({q:'',country:'',level:'',field:'',max_fee:''},0).then(page=>{if(live)setLevels(page.options?.levels||[]);}).catch(()=>{if(live)setLevels([]);});
-    return ()=>{live=false;};
-  },[started,ready]);
-  useEffect(()=>{
-    if(started||!ready||!levels)return;
+  const matches=useMatches(!started&&!!user);
+  const searchAll=async()=>{
+    const levels=options.levels.length?options.levels:await searchUniversities({q:'',country:'',level:'',field:'',max_fee:''},0).then(page=>page.options?.levels||[]).catch(()=>[]);
     change({q:firstSubject(profile?.course_preferences),country:normalizeCountry(profile?.interested_countries[0]),level:levelFor(profile?.target_degree,levels)});
-  },[started,ready,levels]);
+  };
 
   useEffect(()=>setText(filters.q),[filters.q]);
   useEffect(()=>{
@@ -98,7 +94,7 @@ export function StudentUniversities(){
   const query=JSON.stringify(filters);
   const shown=useRef('');
   useEffect(()=>{
-    if(!started)return;
+    if(!started){setLoading(false);return;}
     const controller=new AbortController();
     setLoading(true);setFailed('');
     searchUniversities({...filters,field:''},offset,controller.signal).then(page=>{
@@ -113,7 +109,8 @@ export function StudentUniversities(){
     return ()=>controller.abort();
   },[query,offset,again,started]);
 
-  const picks:Pick[]=rows.map(school=>({school,course:school.programs[0]||null}));
+  const matched:Pick[]=matches.data?(['top','medium','low','later'] as const).flatMap(group=>matches.data![group]).map(match=>({school:schoolOf(match),course:match.facts as PublicCourse,match})):[];
+  const picks:Pick[]=!started?matched:rows.map(school=>({school,course:school.programs[0]||null}));
   const current=picked&&keyOf(picked)===opened?picked:picks.find(pick=>keyOf(pick)===opened)||null;
   const pane=current||picks[0]||null;
   const savedFor=(pick:Pick)=>saved.find(row=>pick.school.ids.includes(String(row.university_id)));
@@ -147,20 +144,27 @@ export function StudentUniversities(){
   const known=popularFirst(options.countries.map(country=>country.name));
   const steps=(currency&&feeSteps[currency])||[20000,30000,40000];
 
-  const details=(pick:Pick)=><CourseDetails key={keyOf(pick)} pick={pick} profile={profile} saved={isSaved(pick)} busy={!!saving} who={who} onSave={()=>void toggle(pick)}
+  const details=(pick:Pick)=><CourseDetails key={keyOf(pick)} pick={pick} profile={profile} match={pick.match} saved={isSaved(pick)} busy={!!saving} who={who} onSave={()=>void toggle(pick)}
     onOpen={course=>open({school:pick.school,course})}/>;
   if(!ready&&!rows.length)return <Loading label="Loading courses"/>;
 
   return <>
     <section className={'st-screen'+(opened&&current?' st-only-wide-flex':'')}>
       <header className="st-head"><h1>Courses</h1></header>
+      <div className="st-choices" role="group" aria-label="Courses to show"><button type="button" className="st-choice" aria-pressed={!started} onClick={()=>{setOffset(0);setParams(new URLSearchParams(),{replace:true});}}>For you</button>
+        <button type="button" className="st-choice" aria-pressed={started} onClick={()=>{if(!started)void searchAll();}}>Search all</button><Link className="st-link st-only-phone" style={{marginLeft:'auto',alignSelf:'center'}} to="/student/shortlists">My list{listCount?' ('+listCount+')':''}</Link></div>
+      {!started?<div className="st-cols st-cols-pane">
+        <div className="st-stack"><MatchGroups state={matches} isSaved={match=>isSaved({school:schoolOf(match),course:match.facts as PublicCourse})} busy={!!saving} current={pane?keyOf(pane):''} who={who}
+          onOpen={match=>open(matched.find(pick=>pick.match===match)!)} onSave={match=>void toggle(matched.find(pick=>pick.match===match)!)}/><p className="fm-help">{FEE_NOTE}</p></div>
+        {pane&&<div className="st-card st-only-wide st-pane">{details(pane)}</div>}
+      </div>:<>
       <div className="st-search"><Search size={18} aria-hidden/><input type="search" enterKeyHint="search" aria-label="Search courses or universities" placeholder="Course or university" maxLength={120} value={text} onChange={event=>setText(event.target.value)}/></div>
       <div className="st-choices">
         <button type="button" className="st-choice" data-on={!!filters.country||undefined} onClick={openFilters}>{filters.country||'Any country'}</button>
         <button type="button" className="st-choice" data-on={!!filters.level||undefined} onClick={openFilters}>{filters.level?levelName(filters.level):'Any level'}</button>
         <button type="button" className="st-choice" data-on={!!filters.max_fee||undefined} onClick={openFilters}>{filters.max_fee?'Under '+[currency,Number(filters.max_fee).toLocaleString('en')].filter(Boolean).join(' '):'More filters'}</button>
       </div>
-      {failed?<LoadFailure message={failed} retry={()=>setAgain(n=>n+1)}/>:<div className="st-between st-results"><p className="fm-help" role="status">{loading&&!offset?'Looking for courses…':!rows.length?'':similar?'No exact match. These names are close.':plural(total,'university','universities')+', best match first'}</p><Link className="st-link st-only-phone" to="/student/shortlists">My list{listCount?' ('+listCount+')':''}</Link></div>}
+      {failed?<LoadFailure message={failed} retry={()=>setAgain(n=>n+1)}/>:<div className="st-between st-results"><p className="fm-help" role="status">{loading&&!offset?'Looking for courses…':!rows.length?'':similar?'No exact match. These names are close.':plural(total,'university','universities')+', best match first'}</p></div>}
       {loading&&!rows.length&&<div className="st-stack">{[1,2,3].map(n=><div key={n} className="st-skeleton" style={{height:132}}/>)}</div>}
       {!!rows.length&&<div className="st-cols st-cols-pane" aria-busy={loading}>
         <div className="st-stack">
@@ -173,6 +177,7 @@ export function StudentUniversities(){
       {!loading&&!failed&&!rows.length&&<Empty title={'No '+(filters.q?'“'+filters.q+'” ':'')+'courses'+(filters.country?' in '+filters.country:'')}
         action={<div className="st-stack">{(filters.country||filters.level||filters.max_fee)&&<button type="button" className="st-btn" onClick={()=>change({country:'',level:'',max_fee:''})}>Search every country</button>}
           <Link className="st-btn st-soft" to="/student/messages" state={{draft:'Please help me find a course'+(filters.q?' in '+filters.q:'')+(filters.country?', '+filters.country:'')+'.'}}>Ask {who} to find one</Link></div>}>Try a wider subject, or look in every country.</Empty>}
+      </>}
     </section>
     {opened&&current&&<section className="st-screen st-only-phone-flex"><button type="button" className="st-link st-back" onClick={close}><ChevronLeft size={18} aria-hidden/>Courses</button>{details(current)}</section>}
 
@@ -205,11 +210,11 @@ function CourseCard({pick:{school,course},saved,busy,current,onOpen,onSave}:{pic
   </article>;
 }
 
-export function CourseDetails({pick:{school,course},profile,saved,busy,who,onSave,onOpen}:{pick:Pick;profile:Profile|null;saved:boolean;busy:boolean;who:string;onSave:()=>void;onOpen:(course:PublicCourse)=>void}){
+export function CourseDetails({pick:{school,course},match,profile,saved,busy,who,onSave,onOpen}:{pick:Pick;match?:Match;profile:Profile|null;saved:boolean;busy:boolean;who:string;onSave:()=>void;onOpen:(course:PublicCourse)=>void}){
   const [others,setOthers]=useState<PublicCourse[]|null>(null);
   const [more,setMore]=useState(false);
   const [message,setMessage]=useState('');
-  const english=course?meetsEnglish(course.ielts,profile?.test_scores,profile?.english):null;
+  const english=course&&!match?meetsEnglish(course.ielts,profile?.test_scores,profile?.english):null;
   async function load(){
     setMessage('Loading…');
     try{
@@ -221,6 +226,7 @@ export function CourseDetails({pick:{school,course},profile,saved,busy,who,onSav
     <div className="st-tight"><h2 className="fm-title">{course?.name||school.name}</h2>{course&&<p>{school.name}</p>}<p className="fm-help">{placeOf(school)}</p></div>
     {course&&<div className="st-list">{[...courseFacts(course),...(course.level?[{label:'Level',value:levelName(course.level)}]:[])].map(fact=><Pair key={fact.label} label={fact.label} value={fact.value}/>)}
       {!!school.rank&&<Pair label="World rank" value={school.rank+(school.rank_year?' in '+school.rank_year:'')}/>}</div>}
+    {match&&<div className="st-tight"><h3>{verdict(match)}</h3><Reasons match={match} all/><p className="fm-help">The university decides.</p></div>}
     {english&&<p className="st-row" style={{gap:8,color:english.meets?'var(--success)':'var(--warning)',fontWeight:700}}>{english.meets&&<Check size={18} aria-hidden/>}{english.text}</p>}
     <p className="fm-help">{FEE_NOTE}</p>
     {saved&&<div><Chip tone="success">In my list</Chip></div>}
