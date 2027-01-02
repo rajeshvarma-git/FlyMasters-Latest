@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowLeft, ArrowRight, CheckCircle2, MessageCircle, Phone } from "lucide-react";
+import { MatchList } from "@shared/MatchList";
 import { NextDegree, useNextDegree, convertWithDegree } from "@shared/AcademicDetails";
 import { LeadTimeline } from "@shared/LeadTimeline";
 import { CALL_GROUPS, callOrder, isClosed, leadGroup } from "@shared/callRules.mjs";
@@ -214,6 +215,7 @@ function LeadPage({ lead, calling }: { lead: Lead; calling: boolean }) {
             {known.choices.length ? <><ol className="mt-2 grid list-inside list-decimal gap-1">{known.choices.map((row) => <li key={row.rank}>{row.name}</li>)}</ol><p className="mt-2 text-[13px] text-slate-600">Best first. Saving is not a yes to apply.</p></>
               : <p className="mt-2 text-slate-600">{profile ? "Nothing saved yet." : "Loading…"}</p>}
           </Card>
+          {!closed && <MatchList leadId={lead.id} api={api} />}
           {!closed && <RecordTransfers leadId={lead.id} api={api} canAsk changed={refreshStore} />}
           <Card className="px-4 py-4 sm:px-6"><dl className="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-x-3 gap-y-2 text-[15px]"><Row label="Came from">{sourceName(lead.lead_source)}</Row><Row label="Since">{lead.created_at ? formatIndianDate(lead.created_at) : "Not known"}</Row></dl></Card>
         </div>

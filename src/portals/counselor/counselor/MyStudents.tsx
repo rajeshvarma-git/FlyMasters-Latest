@@ -2,6 +2,7 @@ import { RecordTransfers } from "@shared/components/Transfers";
 import {dueLabel,indiaDate} from "../../../shared/documentDue.mjs";
 import {documentStatusLabel} from "../../../shared/documentStatus.mjs";
 import { LeadTimeline } from "@shared/LeadTimeline";
+import { MatchList } from "@shared/MatchList";
 import { AcademicDetails } from "@shared/AcademicDetails";
 import { RankedChoices } from "@shared/RankedChoices";
 import { api } from "@counselor/lib/api";
@@ -325,6 +326,7 @@ export default function MyStudents() {
 
 
             <AcademicDetails onSaved={refreshStore} key={selected.id} leadId={selected.id} request={api} />
+            <MatchList leadId={selected.id} api={api} sent={refreshStore} person={{ id: String(selected.user_id || selected.id), email: selected.email || "", has: store.shortlists.filter((item) => ownsList(selected, item)) }} />
             <LeadTimeline key={selected.id} leadId={selected.id}/>
             <RecordTransfers key={`moves:${selected.id}`} leadId={selected.id} api={api} canAsk changed={refreshStore} />
             <RankedChoices leadId={selected.id} request={api} />

@@ -1,5 +1,6 @@
 import React,{useState} from 'react';
 import {ChevronRight} from 'lucide-react';
+import {ENGLISH_TESTS,TestForm,lineOf,problemIn,type TestScore} from './TestForm';
 
 type Kind='choice'|'many'|'text';
 type Question={title:string;help?:string;choices?:string[];kind:Kind;placeholder?:string};
@@ -14,7 +15,7 @@ const questions: Record<string,Question> = {
   qualification:{title:'What have you finished?',kind:'choice',choices:['12th','Diploma','Bachelors','Masters','Currently studying']},
   score:{title:'What were your marks?',help:'Your latest percentage or CGPA.',kind:'text',placeholder:'For example 7.8 CGPA or 78%',choices:['Results pending']},
   completion_year:{title:'Which year did you finish?',kind:'text',placeholder:'For example 2025',choices:['Not sure']},
-  english_test:{title:'Have you taken an English test?',help:'Write the test and your score.',kind:'text',placeholder:'For example IELTS 7',choices:['Not taken','Not sure']},
+  english_test:{title:'Have you taken an English test?',help:'Choose the test and copy your result.',kind:'text',placeholder:'For example IELTS 7',choices:['Not taken','Not sure']},
 };
 const labels:Record<string,string>={home_city:'Home city',country:'Destination',target_degree:'Intended degree',budget:'Budget',field:'Field',intake:'Intake',qualification:'Qualification',score:'Score',completion_year:'Completion year',english_test:'English test'};
 const shown:Record<string,string>={country:'Country',target_degree:'Next study',budget:'Budget a year',field:'Subject',intake:'Start',qualification:'Highest study',score:'Marks',completion_year:'Year finished'};
@@ -52,6 +53,7 @@ export function Intake({field,send,busy,done,messages=[],requested,onCall}:Props
   // The server asks again when it cannot use an answer. Its reason is the last thing the advisor said.
   const last=messages[messages.length-1],before=messages[messages.length-2];
   const problem=last?.sender_role==='ai'&&before?.sender_role==='student'&&!last.body.includes('·')&&/^(enter|choose|please|sorry|check|use|that)/i.test(last.body)?last.body:'';
+  if(field==='english_test')return <EnglishTest key={field} question={question} step={order.indexOf(field)+1} busy={busy} problem={problem} send={send}/>;
   return <Ask key={field} question={question} step={order.indexOf(field)+1} busy={busy} problem={problem} send={send}/>;
 }
 
@@ -74,5 +76,20 @@ function Ask({question,step,busy,problem,send}:{question:Question;step:number;bu
     {question.kind==='many'&&input}
     {problem&&<p role="alert" className="st-note" data-tone="danger">{problem}</p>}
     <div className="st-foot"><button className="st-btn" disabled={busy||!answer}>{busy?'Saving…':'Continue'}</button></div>
+  </form>;
+}
+
+/** The test part by part. The answer goes to the chat as one line: "IELTS 6.5 (L 7, R 6.5, W 6, S 6.5)". */
+function EnglishTest({question,step,busy,problem,send}:{question:Question;step:number;busy:boolean;problem:string;send:(answer:string)=>void}){
+  const [tests,setTests]=useState<TestScore[]>([]);
+  const [error,setError]=useState('');
+  return <form className="st-form" onSubmit={event=>{event.preventDefault();const wrong=tests.map(problemIn).find(Boolean);if(wrong)return setError(wrong);setError('');if(tests.length&&!busy)send(tests.map(lineOf).join(', '));}}>
+    <div className="st-stack"><p className="fm-help" style={{textAlign:'right'}}>{step} of {order.length}</p>
+      <div className="st-progress" role="progressbar" aria-label="Questions" aria-valuemin={1} aria-valuemax={order.length} aria-valuenow={step}><i style={{width:100*step/order.length+'%'}}/></div></div>
+    <div className="st-tight"><h1>{question.title}</h1>{question.help&&<p className="fm-help">{question.help}</p>}</div>
+    <div className="st-choices">{question.choices!.map(value=><button key={value} type="button" className="st-choice" disabled={busy} onClick={()=>send(value)}>{value}</button>)}</div>
+    <TestForm date={false} types={ENGLISH_TESTS} tests={tests} onChange={setTests}/>
+    {(error||problem)&&<p role="alert" className="st-note" data-tone="danger">{error||problem}</p>}
+    <div className="st-foot"><button className="st-btn" disabled={busy||!tests.length}>{busy?'Saving…':'Continue'}</button></div>
   </form>;
 }

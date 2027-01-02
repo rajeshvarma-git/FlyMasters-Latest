@@ -4,6 +4,7 @@ import {LeadPhone} from "@shared/LeadFields";
 import {leadError,indiaToday} from "@shared/leadFields.mjs";
 import { LeadTimeline } from "@shared/LeadTimeline";
 import { CallingHistory } from "../../../shared/CallingHistory";
+import { MatchList } from "@shared/MatchList";
 import { RankedChoices } from "@shared/RankedChoices";
 import { api } from "@counselor/lib/api";
 import { conversionDetails } from "@shared/conversion.mjs";
@@ -201,6 +202,7 @@ export default function MyLeads() {
             <StudySummary lead={selected} />
             <LeadTimeline key={selected.id} leadId={selected.id}/>
             <RecordTransfers key={`moves:${selected.id}`} leadId={selected.id} api={api} canAsk changed={refreshStore} />
+            <MatchList leadId={selected.id} api={api} />
             <RankedChoices leadId={selected.id} request={api} />
               <p className="mt-2 text-xs text-slate-500">
                 {missing.length ? `Capture ${missing.join(", ")} before converting.` : "After conversion, a counselor must be assigned manually."}

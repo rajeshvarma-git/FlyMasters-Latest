@@ -1,3 +1,4 @@
+import { partnerIds } from "../lib/catalog/matching.mjs";
 import {UserFacingError} from "../lib/UserFacingError.mjs";
 import {catalogReads} from "../lib/catalog/reads.mjs";
 import {documentStatusLabel} from "../../src/shared/documentStatus.mjs";
@@ -36,7 +37,7 @@ import { documentAppliesToStudent, studentForTargeting } from "../lib/documentTa
  *   /api/config/changes        developer-only change history
  */
 import { Router } from "express";
-import { pool, withTransaction } from "../lib/db.mjs";
+import { pool, withTransaction, jsonUpsert } from "../lib/db.mjs";
 import {
   ROLES,
   ADMIN_ROLES,
@@ -221,6 +222,21 @@ router.get("/api/config/reasons", staffAuth, async (req, res) => {
     );
     res.json({ reasons: rows });
   } catch (error) { fail(res, error); }
+});
+
+/** Partner universities: a mark for the staff only. It never reaches a student screen. */
+router.get("/api/config/partner-universities", session, requireRole(ADMIN_ROLES, "Admin"), async (_req, res) => {
+  try { res.json({ ids: [...await partnerIds(pool)] }); } catch (error) { failRequest(res, 500, "load", error); }
+});
+router.post("/api/config/partner-universities", superOnly, async (req, res) => {
+  try {
+    const id = String(req.body?.university_id || ""), on = req.body?.on === true;
+    const school = (await pool.query("SELECT data->>'name' AS name FROM catalog_records WHERE table_name='universities' AND id=$1", [id])).rows[0];
+    if (!school) return res.status(404).json({ error: "This university is not in our list any more." });
+    await jsonUpsert("partner_universities", { id: `partner:${id}`, on, name: school.name, by: String(req.user.id) });
+    await logChange(req, { entityType: "partner_university", entityId: id, entityLabel: school.name, action: on ? "partner on" : "partner off", after: { on } });
+    res.json({ ok: true, on });
+  } catch (error) { failRequest(res, 500, "save", error); }
 });
 
 router.post("/api/config/reasons", superOnly, async (req, res) => {

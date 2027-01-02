@@ -78,7 +78,8 @@ screen('Create account','Auth',{},['Create account','signup-password','WhatsApp 
 screen('Forgot password','Auth',{},['Forgot password?','Checking reset options'],{location:'/auth?mode=reset',never:['reset-email']});
 screen('Enter the code','CodeBoxes',{value:'407',onChange(){}},['one-time-code','<span aria-hidden="true">4</span>']);
 screen('Home','StudentDashboard',{},[', Anika','Do this next','Upload Transcripts','Your journey','2 choices, 1 new suggestion','1 to upload','1 waiting, 1 being prepared','Opens after your first offer','Passport approved']);
-screen('Courses','StudentUniversities',{},['Courses','My list (2)','MSc Robotics','Example College','CAD 28,400','2 more courses here','Save to my list','Ask Priya'],{never:['Safe','Stretch','Good fit']});
+screen('Search all courses','StudentUniversities',{},['Courses','My list (2)','MSc Robotics','Example College','CAD 28,400','2 more courses here','Save to my list','Ask Priya'],{location:'/student/universities?all=1',never:['Safe','Stretch','Good fit']});
+screen('Courses for you','StudentUniversities',{},['Courses','For you','Search all','My list (2)','Finding your courses'],{never:['MSc Robotics','guaranteed']});
 screen('My list','UniversityShortlists',{},['My list','Favourite first. Your counselor applies in this order.','Priya suggests','Add to my list','No, thanks','Ask Priya to apply','This gives Priya permission to apply for you.']);
 screen('Documents','StudentDocuments',{},['1 of 4 approved','Send again','Page 3 is blurred','Upload again','To upload','Bank statement','Also needed','Approved files are locked. Ask Priya','PDF or photo, up to 20 MB.']);
 screen('Applications','StudentApplications',{},['Applications','Example College','Offer received','See my offer','Waiting for a decision','Sent to the university','9 December']);

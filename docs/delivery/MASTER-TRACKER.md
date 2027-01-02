@@ -1,6 +1,6 @@
 # Master tracker
 
-**Start here.** Updated 29 Dec 2026. One page for status, plan, pull requests and decisions. Only the Lead (Claude) edits it.
+**Start here.** Updated 2 Jan 2027. One page for status, plan, pull requests and decisions. Only the Lead (Claude) edits it.
 
 | Need | The one place |
 |---|---|
@@ -15,7 +15,7 @@
 
 | Item | State |
 |---|---|
-| Live version | `33c1d30` (#123), 29 Dec |
+| Live version | See `/api/version`. #134 demo and #135 matching are the newest |
 | Launch | **On hold.** The client has [10 questions](client-guide.md#open-questions) to answer |
 | Backup | **None verified.** Railway shows no backups on the current plan (BUG-145) |
 | Database | 3.8 GB of 4.7 GB, 76% |
@@ -23,6 +23,19 @@
 | Monitoring | Sentry reports faults and emails them. Free plan after the trial |
 
 ## 2. Plan
+
+The client's requirements of 31 December are the plan now. Shiva keeps the workbook with every requirement and its state. The table below it is the older plan, kept for its open tests.
+
+| Requirements step | What | State |
+|---|---|---|
+| 1 to 3 | Small fixes, leads, alerts | Live (#128 to #131) |
+| 4 | Transfers, branch request | Live (#132). New roles, rights and settings are next |
+| 5 | Profiles, paused students, lists by country | To do, scores by part done in #135 |
+| 6 | Fill missing university facts | To do |
+| 7 | University matching | #135 |
+| 8 | Counselor search | On hold, Shiva |
+| 9, 10 | Scholarships, WhatsApp button | To do |
+
 
 | Step | What | State |
 |---|---|---|
@@ -121,6 +134,9 @@ A change to the architecture needs a row in section 5 first.
 
 | Date | Decision | By |
 |---|---|---|
+| 2 Jan | A demo without a password: one link made by Super Admin, off by default, its own branch, made-up people only | Shiva |
+| 2 Jan | Matching has one set of rules for student and staff. Not known is never shown as met. Partner decides only between equal courses and students do not see it | Shiva, from the requirements workbook |
+| 1 Jan | A transfer always needs a reason. Same branch: the other person accepts. Other branch: the receiving Branch Head or Super Admin | Shiva |
 | 30 Dec | New students sign up without a WhatsApp code while the app is tested. A Super Admin switch brings the code back, and it must be on before launch. A number that staff already have still needs the code | Shiva |
 | 26 Dec | A student can say yes or no to an offer in the app. It is an answer to the counselor, who replies to the university and records the outcome (BUG-57) | Lead's proposal, approved by Shiva with #108 |
 | 26 Dec | Phones have one quick menu button that slides anywhere. No bottom bar | Shiva |

@@ -1,3 +1,5 @@
+import { answersOf, matchesFor } from "../lib/catalog/matching.mjs";
+import { scoreProblem, testLine } from "../../src/shared/testScores.mjs";
 import { pickArticles } from "../lib/knowledgePick.mjs";
 import { adminScopeEnforced } from "../lib/accessScope.mjs";
 import { inboxNotification, queueInboxEvent } from "../lib/inboxEvents.mjs";
@@ -1743,6 +1745,9 @@ export async function saveStudentProfile(user, body) {
     // A lost response can be retried without rewriting either record.
     const matches = (row, patch) => row && Object.entries(patch).every(([k, v]) => isDeepStrictEqual(row[k], v));
     if (matches(profile, profilePatch) && matches(lead, leadPatch)) return previous;
+    // A test already saved may be old free text. Only what changed is checked.
+    const wrong = body.test_scores.filter(test => !(profile?.test_scores || []).some(old => isDeepStrictEqual(old, test))).map(scoreProblem).find(Boolean);
+    if (wrong) throw Object.assign(new UserFacingError(wrong), { status: 400 });
     if (body.expected_updated_at !== previous) {
       throw Object.assign(new UserFacingError("Your profile changed. Refresh and review the latest details before saving."), { status: 409 });
     }
@@ -2132,6 +2137,35 @@ router.get("/api/case/me/helper", anySession, requireStudent, async (req, res) =
     const first = row?.name && row.name !== row.login ? row.name.trim().split(/\s+/)[0] : "";
     res.json({ helping: true, name: first, call: plannedCall(lead) });
   } catch (error) { failRequest(res, 500, "load", error); }
+});
+
+/** The courses for this student, in order, with the reasons. Staff read the same list below. */
+router.get("/api/case/me/matches", anySession, requireStudent, async (req, res) => {
+  try {
+    const lead = await leadForStudent(req.user.id), profile = await jsonFind("profiles", "user_id", req.user.id);
+    res.set("Cache-Control", "private, no-store");
+    res.json(await matchesFor(pool, answersOf(profile, lead, knownProfile(profile, lead))));
+  } catch (error) { failRequest(res, 500, "load", error); }
+});
+
+const ELSE = ["Another country", "Another city", "A lower fee", "Another course", "A better rank", "Something else"];
+/** "I want something else" goes into the chat and to the person who helps, so it is answered like every other message. */
+router.post("/api/case/me/something-else", anySession, requireStudent, async (req, res) => {
+  try {
+    const wants = [...new Set(Array.isArray(req.body?.wants) ? req.body.wants : [])], note = cleanText(req.body?.note).slice(0, 500);
+    if (!wants.length || wants.some((want) => !ELSE.includes(want))) return res.status(400).json({ error: "Choose what you would like to change." });
+    if (wants.includes("Something else") && note.length < 5) return res.status(400).json({ error: "Please write what you would like." });
+    const lead = await leadForStudent(req.user.id);
+    const { conversation } = await prepareThread(req.user.id, lead);
+    const body = `I want something else: ${wants.join(", ").toLowerCase()}.${note ? ` ${note}` : ""}`;
+    const sourceId = caseMessageSourceId("student", req.user.id, req.body?.client_message_id);
+    const before = sourceId && (await rawMessages(conversation.id)).find((row) => row.source_id === sourceId);
+    if (!before) {
+      const message = await addMessage(conversation, { senderRole: "student", senderId: req.user.id, body, sourceId });
+      await notifyStaffOfChat(conversation, lead, body, message.id);
+    }
+    res.json({ ok: true });
+  } catch (error) { failRequest(res, 500, "save", error); }
 });
 
 router.post("/api/case/me/call-time", anySession, requireStudent, async (req, res) => {
@@ -2706,7 +2740,7 @@ function academicView(profile,lead) {
   return {
     student_notes: notes.replace(/^\s*Study budget \(AI chat\):.*$/gm,"").trim(),
     test_scores: (Array.isArray(scores) ? scores : []).filter(x=>x?.type && x.score!=null)
-      .map(x=>String(x.type)+": "+String(x.score)+(x.date?" ("+x.date+")":"")).join(" · "),
+      .map(x=>x.parts?testLine(x)+(x.date?", "+x.date:""):String(x.type)+": "+String(x.score)+(x.date?" ("+x.date+")":"")).join(" · "),
     ...Object.fromEntries(academicKeys.map(k=>[k, String(profile?.[k] ||
     lead.preferences?.[k] || lead[k==="highest_qualification" ? "current_qualification" : k] || "")])),
     study_budget:answers.budget || "",
@@ -2751,6 +2785,16 @@ async function staffAcademics(req,res,save) {
 }
 router.get("/api/case/lead/:leadId/academics", anySession, requireStaff, branchScope, (req,res)=>staffAcademics(req,res,false));
 router.put("/api/case/lead/:leadId/academics", anySession, requireStaff, branchScope, (req,res)=>staffAcademics(req,res,true));
+
+router.get("/api/case/lead/:leadId/matches", anySession, requireStaff, branchScope, async (req, res) => {
+  try {
+    const lead = await staffLead(req, res);
+    if (!lead) return;
+    const profile = lead.user_id ? await jsonFind("profiles", "user_id", lead.user_id) : null;
+    res.set("Cache-Control", "private, no-store");
+    res.json(await matchesFor(pool, answersOf(profile, lead, knownProfile(profile, lead)), { staff: true }));
+  } catch (error) { failRequest(res, 500, "load", error); }
+});
 
 router.get("/api/case/lead/:leadId/preferences", anySession, requireStaff, branchScope, async (req, res) => {
   try {
