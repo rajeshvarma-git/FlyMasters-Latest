@@ -80,6 +80,9 @@ test("routes reachable without sign-in are exactly the known public ones", () =>
     "POST /api/auth/refresh", "POST /api/auth/signout", "POST /api/public/contact",
     "POST /__auth", "POST /api/auth/signin", "POST /api/auth/mfa/verify", "POST /api/auth/mfa/resend", "POST /api/auth/signup", "POST /api/auth/telecaller-signup",
     "POST /api/counselor/auth/send-verification-code", "POST /api/counselor/auth/signup",
+    // The demo: the secret link is the credential (only its fingerprint is kept, it expires, Super Admin can end it),
+    // and it opens made-up people only (tests/demoAccess.db.test.mjs).
+    "POST /api/demo/open", "POST /api/demo/enter",
   ].sort());
 });
 

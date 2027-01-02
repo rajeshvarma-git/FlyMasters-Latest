@@ -2176,7 +2176,7 @@ async function branchRequest(lead) {
 router.get("/api/case/me/branch-request", anySession, requireStudent, async (req, res) => {
   try {
     const lead = await leadForStudent(req.user.id);
-    const branches = (await activeBranches(pool)).map((row) => ({ id: row.id, name: row.name, city: row.city || "" }));
+    const branches = (await activeBranches(pool)).filter((row) => row.name !== "QA Demo").map((row) => ({ id: row.id, name: row.name, city: row.city || "" }));
     res.json({ current: lead?.branch_id || null, branches, request: lead ? await branchRequest(lead) : null });
   } catch (error) { failRequest(res, 500, "load", error); }
 });

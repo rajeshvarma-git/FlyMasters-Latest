@@ -82,6 +82,8 @@ export async function serveFixture(work,teams,pool,getPool,large){
     (await import('../../server/lib/httpProtection.mjs')).protectHttp(app,[]);
     app.use((await import('../../server/lib/releaseGate.mjs')).releaseGate);
     app.use((await import('../../server/lib/identityInput.mjs')).identityInput);
+    app.use((await import('../../server/lib/demoAccess.mjs')).demoGate);
+    app.use((await import('../../server/routes/demo.mjs')).default);
     app.use('/api/catalog',(await import('../../server/routes/catalog.mjs')).default);
     for(const name of ['student','cases','core','partner','config','finance','counselor','documentSetup'])
       app.use((await import('../../server/routes/'+name+'.mjs')).default);

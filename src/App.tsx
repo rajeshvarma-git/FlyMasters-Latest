@@ -3,6 +3,7 @@ import { Suspense, lazy, useMemo } from "react";
 import { BrowserRouter } from "react-router-dom";
 import StaffSignIn from "./shared/StaffSignIn";
 import ReferralLanding from "./shared/ReferralLanding";
+import DemoEntry, { DemoBar } from "./shared/DemoEntry";
 
 /**
  * Platform shell.
@@ -22,7 +23,7 @@ const TelecallerApp = lazy(() => import("@telecaller/App"));
 const StudentApp = lazy(() => import("@student/App"));
 const PartnerApp = lazy(() => import("@partner/App"));
 
-type PortalKey = "referral" | "staff" | "admin" | "counselor" | "telecaller" | "partner" | "student";
+type PortalKey = "demo" | "referral" | "staff" | "admin" | "counselor" | "telecaller" | "partner" | "student";
 
 const PORTALS: Record<"admin" | "counselor" | "telecaller" | "partner", { basename: string }> = {
   admin: { basename: "/admin" },
@@ -32,6 +33,7 @@ const PORTALS: Record<"admin" | "counselor" | "telecaller" | "partner", { basena
 };
 
 function resolvePortal(pathname: string): PortalKey {
+  if (pathname === "/demo" || pathname === "/demo/") return "demo";
   if (pathname.startsWith("/r/")) return "referral";
   if (pathname === "/staff" || pathname.startsWith("/staff/")) return "staff";
   if (pathname === "/admin" || pathname.startsWith("/admin/")) return "admin";
@@ -50,6 +52,10 @@ function Loading() {
 }
 
 export default function App() {
+  return <><DemoBar /><Portals /></>;
+}
+
+function Portals() {
   // Read once per load. Crossing portals is a full navigation, which is correct:
   // the portals do not share React state and each mounts under its own basename.
   const portal = useMemo(() => resolvePortal(window.location.pathname), []);
@@ -58,6 +64,7 @@ export default function App() {
     window.location.replace(legacyAdminTarget(window.location.pathname));
     return null;
   }
+  if (portal === "demo") return <DemoEntry />;
   if (portal === "referral") {
     return <ReferralLanding />;
   }
